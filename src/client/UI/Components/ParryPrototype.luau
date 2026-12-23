@@ -1,8 +1,10 @@
 --!strict
 local storage = game:GetService("ReplicatedStorage")
 local runService = game:GetService("RunService")
+local soundService = game:GetService("SoundService")
 local Trove = require(storage.Packages.Trove)
-local balance = require(storage.Shared.Configs.BalanceConfig).ParryPrototype
+local config = require(storage.Shared.Configs.BalanceConfig)
+local balance = config.ParryPrototype
 local _texts = require(storage.Shared.Configs.TestTexts)
 local prototype = require(script.Parent.Parent.Parent.Controllers.ParryPrototype)
 
@@ -43,6 +45,19 @@ local function block(name: string, color: Color3, parent: Instance): Frame
 	return frame
 end
 
+local function audio(cue: typeof(balance.Audio.Warning), output: AudioDeviceOutput): AudioPlayer
+	local player = Instance.new("AudioPlayer")
+	player.Asset = cue.Asset
+	player.Volume = cue.Volume
+	player.PlaybackSpeed = cue.Speed
+	local wire = Instance.new("Wire")
+	wire.SourceInstance = player
+	wire.TargetInstance = output
+	wire.Parent = player
+	player.Parent = output
+	return player
+end
+
 local function mount(parent: ScreenGui, labels: typeof(_texts.ParryPrototype.pt))
 	local scene = Instance.new("Frame")
 	scene.Name = "Arena"
@@ -70,11 +85,27 @@ local function mount(parent: ScreenGui, labels: typeof(_texts.ParryPrototype.pt)
 	status.Text = ""
 	status.Parent = scene
 
+	local health = status:Clone()
+	health.Name = "Health"
+	health.Position = UDim2.new(0, 0, 0, 124)
+	health.Size = UDim2.new(1, 0, 0, 30)
+	health.Parent = scene
+
 	local enemyColor = Color3.fromRGB(222, 112, 84)
 	local flashColor = Color3.fromRGB(255, 233, 172)
 	local enemy = block("Enemy", enemyColor, scene)
-	local player = block("Defender", Color3.fromRGB(99, 193, 219), scene)
+	local playerColor = Color3.fromRGB(99, 193, 219)
+	local player = block("Defender", playerColor, scene)
 	player.Position = UDim2.new(0.24, 0, 0, 100)
+	local reward = status:Clone()
+	reward.Name = "ParryReward"
+	reward.AnchorPoint = Vector2.new(0.5, 1)
+	reward.Position = UDim2.new(0.24, 0, 0, 78)
+	reward.Size = UDim2.fromOffset(44, 24)
+	reward.Text = string.format("+%d", config.Combat.ParryAPGain)
+	reward.TextColor3 = flashColor
+	reward.Visible = false
+	reward.Parent = scene
 	local close =
 		button("Close", labels.close, UDim2.new(1, -88, 0, 8), UDim2.fromOffset(80, 44), scene)
 	local parry = button(
@@ -92,6 +123,22 @@ local function mount(parent: ScreenGui, labels: typeof(_texts.ParryPrototype.pt)
 
 	local lifetime = Trove.new()
 	local round = lifetime:Extend()
+	local output = Instance.new("AudioDeviceOutput")
+	lifetime:Add(output)
+	output.Name = "ParryPrototypeAudio"
+	output.Parent = soundService
+	local warningSound = audio(balance.Audio.Warning, output)
+	local parrySound = audio(balance.Audio.Parry, output)
+
+	local function showHealth(value: number)
+		health.Text = string.format(labels.health, value, balance.MaxHealth)
+	end
+
+	local function stopSounds()
+		warningSound:Stop()
+		parrySound:Stop()
+	end
+
 	local function open()
 		if scene.Visible then
 			return
@@ -100,6 +147,9 @@ local function mount(parent: ScreenGui, labels: typeof(_texts.ParryPrototype.pt)
 		status.Text = ""
 		enemy.Position = UDim2.new(0.8, 0, 0, 100)
 		enemy.BackgroundColor3 = enemyColor
+		player.BackgroundColor3 = playerColor
+		reward.Visible = false
+		showHealth(balance.MaxHealth)
 		parry.Visible = false
 		dodge.Visible = false
 		repeatHit.Text = labels.start
@@ -110,37 +160,52 @@ local function mount(parent: ScreenGui, labels: typeof(_texts.ParryPrototype.pt)
 	lifetime:Connect(close.Activated, function()
 		scene.Visible = false
 		round:Clean()
+		stopSounds()
 	end)
 	lifetime:Connect(repeatHit.Activated, function()
 		if not scene.Visible or not repeatHit.Visible then
 			return
 		end
 		round:Clean()
+		stopSounds()
 		local trial = prototype.begin(nowMs())
 		repeatHit.Visible = false
 		parry.Visible = true
 		dodge.Visible = true
 		status.Text = labels.windup
 		enemy.BackgroundColor3 = flashColor
+		player.BackgroundColor3 = playerColor
+		reward.Visible = false
+		showHealth(trial.health)
+		warningSound.TimePosition = 0
+		warningSound:Play()
 
 		local function draw(clockMs: number): boolean
-			local elapsed = clockMs - trial.startMs
+			prototype.advance(trial, clockMs)
+			local parryAtMs = trial.parryAtMs
+			local frozen = prototype.inHitstop(trial, clockMs)
+			local visualMs = if parryAtMs and frozen then parryAtMs else clockMs
+			local elapsed = visualMs - trial.startMs
 			local progress = math.clamp(elapsed / (trial.hit.ImpactMs - trial.startMs), 0, 1)
 			enemy.Position = UDim2.new(0.8 - 0.41 * progress, 0, 0, 100)
 			enemy.BackgroundColor3 = if elapsed < balance.WarningFlashMs
 				then flashColor
 				else enemyColor
-			local ended = prototype.advance(trial, clockMs)
+			player.BackgroundColor3 = if frozen then Color3.new(1, 1, 1) else playerColor
+			reward.Visible = parryAtMs ~= nil and clockMs < parryAtMs + balance.ParryFeedbackMs
 			if trial.result then
 				status.Text = labels[trial.result]
 			end
-			if ended then
-				parry.Visible = false
-				dodge.Visible = false
+			showHealth(trial.health)
+			local canDefend = not trial.closed
+			parry.Visible = canDefend
+			dodge.Visible = canDefend
+			local canRepeat = prototype.canStartNext(trial, clockMs)
+			if canRepeat then
 				repeatHit.Text = labels.retry
 				repeatHit.Visible = true
 			end
-			return ended
+			return canRepeat and not reward.Visible
 		end
 
 		local frameConnection: RBXScriptConnection
@@ -158,8 +223,14 @@ local function mount(parent: ScreenGui, labels: typeof(_texts.ParryPrototype.pt)
 					or input.UserInputType == Enum.UserInputType.MouseButton1
 				then
 					local clockMs = nowMs()
+					local hadParry = trial.parryAtMs ~= nil
 					prototype.press(trial, clockMs, action)
 					draw(clockMs)
+					if not hadParry and trial.parryAtMs then
+						warningSound:Stop()
+						parrySound.TimePosition = 0
+						parrySound:Play()
+					end
 				end
 			end)
 		end

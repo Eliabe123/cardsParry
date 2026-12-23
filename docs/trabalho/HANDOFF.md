@@ -2,18 +2,19 @@
 
 > Sobrescrever a cada commit. Regras em `docs/trabalho/REVEZAMENTO.md`.
 
-## #43 — passo 1 de 5, golpe normal implementado
+## #43 — passo 2 de 5, resposta audiovisual implementada
 
-[LI] O botão “Testar Parry” abre a cena local no Studio. “Começar” dispara o golpe normal de 700 ms e “De novo” repete. O controlador reaproveita o `DefenseJudge` e mede preparo, impacto e toque no mesmo relógio.
+[LI] O preparo tem aviso sonoro. O Parry mostra flash e +1, toca um som agudo provisório e congela a posição dos blocos por 65 ms. A vida é atualizada no fechamento do golpe. O preparo e a resposta visual funcionam pelo relógio da cena, sem depender da reprodução dos sons.
 
-[LI] Próximo passo da [planta](plantas/43.md) é **Resposta audiovisual**. Acrescentar som no preparo, flash e som metálico no Parry, `+1` visual e Hitstop de 65 ms. Atualizar a vida de demonstração uma vez por golpe e manter os horários do julgamento durante a pausa visual.
+[LI] Próximo passo da [planta](plantas/43.md) é **Ritmos e combo**. Encadear 700, 1.100 e 1.200 ms, mostrar o movimento falso aos 500 ms da finta, aplicar os mínimos configurados de preparo e espaçamento e usar `earnsCounter` para exibir o contra-ataque após três Parries. Começar cada preparo após o fechamento e o Hitstop do golpe anterior. Levar a vida restante de um golpe ao outro.
 
 PROVA: 7 passou
 
-* [TESTADO] `python3 scripts/verificar.py` passou com os binários locais do Rokit no PATH temporário. `lune run tests/rodar` passou em 136 de 136 testes. O teste do protótipo falhou antes da criação do controlador e depois cobriu os limites de toque, toque cedo seguido de outro, ausência de toque, golpe seguinte, quadro perdido e estado separado entre sessões.
-* [TESTADO] `rojo build -o entrega/cardsParry.rbxl` remontou a entrega. `lune run tests/entrega` confirmou os módulos do protótipo e o julgador na montagem.
-* [LI] NÃO RODOU no Studio com um ou dois clientes. O lugar aberto em Edit tem `ReplicatedStorage.Shared` e ainda está sem `StarterPlayerScripts.Client` da montagem local.
-* [LI] [DONO] NÃO RODOU o aceite da #43. Faltam as cinco sessões de três minutos em celulares reais, o registro de acertos por ritmo e de repetição espontânea e declarada, e o ajuste das janelas após a coleta.
+* [TESTADO] `python3 scripts/verificar.py` passou com os binários locais do Rokit no PATH temporário. Os casos novos falharam antes da implementação. Depois, `lune run tests/rodar` passou em 154 de 154 testes. Esquiva cedo deixa 88 de vida, Parry cedo ou silêncio deixam 80, e acertos conservam 100. Quadros e toques repetidos não aplicam dano novamente.
+* [TESTADO] O Parry aos 730 ms fecha o golpe aos 731 ms, mas só libera o próximo preparo aos 795 ms. O Parry cedo, aos 550 ms, deixa a cena pronta para repetir quando termina a folga.
+* [TESTADO] `rojo build -o entrega/cardsParry.rbxl` remontou a entrega e `lune run tests/entrega` confirmou as fontes conferidas.
+* [LI] NÃO RODOU no Studio com um ou dois clientes. A sessão cardsParry em Edit ainda contém Main e Controllers.ParryLab sem StarterPlayerScripts.Client da entrega. O som, inclusive o timbre metálico, e os efeitos visuais com e sem áudio precisam de conferência em Play.
+* [LI] [DONO] NÃO RODOU o aceite da #43. Faltam cinco sessões de três minutos em celulares reais, acertos por ritmo, repetição espontânea e declarada, e ajuste das janelas após a coleta.
 
 ## #01 — passo 6 de 6, aceite no Studio pendente
 

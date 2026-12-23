@@ -12,6 +12,15 @@ local BalanceConfig = {
 	ParryPrototype = {
 		NormalWindupMs = 700, -- [REGRA] planta #43
 		WarningFlashMs = 90, -- [INICIAL] aviso no início do preparo
+		HitstopMs = 65, -- [REGRA] direção de arte
+		ParryFeedbackMs = 240,
+		MaxHealth = 100,
+		HitDamage = 20,
+		Audio = {
+			-- Arquivos locais incluídos no Roblox.
+			Warning = { Asset = "rbxasset://sounds/action_jump.mp3", Volume = 0.35, Speed = 0.85 },
+			Parry = { Asset = "rbxasset://sounds/volume_slider.ogg", Volume = 0.6, Speed = 1.5 },
+		},
 	},
 	Combat = {
 		MinAP = 0, -- [REGRA]

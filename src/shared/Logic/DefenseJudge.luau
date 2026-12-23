@@ -59,6 +59,18 @@ function DefenseJudge.judgePress(
 	return if earlyMs <= windows.ParryWindowMs then "PerfectDodge" else "Dodge"
 end
 
+function DefenseJudge.damageTaken(
+	result: Result,
+	attempt: Action?,
+	baseDamage: number,
+	failedDodgeMultiplier: number
+): number
+	if result ~= "Hit" then
+		return 0
+	end
+	return if attempt == "Dodge" then baseDamage * failedDodgeMultiplier else baseDamage
+end
+
 -- O combo inteiro, com os toques em ordem de tempo. Golpe sem resposta válida é "Hit".
 -- Cada golpe só aceita toques depois que o anterior terminou. Assim, dois toques nervosos no
 -- mesmo golpe não estragam o próximo, e apertar sem parar gasta a tentativa de todos.
