@@ -32,5 +32,13 @@ check(shared.Logic.RequestGuard, "src/shared/Logic/RequestGuard.luau")
 check(shared.Configs.BalanceConfig, "src/shared/Configs/BalanceConfig.luau")
 check(shared.Configs.TestTexts, "src/shared/Configs/TestTexts.luau")
 for _, name in { "Signal", "Trove" } do
-	check(storage.Packages[name], `Packages/{name}.lua`)
+	local entry = storage.Packages[name]
+	check(entry, `Packages/{name}.lua`)
+	-- O arquivo de entrada do Wally só aponta para a implementação em _Index.
+	local packageId, moduleName = entry.Source:match('_Index%["([^"]+)"%]%["([^"]+)"%]')
+	assert(packageId and moduleName, `Referência do Wally desconhecida em Packages/{name}.lua`)
+	check(
+		storage.Packages._Index[packageId][moduleName],
+		`Packages/_Index/{packageId}/{moduleName}/init.luau`
+	)
 end

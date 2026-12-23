@@ -8,6 +8,9 @@
 
 PROVA: 7 passou
 
+* [TESTADO] Passo 6, conferência das dependências. Com o PATH temporário abaixo, 119/119 e `lune run tests/entrega` passou para 17 fontes. Esvaziar Signal ou Trove separadamente na cópia em memória passava antes e agora falha indicando o módulo. [LI] A prova anterior só lia os atalhos do Wally.
+* [TESTADO] Diagnóstico do aceite. H1, entrega divergente nas fontes verificadas, descartada. H2, sessão diferente, confirmada em Edit. Existe Server.Core.NetworkRouter, mas StarterPlayerScripts contém Main e Controllers.ParryLab sem Client. H3, outra sessão com a entrega, descartada pela lista do Studio. A causa do encerramento do processo local permanece desconhecida.
+* [LI] NÃO RODOU no Studio o aceite da entrega. Próximo passo bloqueado até haver uma sessão com StarterPlayerScripts.Client.UI.NetworkTestPanel. Preservar a sessão atual. Não substituir o Play por mais simulações.
 * [TESTADO] Cliente e servidor em simulação no Lune, 119 de 119 testes. Controllers carregam antes da tela. Sem botão fora do Studio. PT e EN e confirmação isolada em dois clientes simulados.
 * [TESTADO] Client.spec agora entrega os canais nas duas ordens. Um canal mantém o botão desabilitado e o toque não envia. Com os dois, um toque envia uma vez. Forçar o botão a continuar desabilitado na cópia em memória derrubou o novo teste (118/119). Restaurado e conferido.
 * [TESTADO] Nova tentativa em Edit. A sessão conectada contém Main e Shared.NetClient. A entrega passou em `lune run tests/entrega`, mas abrir com `-localPlaceFile` encerrou o novo processo com -529697949 antes de conectar. Só a sessão original permaneceu. NÃO RODOU no Studio o Play da entrega, console, captura ou teste com 1 e 2 jogadores. [LI] Retomar quando o Studio carregar a montagem local. Não repetir a mesma abertura sem mudança no ambiente.

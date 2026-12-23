@@ -20,5 +20,6 @@ O que as IAs inventaram ou mudaram por conta própria. O dono lê isto no relat�
 
 | O quê | Por quê | Como desligar ou desfazer |
 | :--- | :--- | :--- |
+| #01, dependências da entrega | A prova aceitava Signal e Trove vazios quando os atalhos do Wally estavam intactos. Conferir também os módulos indicados pelos atalhos | Remover a leitura de `_Index` no laço final de `tests/entrega.luau` e o subpasso correspondente da planta |
 | #01, passo 6, conferência da entrega | A sessão aberta usa outros scripts. Comparar o arquivo local com as fontes antes do Play e manter o aceite no Studio separado | Remover o teste independente `tests/entrega.luau` e sua linha na planta. O jogo e a verificação geral não dependem dele |
 | #00, tentativa 2 ? declarar Lune 0.8.9 em `aftman.toml` | O Rokit l? esse manifesto complementar e o piloto preserva o arquivo principal | Remover `aftman.toml` quando o Lune estiver declarado em `rokit.toml` |
