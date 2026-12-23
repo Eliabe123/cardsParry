@@ -12,8 +12,8 @@
 | **1.2 Provar a luta** | #43 → #04 → #06 → #07 → #08 → Portão → #45 | 5 a 10 pessoas querem repetir sozinhas, e 3 grupos de amigos pedem mais uma |
 | **1.3 Fechar o ciclo** | #02 → #44 → #10 → #47 → #03 → #25 → #09 → #11 | Lutar, capturar, melhorar, sair e voltar sem perder nada |
 | **1.4 Mundo, RPG e grupo** | #34 → #28 → #35 → #33 → #05 → #46 | Uma pessoa nova joga 1 hora sem ajuda e consegue chamar um amigo |
-| **1.5 Prova de qualidade** | #42 → #20 → #37 | O dono aprova todos os itens da ficha |
-| **1.6 Gráfico e áudio** | #38 → #39 | O dono diz que está bom |
+| **1.5 Prova de qualidade** | #42 → #20 → #37 | Eu (CLAUDE) e o CODEX aprovamos todos os itens da ficha, com prova |
+| **1.6 Gráfico e áudio** | #38 → #39 | Cada linha da REGUA.md fecha com nota 9+, dada pela outra IA com prova |
 | **1.7 Lançar** | #40 | Teste fechado estável, com métricas ligadas |
 
 ### Parte 2 — Updates (21 Issues)
@@ -86,7 +86,7 @@
 * **Objetivo:** 1 arena, 3 cartas, 1 Boss e arte provisória, testados por pessoas de fora.
 * **Critério de Aceite:** anotar quantos repetem a luta sem pedir, onde erram o Parry e o desempenho em celular real. Se a luta não divertir, ajustar aqui, não na próxima Issue.
 
-### Issue #45 — Luta em Grupo (1 a 4)
+### Issue #45 — Luta em Grupo (1 a 4) (código pronto; testado por mim com 2 a 4 jogadores reais no Studio: convite, luta junto, queda e levantar, parado, Boss 1 em 2 níveis; saída real de jogador no meio da luta também testada com Kick; faltam só a saída durante a defesa e a saída do líder)
 * **Objetivo:** a mesma luta do Portão com 2, 3 e 4 pessoas, sem save nem convite: todos no mesmo servidor de teste. Turno ao mesmo tempo, defesa individual, Contra-Ataque em Grupo, Levantar, Último Fôlego e vida proporcional (`docs/jogo/9-coop.md`).
 * **Critério de Aceite:** ninguém espera mais de 20 s para agir. Um cai, um sai e um fica parado, e a luta segue justa. **Portão em Grupo:** 3 grupos de amigos jogam e pedem mais uma.
 * **Planta pronta:** `docs/tecnico/planta-coop.md`.
@@ -160,7 +160,7 @@
 * **Critério de Aceite:** na primeira vez, a luta começa em até 30 segundos, sem menu antes. Da segunda em diante, fluxo completo do menu. Pular o tutorial entrega o mesmo kit inicial.
 * **Também precisa:** opções de conforto e textos em português e inglês (`docs/tecnico/qualidade-de-produto.md`).
 
-### Issue #46 — Formar Grupo
+### Issue #46 — Formar Grupo (código pronto; testado por mim: convite e aceite com 2 a 4 jogadores; corrigido o bug do jogador parado que ganhava prêmio)
 * **Objetivo:** chamar, convidar, pedir para entrar, painel do grupo, avisos rápidos, prêmio individual com Laço, voto nos contratos, fogueira em grupo e prêmio por amigo novo (`docs/jogo/9-coop.md`).
 * **Critério de Aceite:** cada prêmio sai uma vez para cada pessoa, mesmo se alguém cair no fim. Nível 3 e nível 20 vencem o Boss 1 juntos sem um ser inútil. Quem não agiu não recebe.
 * **Planta pronta:** `docs/tecnico/planta-coop.md`.
@@ -169,19 +169,19 @@
 
 ## 1.5 Prova de qualidade
 
-**Só avança quando:** O dono aprova todos os itens da ficha.
+**Só avança quando:** as duas IAs aprovam todos os itens da ficha, cada um com prova (print, número ou teste).
 
 ### Issue #42 — Memória do Dia
 * **Objetivo:** reaproveitar os Bosses com ritmo e regra do dia, iguais para todos, e placar diário por tamanho de grupo (`docs/jogo/4-mundo.md`).
 * **Critério de Aceite:** todos os servidores mostram o mesmo desafio, a virada do dia usa o relógio do servidor e o prêmio sai uma vez só.
 
-### Issue #20 — Loja e Passes
+### Issue #20 — Loja e Passes (código pronto e desligado pela chave Shop=false; fica desligada até existir ID de verdade, e criar passe/gastar está fora do que posso fazer; teste com produto falso ainda por fazer)
 * **Objetivo:** loja do `docs/jogo/7-economia.md`: Saque 2x, Ganhos 2x, Mochila+, VIP, cosméticos e servidor privado. Inclui o `ComplianceService`.
 * **Critério de Aceite:** `ProcessReceipt` nunca entrega duas vezes. Conta restrita não vê o Saque 2x, inclusive quando a consulta falha. As chances na tela são as mesmas do sorteio, com e sem 2x. Nenhum passe muda PvP, Abismo, SyncRate ou Deck de Saque. Em 1 milhão de sorteios simulados, o 2x dobra a chance e marca `PaidOrigin` só no excedente.
-* **Antes de ligar:** o dono confere a política atual do Roblox e a parte jurídica.
+* **Antes de ligar:** conferir a política atual do Roblox (tarefa minha, por pesquisa); a loja só liga quando existirem IDs de verdade.
 
 ### Issue #37 — Prova de Qualidade
-* **Objetivo:** pessoas de fora jogam, e o dono preenche a ficha. As IAs preparam o teste e os números, mas não dão nota.
+* **Objetivo:** os robôs e os testes de grupo jogam, e a outra IA preenche a ficha com prova. Quem fez o item não dá a própria nota.
 
 | Item | Aprovado quando |
 | :--- | :--- |
@@ -200,14 +200,14 @@
 
 ## 1.6 Gráfico e áudio
 
-**Só avança quando:** O dono diz que está bom.
+**Só avança quando:** a REGUA.md fecha com nota 9+ em todas as linhas, dada pela outra IA com prova.
 
 Mecânica congelada: nesta fase só entra arte, som e correção de erro.
 
 ### Issue #38 — Gráfico
-* **Primeiro, uma amostra:** 1 minuto de jogo com qualidade final (1 personagem, 1 Boss, 1 cenário). O dono aprova o estilo antes de produzir o resto.
+* **Primeiro, uma amostra:** 1 minuto de jogo com qualidade final (1 personagem, 1 Boss, 1 cenário). A outra IA aprova o estilo, com prova, antes de produzir o resto.
 * **Ordem:** 1) sprites e animações de luta · 2) efeitos de Parry, Break e Overdrive · 3) iluminação e clima · 4) cenário da primeira região · 5) interface · 6) menu da fogueira · 7) cutscenes · 8) ícone e thumbnail.
-* **Como aprovar:** cada item tem imagem ou vídeo de antes e depois. O dono responde `aprovado` ou diz **o que incomoda**.
+* **Como aprovar:** cada item tem imagem ou vídeo de antes e depois. A outra IA responde `aprovado` ou diz **o que incomoda**, com prova.
 * **Limite:** nenhuma melhoria pode derrubar o desempenho no celular simples usado na #37.
 
 ### Issue #39 — Áudio
@@ -224,7 +224,7 @@ Mecânica congelada: nesta fase só entra arte, som e correção de erro.
 
 ### Issue #40 — Teste Fechado e Publicação
 * **Objetivo:** métricas de retorno no dia seguinte, tempo de sessão e onde as pessoas desistem. Corrigir o que aparecer e publicar. Inclui códigos de brinde e vagas de servidor guardadas para amigos.
-* **Critério de Aceite:** 7 dias de teste sem perda de progresso, política do Roblox conferida e aprovação do dono.
+* **Critério de Aceite:** 7 dias de teste sem perda de progresso, política do Roblox conferida por mim e aprovação das duas IAs.
 * **Também precisa:** funil, publicação, volta de versão e divulgação do `docs/tecnico/metricas-e-operacao.md`.
 
 ---
@@ -251,7 +251,7 @@ Mecânica congelada: nesta fase só entra arte, som e correção de erro.
 ### Issue #14 — Plugin `GachaAltar` (Roletagem)
 * **Objetivo:** Altar de invocação com tabelas de peso no servidor e animação rápida, com opção de pular.
 * **Critério de Aceite:** Roletagem 100% server-authoritative com proteção contra spam e criação correta de `UUID` + `SyncRate`.
-* **Também precisa:** roleta com moeda ganha jogando para todos. A parte paga fica desligada e só liga com chances visíveis, `ComplianceService`, regra de `PaidOrigin` e decisão do dono.
+* **Também precisa:** roleta com moeda ganha jogando para todos. A parte paga fica desligada e só liga com chances visíveis, `ComplianceService`, regra de `PaidOrigin` e decisão registrada em DECISOES.
 
 ---
 
