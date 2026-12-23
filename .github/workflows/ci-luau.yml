@@ -1,0 +1,42 @@
+name: CI Luau (Rojo + StyLua + Selene)
+
+on:
+  pull_request:
+    branches: [ main, dev, auto ]
+  push:
+    branches: [ main, dev, auto ]
+
+permissions:
+  contents: read
+
+jobs:
+  lint-and-format:
+    name: Validar Luau
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Instalar Rokit e ferramentas
+        uses: CompeyDev/setup-rokit@v0.1.2
+
+      - name: Instalar pacotes Wally
+        run: wally install
+
+      - name: Montar o place com Rojo
+        run: rojo build default.project.json --output build.rbxl
+
+      - name: Checar formatação com StyLua
+        run: stylua --check src tests
+
+      - name: Rodar linter Selene
+        run: selene src/
+
+      - name: Conferir documentos, skills e scripts
+        run: |
+          python3 scripts/conferir.py
+          python3 -m py_compile scripts/*.py
+          python3 scripts/referencia.py
+          python3 -m unittest discover -s scripts/testes
+          python3 -m unittest scripts/testes/piloto_teste.py

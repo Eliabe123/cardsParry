@@ -1,0 +1,13 @@
+[
+  {"nascenca": 50, "afinidade": 0, "copias": 0, "esperado": 50, "galhos": ["Root"]},
+  {"nascenca": 69, "afinidade": 0, "copias": 0, "esperado": 69, "galhos": ["Root"]},
+  {"nascenca": 69, "afinidade": 0, "copias": 1, "esperado": 70, "galhos": ["Root", "A"]},
+  {"nascenca": 75, "afinidade": 10, "copias": 10, "esperado": 95, "galhos": ["Root", "A", "B", "Apex"]},
+  {"nascenca": 75, "afinidade": 99, "copias": 99, "esperado": 95, "galhos": ["Root", "A", "B", "Apex"]},
+  {"nascenca": 84, "afinidade": 1, "copias": 0, "esperado": 85, "galhos": ["Root", "A", "B"]},
+  {"nascenca": 94, "afinidade": 1, "copias": 0, "esperado": 95, "galhos": ["Root", "A", "B", "Apex"]},
+  {"nascenca": 95, "afinidade": 10, "copias": 10, "esperado": 99, "galhos": ["Root", "A", "B", "Apex"]},
+  {"nascenca": 99, "afinidade": 0, "copias": 0, "esperado": 99, "galhos": ["Root", "A", "B", "Apex"]},
+  {"nascenca": 100, "afinidade": 0, "copias": 0, "esperado": 100, "galhos": ["Root", "A", "B", "Apex"]},
+  {"nascenca": 100, "afinidade": 10, "copias": 10, "esperado": 100, "galhos": ["Root", "A", "B", "Apex"]}
+]

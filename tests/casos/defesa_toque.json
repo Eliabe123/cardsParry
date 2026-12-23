@@ -1,0 +1,16 @@
+[
+  {"nome": "Parry no limite de dentro", "hit": {"ImpactMs": 1000, "Telegraph": "Standard"}, "press": {"AtMs": 850.0, "Action": "Parry"}, "allowDodge": true, "esperado": "Parry"},
+  {"nome": "Parry 1 ms cedo demais", "hit": {"ImpactMs": 1000, "Telegraph": "Standard"}, "press": {"AtMs": 849.0, "Action": "Parry"}, "allowDodge": true, "esperado": "TooEarly"},
+  {"nome": "Parry no instante do impacto", "hit": {"ImpactMs": 1000, "Telegraph": "Standard"}, "press": {"AtMs": 1000, "Action": "Parry"}, "allowDodge": true, "esperado": "Parry"},
+  {"nome": "Parry no fim da folga", "hit": {"ImpactMs": 1000, "Telegraph": "Standard"}, "press": {"AtMs": 1030.0, "Action": "Parry"}, "allowDodge": true, "esperado": "Parry"},
+  {"nome": "Parry 1 ms depois da folga", "hit": {"ImpactMs": 1000, "Telegraph": "Standard"}, "press": {"AtMs": 1031.0, "Action": "Parry"}, "allowDodge": true, "esperado": "Hit"},
+  {"nome": "Parry em golpe especial não funciona", "hit": {"ImpactMs": 1000, "Telegraph": "SpecialTrap"}, "press": {"AtMs": 950, "Action": "Parry"}, "allowDodge": true, "esperado": "Hit"},
+  {"nome": "Esquiva dentro da janela do Parry é perfeita", "hit": {"ImpactMs": 1000, "Telegraph": "Standard"}, "press": {"AtMs": 850.0, "Action": "Dodge"}, "allowDodge": true, "esperado": "PerfectDodge"},
+  {"nome": "Esquiva 1 ms fora da janela do Parry é comum", "hit": {"ImpactMs": 1000, "Telegraph": "Standard"}, "press": {"AtMs": 849.0, "Action": "Dodge"}, "allowDodge": true, "esperado": "Dodge"},
+  {"nome": "Esquiva no limite de dentro", "hit": {"ImpactMs": 1000, "Telegraph": "Standard"}, "press": {"AtMs": 780.0, "Action": "Dodge"}, "allowDodge": true, "esperado": "Dodge"},
+  {"nome": "Esquiva 1 ms cedo demais", "hit": {"ImpactMs": 1000, "Telegraph": "Standard"}, "press": {"AtMs": 779.0, "Action": "Dodge"}, "allowDodge": true, "esperado": "TooEarly"},
+  {"nome": "Esquiva funciona em golpe especial", "hit": {"ImpactMs": 1000, "Telegraph": "SpecialTrap"}, "press": {"AtMs": 780.0, "Action": "Dodge"}, "allowDodge": true, "esperado": "Dodge"},
+  {"nome": "Esquiva proibida pelo Pacto da Lâmina", "hit": {"ImpactMs": 1000, "Telegraph": "Standard"}, "press": {"AtMs": 950, "Action": "Dodge"}, "allowDodge": false, "esperado": "Hit"},
+  {"nome": "Armadilha em golpe especial", "hit": {"ImpactMs": 1000, "Telegraph": "SpecialTrap"}, "press": {"AtMs": 780.0, "Action": "TrapTrigger"}, "allowDodge": true, "esperado": "TrapSuccess"},
+  {"nome": "Armadilha em golpe comum não serve", "hit": {"ImpactMs": 1000, "Telegraph": "Standard"}, "press": {"AtMs": 950, "Action": "TrapTrigger"}, "allowDodge": true, "esperado": "Hit"}
+]

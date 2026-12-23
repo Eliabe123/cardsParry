@@ -1,0 +1,11 @@
+[
+  {"raridade": "Common", "emBreak": true, "primeira": false, "esperado": 0.8},
+  {"raridade": "Common", "emBreak": false, "primeira": false, "esperado": 0.266667},
+  {"raridade": "Common", "emBreak": false, "primeira": true, "esperado": 1.0},
+  {"raridade": "Rare", "emBreak": true, "primeira": false, "esperado": 0.5},
+  {"raridade": "Rare", "emBreak": false, "primeira": false, "esperado": 0.166667},
+  {"raridade": "Rare", "emBreak": false, "primeira": true, "esperado": 1.0},
+  {"raridade": "Epic", "emBreak": true, "primeira": false, "esperado": 0.3},
+  {"raridade": "Epic", "emBreak": false, "primeira": false, "esperado": 0.1},
+  {"raridade": "Epic", "emBreak": false, "primeira": true, "esperado": 1.0}
+]

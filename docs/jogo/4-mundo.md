@@ -1,0 +1,65 @@
+# 4. Mundo e História
+
+## Lore
+O mundo está sendo **esquecido**. Quando alguém é esquecido, sobra um **Eco**, e as cartas são Ecos presos. O SyncRate é o quanto aquela memória confia em você. Morrer é ser esquecido. **Virada:** o Treinador também é um Eco que alguém invocou.
+
+## Primeira vez no jogo
+**Sem menu antes da primeira luta.** Abertura curta, luta, captura, e só na fogueira o jogador escolhe nome, visual, passado e modo. Minuto a minuto em `8-lancamento.md`.
+
+## Entrada no jogo (da segunda vez em diante)
+* **Abertura:** cena 3D viva de um acampamento à noite, com o Treinador e a carta principal na fogueira. O jogo carrega por trás. Nada de tela de "Loading".
+* **Menu na mesma cena**, com a câmera deslizando: **PLAY** (slots e modo), **CUSTOM** (visual do Treinador em camadas) e **CRÉDITOS** (com recordes).
+* **A fogueira muda:** amigos feitos aparecem sentados nela, e no Abismo o fogo fica fraco.
+* **Tutorial:** cerca de 3 minutos, pulável sem perder nada. Pode ser refeito na fogueira.
+
+## Contratos: o centro do RPG
+1. **Investigar:** pistas, testemunhas e rastros.
+2. **Preparar:** o Álbum revela fraqueza e ritmo dos golpes. Na fogueira, o jogador escolhe óleo e comida.
+3. **Caçar:** luta ou conversa.
+4. **Decidir:** derrotar, capturar ou libertar. Cada opção custa algo, e o jogo não diz qual é a certa.
+
+Em grupo, a decisão é por voto (`9-coop.md`). Parte das consequências aparece mais tarde, em outro lugar. Nada de "mate 10".
+
+## Amizade e facções
+* 5 níveis por NPC, com missão, cena e recompensa (carta, técnica, relíquia ou elemento). **No lançamento, 3 níveis:** com 3 NPCs, são 9 cenas em vez de 15.
+* **Facções (update 2.2):** rivais fecham técnicas uma da outra **naquele slot**. Fazem mais sentido com mais de uma região.
+* Amizade dá **opção**, não poder obrigatório: sempre existe outro caminho de força igual.
+
+## Toques de RPG de mesa
+* **d20 + Talentos do atributo**, 1 ou 2 vezes por contrato, fora da luta. O servidor rola, a tela mostra.
+* **Falhar abre outro caminho.** 1 e 20 naturais têm cenas próprias.
+* **Passado do personagem** muda falas, pistas e soluções.
+* **Narrador** comenta em texto o que o jogador faz.
+* Rolar de novo nunca é vendido.
+
+## Ambientação
+O mundo continua vivendo quando ninguém olha.
+* **NPCs** com casa, trabalho e horário. Lembram se foram ajudados, ignorados ou atacados.
+* **Animais** caçam, fogem, bebem água e dormem. Criaturas mudam conforme hora e clima.
+* **Clima com antecipação:** o vento muda antes da chuva. Poças, neblina, poeira.
+* **Rastros** na neve e na lama, que também são pistas.
+* **Encontros na estrada** curtos e opcionais, sem repetir até a lista acabar.
+* **Som antes de música.** A trilha entra em momentos marcados.
+* **HUD discreto** na exploração.
+
+**Sem exagero:** nada de fome obrigatória, animação lenta para cada item ou viagem longa sem atalho.
+
+**No celular:** região pequena e densa. Só quem está perto é simulado; de longe, o servidor sabe apenas onde cada NPC deveria estar.
+
+## Fogueira
+Salva loot, recarrega o Frasco, edita deck, técnicas e Focus e cozinha bônus temporários. Os Pactos chegam no update de risco.
+
+## Motivo para voltar amanhã
+**Memória do Dia:** um Boss conhecido com ritmo e regra diferentes, igual para todos, prêmio fixo na primeira vitória e placar do dia, separado por tamanho de grupo. É o desafio para quem achou os Bosses fáceis em quarteto. Quem falta não é punido.
+
+## Cutscenes
+Feitas no próprio jogo, poucas e puláveis: abertura, Bosses e viradas.
+
+## Depois do lançamento
+* **Montarias:** cartas de terra, água ou voo que abrem áreas. Nome e cuidado criam vínculo.
+* **Santuário:** ilha pessoal onde cartas fora do deck produzem materiais.
+* **Ruínas e templos:** 3 a 5 lutas seguidas e um guardião.
+* **Treinadores rivais**, com deck e armadilhas próprios.
+* **Eclipse e Fenda:** o céu muda e abre zonas de risco.
+* **World Boss e raids** em grupo.
+* **Modo História** ligando as regiões.

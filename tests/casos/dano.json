@@ -1,0 +1,9 @@
+[
+  {"ataque": 78, "potencia": 100, "defesa": 50, "esperado": 52},
+  {"ataque": 78, "potencia": 220, "defesa": 50, "qte": true, "esperado": 143},
+  {"ataque": 78, "potencia": 220, "defesa": 50, "elemento": 1.25, "qte": true, "quebrado": true, "esperado": 268},
+  {"ataque": 78, "potencia": 100, "defesa": 50, "elemento": 0.8, "esperado": 42},
+  {"ataque": 1, "potencia": 10, "defesa": 900, "esperado": 1},
+  {"ataque": 100, "potencia": 100, "defesa": 0, "esperado": 100},
+  {"ataque": 101, "potencia": 50, "defesa": 0, "esperado": 51}
+]

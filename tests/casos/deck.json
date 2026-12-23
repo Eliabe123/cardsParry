@@ -1,0 +1,8 @@
+[
+  {"nome": "Seis cartas no limite exato", "cartas": [{"Species": "s0", "Cost": 2}, {"Species": "s1", "Cost": 2}, {"Species": "s2", "Cost": 2}, {"Species": "s3", "Cost": 2}, {"Species": "s4", "Cost": 2}, {"Species": "s5", "Cost": 2}], "limite": 12, "esperado": "Ok"},
+  {"nome": "Passou 1 do limite", "cartas": [{"Species": "s0", "Cost": 2}, {"Species": "s1", "Cost": 2}, {"Species": "s2", "Cost": 2}, {"Species": "s3", "Cost": 2}, {"Species": "s4", "Cost": 2}, {"Species": "s5", "Cost": 3}], "limite": 12, "esperado": "TooExpensive"},
+  {"nome": "Sete cartas", "cartas": [{"Species": "s0", "Cost": 2}, {"Species": "s1", "Cost": 2}, {"Species": "s2", "Cost": 2}, {"Species": "s3", "Cost": 2}, {"Species": "s4", "Cost": 2}, {"Species": "s5", "Cost": 2}, {"Species": "s6", "Cost": 1}], "limite": 24, "esperado": "TooMany"},
+  {"nome": "Espécie repetida", "cartas": [{"Species": "a", "Cost": 1}, {"Species": "a", "Cost": 1}], "limite": 12, "esperado": "DuplicateSpecies"},
+  {"nome": "Deck com menos de seis pode", "cartas": [{"Species": "a", "Cost": 6}], "limite": 12, "esperado": "Ok"},
+  {"nome": "Vazio", "cartas": [], "limite": 12, "esperado": "Ok"}
+]

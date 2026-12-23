@@ -1,0 +1,7 @@
+std = "roblox"
+exclude = ["src/server/Vendor/*"]
+
+[lints]
+# Variáveis prefixadas com _ (ex: _player) já são ignoradas por padrão pelo Selene.
+unused_variable = "warn"
+shadowing = "warn"

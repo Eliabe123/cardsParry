@@ -1,0 +1,95 @@
+# 2. Combate
+
+Números ficam em `src/shared/Configs/BalanceConfig.luau`. Se o texto e a configuração discordarem no número, vale a configuração.
+
+## Campo
+* **Treinador + 1 carta de Vanguarda.** Em grupo, cada pessoa leva a sua (`9-coop.md`).
+* As outras cartas do deck ficam na mão: dão passivas e entram por troca ou armadilha.
+* A arena se forma no próprio mapa, sem tela de loading. Outros jogadores podem assistir.
+* **O inimigo fica reservado** para quem começou a luta. Boss é de cada jogador ou grupo, sem fila. Sem espaço no local, a luta vai para o ponto de arena mais próximo.
+* **Parado por 60 s** no próprio turno (20 s em grupo): o jogo usa o ataque básico.
+* **Derrota:** o Treinador chega a 0 de vida. Se a Vanguarda cai, outra carta entra sem gastar o turno.
+* **Tentar de novo:** perdeu para um Boss na Jornada, a revanche é na hora. A perda de loot só acontece se desistir.
+
+## Turno do jogador
+Começa com `+1 AP`. O jogador faz **ações livres** e termina com **uma ação principal**.
+
+| Ação | Custo | Encerra o turno? |
+| :--- | :--- | :--- |
+| **Mira Livre** | 1 AP, até 3 por turno | Não. Cada tiro tem 70% da força do anterior. Quebra escudo, acerta ponto fraco e aplica elemento |
+| **Armar armadilha** | AP da carta | Não. 1 carta virada para baixo por vez |
+| **Frasco da Fogueira** | 1 das 2 cargas | Não. 1 por turno |
+| **Ataque básico** | Nenhum | Sim. Treinador e carta batem juntos e geram 2 AP |
+| **Técnica** | AP da técnica | Sim. Tem QTE: acertar aumenta dano e enche o Overdrive |
+| **Domínio** | AP da carta | Sim. Muda a arena por alguns turnos |
+| **Overdrive** | Barra cheia | Sim |
+| **Troca Tática** | Nenhum | Sim, salvo sinergia que diga o contrário |
+
+**No celular, 4 botões:** Atacar, Cartas, Mirar e Tática. Tática abre troca, armadilha, domínio e, quando existir, posição.
+
+## Turno do inimigo
+Cada golpe tem animação de preparo, flash e som. O aviso anuncia o golpe, mas não entrega o tempo exato.
+
+| Resposta | Janela antes do impacto | Acertou | Errou |
+| :--- | :--- | :--- | :--- |
+| **Esquiva** | 220 ms | Sem dano | 60% do dano |
+| **Esquiva Perfeita** | Dentro da janela do Parry | Sem dano, tira um pouco de Postura. A cada 2, `+1 AP` | — |
+| **Parry** | 150 ms | Sem dano, `+1 AP`, enche Overdrive e tira Postura | 100% do dano |
+| **Armadilha** | 220 ms, só no golpe especial | Anula, devolve ou vira o jogo | 100% do dano |
+
+* **Sem teto de AP por turno.** O limite é o máximo de 9.
+* **Contra-Ataque Sincronizado:** responder o combo **inteiro** com Parry ou Armadilha. Quanto mais golpes, mais forte. Uma Esquiva cancela o contra-ataque, mas o AP fica.
+* **Ritmo:** cada inimigo tem pausas, golpes atrasados e fintas próprias. Toda finta precisa ser legível na animação.
+* **1 tentativa por golpe.** Apertar cedo demais perde aquele golpe, e só ele. Por isso a finta funciona e apertar sem parar não. No tempo assistido são 2 tentativas.
+* **Golpe especial (roxo/dourado):** Parry não funciona, Esquiva funciona, Armadilha é a resposta forte.
+* **Tempo assistido:** janelas maiores, só na Jornada. Fora dela, vale o padrão.
+
+## Elementos na luta
+* **Vantagem:** `+25%` de dano e Postura. **Desvantagem:** `-20%`. O ciclo está em `3-cartas.md`.
+* **Reação:** a arma aplica um estado, e a carta detona. Exemplo: Encharcado + Raio atinge em área.
+
+## Break e captura
+Fraqueza, reação, Parry e contra-ataque tiram Postura. No **Break**, o alvo perde o turno, sofre 50% mais dano e abre a melhor chance de captura.
+
+**Capturar** é uma ação principal e gasta 1 **Carta de Selo**, acertando ou não:
+* Chance no Break: Comum 80%, Rara 50%, Épica 30%. Fora do Break, um terço disso.
+* A tela mostra a chance antes de lançar. A primeira captura do jogo sempre funciona.
+* A Postura é **de cada inimigo**. Mob comum precisa quebrar antes de morrer, senão ninguém captura.
+* Boss não é capturado: a carta dele vem por drop.
+
+## Overdrive
+Toda carta tem um. Sem o Ápice, é a versão básica da melhor técnica dela. O Ápice dá a versão exclusiva.
+
+## Rank de Estilo
+De `D` a `SS`. Sobe com Parry, reação e armadilha, cai ao tomar dano. Ranks altos aumentam XP e drop (e Ecos, a partir do update 2.2), e a música cresce junto.
+
+## Tipos de luta
+* **Mob comum:** cerca de 1 minuto, com combos de 1 a 3 golpes. Atacar primeiro no mapa dá `+2 AP`. Inimigo muito mais fraco foge ou é vencido na hora.
+* **Boss:** 3 a 8 minutos (até 10 em grupo), com fases que mudam o ritmo. Quem usa Parry termina mais rápido.
+
+| Boss do lançamento | Combo | Meta: jogador médio, primeira tentativa |
+| :--- | :--- | :--- |
+| 1º | 2 a 4 golpes, sem finta | Quase sempre vence. Iniciante também |
+| 2º | 3 a 5, com fintas | Vence cerca de 3 em 4 |
+| 3º | 4 a 6, muitas fintas | Vence cerca de 2 em 5 |
+
+## Elites
+1 em cada 8 criaturas do mapa vem com aura, nome e **1 modificador**. Dá o dobro de Gold e 1 Carta de Selo. A arte é a mesma.
+
+| Elite | O que muda |
+| :--- | :--- |
+| **Blindada** | Começa com escudo que só a Mira Livre quebra |
+| **Veloz** | 1 golpe a mais por combo |
+| **Sedenta** | Recupera vida quando acerta |
+| **Refletora** | Devolve parte do dano do próprio elemento |
+| **Furiosa** | Bate mais forte a cada rodada |
+| **Traiçoeira** | Mais golpes atrasados e fintas |
+
+## Conta do dano
+`Ataque × Potência ÷ 100 × 100 ÷ (100 + Defesa)`, vezes elemento, QTE (1,25) e Break (1,5). Arredonda só no fim, para o inteiro mais próximo, com mínimo de 1. Vida e Ataque sobem 4% por nível, do jogador e do inimigo.
+
+## Depois do lançamento
+* **2ª carta em campo** contra Boss, para quem joga sozinho.
+* **Posição:** frente (mais dano e risco) ou trás, trocando por AP no próprio turno.
+* **Corrente:** o Boss também arma cartas, e o jogador responde.
+* **Combo de dupla:** pares definidos em `Configs/` liberam um ataque com cut-in.

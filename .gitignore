@@ -1,0 +1,33 @@
+# Roblox Studio & Rojo
+*.rbxl
+*.rbxlx
+*.rbxl.lock
+*.rbxlx.lock
+sourcemap.json
+
+# Wally packages (recriados com `wally install`)
+Packages/
+ServerPackages/
+DevPackages/
+
+# Segredos & Ambientes Locais
+.env
+.env.local
+*.key
+
+# Python (orquestrador local)
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ai_logs/
+
+# Piloto automático
+.auto/
+PARAR
+entrega/ANDAMENTO.md
+
+# OS & Editores
+.DS_Store
+Thumbs.db
+.vscode/settings.json
