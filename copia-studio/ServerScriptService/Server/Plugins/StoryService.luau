@@ -12,10 +12,18 @@ local Core = script.Parent.Parent.Core
 local Router = require(Core.NetworkRouter)
 local Data = require(Core.DataService)
 local Registry = require(Core.Registry)
+local Bus = require(Core.EventBus)
+local Cards = require(Shared.Configs.Cards)
 
 local S = { Flag = "Contracts" }
 local rng = Random.new()
-local sessionClues: { [Player]: { [string]: boolean } } = {}
+local hunts: { [Player]: { [string]: any } } = {} -- criatura viva do contrato de cada um, por contrato
+local npcPart: { [string]: BasePart } = {}
+-- onde o NPC está AGORA (de noite ele anda até a fogueira)
+local function npcPos(id: string): Vector3
+	local p = npcPart[id]
+	return if p and p.Parent then p.Position else W.Npcs[id].pos
+end
 
 local function L(t: any, pl: Player?): string
 	local s = Data.account(pl :: Player)
@@ -38,6 +46,13 @@ local function give(pl: Player, slot: any, r: any)
 	if r.gold then slot.gold += r.gold end
 	if r.seals then slot.seals += r.seals end
 	if r.relic then slot.flags["relic_" .. r.relic] = true end
+	-- carta única de amizade ou contrato: só entra se ele ainda não conseguiu essa espécie por aqui
+	if r.card and not slot.flags["card_" .. r.card] then
+		slot.flags["card_" .. r.card] = true
+		Data.addCard(pl, Data.newCard(r.card, { origin = "story" }), "story", true)
+		local nm = Cards.Species[r.card].name
+		task.delay(3, function() if pl.Parent then say(pl, L({ pt = "Carta nova: " .. nm.pt .. "!", en = "New card: " .. nm.en .. "!" }, pl)) end end)
+	end
 end
 local function addFriend(pl: Player, slot: any, npc: string, pts: number)
 	local f = friendOf(slot, npc)
@@ -60,6 +75,8 @@ local function pastBonus(slot: any, cid: string): number
 	local p = Story.Past[slot.trainer.past]
 	return p and p.bonus[cid] or 0
 end
+
+local ensureHunt: (pl: Player, cid: string) -> ()
 
 local function view(pl: Player, npc: string)
 	local slot = Data.slot(pl)
@@ -91,7 +108,10 @@ local function view(pl: Player, npc: string)
 				if k == "talk" then extra = (" [d20 ≥ %d]"):format(e.d20 - pastBonus(slot, cid :: string)) end
 				table.insert(opts, { id = "end_" .. k, label = L(e.label, pl) .. extra .. "\n" .. L(e.cost, pl) })
 			end
+		elseif st.state == "rolling" then
+			text = L(ct.title, pl) .. "\n" .. L({ pt = "O dado ainda está rolando...", en = "The die is still rolling..." }, pl)
 		elseif st.state == "hunt" then
+			ensureHunt(pl, cid :: string)
 			text = L(ct.title, pl) .. "\n" .. L({ pt = "A criatura espera perto do local. Vá até lá.", en = "The creature waits near the site. Go there." }, pl)
 		else
 			text = L(ct.later, pl)
@@ -108,8 +128,11 @@ local function finish(pl: Player, cid: string, ending: string, forcedFail: boole
 	local ct = Story.Contracts[cid]
 	local e = ct.endings[ending]
 	local st = cstate(slot, cid)
+	if st.state == "done" then return end -- cada contrato paga uma vez só
 	st.state = "done" st.ending = ending
+	if hunts[pl] then hunts[pl][cid] = nil end
 	give(pl, slot, e.rewards)
+	if ct.card then give(pl, slot, { card = ct.card }) end -- qualquer final deixa a mesma carta
 	addFriend(pl, slot, ct.npc, e.friend)
 	slot.flags[e.flag] = true
 	Data.save(pl, false) Data.push(pl)
@@ -122,17 +145,43 @@ local function startHunt(pl: Player, cid: string)
 	if not slot then return end
 	local ct = Story.Contracts[cid]
 	local st = cstate(slot, cid)
+	if st.state == "done" then return end
 	st.state = "hunt"
+	hunts[pl] = hunts[pl] or {}
+	local alive = hunts[pl][cid]
+	if alive and alive.part.Parent then return end -- só uma criatura por contrato
 	local WS = Registry.WorldSpawns
 	if not WS then return finish(pl, cid, "talk") end
 	local t = ct.target
 	local c = WS.spawnNow(t.species, ct.site + Vector3.new(0, 0, 0), t.level, t.elite)
 	c.part:SetAttribute("ContractId", cid)
-	c.extraOnEnd = function(result: string)
-		if result == "Captured" then finish(pl, cid, "capture")
-		elseif result == "Victory" then finish(pl, cid, "fight") end
+	c.ownerId = pl.UserId
+	hunts[pl][cid] = c
+	c.extraOnEnd = function(result: string, b: any)
+		if b and b.captured and b.captured[pl.UserId] then finish(pl, cid, "capture")
+		elseif result == "Victory" or result == "Captured" then finish(pl, cid, "fight") end
 	end
 	Data.touch(pl)
+end
+ensureHunt = function(pl: Player, cid: string)
+	local slot = Data.slot(pl)
+	if slot and cstate(slot, cid).state == "hunt" then startHunt(pl, cid) end
+end
+
+-- Ao entrar: o dado que ficou rolando volta para a escolha, a caçada volta ao mapa e cartas de amizade antigas são entregues
+function S.resume(pl: Player)
+	local slot = Data.slot(pl)
+	if not slot then return end
+	for _, cid in Story.Order do
+		local st = slot.contracts[cid]
+		if st and st.state == "rolling" then st.state = "ready" end
+		if st and st.state == "hunt" then startHunt(pl, cid) end
+		if st and st.state == "done" and Story.Contracts[cid].card then give(pl, slot, { card = Story.Contracts[cid].card }) end
+	end
+	for id, n in Story.Npcs do
+		local f = slot.friendship[id]
+		if f then for i = 1, f.claimed do if n.rewards[i] and n.rewards[i].card then give(pl, slot, { card = n.rewards[i].card }) end end end
+	end
 end
 
 function S.init()
@@ -148,7 +197,7 @@ function S.start()
 		local n = Story.Npcs[d.npc]
 		if not slot or not n or pl:GetAttribute("InBattle") then return end
 		local pos = (pl.Character and pl.Character:FindFirstChild("HumanoidRootPart") :: BasePart?)
-		local np = W.Npcs[d.npc].pos
+		local np = npcPos(d.npc)
 		if not pos or (Vector3.new(pos.Position.X, 0, pos.Position.Z) - Vector3.new(np.X, 0, np.Z)).Magnitude > 16 then return end
 		local cid: string? = nil
 		for _, id in Story.Order do if Story.Contracts[id].npc == d.npc then cid = id end end
@@ -167,6 +216,7 @@ function S.start()
 			local e = ct.endings[k]
 			if st.state ~= "ready" or not e then return end
 			if e.d20 then
+				st.state = "rolling" -- um dado por vez: sem isto dava para rolar várias vezes antes do resultado
 				local roll = rng:NextInteger(1, 20)
 				local need = e.d20 - pastBonus(slot, cid)
 				local ok = roll >= need or roll == 20
@@ -174,6 +224,7 @@ function S.start()
 				Router.send("D20Roll", pl, { roll = roll, need = need, ok = ok })
 				if roll == 1 then narrate(pl, "nat1") elseif roll == 20 then narrate(pl, "nat20") end
 				task.delay(2.2, function()
+					if not pl.Parent or st.state ~= "rolling" then return end
 					if ok then finish(pl, cid, k) else say(pl, L({ pt = "Falhou. Outro caminho se abre: a luta.", en = "Failed. Another path opens: the fight." }, pl)) startHunt(pl, cid) end
 				end)
 				return
@@ -199,11 +250,21 @@ function S.start()
 		say(pl, L({ pt = "Seu passado: ", en = "Your past: " }, pl) .. L(Story.Past[d.id], pl))
 	end)
 
+	Players.PlayerRemoving:Connect(function(pl) hunts[pl] = nil end)
+	local function resumeWhenReady(pl: Player)
+		local t = os.clock()
+		while os.clock() - t < 30 and not (Registry.WorldSpawns and Registry.WorldSpawns.ready()) do task.wait(0.5) end
+		if pl.Parent then S.resume(pl) end
+	end
+	Bus.on("PlayerDataLoaded", resumeWhenReady)
+	for _, pl in Players:GetPlayers() do if Data.get(pl) then task.spawn(resumeWhenReady, pl) end end
+
 	-- NPCs e pistas viram ProximityPrompts
 	task.spawn(function()
 		repeat task.wait(0.5) until workspace:FindFirstChild("World") and workspace.World:GetAttribute("Built")
 		for _, p in CollectionService:GetTagged("NpcSpot") do
 			local id = p:GetAttribute("NpcId") :: string
+			npcPart[id] = p
 			local pp = Instance.new("ProximityPrompt")
 			pp.ActionText = Story.Npcs[id].name pp.ObjectText = "" pp.HoldDuration = 0 pp.MaxActivationDistance = 10 pp.RequiresLineOfSight = false
 			pp.Parent = p

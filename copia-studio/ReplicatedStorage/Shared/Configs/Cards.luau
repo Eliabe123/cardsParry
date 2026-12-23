@@ -30,23 +30,31 @@ local passives: { [string]: string } = {
 	Tank = "ThickSkin", Duelist = "ParryStreak", Mage = "ElementalFocus", Support = "Warmth", Trapper = "CheapTraps",
 }
 
+local passiveText: { [string]: { name: { pt: string, en: string }, desc: { pt: string, en: string } } } = {
+	ThickSkin = { name = { pt = "Pele Grossa", en = "Thick Skin" }, desc = { pt = "Você recebe 6% menos dano.", en = "You take 6% less damage." } },
+	ParryStreak = { name = { pt = "Embalo", en = "Momentum" }, desc = { pt = "Cada Parry seguido: +4% de dano (até +20%). Levar um golpe zera.", en = "Each Parry in a row: +4% damage (up to +20%). Taking a hit resets it." } },
+	ElementalFocus = { name = { pt = "Foco Elemental", en = "Elemental Focus" }, desc = { pt = "Reações causam 10% a mais.", en = "Reactions deal 10% more." } },
+	Warmth = { name = { pt = "Aconchego", en = "Warmth" }, desc = { pt = "Você recupera 3% da vida a cada rodada.", en = "You recover 3% health each round." } },
+	Trap = { name = { pt = "Armadilha", en = "Trap" }, desc = { pt = "Pode ser armada contra golpes especiais de Boss (1 AP).", en = "Can be set against Boss special hits (1 AP)." } },
+}
+
 local raw = {
 	-- id, pt, en, elemento, classe, raridade, origem, condição, tamanho
 	{ "brasinha", "Brasinha", "Emberling", "Fire", "Duelist", "Common", "map", nil, 2.6 },
 	{ "fagulha", "Fagulha", "Sparkmage", "Fire", "Mage", "Rare", "map", nil, 3.0 },
 	{ "forjao", "Forjão", "Forgehorn", "Fire", "Tank", "Common", "map", nil, 3.4 },
-	{ "lume", "Lume", "Lumen", "Fire", "Support", "Epic", "contract:ponte", nil, 3.0 },
+	{ "lume", "Lume", "Lumen", "Fire", "Support", "Epic", "contract:ruina", nil, 3.0 },
 	{ "gotinha", "Gotinha", "Droplet", "Water", "Duelist", "Common", "map", nil, 2.4 },
 	{ "maresia", "Maresia", "Brinewisp", "Water", "Mage", "Common", "map", nil, 2.8 },
 	{ "bolha", "Bolha", "Bubbly", "Water", "Support", "Rare", "map", nil, 2.8 },
 	{ "anzol", "Anzol", "Hookfin", "Water", "Trapper", "Common", "friendship:mara", nil, 2.6 },
 	{ "zunido", "Zunido", "Buzzfang", "Lightning", "Trapper", "Rare", "map", nil, 2.8 },
 	{ "pedraio", "Pedraio", "Stonebolt", "Lightning", "Tank", "Common", "map", nil, 3.4 },
-	{ "chispa", "Chispa", "Zappet", "Lightning", "Mage", "Epic", "contract:eco", nil, 3.0 },
+	{ "chispa", "Chispa", "Zappet", "Lightning", "Mage", "Epic", "contract:lagoa", nil, 3.0 },
 	{ "pilha", "Pilha", "Voltling", "Lightning", "Support", "Rare", "map", nil, 2.8 },
 	{ "pluma", "Pluma", "Featherkin", "Wind", "Duelist", "Common", "map", nil, 2.6 },
 	{ "rajada", "Rajada", "Gustwing", "Wind", "Support", "Rare", "friendship:tito", nil, 3.0 },
-	{ "redemunho", "Redemunho", "Whirlnook", "Wind", "Trapper", "Epic", "contract:nome", nil, 3.0 },
+	{ "redemunho", "Redemunho", "Whirlnook", "Wind", "Trapper", "Epic", "contract:vento", nil, 3.0 },
 	{ "ventania", "Ventania", "Stormcrown", "Wind", "Tank", "Mythic", "boss:3", nil, 4.2 },
 	{ "cascalho", "Cascalho", "Pebblet", "Earth", "Tank", "Common", "map", nil, 3.0 },
 	{ "raiz", "Raiz", "Rootsnap", "Earth", "Duelist", "Rare", "map", nil, 3.0 },
@@ -74,7 +82,8 @@ for _, r in raw do
 	table.insert(order, id)
 end
 
-local C = { Species = Cards, Order = order, Starter = "brasinha", Elements = elementColor }
+local C = { Species = Cards, Order = order, Starter = "brasinha", Elements = elementColor, Passives = passiveText }
+function C.passiveOf(id: string): any return passiveText[Cards[id].passive or "Trap"] end
 function C.get(id: string): Species return Cards[id] end
 function C.byElement(el: string): { Species } local o = {} for _, id in order do if Cards[id].element == el then table.insert(o, Cards[id]) end end return o end
 function C.byClass(cl: string): { Species } local o = {} for _, id in order do if Cards[id].class == cl then table.insert(o, Cards[id]) end end return o end

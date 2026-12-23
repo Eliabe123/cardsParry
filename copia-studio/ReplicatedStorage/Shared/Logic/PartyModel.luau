@@ -11,6 +11,9 @@ function M.invite(m: Model, from: any, to: any, now: number): boolean
 	local id = m.of[from]
 	local g = id and m.parties[id]
 	if g and (g.leader ~= from or #g.members >= M.MAX) then return false end
+	-- um convite por vez para cada pessoa: não dá para encher a tela dela
+	local old = m.invites[to]
+	if old and now - old.at <= M.INVITE_SECONDS then return false end
 	m.invites[to] = { from = from, at = now }
 	return true
 end
@@ -19,6 +22,8 @@ function M.accept(m: Model, who: any, now: number): (boolean, number?)
 	m.invites[who] = nil
 	if not inv or now - inv.at > M.INVITE_SECONDS or m.of[who] then return false, nil end
 	local id = m.of[inv.from]
+	-- quem convidou entrou em outro grupo e não é líder: o convite não vale mais
+	if id and m.parties[id].leader ~= inv.from then return false, nil end
 	if not id then
 		id = m.nextId m.nextId += 1
 		m.parties[id] = { leader = inv.from, members = { inv.from } }
@@ -29,6 +34,12 @@ function M.accept(m: Model, who: any, now: number): (boolean, number?)
 	table.insert(g.members, who)
 	m.of[who] = id
 	return true, id
+end
+-- Recusar libera um novo convite; sair do jogo apaga os convites que a pessoa fez
+function M.decline(m: Model, who: any) m.invites[who] = nil end
+function M.forget(m: Model, p: any)
+	m.invites[p] = nil
+	for to, inv in m.invites do if inv.from == p then m.invites[to] = nil end end
 end
 function M.leave(m: Model, p: any)
 	local id = m.of[p]

@@ -12,12 +12,14 @@ local B = require(RS.Shared.Configs.BalanceConfig)
 local Bus = require(script.Parent.EventBus)
 local Router = require(script.Parent.NetworkRouter)
 
-export type Profile = { key: string, userId: number, sessionId: string, account: Schema.AccountData, slotId: string, dirty: boolean, released: boolean, lastSave: number }
+export type Profile = { key: string, userId: number, sessionId: string, account: Schema.AccountData, slotId: string, dirty: boolean, released: boolean, lastSave: number, saving: boolean?, queued: boolean? }
 local D = {}
 D.Schema = Schema
 
 local LOCK_TIMEOUT = 120
 local STORE = "cardsParry_Save_v1"
+local SAVE_GAP = 10 -- segundos entre duas gravações pedidas pelo mesmo jogador (o limite do DataStore é do servidor todo)
+local EXIT_TRIES = 5
 local profiles: { [Player]: Profile } = {}
 local scrubbers: { (userId: number) -> () } = {}
 local emitLoaded = Bus.claim("PlayerDataLoaded")
@@ -28,7 +30,8 @@ local rng = Random.new()
 type Backend = {
 	name: string,
 	load: (key: string, sessionId: string) -> (any?, string?),
-	save: (key: string, data: any, sessionId: string, release: boolean) -> boolean,
+	-- devolve se gravou e, se não, o motivo: "lock" (outra sessão assumiu) ou "error" (vale tentar de novo)
+	save: (key: string, data: any, sessionId: string, release: boolean) -> (boolean, string?),
 	erase: (key: string) -> boolean,
 }
 local mockStore: { [string]: any } = {}
@@ -44,7 +47,7 @@ local mock: Backend = {
 	end,
 	save = function(key, data, sessionId, release)
 		local rec = mockStore[key]
-		if rec and rec.lock and rec.lock.id ~= sessionId then return false end
+		if rec and rec.lock and rec.lock.id ~= sessionId then return false, "lock" end
 		mockStore[key] = { data = HttpService:JSONEncode(data), lock = if release then nil else { id = sessionId, t = os.time() } }
 		return true
 	end,
@@ -75,24 +78,46 @@ local function realBackend(store: DataStore): Backend
 					return { data = data, lock = if release then nil else { id = sessionId, t = os.time() } }
 				end)
 			end)
-			return ok and good
+			if not ok then return false, "error" end
+			if not good then return false, "lock" end
+			return true, nil
 		end,
 		erase = function(key) return (pcall(function() store:RemoveAsync(key) end)) end,
 	}
 end
 local backend: Backend = mock
+-- O modo de teste (nada é salvo) só pode existir no Studio. No jogo publicado uma falha passageira nunca troca o save real por ele.
+function D.backendFor(isStudio: boolean, probeOk: boolean): string return if isStudio and not probeOk then "mock" else "datastore" end
+local offline: Backend = {
+	name = "offline",
+	load = function() return nil, "DataStore fora do ar" end, -- loadProfile avisa e tira o jogador, sem apagar nada
+	save = function() return false, "error" end,
+	erase = function() return false end,
+}
 local function pickBackend()
-	local ok, store = pcall(function() return DataStoreService:GetDataStore(STORE) end)
-	if ok then
-		local probe = pcall(function() store:GetAsync("__probe") end)
-		if probe then backend = realBackend(store) return end
+	local isStudio = RunService:IsStudio()
+	local store: any = nil
+	for attempt = 1, if isStudio then 1 else 5 do
+		local ok, res = pcall(function() return DataStoreService:GetDataStore(STORE) end)
+		if ok then store = res break end
+		task.wait(attempt)
 	end
-	backend = mock
-	print("[DataService] sem acesso ao DataStore: usando o modo de teste local (nada é salvo de verdade)")
+	local probe = store ~= nil and (not isStudio or (pcall(function() store:GetAsync("__probe") end)))
+	if D.backendFor(isStudio, probe) == "mock" then
+		backend = mock
+		print("[DataService] sem acesso ao DataStore: usando o modo de teste local (nada é salvo de verdade)")
+	elseif store then backend = realBackend(store)
+	else
+		backend = offline
+		warn("[DataService] DataStore indisponível: ninguém entra até voltar")
+	end
 end
 function D.backendName(): string return backend.name end
 function D.useMock(on: boolean) if on then backend = mock else pickBackend() end end
 function D.mockStore() return mockStore end
+-- Só para testes: troca o armazenamento por um de mentira (ex.: que falha N vezes)
+function D.useBackend(b: any?) assert(RunService:IsStudio(), "só no Studio") backend = b or mock end
+function D.mockBackend(): any return mock end
 
 -- ===== Fábrica de cartas =====
 function D.newCard(species: string, opts: { origin: string?, sync: number?, shiny: boolean?, rng: Random? }?): Schema.CardInstance
@@ -108,6 +133,7 @@ function D.newCard(species: string, opts: { origin: string?, sync: number?, shin
 end
 
 local function countCards(slot: Schema.SlotData): number local n = 0 for _ in slot.cards do n += 1 end return n end
+function D.hasRoom(player: Player): boolean local s = D.slot(player) return s ~= nil and countCards(s) < B.Inventory.MaxCards end
 
 -- ===== Perfil =====
 function D.get(player: Player): Profile? return profiles[player] end
@@ -144,10 +170,11 @@ function D.touch(player: Player)
 	D.push(player)
 end
 
-function D.addCard(player: Player, card: Schema.CardInstance, source: string): boolean
+-- force: carta única (Boss, contrato, amizade) entra mesmo com a coleção cheia, para nunca se perder
+function D.addCard(player: Player, card: Schema.CardInstance, source: string, force: boolean?): boolean
 	local slot = D.slot(player)
 	if not slot then return false end
-	if countCards(slot) >= B.Inventory.MaxCards then return false end
+	if not force and countCards(slot) >= B.Inventory.MaxCards then return false end
 	slot.cards[card.uuid] = card
 	slot.album.seen[card.species] = true
 	slot.album.captured[card.species] = (slot.album.captured[card.species] or 0) + 1
@@ -227,12 +254,50 @@ local function loadProfile(player: Player)
 	if emitLoaded then emitLoaded(player, account) end
 end
 
+local function write(p: Profile, release: boolean): (boolean, string?)
+	p.saving = true
+	p.dirty = false -- antes de gravar: o que mudar durante a espera volta a marcar
+	local ran, ok, why = pcall(backend.save, p.key, p.account, p.sessionId, release)
+	p.saving = false
+	if not ran then ok, why = false, "error" end
+	if ok then p.lastSave = os.clock() else p.dirty = true end
+	return ok, why
+end
+-- release = false: pedido de gravação. Sai na hora se a última já faz SAVE_GAP segundos; senão, uma só fica agendada.
+-- release = true: saída. Espera a gravação em curso, solta o travamento e tenta de novo se o DataStore falhar.
 function D.save(player: Player, release: boolean): boolean
 	local p = profiles[player]
 	if not p or p.released then return false end
-	local ok = backend.save(p.key, p.account, p.sessionId, release)
-	if ok then p.dirty = false p.lastSave = os.clock() end
-	if release then p.released = true end
+	if release then
+		p.released = true
+		local t = os.clock()
+		while p.saving and os.clock() - t < 10 do task.wait(0.05) end
+		for attempt = 1, EXIT_TRIES do
+			local ok, why = write(p, true)
+			if ok then return true end
+			if why == "lock" then warn("[DataService] outra sessão assumiu o save " .. p.key) return false end
+			if attempt < EXIT_TRIES then task.wait(attempt) end
+		end
+		warn("[DataService] não consegui gravar a saída de " .. p.key)
+		return false
+	end
+	p.dirty = true
+	local left = SAVE_GAP - (os.clock() - p.lastSave)
+	if p.saving or left > 0 then
+		if not p.queued then
+			p.queued = true
+			task.delay(math.max(left, 1), function()
+				p.queued = false
+				if profiles[player] == p and not p.released and p.dirty then D.save(player, false) end
+			end)
+		end
+		return true
+	end
+	local ok, why = write(p, false)
+	if why == "lock" and not p.released then
+		p.released = true -- o save já é de outra sessão: parar aqui é melhor do que jogar sem salvar
+		player:Kick("Seu jogo foi aberto em outro lugar. O progresso de lá é o que vale.")
+	end
 	return ok
 end
 
@@ -244,6 +309,8 @@ function D.reload(player: Player): boolean
 	loadProfile(player)
 	return profiles[player] ~= nil
 end
+
+function D.anySaving(): boolean for _, p in profiles do if p.saving then return true end end return false end
 
 function D.registerScrubber(fn: (userId: number) -> ()) table.insert(scrubbers, fn) end
 -- Apaga os dados de um UserId, inclusive onde ele aparece nos perfis de outros (pedido de privacidade)
@@ -269,8 +336,9 @@ function D.start()
 	Players.PlayerAdded:Connect(function(pl) task.spawn(loadProfile, pl) end)
 	for _, pl in Players:GetPlayers() do task.spawn(loadProfile, pl) end
 	Players.PlayerRemoving:Connect(function(pl)
+		local p = profiles[pl]
 		D.save(pl, true)
-		profiles[pl] = nil
+		if profiles[pl] == p then profiles[pl] = nil end
 	end)
 	task.spawn(function()
 		while true do
@@ -279,7 +347,13 @@ function D.start()
 		end
 	end)
 	game:BindToClose(function()
-		for pl, p in profiles do if not p.released then D.save(pl, true) end end
+		-- todos ao mesmo tempo: o Roblox dá só 30 s para fechar
+		local left = 0
+		for pl, p in profiles do
+			if not p.released then left += 1 task.spawn(function() D.save(pl, true) left -= 1 end) end
+		end
+		local t = os.clock()
+		while (left > 0 or next(profiles) ~= nil and D.anySaving()) and os.clock() - t < 25 do task.wait(0.1) end
 	end)
 	Router.register("RequestSnapshot", { validate = function() return true end, handler = function(pl) D.push(pl) end })
 	Router.register("RequestSelectSlot", {

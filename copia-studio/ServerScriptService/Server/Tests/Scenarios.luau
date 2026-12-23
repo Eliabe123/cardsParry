@@ -79,4 +79,63 @@ S.meal1 = function(R, pl)
 	out.poor = T.cook(pl, "tea")
 	return out
 end
+-- #38 laboratório de efeitos (só teste no Studio): luta comum longa, Break e Overdrive sob comando. FxDelay (RS) = espera antes do golpe; FxOdBreak = Overdrive que também quebra
+S.fx_go = function(R, pl)
+	local C = R.CombatService
+	local t = os.clock()
+	while pl:GetAttribute("InBattle") and os.clock() - t < 10 do task.wait(0.3) end
+	local b = C.begin({ pl }, { kind = "wild", species = "brasinha", level = 1 })
+	if not b then return "luta nao comecou" end
+	R.__fxB = b
+	b.enemy.maxHp *= 30 b.enemy.hp = b.enemy.maxHp
+	local q = b.byUser[pl.UserId]
+	q.maxHp *= 20 q.hp = q.maxHp
+	pl:SetAttribute("DevBot", "parry")
+	return { id = b.id, eHp = b.enemy.hp, post = b.enemy.posture, maxPost = b.enemy.maxPosture }
+end
+local function fxWait(R, pl)
+	local b = R.__fxB
+	if not b or b.done then return nil, "sem luta" end
+	local t = os.clock()
+	while (b.phase ~= "player" or b.byUser[pl.UserId].mainDone) and os.clock() - t < 25 do task.wait(0.2) end
+	if b.phase ~= "player" then return nil, "fase " .. tostring(b.phase) end
+	return b, b.byUser[pl.UserId]
+end
+S.fx_break = function(R, pl)
+	local b, q = fxWait(R, pl)
+	if not b then return q end
+	local d = tonumber(game.ReplicatedStorage:GetAttribute("FxDelay")) or 1.5
+	task.delay(d, function()
+		local e = b.enemy
+		e.broken = false e.breakSkips = 0 e.posture = 1
+		R.CombatService.act(pl, { action = "Basic", battleId = b.id })
+	end)
+	return "break agendado em " .. d
+end
+S.fx_od = function(R, pl)
+	local b, q = fxWait(R, pl)
+	if not b then return q end
+	local d = tonumber(game.ReplicatedStorage:GetAttribute("FxDelay")) or 1.5
+	local brk = game.ReplicatedStorage:GetAttribute("FxOdBreak") == true
+	task.delay(d, function()
+		local e = b.enemy
+		if brk then e.broken = false e.breakSkips = 0 e.posture = 1 elseif not e.broken then e.posture = e.maxPosture end
+		q.overdrive = require(game.ReplicatedStorage.Shared.Configs.BalanceConfig).Combat.OverdriveMax
+		R.CombatService.act(pl, { action = "Overdrive", battleId = b.id })
+	end)
+	return "overdrive agendado em " .. d .. (if brk then " (com break)" else "")
+end
+S.fx_status = function(R, pl)
+	local b = R.__fxB
+	if not b then return "sem luta" end
+	local q = b.byUser[pl.UserId]
+	return { done = b.done, phase = b.phase, turn = b.turn, broken = b.enemy.broken, post = b.enemy.posture, hp = b.enemy.hp, od = q.overdrive, mainDone = q.mainDone, pHp = q.hp }
+end
+S.fx_end = function(R, pl)
+	local b = R.__fxB
+	pl:SetAttribute("DevBot", nil)
+	if b and not b.done then b.enemy.hp = 1 end
+	R.__fxB = nil
+	return "ok"
+end
 return S

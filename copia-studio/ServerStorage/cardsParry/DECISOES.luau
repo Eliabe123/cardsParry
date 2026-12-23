@@ -11,3 +11,7 @@
 -- [2026-12-23] copia-studio: NAO feita. HttpService bloqueia IP local; copiar 84 scripts (348 mil caracteres) pela conversa gastaria limite demais. Backup real = versoes do save_place no Roblox (v30 em 23/12). Reabrir a questao se achar um jeito barato (ex.: plugin que exporta .rbxm).
 -- [2026-12-23] MUSICA: busquei na Creator Store (gratis, verificados). Os resultados sao de terceiros (DistrokidOfficial), nao da conta Roblox. A ORDENS.md so libera 'audios oficiais e gratuitos da conta Roblox' e proibe material de desconhecido/de terceiros. DECISAO: NAO usei. Proximo caminho: musica gerada por codigo (AudioPlayer com sons embutidos em loop/camadas por Rank) ou so os sons embutidos do Roblox. Reabrir se o dono liberar as faixas DistroKid.
 -- XP: curva 60*1,35^(n-1) deixa os niveis 15+ muito lentos so com lutas comuns (78 lutas por nivel perto do 19). Nao alterado ainda: falta meta de duracao. Se alterar, mudar so Progression.XPGrowth e medir de novo com volta_final.
+-- Backup: a copia em disco foi feita por subagente lendo cada script pelo execute_luau (HttpService bloqueia localhost). Vale como copia de seguranca; a fonte da verdade continua sendo o Studio + versoes do save_place.
+-- Boss1.HitDamage 95->80: medio ganhava 2/10; agora 4/10. Meta adotada por mim: medio (80% de Parry) ganha o primeiro Boss entre 40% e 60%; novato perde; experiente ganha.
+-- Boss2.HitDamage 120->105 (medio 0/6 -> 3/8). Boss1.HitDamage 95 -> 75 em ajuste (80: 2/6; 70: 7/8).
+-- FECHADO: Boss1.HitDamage 75 (medio 4/8), Boss2.HitDamage 105 (medio 3/8).

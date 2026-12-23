@@ -3,7 +3,10 @@
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local A = {}
-local SLOTS = 8
+-- um ponto por jogador do servidor e folga: 8 fileiras de 8, longe uma da outra para não aparecer no fundo.
+-- As 2 primeiras arenas nascem com o servidor; as outras, só quando alguém precisa.
+local PER_ROW, ROWS, ROW_GAP, READY = 8, 8, 480, 2
+local SLOTS = PER_ROW * ROWS
 local used: { [number]: any } = {}
 local root: Folder? = nil
 
@@ -42,24 +45,34 @@ local function build(i: number, center: Vector3): Model
 	return m
 end
 
+local function rowOf(i: number): number return math.floor((i - 1) / PER_ROW) end
+local function centerOf(i: number): Vector3 return Vector3.new(-490 + ((i - 1) % PER_ROW) * 140, 0, -620 - rowOf(i) * ROW_GAP) end
+local function ensure(i: number): Model
+	local f = root :: Folder
+	local m = f:FindFirstChild("Arena_" .. i)
+	if m then return m :: Model end
+	-- chão escuro que serve de "vazio" ao redor das arenas daquela fileira
+	local r = rowOf(i)
+	if not f:FindFirstChild("ArenaGround_" .. r) then
+		part(f, { Name = "ArenaGround_" .. r, Size = Vector3.new(1400, 4, 400), Position = Vector3.new(0, -2.5, -620 - r * ROW_GAP), Color = Color3.fromRGB(20, 18, 30), Material = Enum.Material.Basalt })
+	end
+	return build(i, centerOf(i))
+end
+
 function A.start()
 	local r = workspace:FindFirstChild("Arenas")
 	if r then r:Destroy() end
 	local f = Instance.new("Folder") f.Name = "Arenas" f.Parent = workspace
 	root = f
-	-- chão escuro que serve de "vazio" ao redor das arenas
-	local g = part(f, { Name = "ArenaGround", Size = Vector3.new(1400, 4, 400), Position = Vector3.new(0, -2.5, -620), Color = Color3.fromRGB(20, 18, 30), Material = Enum.Material.Basalt })
-	for i = 1, SLOTS do
-		build(i, Vector3.new(-490 + (i - 1) * 140, 0, -620))
-	end
+	for i = 1, READY do ensure(i) end
 end
 
 function A.enter(b: any, spec: any)
 	local slot
 	for i = 1, SLOTS do if not used[i] then slot = i break end end
-	if not slot then slot = 1 end -- sem espaço: reaproveita o primeiro (lutas pesadas ficam em instâncias separadas por ponto)
+	if not slot then slot = 1 end -- só acontece com mais de 64 lutas ao mesmo tempo
 	used[slot] = b.id
-	local m = (root :: Folder):FindFirstChild("Arena_" .. slot) :: Model
+	local m = ensure(slot)
 	b.arena = m
 	b.arenaSlot = slot
 	local spots = {}
@@ -90,7 +103,7 @@ function A.join(b: any, player: Player)
 	rootPart.Anchored = true
 end
 function A.exit(b: any)
-	if b.arenaSlot then used[b.arenaSlot] = nil end
+	if b.arenaSlot and used[b.arenaSlot] == b.id then used[b.arenaSlot] = nil end
 	for _, p in b.participants do
 		local char = p.player.Character
 		local rootPart = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?

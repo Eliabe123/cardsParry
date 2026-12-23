@@ -23,6 +23,8 @@ local eliteCount = 0
 local root: Folder
 local SIM_RANGE = 220
 local AGGRO_RANGE = 14
+local SAFE_SECONDS = 6 -- depois de uma luta, dá tempo de se afastar antes de outra criatura perseguir
+local safeUntil: { [Player]: number } = {}
 
 local function isNight(): boolean return RS:GetAttribute("Night") == true end
 local function isStorm(): boolean return RS:GetAttribute("Weather") == "Storm" end
@@ -58,7 +60,7 @@ end
 local function destroyCreature(id: string)
 	local c = creatures[id]
 	if not c then return end
-	if c.elite then eliteCount -= 1 end
+	if c.elite and not c.forced then eliteCount -= 1 end
 	if c.zone then zoneCount[c.zone] = (zoneCount[c.zone] or 1) - 1 end
 	c.part:Destroy()
 	creatures[id] = nil
@@ -66,12 +68,14 @@ end
 
 local startEncounter: (players: { Player }, c: any, first: boolean) -> boolean
 
-local function makeCreature(zone: any, speciesId: string, boss: string?): any
+-- forced: criatura de contrato ou de teste. Não entra na conta de Elites do mapa nem persegue ninguém.
+local function makeCreature(zone: any, speciesId: string, boss: string?, forced: { elite: string? }?): any
 	local sp = Cards.Species[speciesId]
 	local id = HttpService:GenerateGUID(false)
 	local lv = if boss then Enemies.Bosses[boss].level else rng:NextInteger(zone.level[1], zone.level[2])
 	local elite: string? = nil
-	if not boss and eliteCount < B.World.MaxElites and rng:NextNumber() < B.Elite.SpawnChance then
+	if forced then elite = forced.elite
+	elseif not boss and eliteCount < B.World.MaxElites and rng:NextNumber() < B.Elite.SpawnChance then
 		elite = Enemies.EliteOrder[rng:NextInteger(1, #Enemies.EliteOrder)]
 		eliteCount += 1
 	end
@@ -100,19 +104,21 @@ local function makeCreature(zone: any, speciesId: string, boss: string?): any
 	pp.Parent = p
 	CollectionService:AddTag(p, "Creature")
 	p.Parent = root
-	local c = { id = id, part = p, species = speciesId, level = lv, elite = elite, zone = zone and zone.id, boss = boss, state = "wander", target = pos, waitUntil = 0, home = pos, aggro = (not boss) and rng:NextNumber() < 0.3, engaged = false, prompt = pp }
+	local c = { id = id, part = p, species = speciesId, level = lv, elite = elite, zone = zone and zone.id, boss = boss, state = "wander", target = pos, waitUntil = 0, home = pos, aggro = (not boss) and not forced and rng:NextNumber() < 0.3, forced = forced ~= nil, engaged = false, prompt = pp }
 	creatures[id] = c
 	if zone then zoneCount[zone.id] = (zoneCount[zone.id] or 0) + 1 end
 	pp.Triggered:Connect(function(pl)
-		if c.engaged then return end
+		if c.engaged or pl:GetAttribute("InBattle") then return end
+		if c.ownerId and c.ownerId ~= pl.UserId then Router.send("WorldNotice", pl, { text = "Esta criatura faz parte do contrato de outra pessoa." }) return end
 		if boss then
 			-- chefes pedem nível e o chefe anterior vencido
 			local slot = Data.slot(pl)
 			if not slot then return end
-			local need = ({ boss1 = 1, boss2 = 6, boss3 = 10 })[boss]
-			local prev = ({ boss2 = "boss1", boss3 = "boss2" })[boss]
-			if slot.trainer.level < need then Router.send("WorldNotice", pl, { text = ("Recomendado nível %d para este chefe."):format(need) }) return end
-			if prev and (slot.stats.bossWins[prev] or 0) < 1 then Router.send("WorldNotice", pl, { text = "Vença o chefe anterior primeiro." }) return end
+			local ok, why = Enemies.canFace(boss, slot.trainer.level, slot.stats.bossWins)
+			if not ok then
+				Router.send("WorldNotice", pl, { text = if why == "level" then ("Este chefe pede nível %d."):format(Enemies.Bosses[boss].needLevel) else "Vença o chefe anterior primeiro." })
+				return
+			end
 		end
 		startEncounter(if Registry.PartyService then Registry.PartyService.group(pl) else { pl }, c, c.state ~= "chase")
 	end)
@@ -130,7 +136,7 @@ local function nearestPlayer(pos: Vector3): (Player?, number)
 	for _, pl in Players:GetPlayers() do
 		local ch = pl.Character
 		local r = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
-		if r and not pl:GetAttribute("InBattle") then
+		if r and not pl:GetAttribute("InBattle") and os.clock() >= (safeUntil[pl] or 0) then
 			local d = (Vector3.new(r.Position.X, 0, r.Position.Z) - Vector3.new(pos.X, 0, pos.Z)).Magnitude
 			if d < bd then best, bd = pl, d end
 		end
@@ -144,27 +150,39 @@ startEncounter = function(players: { Player }, c: any, first: boolean): boolean
 	local spec
 	if c.boss then spec = { kind = "boss", bossId = c.boss, level = c.level }
 	else spec = { kind = "mob", species = c.species, level = c.level, elite = c.elite, firstStrike = first } end
-	c.engaged = true
-	c.prompt.Enabled = false
-	c.part:SetAttribute("Engaged", true)
-	spec.onEnd = function(result: string)
-		if c.extraOnEnd then pcall(c.extraOnEnd, result) end
+	-- Boss é de cada jogador ou grupo, sem fila: ele continua no mapa para os outros. Criatura comum fica reservada.
+	if not c.boss then
+		c.engaged = true
+		c.prompt.Enabled = false
+		c.part:SetAttribute("Engaged", true)
+	end
+	spec.onEnd = function(result: string, battle: any)
+		for _, pl in players do if pl.Parent then safeUntil[pl] = os.clock() + SAFE_SECONDS end end
+		if c.extraOnEnd then
+			local ok, err = pcall(c.extraOnEnd, result, battle)
+			if not ok then warn("[WorldSpawns] fim de contrato: " .. tostring(err)) end
+		end
+		if c.boss then return end
 		c.engaged = false
 		if c.part.Parent then
 			c.prompt.Enabled = true
 			c.part:SetAttribute("Engaged", nil)
+			c.part:SetAttribute("Alert", nil)
 			c.state = "wander"
 		end
-		if not c.boss and (result == "Victory" or result == "Captured") then
+		-- contrato de quem já saiu do servidor: a criatura vai embora com o dono (e volta quando ele voltar)
+		if c.ownerId and not Players:GetPlayerByUserId(c.ownerId) then destroyCreature(c.id) return end
+		if result == "Victory" or result == "Captured" then
 			local zid = c.zone
 			destroyCreature(c.id)
 			task.delay(B.World.MobRespawnSeconds, function()
-				for _, z in W.Zones do if z.id == zid then spawnInZone(z) end end
+				for _, z in W.Zones do if z.id == zid and (zoneCount[z.id] or 0) < z.cap then spawnInZone(z) end end
 			end)
 		end
 	end
 	local b = Combat.begin(players, spec)
 	if not b then
+		if c.boss then return false end
 		c.engaged = false
 		c.prompt.Enabled = true
 		c.part:SetAttribute("Engaged", nil)
@@ -180,12 +198,18 @@ end
 function S.creatures() return creatures end
 function S.spawnNow(speciesId: string, pos: Vector3, level: number?, elite: string?): any
 	local zone = { id = "dev", center = pos, radius = 4, level = { level or 1, level or 1 } }
-	local c = makeCreature(zone, speciesId, nil)
-	if elite then c.elite = elite c.part:SetAttribute("Elite", elite) end
+	local c = makeCreature(zone, speciesId, nil, { elite = elite })
 	c.part.Position = pos + Vector3.new(0, 1.7, 0)
 	c.home = pos c.target = pos
 	return c
 end
+-- Tira do mapa uma criatura que não está em luta (contrato encerrado, dono saiu)
+function S.remove(id: string)
+	local c = creatures[id]
+	if c and not c.engaged then destroyCreature(id) end
+end
+function S.ready(): boolean return root ~= nil and root.Parent ~= nil end
+function S.isSafe(pl: Player): boolean return os.clock() < (safeUntil[pl] or 0) end
 
 function S.init()
 	Router.declare("WorldNotice")
@@ -195,6 +219,10 @@ function S.start()
 	local f = workspace:FindFirstChild("Creatures")
 	if f then f:Destroy() end
 	root = Instance.new("Folder") root.Name = "Creatures" root.Parent = workspace
+	Players.PlayerRemoving:Connect(function(pl)
+		safeUntil[pl] = nil
+		for id, c in creatures do if c.ownerId == pl.UserId and not c.engaged then destroyCreature(id) end end
+	end)
 	-- chefes ficam sempre no lugar
 	for _, bid in Enemies.BossOrder do
 		local def = Enemies.Bosses[bid]
@@ -230,11 +258,11 @@ function S.start()
 				local part: Part = c.part
 				local pos = part.Position
 				local pl, dist = nearestPlayer(pos)
+				if c.state == "chase" and (not pl or dist > AGGRO_RANGE * 2) then c.state = "wander" part:SetAttribute("Alert", nil) end
 				if not pl or dist > SIM_RANGE then continue end
 				if c.aggro and dist < AGGRO_RANGE and c.state ~= "chase" then c.state = "chase" part:SetAttribute("Alert", true) end
 				if c.state == "chase" then
-					if not pl or dist > AGGRO_RANGE * 2 then c.state = "wander" part:SetAttribute("Alert", nil)
-					else
+					do
 						local r = (pl.Character :: Model):FindFirstChild("HumanoidRootPart") :: BasePart
 						local dir = (Vector3.new(r.Position.X, pos.Y, r.Position.Z) - pos)
 						if dir.Magnitude < 4 then

@@ -12,7 +12,7 @@ local list = {
 	{ "muralha", "vit", false, "Muralha", "Bulwark", "Se a Vanguarda cai, -20% de dano recebido por 1 rodada", "If the Vanguard falls, -20% damage taken for 1 round" },
 	{ "mao_amiga", "vit", true, "Mão Amiga", "Helping Hand", "Quem você levanta volta com 60% da vida. Sozinho: a carta que entra no lugar da caída traz +1 AP", "Revived allies return with 60% health. Solo: the replacing card brings +1 AP" },
 	{ "gatilho", "arm", false, "Gatilho", "Hair Trigger", "O 1º tiro da Mira causa 30% a mais", "First Aim shot deals 30% more" },
-	{ "olho_clinico", "arm", false, "Olho Clínico", "Keen Eye", "Ponto fraco tira 50% mais Postura", "Weak points deal 50% more Posture" },
+	{ "olho_clinico", "arm", false, "Olho Clínico", "Keen Eye", "Seus tiros da Mira tiram 50% mais Postura", "Your Aim shots deal 50% more Posture" },
 	{ "abertura", "arm", false, "Abertura", "Opening", "Atacar primeiro dá mais +1 AP", "Striking first gives +1 more AP" },
 	{ "marcar_alvo", "arm", true, "Marcar Alvo", "Mark Target", "Depois da sua Mira, o próximo ataque de outra pessoa ou da sua carta causa 10% a mais", "After your Aim, the next attack by another person or your card deals 10% more" },
 	{ "faisca", "mae", false, "Faísca", "Spark", "Estados elementais duram 1 rodada a mais", "Elemental statuses last 1 more round" },
@@ -59,6 +59,20 @@ function T.roll(rng: Random, owned: { string }, pastAttr: string?, count: number
 	end
 	take(pref)
 	while #out < count and #pool > 0 do take(pool) end
+	return out
+end
+-- Trocar um Talento: as mesmas opções de antes (menos o que ele já tem hoje), completando até "count" se faltar
+function T.reoffer(rng: Random, owned: { string }, dropped: string, offered: { string }?, pastAttr: string?, count: number): { string }
+	local out: { string } = {}
+	for _, id in offered or {} do
+		if T.Talents[id] and not table.find(owned, id) and not table.find(out, id) then table.insert(out, id) end
+	end
+	if not table.find(out, dropped) then table.insert(out, dropped) end
+	if #out < count then
+		local taken = table.clone(owned)
+		for _, id in out do table.insert(taken, id) end
+		for _, id in T.roll(rng, taken, pastAttr, count - #out) do table.insert(out, id) end
+	end
 	return out
 end
 return T

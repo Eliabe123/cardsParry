@@ -9,7 +9,7 @@ local Registry = require(Core.Registry)
 local Enemies = require(RS.Shared.Configs.Enemies)
 local Cards = require(RS.Shared.Configs.Cards)
 local S = { Flag = "DailyMemory" }
-local board: { [string]: { { name: string, turns: number } } } = {}
+local board: { [string]: { { name: string, userId: number, turns: number } } } = {}
 
 local function dayKey(): number return math.floor(os.time() / 86400) end
 function S.today(): { boss: string, level: number }
@@ -47,7 +47,8 @@ function S.start()
 			local key = tostring(dayKey())
 			for _, m in group do
 				local sl = Data.slot(m)
-				if sl then
+				-- só quem jogou pelo menos metade das rodadas
+				if sl and b.eligible and b.eligible[m.UserId] then
 					local turns = b.turn or 0
 					local prev = sl.daily.scores[key]
 					if not prev or turns < prev.turns then sl.daily.scores[key] = { turns = turns, size = size } end
@@ -57,7 +58,10 @@ function S.start()
 					end
 					local bk = key .. "_" .. size
 					board[bk] = board[bk] or {}
-					table.insert(board[bk], { name = m.DisplayName, turns = turns })
+					-- uma linha por pessoa: fica a melhor marca
+					local line = nil
+					for _, e in board[bk] do if e.userId == m.UserId then line = e end end
+					if line then line.turns = math.min(line.turns, turns) else table.insert(board[bk], { name = m.DisplayName, userId = m.UserId, turns = turns }) end
 					table.sort(board[bk], function(a, c) return a.turns < c.turns end)
 					while #board[bk] > 5 do table.remove(board[bk]) end
 					Data.save(m, false) Data.push(m)

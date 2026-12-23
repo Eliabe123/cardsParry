@@ -233,9 +233,16 @@ local function flashScreen(color: Color3, alpha: number)
 	UI.tween(els.flash, 0.25, { BackgroundTransparency = 1 })
 end
 -- faíscas do Parry: 12 estilhaços que saem do centro e somem (Régua: parada de tempo + faísca + empurrão)
-local function sparks(color: Color3, count: number?)
+-- at (opcional): ponto do mundo onde o golpe acertou (Break/Overdrive saem do inimigo, não do meio da tela)
+local function sparks(color: Color3, count: number?, at: Vector3?)
 	if not els.flash or not els.flash.Parent or settings().reducedFlash then return end
 	local parent = els.flash.Parent
+	local cx, cy = 0.5, 0.45
+	if at then
+		local cam = workspace.CurrentCamera
+		local p, onScreen = cam:WorldToViewportPoint(at)
+		if onScreen then cx, cy = p.X / cam.ViewportSize.X, p.Y / cam.ViewportSize.Y end
+	end
 	for i = 1, count or 12 do
 		local a = (i / (count or 12)) * math.pi * 2 + math.random() * 0.4
 		local len = 0.10 + math.random() * 0.10
@@ -243,12 +250,12 @@ local function sparks(color: Color3, count: number?)
 		f.AnchorPoint = Vector2.new(0.5, 0.5)
 		f.Size = UDim2.fromOffset(4 + math.random(0, 4), 14 + math.random(0, 10))
 		f.Rotation = math.deg(a) + 90
-		f.Position = UDim2.fromScale(0.5, 0.45)
+		f.Position = UDim2.fromScale(cx, cy)
 		f.BackgroundColor3 = if i % 3 == 0 then Color3.new(1, 1, 1) else color
 		f.BorderSizePixel = 0
 		f.ZIndex = 41
 		f.Parent = parent
-		UI.tween(f, 0.28, { Position = UDim2.fromScale(0.5 + math.cos(a) * len * 0.6, 0.45 + math.sin(a) * len), BackgroundTransparency = 1, Size = UDim2.fromOffset(2, 4) })
+		UI.tween(f, 0.28, { Position = UDim2.fromScale(cx + math.cos(a) * len * 0.6, cy + math.sin(a) * len), BackgroundTransparency = 1, Size = UDim2.fromOffset(2, 4) })
 		task.delay(0.32, function() f:Destroy() end)
 	end
 end
@@ -271,6 +278,27 @@ local function say(text: string, color: Color3?, hint: string?)
 	els.banner.TextColor3 = color or T.text
 	els.hint.Text = hint or ""
 end
+-- aviso grande que o "Seu turno" não apaga (Break, inimigo atordoado): pula na tela, segura e some sozinho.
+-- Antes o QUEBRADO! ia no banner e era trocado no mesmo quadro pelo estado novo (0 quadros na tela).
+local calloutLbl: TextLabel? = nil
+local function callout(text: string, color: Color3, secs: number)
+	if not gui or not els.root then return end
+	if calloutLbl then calloutLbl:Destroy() end
+	-- acima da faixa do Overdrive (30) e abaixo do flash (40): Overdrive que quebra mostra os dois
+	local l = UI.label(gui :: ScreenGui, text, { Size = UDim2.new(1, 0, 0, 52), Position = UDim2.new(0, 0, 0.17, 66), TextXAlignment = Enum.TextXAlignment.Center, Font = T.fontBold, TextSize = 46, TextColor3 = color, TextStrokeTransparency = 0, ZIndex = 32 })
+	calloutLbl = l
+	local sc = Instance.new("UIScale") sc.Scale = 1.5 sc.Parent = l
+	TweenService:Create(sc, TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	task.delay(secs, function()
+		if calloutLbl ~= l then return end
+		if not l.Parent then calloutLbl = nil return end
+		local tw = TweenService:Create(l, TweenInfo.new(0.3), { TextTransparency = 1, TextStrokeTransparency = 1 })
+		tw:Play()
+		tw.Completed:Wait()
+		if calloutLbl == l then calloutLbl = nil end
+		l:Destroy()
+	end)
+end
 
 -- ===== Render =====
 function C.refresh()
@@ -280,8 +308,11 @@ function C.refresh()
 	els.enemyName.Text = Text.pick(e.name)
 	els.enemyTag.Text = (if e.isBoss then L("boss") else (if e.elite then L("elite") .. " " .. L(e.elite) else "")) .. "  Nv " .. e.level
 	els.hpE.set(e.hp / e.maxHp) els.hpE.text(("%d / %d"):format(e.hp, e.maxHp))
-	els.postE.set(e.posture / e.maxPosture) els.postE.text(if e.broken then L("broken") else (L("posture") .. " " .. e.posture))
+	-- quebrado: barra cheia dourada com texto escuro (antes ficava vazia e preta, parecia "sem postura")
+	els.postE.set(if e.broken then 1 else e.posture / e.maxPosture) els.postE.text(if e.broken then L("broken") else (L("posture") .. " " .. e.posture))
 	els.postE.fill.BackgroundColor3 = if e.broken then T.accent else T.break_
+	local postLab = els.postE.frame:FindFirstChildOfClass("TextLabel")
+	if postLab then postLab.TextColor3 = if e.broken then T.bg else T.text end
 	els.shield.Text = if e.shield and e.shield > 0 then ("Escudo %d"):format(e.shield) else ""
 	els.turn.Text = L("turn") .. " " .. s.turn
 	els.rank.Text = s.style.rank
@@ -378,6 +409,22 @@ local function endDefenseSend()
 	Net.fire("CombatDefenseReport", { battleId = battleId, nonce = d.nonce, turn = d.turn, presses = d.presses })
 end
 
+-- faixa do Overdrive: sai sozinha depois de 1 s, ou antes, quando o inimigo começa o preparo do 1º golpe
+local odStrip: Frame? = nil
+local function odOut()
+	local f = odStrip
+	if not f then return end
+	odStrip = nil
+	if not f.Parent then return end
+	UI.tween(f, 0.2, { Position = UDim2.new(-0.75, 0, 0.37, 0) }).Completed:Wait()
+	f:Destroy()
+end
+-- segundos até o 1º aviso de golpe da defesa em curso (nil se não há defesa)
+local function secsToFirstCue(): number?
+	local h = defense and defense.hits and defense.hits[1]
+	if not h then return nil end
+	return math.min(h.CueMs, h.FakeAtMs or h.CueMs) / 1000 - (os.clock() - defense.start)
+end
 local function onSeed(seed: any)
 	if not active or seed.battleId ~= battleId then return end
 	mode = "defense"
@@ -390,6 +437,7 @@ local function onSeed(seed: any)
 	els.actions.Visible = false
 	els.trapBtn.Visible = seed.canTrap
 	say(L("defend"), T.bad, ("%s: %s   %s: %s"):format(L("parry"), Input.keyLabel("Parry"), L("dodge"), Input.keyLabel("Dodge")))
+	if odStrip then local s = secsToFirstCue() if s then task.delay(math.max(0, s - 0.1), odOut) end end
 end
 
 local function judgeNow(action: string, t: number)
@@ -450,6 +498,12 @@ local function worldPosOfUser(userId: number): Vector3
 	if r and r.root then return r.root.Position + Vector3.new(0, 4, 0) end
 	return (view.center or Vector3.zero) + Vector3.new(-15, 6, 0)
 end
+-- centro do sprite do inimigo (onde as faíscas do Break/Overdrive nascem)
+local function enemySparkPos(): Vector3?
+	local part = view.enemyPart :: BasePart?
+	if not part then return nil end
+	return part.Position + Vector3.new(0, (view.enemySize or 2.5) * 0.28, 0) -- mesmo StudsOffset do sprite
+end
 local function onFx(ev: any)
 	if not active then return end
 	local ty = ev.type
@@ -474,10 +528,10 @@ local function onFx(ev: any)
 		end
 	elseif ty == "heal" then popup(worldPosOfUser(ev.target), "+" .. ev.amount, T.good) Sfx.play("good")
 	elseif ty == "break" then
-		say(L("broken"), T.accent) Sfx.play("break_") flashScreen(Color3.new(1, 1, 1), 0.7) sparks(Color3.fromRGB(255, 230, 120), 24) hitstop(140) shake(2)
+		callout(L("broken"), T.accent, 1.8) Sfx.play("break_") flashScreen(Color3.new(1, 1, 1), 0.7) sparks(Color3.fromRGB(255, 230, 120), 24, enemySparkPos()) hitstop(140) shake(2)
 		if view.enemyAn then view.enemyAn:flash(0.4) end
 	elseif ty == "breakEnd" then say("", T.text)
-	elseif ty == "enemyStunned" then say(L("stunned"), T.accent) Sfx.play("good")
+	elseif ty == "enemyStunned" then if not calloutLbl then callout(L("stunned"), T.accent, 1.4) end Sfx.play("good")
 	elseif ty == "attack" then
 		local r = userRig(ev.userId)
 		if r then r.anim:play("attack") end
@@ -489,14 +543,19 @@ local function onFx(ev: any)
 	elseif ty == "reaction" then say(L("reaction"), T.accent) popup(enemyPos + Vector3.new(0, 3, 0), L("reaction"), T.accent, true) Sfx.play("perfect") flashScreen(T.accent, 0.35)
 	elseif ty == "counter" then say(if ev.group then L("groupCounter") else L("counter"), T.parry) Sfx.play("break_") flashScreen(T.parry, 0.5)
 	elseif ty == "overdrive" then
-		sparks(T.accent, 20)
-		local f = UI.panel(gui :: ScreenGui, { Size = UDim2.new(1.2, 0, 0, 90), Position = UDim2.new(-1.3, 0, 0.35, 0), Rotation = -6, BackgroundColor3 = Color3.fromRGB(30, 20, 60), ZIndex = 30 })
-		UI.label(f, "OVERDRIVE", { Size = UDim2.fromScale(0.5, 1), Position = UDim2.fromScale(0.3, 0), Font = T.fontBold, TextSize = 46, TextColor3 = T.accent, ZIndex = 31 })
-		local hold = UI.frame(f, { Size = UDim2.fromOffset(70, 70), Position = UDim2.new(0.17, 0, 0, 10), BackgroundTransparency = 1, ZIndex = 31 })
+		sparks(T.accent, 20, enemySparkPos())
+		-- faixa só do lado do jogador (até ~62% da largura): a defesa começa logo depois e o inimigo (à direita) precisa ficar à vista.
+		-- Antes a faixa cobria a tela toda por 1,25 s e saía pela direita, passando por cima do preparo do golpe inimigo.
+		if odStrip then odStrip:Destroy() odStrip = nil end
+		local f = UI.panel(gui :: ScreenGui, { Size = UDim2.new(0.56, 0, 0, 90), Position = UDim2.new(-0.75, 0, 0.37, 0), Rotation = -4, BackgroundColor3 = Color3.fromRGB(30, 20, 60), ZIndex = 30 })
+		odStrip = f
+		UI.label(f, "OVERDRIVE", { Size = UDim2.fromScale(0.68, 1), Position = UDim2.fromScale(0.3, 0), Font = T.fontBold, TextSize = 46, TextColor3 = T.accent, ZIndex = 31 })
+		local hold = UI.frame(f, { Size = UDim2.fromOffset(70, 70), Position = UDim2.new(0.12, 0, 0, 10), BackgroundTransparency = 1, ZIndex = 31 })
 		local an = Animator.new(hold, { kind = "creature", species = ev.species }):track() an:play("attack")
-		UI.tween(f, 0.25, { Position = UDim2.new(-0.1, 0, 0.35, 0) }, Enum.EasingStyle.Back)
+		UI.tween(f, 0.25, { Position = UDim2.new(-0.04, 0, 0.37, 0) }, Enum.EasingStyle.Back)
 		Sfx.play("break_") hitstop(150)
-		task.delay(1.0, function() UI.tween(f, 0.25, { Position = UDim2.new(1.3, 0, 0.35, 0) }).Completed:Wait() f:Destroy() end)
+		local s = secsToFirstCue()
+		task.delay(if s then math.clamp(s - 0.1, 0.3, 1.0) else 1.0, function() if odStrip == f then odOut() end end)
 	elseif ty == "seal" then Sfx.play("seal") popup(enemyPos, math.floor(ev.chance * 100 + 0.5) .. "%", T.accent, true)
 	elseif ty == "swap" then
 		local info = state

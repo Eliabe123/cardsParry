@@ -5,6 +5,7 @@ local Core = script.Parent.Parent.Core
 local Router = require(Core.NetworkRouter)
 local Data = require(Core.DataService)
 local Focus = require(RS.Shared.Logic.Focus)
+local Ops = require(RS.Shared.Logic.CardOps)
 local S = { Flag = "FocusTree" }
 local RESPEC = 50
 local function nearFire(pl: Player): boolean
@@ -25,10 +26,15 @@ function S.start()
 			if not nearFire(pl) then return Router.send("TrainerNotice", pl, { key = "far" }) end
 			local clean = {}
 			for br, pick in d.focus do if type(br) == "string" and type(pick) == "string" then clean[br] = pick end end
-			local ok = Focus.validate(clean, card.sync)
+			local ok = Focus.validate(clean, Ops.sync(card))
 			if not ok then return Router.send("TrainerNotice", pl, { key = "badfocus" }) end
-			local had = card.focus and next(card.focus) ~= nil
-			if had then
+			-- só cobra quando um galho feito sai ou muda; acrescentar galho é de graça
+			local old = card.focus or {}
+			local undo, same = false, true
+			for br, pick in old do if clean[br] ~= pick then undo = true same = false end end
+			for br, pick in clean do if old[br] ~= pick then same = false end end
+			if same then return end
+			if undo then
 				if slot.gold < RESPEC then return Router.send("TrainerNotice", pl, { key = "poor" }) end
 				slot.gold -= RESPEC
 			end

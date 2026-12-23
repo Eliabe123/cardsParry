@@ -25,7 +25,7 @@ NOTAS POR LINHA DA REGUA (nota so vale se a OUTRA IA der, com prova; aqui so fic
 TESTES (resultado e o que ficou so simulado):
  Grupo 2-4 jogadores reais no Studio (StudioTestService) ........ PASSOU: convite_luta, parado_e_saida (saida simulada), queda_levantar, boss1_niveis, saida_real (Kick de verdade, 2 jogadores)
  Robos novato/medio/experiente, lutas comuns ....................... PASSOU como medicao (nao e aprovacao): ~25-34 lutas por perfil, NAO 100 (corte de 10 min do teste do Studio) -> parcial
- Robos no Boss 1 ................................................... novato 0/6, medio(p=0,8) 2/6, experiente 6/6 (parcial: 6 lutas)
+ Robos nos Bosses (nivel do jogador = nivel do Boss, 1 carta, 6-10 lutas por celula, NAO 100) ... Boss1 novato 0/8, medio 4/8, experiente 6/6; Boss2 medio 3/8, experiente 6/6; Boss3 medio 1/6, experiente 3/6 (parcial)
  Variedade de builds (3 builds vencem o Boss 1) .................... PASSOU (simulado, robo)
  Celular (44 px) ................................................... PASSOU no simulador (iPhone 7 e Galaxy A06), so luta, submenu e menu da fogueira vistos; abas, defesa, QTE, resultado e vertical NAO vistos
  Loja (produto falso) .............................................. PASSOU (simulado); loja segue DESLIGADA; sem ID real

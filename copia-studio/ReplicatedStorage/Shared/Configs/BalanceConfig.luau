@@ -12,6 +12,8 @@ local B = {
 		BreakTurns = 1, CounterPowerPerParry = 30, WeaknessPosture = 18, AimPosture = 10,
 		FlaskCharges = 2, FlaskHealFraction = 0.35, TrainerBaseHP = 220, TrainerBaseATK = 60, TrainerDEF = 20, CardATKScale = 3, CardHPScale = 2, CardDEFScale = 1, VanguardShareOfHit = 0.5, ReactionMultiplier = 1.35, ReactionPosture = 15, QTEWindowMs = 220, QTEDurationMs = 1600, SwapAP = 0, TrapCost = 2, OverdrivePower = 2.4, PostureRegenFraction = 0.05, StyleXPBonus = 0.08,
 	},
+	-- passivas de classe: valem para qualquer carta do deck, uma vez por classe [INICIAL]
+	Passives = { ThickSkin = 0.94, ParryStreakStep = 0.04, ParryStreakMax = 5, ElementalFocus = 1.10, WarmthHeal = 0.03 },
 	Defense = {
 		Presets = {
 			Standard = { ParryWindowMs = 150, DodgeWindowMs = 220, TriesPerHit = 1 },
@@ -22,8 +24,8 @@ local B = {
 	},
 	Enemies = {
 		CommonMob = { HP = 480, Posture = 90, HitDamage = 60, MinHits = 1, MaxHits = 3, Feint = 0 },
-		Boss1 = { HP = 1800, Posture = 300, HitDamage = 95, MinHits = 2, MaxHits = 4, Feint = 0 },
-		Boss2 = { HP = 2300, Posture = 300, HitDamage = 120, MinHits = 3, MaxHits = 5, Feint = 0.10 },
+		Boss1 = { HP = 1800, Posture = 300, HitDamage = 75, MinHits = 2, MaxHits = 4, Feint = 0 },
+		Boss2 = { HP = 2300, Posture = 300, HitDamage = 105, MinHits = 3, MaxHits = 5, Feint = 0.10 },
 		Boss3 = { HP = 2500, Posture = 300, HitDamage = 140, MinHits = 4, MaxHits = 6, Feint = 0.12 },
 	},
 	Capture = {
@@ -34,7 +36,7 @@ local B = {
 	Progression = { MaxLevel = 20, LevelsPerTalent = 2, TalentChoices = 3, XPBase = 60, XPGrowth = 1.35 },
 	Coop = {
 		MaxPlayers = 4, HPPerExtraPlayer = 0.8, PosturePerExtraPlayer = 0.8, ChooseSeconds = 20,
-		MissedTurnsToAway = 2, RevivesPerPlayer = 1, ReviveHPFraction = 0.4,
+		MissedTurnsToAway = 2, JoinUntilTurn = 1, RevivesPerPlayer = 1, ReviveHPFraction = 0.4,
 		GroupCounterBonusPerExtra = 0.15, LastBreathAP = 1,
 		BondBonus = { [1] = 0, [2] = 0.10, [3] = 0.15, [4] = 0.20 },
 		MinActedFraction = 0.5, QuickMessageCooldownSeconds = 2, ReferralSeals = 5,

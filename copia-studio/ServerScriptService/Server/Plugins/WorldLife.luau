@@ -7,6 +7,21 @@ local W = require(RS.Shared.Configs.World)
 local S = { Flag = "WorldLife" }
 local DAY_SECONDS = 600 -- um dia inteiro dura 10 minutos
 local rng = Random.new()
+local WALK_SPEED = 5 -- studs por segundo
+-- lugar de cada um em volta da fogueira da vila, de noite
+local SEATS: { [string]: Vector3 } = { mara = Vector3.new(6, 0, 2), tito = Vector3.new(-6, 0, 2), brasa = Vector3.new(1, 0, 7) }
+
+-- altura do chão naquele ponto (sobe o morro do Tito em vez de atravessar)
+local rp = RaycastParams.new()
+rp.RespectCanCollide = true
+local function onGround(p: Vector3): Vector3
+	local world = workspace:FindFirstChild("World")
+	if not world then return p end
+	rp.FilterType = Enum.RaycastFilterType.Include
+	rp.FilterDescendantsInstances = { world }
+	local hit = workspace:Raycast(Vector3.new(p.X, 30, p.Z), Vector3.new(0, -40, 0), rp)
+	return Vector3.new(p.X, (if hit then hit.Position.Y else 0.4) + 0.5, p.Z)
+end
 
 local function setWeather(w: string) RS:SetAttribute("Weather", w) end
 
@@ -40,15 +55,20 @@ function S.start()
 	end)
 	-- NPCs: de noite vão para perto da fogueira da vila; de dia ficam no trabalho
 	task.spawn(function()
+		repeat task.wait(0.5) until workspace:FindFirstChild("World") and workspace.World:GetAttribute("Built")
 		local home: { [string]: Vector3 } = {}
+		local step = 0.2
 		while true do
-			task.wait(3)
+			task.wait(step)
 			local night = RS:GetAttribute("Night") == true
 			for _, p in CollectionService:GetTagged("NpcSpot") do
 				local id = p:GetAttribute("NpcId") :: string
-				home[id] = home[id] or p.Position
-				local target = if night then W.Fires.village.pos + Vector3.new(3 + #id % 3, 1, 3) else home[id]
-				p.Position = p.Position:Lerp(target, 0.35)
+				if not home[id] then home[id] = p.Position p.Position = onGround(p.Position) end
+				local target = if night then W.Fires.village.pos + (SEATS[id] or Vector3.new(5, 0, 3)) else home[id]
+				local to = Vector3.new(target.X - p.Position.X, 0, target.Z - p.Position.Z)
+				if to.Magnitude > 0.2 then
+					p.Position = onGround(p.Position + to.Unit * math.min(to.Magnitude, WALK_SPEED * step))
+				end
 			end
 		end
 	end)

@@ -13,6 +13,16 @@ return function(js)
 	local t2 = os.clock()
 	while p:GetAttribute("InBattle") and os.clock() - t2 < 15 do task.wait(0.5) end
 	D.restoreTestProfile(p)
+	local nc = RS:GetAttribute("VoltaCartas")
+	if nc and nc > 1 then
+		local sl = D.slot(p)
+		local esp = { "cascalho", "chispa", "gotinha", "pluma" }
+		for i = 1, nc - 1 do
+			local c = D.newCard(esp[i], { origin = "teste" })
+			D.addCard(p, c, "teste")
+			if #sl.deck < 6 then table.insert(sl.deck, c.uuid) end
+		end
+	end
 	local nv = RS:GetAttribute("VoltaNivel")
 	if nv then D.slot(p).trainer.level = nv end
 	local prob = RS:GetAttribute("VoltaP") or 0.95

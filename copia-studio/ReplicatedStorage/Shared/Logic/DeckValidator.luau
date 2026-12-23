@@ -9,6 +9,20 @@ export type Result = { ok: boolean, reason: string?, cost: number, limit: number
 -- 2 espécies do mesmo elemento ou classe: +6%; 3 ou mais: +14%. Laço Forte aumenta 20%.
 local TIER = { [2] = 0.06, [3] = 0.14, [4] = 0.20 }
 
+-- Lista vinda do cliente: só aceita 1..n de textos, sem buracos nem chaves extras. Devolve nil se vier torta.
+function V.clean(input: any): { string }?
+	if type(input) ~= "table" then return nil end
+	local n = 0
+	for _ in input do n += 1 if n > B.Deck.Size then return nil end end
+	local out: { string } = {}
+	for i = 1, n do
+		local u = input[i]
+		if type(u) ~= "string" or #u > 64 then return nil end
+		out[i] = u
+	end
+	return out
+end
+
 function V.validate(deck: { string }, cardsByUuid: { [string]: { species: string } }, trainerLevel: number, bondMult: number?): Result
 	local limit = CM.deckCostLimit(trainerLevel)
 	local res: Result = { ok = true, reason = nil, cost = 0, limit = limit, synergies = {}, atkBonus = 0, hpBonus = 0 }

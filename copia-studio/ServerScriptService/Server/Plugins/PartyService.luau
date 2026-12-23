@@ -51,7 +51,7 @@ function S.accept(pl: Player): boolean
 end
 function S.leave(pl: Player) leave(pl) end
 
-function S.init() for _, n in { "PartyState", "PartyInvited", "PartyInvite", "PartyAccept", "PartyLeave" } do Router.declare(n) end end
+function S.init() for _, n in { "PartyState", "PartyInvited", "PartyInvite", "PartyAccept", "PartyLeave", "PartyDecline" } do Router.declare(n) end end
 function S.start()
 	local function reg(name: string, v: (Player, any) -> boolean, h: (Player, any) -> ())
 		Router.register(name, { limit = { MaxRequests = 3, WindowSeconds = 1 }, validate = v, handler = h })
@@ -62,6 +62,7 @@ function S.start()
 	end)
 	reg("PartyAccept", function(_, d) return d == true end, function(pl, _) S.accept(pl) end)
 	reg("PartyLeave", function(_, d) return d == true end, function(pl, _) leave(pl) end)
-	Players.PlayerRemoving:Connect(function(pl) leave(pl) m.invites[pl] = nil end)
+	reg("PartyDecline", function(_, d) return d == true end, function(pl, _) Model.decline(m, pl) end)
+	Players.PlayerRemoving:Connect(function(pl) leave(pl) Model.forget(m, pl) end)
 end
 return S

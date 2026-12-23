@@ -6,7 +6,7 @@ export type HitDef = { gap: number, kind: string, delay: number?, fake: number? 
 local E = {}
 E.Bosses = {
 	boss1 = {
-		id = "boss1", species = "forjao", name = { pt = "Forjão Ancião", en = "Elder Forgehorn" }, tier = "Boss1", level = 5, scale = 2.2,
+		id = "boss1", species = "forjao", name = { pt = "Forjão Ancião", en = "Elder Forgehorn" }, tier = "Boss1", level = 5, needLevel = 1, needBoss = nil, scale = 2.2,
 		element = "Fire", rewards = { gold = 200, xp = 220, seal = 3 }, drop = nil,
 		combos = {
 			{ { gap = 900, kind = "Normal" }, { gap = 900, kind = "Normal" } },
@@ -16,7 +16,7 @@ E.Bosses = {
 		phases = { { below = 1.0, combos = { 1, 2 } }, { below = 0.5, combos = { 2, 3 } } },
 	},
 	boss2 = {
-		id = "boss2", species = "tocaia", name = { pt = "Tocaia Rastejante", en = "Creeping Burrowmaw" }, tier = "Boss2", level = 9, scale = 2.2,
+		id = "boss2", species = "tocaia", name = { pt = "Tocaia Rastejante", en = "Creeping Burrowmaw" }, tier = "Boss2", level = 9, needLevel = 6, needBoss = "boss1", scale = 2.2,
 		element = "Earth", rewards = { gold = 340, xp = 520, seal = 4 }, drop = "tocaia",
 		combos = {
 			{ { gap = 800, kind = "Normal" }, { gap = 900, kind = "Delayed", delay = 380 }, { gap = 800, kind = "Normal", fake = 450 } },
@@ -26,7 +26,7 @@ E.Bosses = {
 		phases = { { below = 1.0, combos = { 1, 2 } }, { below = 0.6, combos = { 2, 3 } } },
 	},
 	boss3 = {
-		id = "boss3", species = "ventania", name = { pt = "Ventania Coroada", en = "Crowned Storm" }, tier = "Boss3", level = 14, scale = 2.0,
+		id = "boss3", species = "ventania", name = { pt = "Ventania Coroada", en = "Crowned Storm" }, tier = "Boss3", level = 14, needLevel = 10, needBoss = "boss2", scale = 2.0,
 		element = "Wind", rewards = { gold = 520, xp = 980, seal = 5 }, drop = "ventania",
 		combos = {
 			{ { gap = 700, kind = "Normal" }, { gap = 600, kind = "Normal", fake = 420 }, { gap = 800, kind = "Delayed", delay = 450 }, { gap = 700, kind = "Normal" } },
@@ -37,6 +37,14 @@ E.Bosses = {
 	},
 }
 E.BossOrder = { "boss1", "boss2", "boss3" }
+-- Quem pode enfrentar cada Boss. Devolve ok e o motivo ("level" ou "previous").
+function E.canFace(bossId: string, level: number, bossWins: { [string]: number }): (boolean, string?)
+	local def = E.Bosses[bossId]
+	if not def then return false, "unknown" end
+	if level < def.needLevel then return false, "level" end
+	if def.needBoss and (bossWins[def.needBoss] or 0) < 1 then return false, "previous" end
+	return true, nil
+end
 -- Os 6 modificadores de Elite
 E.Elites = {
 	Armored = { pt = "Blindada", en = "Armored" }, Swift = { pt = "Veloz", en = "Swift" },

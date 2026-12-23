@@ -52,12 +52,29 @@ end
 
 local rng = Random.new()
 local lastLead = 0
+local nextChirp = 0
+
+-- Ambiente: pios curtos de passaro (dois a quatro trinados agudos), so no mundo calmo e de dia
+local function chirp()
+	local n = rng:NextInteger(2, 4)
+	local base = rng:NextInteger(30, 38)
+	task.spawn(function()
+		for k = 1, n do
+			note("lead", base + (if k % 2 == 0 then 3 else 0) + rng:NextInteger(-1, 1), 0.5)
+			task.wait(rng:NextNumber(0.07, 0.14))
+		end
+	end)
+end
 
 local function step(i: number)
 	local bar = math.floor((i - 1) / 16) % #ROOTS + 1
 	local root = ROOTS[bar]
 	local pos = (i - 1) % 16 -- 0..15 dentro do compasso
 	if mood == "world" then
+		if os.clock() > nextChirp and game.Lighting.ClockTime > 6 and game.Lighting.ClockTime < 19 then
+			nextChirp = os.clock() + rng:NextNumber(7, 16)
+			chirp()
+		end
 		if pos == 0 then note("bass", root - 12, 1) end
 		if pos == 8 then note("bass", root - 5, 0.7) end
 		if pos % 4 == 2 and rng:NextNumber() < 0.55 then

@@ -4,10 +4,10 @@ local S = {}
 S.Npcs = {
 	mara = { name = "Mara", app = { body = 2, hair = 3, outfit = 2, skin = 2, hairColor = 3 },
 		greet = { pt = "A lagoa anda estranha. Os peixes sumiram e sobrou só... um eco.", en = "The pond is strange. The fish vanished and only an echo remains." },
-		rewards = { { relic = "perola" }, { gold = 150 }, { relic = "lente" } } },
+		rewards = { { relic = "perola" }, { gold = 150, card = "anzol" }, { relic = "lente" } } },
 	tito = { name = "Tito", app = { body = 1, hair = 2, outfit = 4, skin = 3, hairColor = 1 },
 		greet = { pt = "Ei! Você ouve? O vento está repetindo uma voz que ninguém lembra.", en = "Hey! Hear that? The wind keeps repeating a voice nobody remembers." },
-		rewards = { { relic = "apito" }, { seals = 5 }, { gold = 200 } } },
+		rewards = { { relic = "apito" }, { seals = 5, card = "rajada" }, { gold = 200 } } },
 	brasa = { name = "Dona Brasa", app = { body = 3, hair = 1, outfit = 1, skin = 4, hairColor = 5 },
 		greet = { pt = "Forjo o que o fogo ainda lembra. Algo nas ruínas está esfriando.", en = "I forge what the fire still remembers. Something in the ruins is going cold." },
 		rewards = { { relic = "selo" }, { gold = 250 }, { relic = "brasa" } } },
@@ -17,7 +17,7 @@ S.FriendLevels = { 2, 5, 9 } -- pontos para o nível 1, 2 e 3
 -- Cada contrato: investigar (pistas) → preparar (conversa) → decidir (3 finais) → consequência.
 S.Contracts = {
 	lagoa = {
-		npc = "mara", level = 1, target = { species = "maresia", level = 3, elite = "Thirsty" }, site = Vector3.new(-48, 0, 52),
+		npc = "mara", level = 1, card = "chispa", target = { species = "maresia", level = 3, elite = "Thirsty" }, site = Vector3.new(-48, 0, 52),
 		title = { pt = "O Eco da Lagoa", en = "The Pond's Echo" },
 		intro = { pt = "Mara pede que você descubra o que mora no fundo da lagoa.", en = "Mara asks you to find out what lives at the bottom of the pond." },
 		clues = {
@@ -33,7 +33,7 @@ S.Contracts = {
 		later = { pt = "Mara agora deixa uma lamparina acesa no cais todas as noites.", en = "Mara now leaves a lantern lit on the dock every night." },
 	},
 	vento = {
-		npc = "tito", level = 3, target = { species = "zunido", level = 4, elite = "Swift" }, site = Vector3.new(70, 0, 20),
+		npc = "tito", level = 3, card = "redemunho", target = { species = "zunido", level = 4, elite = "Swift" }, site = Vector3.new(70, 0, 20),
 		title = { pt = "A Voz do Vento", en = "The Wind's Voice" },
 		intro = { pt = "Tito jura que o vento repete o nome de alguém. Siga os rastros no morro.", en = "Tito swears the wind repeats someone's name. Follow the traces on the hill." },
 		clues = {
@@ -49,7 +49,7 @@ S.Contracts = {
 		later = { pt = "O sino agora toca sozinho ao anoitecer, e o vento responde.", en = "The bell now rings by itself at dusk, and the wind answers." },
 	},
 	ruina = {
-		npc = "brasa", level = 5, target = { species = "forjao", level = 5, elite = "Armored" }, site = Vector3.new(-30, 0, -115),
+		npc = "brasa", level = 5, card = "lume", target = { species = "forjao", level = 5, elite = "Armored" }, site = Vector3.new(-30, 0, -115),
 		title = { pt = "A Forja Fria", en = "The Cold Forge" },
 		intro = { pt = "Dona Brasa quer saber por que a forja das ruínas apagou depois de séculos.", en = "Dona Brasa wants to know why the ruins' forge went out after centuries." },
 		clues = {
@@ -74,10 +74,10 @@ S.Cutscenes = {
 }
 S.Credits = { "cardsParry", "Design, código e arte procedural: Claude (Anthropic)", "Direção do projeto: o dono do jogo", "Obrigado por lembrar deles." }
 
-S.Past = { -- o passado muda falas e dá bônus no d20 em certos contratos
-	cacador = { pt = "Caçador", en = "Hunter", bonus = { vento = 2 } },
-	pescador = { pt = "Pescador", en = "Fisher", bonus = { lagoa = 2 } },
-	ferreiro = { pt = "Ferreiro", en = "Smith", bonus = { ruina = 2 } },
+S.Past = { -- o passado muda falas, dá bônus no d20 em certos contratos e escolhe o atributo do 1º Talento
+	cacador = { pt = "Caçador", en = "Hunter", attr = "arm", bonus = { vento = 2 } },
+	pescador = { pt = "Pescador", en = "Fisher", attr = "ref", bonus = { lagoa = 2 } },
+	ferreiro = { pt = "Ferreiro", en = "Smith", attr = "vit", bonus = { ruina = 2 } },
 }
 S.PastOrder = { "cacador", "pescador", "ferreiro" }
 S.Narrator = {

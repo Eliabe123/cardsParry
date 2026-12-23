@@ -17,6 +17,7 @@ return function(js)
 	local perfis = { { "novato", 0.25 }, { "medio", 0.8 }, { "experiente", 0.95 } }
 	local linhas = {}
 	local so = RS:GetAttribute("RoboPerfil")
+	if tipo == "boss" then local sl = D.slot(p) local bl = Enemies.Bosses[Enemies.BossOrder[RS:GetAttribute("RoboBoss") or 1]].level sl.trainer.level = math.max(sl.trainer.level, bl) end
 	for _, pf in perfis do
 		if so and pf[1] ~= so then continue end
 		local nome, prob = pf[1], pf[2]
@@ -25,7 +26,7 @@ return function(js)
 		local win, turns, secs, low, lost = 0, 0, 0, 0, 0
 		for i = 1, N do
 			local s = D.slot(p)
-			local spec = if tipo == "boss" then { kind = "boss", bossId = Enemies.BossOrder[1], level = Enemies.Bosses[Enemies.BossOrder[1]].level } else { kind = "wild", species = "brasinha", level = 1 }
+			local spec = if tipo == "boss" then { kind = "boss", bossId = Enemies.BossOrder[RS:GetAttribute("RoboBoss") or 1], level = Enemies.Bosses[Enemies.BossOrder[RS:GetAttribute("RoboBoss") or 1]].level } else { kind = "wild", species = "brasinha", level = 1 }
 			local b = C.begin({ p }, spec)
 			if not b then return false, "luta nao comecou ("..nome.." #"..i..")" end
 			local q = b.byUser[p.UserId]
