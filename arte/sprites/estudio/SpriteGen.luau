@@ -12,8 +12,8 @@ local skinTones = { { 255, 220, 185 }, { 235, 185, 140 }, { 190, 135, 95 }, { 12
 local hairColors = { { 74, 50, 42 }, { 225, 190, 90 }, { 190, 70, 50 }, { 60, 90, 180 }, { 235, 235, 240 }, { 150, 60, 190 } }
 local outfitColors = { { 70, 110, 170 }, { 170, 70, 80 }, { 70, 140, 90 }, { 150, 110, 60 }, { 110, 80, 150 } }
 local HAIR_STYLES = 3
--- hairStyles = quantos o jogador pode escolher; tem de bater com o limite do AppearanceService
-G.Customize = { skins = #skinTones, hairColors = #hairColors, outfits = #outfitColors, hairStyles = 2, bodies = 1 }
+-- hairStyles = quantos o jogador pode escolher; tem de bater com Shared/Configs/Looks
+G.Customize = { skins = #skinTones, hairColors = #hairColors, outfits = #outfitColors, hairStyles = HAIR_STYLES, bodies = 1 }
 
 local function pick(list: { any }, i: any): any return list[((math.floor(tonumber(i) or 1) - 1) % #list) + 1] end
 function G.look(app: any): Art.Look
@@ -27,7 +27,7 @@ end
 local WHITE = Color3.new(1, 1, 1)
 -- white = clarão de quando leva golpe (olho e contorno continuam escuros, para a forma não sumir)
 function G.palette(spec: Spec, white: boolean?): { [string]: Color3 }
-	local raw = if spec.kind == "creature" then Art.palette(spec.species or "brasinha", spec.shiny) else Art.trainerPalette(G.look(spec.appearance))
+	local raw: { [string]: { number } } = if spec.kind == "creature" then Art.palette(spec.species or "brasinha", spec.shiny) else Art.trainerPalette(G.look(spec.appearance))
 	local out: { [string]: Color3 } = {}
 	for k, v in raw do
 		local c = Color3.fromRGB(v[1], v[2], v[3])
@@ -51,6 +51,6 @@ function G.grid(spec: Spec, v: string, e: string, p: number): { string }
 	return g
 end
 
-G.poses = {} :: { [string]: { fps: number, loop: boolean, hold: boolean?, frames: number, keys: { Poses.Key } } }
-for name, p in Poses do G.poses[name] = { fps = p.fps, loop = p.loop, hold = p.hold, frames = #p.keys, keys = p.keys } end
+G.poses = {} :: { [string]: { fps: number, loop: boolean, hold: boolean?, from: number?, frames: number, keys: { Poses.Key } } }
+for name, p in Poses do G.poses[name] = { fps = p.fps, loop = p.loop, hold = p.hold, from = p.from, frames = #p.keys, keys = p.keys } end
 return G

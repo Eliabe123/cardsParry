@@ -17,6 +17,12 @@ for si, s in enumerate(strips):
         cx = (ki * CW + CW / 2 + k["x"] * scale) * px
         fy = ground + k["y"] * scale * px
         a = math.radians(k["r"]); ca, sa = math.cos(a), math.sin(a)
+        low=0
+        for gy0,row in enumerate(g):
+            xs=[i for i,ch0 in enumerate(row) if ch0!="."]
+            if xs:
+                for u0 in (xs[0]-n/2,xs[-1]+1-n/2): low=max(low,sa*u0*k["w"]+ca*(gy0+1-n)*k["h"])
+        if k["r"]: fy-=low*px
         for Y in range(max(0, si * CH * px), min(H, (si + 1) * CH * px)):
             for X in range(ki * CW * px, (ki + 1) * CW * px):
                 dx, dy = (X + .5 - cx) / px, (Y + .5 - fy) / px

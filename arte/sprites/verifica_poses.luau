@@ -6,7 +6,7 @@ local Art = require("./SpriteArt")
 local Poses = require("./SpritePoses")
 local ORDER = { "idle", "walk", "windup", "attack", "parry", "hurt", "dodge", "cast", "victory", "tired", "fear", "stunned", "down", "talk", "look", "appear" }
 local VARS = { stand = 1, walk1 = 1, walk2 = 1, walk3 = 1, walk4 = 1, aim = 1, fire = 1, guard = 1, cheer = 1, cast = 1, talk = 1, crouch = 1, kneel = 1 }
-local FACES = { open = 1, blink = 1, happy = 1, angry = 1, scared = 1, hurt = 1, tired = 1, dizzy = 1 }
+local FACES = { open = 1, blink = 1, happy = 1, angry = 1, scared = 1, hurt = 1, tired = 1, dizzy = 1, say = 1 }
 local look = { skin = { 255, 220, 185 }, hair = { 74, 50, 42 }, outfit = { 70, 110, 170 }, style = 1 }
 local bad, total, drawings = 0, 0, {}
 local function fail(m: string) bad += 1 print("FALHA " .. m) end

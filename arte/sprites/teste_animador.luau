@@ -27,7 +27,7 @@ local Gen, An, Pixel, Art = req("SpriteGen"), req("SpriteAnimator"), req("Pixel"
 -- 1. custo: objetos por desenho
 local worst, sum, n, worstId = 0, 0, 0, ""
 for id in Art.Species do
-	for _, e in { "open", "blink", "happy", "angry", "scared", "hurt", "tired", "dizzy" } do for p = 1, 2 do
+	for _, e in { "open", "blink", "happy", "angry", "scared", "hurt", "tired", "dizzy", "say" } do for p = 1, 2 do
 		local g = Art.creature(id, e, p)
 		local w = #g[1]
 		for y, r in g do ok(#r == w, id .. " linha " .. y .. " com largura errada") end
@@ -70,16 +70,16 @@ for _, spec in { { kind = "creature", species = "brasinha" }, { kind = "creature
 				a:update(1 / def.fps + 1e-6)
 				-- o pé (meio da base do palco) tem de ficar onde a pose manda
 				local k = Gen.poses[a.pose].keys[a.frame]
-				local s = a.stage
+				local s = a.current
 				local r = math.rad(s.Rotation)
 				local fx, fy = s.Position.X.Scale - math.sin(r) * s.Size.Y.Scale / 2, s.Position.Y.Scale + math.cos(r) * s.Size.Y.Scale / 2
-				ok(near(fx, 0.5 + (k.x or 0) * (if m then -1 else 1) / 24) and near(fy, 1 + (k.y or 0) / 24), name .. " pe fora do lugar")
+				ok(near(fx, 0.5 + (k.x or 0) * (if m then -1 else 1) / 24) and fy <= 1 + (k.y or 0) / 24 + 1e-4, name .. " pe fora do lugar")
 				local vis = 0
-				for _, f in s:GetChildren() do if f.Visible then vis += 1 end end
+				for _, f in a.stage:GetChildren() do if f.Visible then vis += 1 end end
 				ok(vis == 1, name .. " com " .. vis .. " desenhos visiveis")
 			end
 			if def.loop then ok(called == 0, name .. " laco chamou o fim") else ok(called == 1, name .. " chamou o fim " .. called .. " vezes") end
-			if def.hold then ok(a.pose == name and a.frame == def.frames, name .. " nao segurou o fim") elseif not def.loop then ok(a.pose == "idle", name .. " nao voltou") end
+			if def.hold then ok(a.pose == name and a.frame >= (def.from or def.frames), name .. " nao segurou o fim") elseif not def.loop then ok(a.pose == "idle", name .. " nao voltou") end
 		end
 	end
 	-- descanso trocado: golpe volta para o cansaço, "idle" vira cansaço, reset limpa

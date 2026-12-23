@@ -1,5 +1,5 @@
 --!strict
--- Anima os sprites: troca o desenho (poucos, guardados) e transforma um "palco" que contém o desenho (muitos quadros, de graça).
+-- Anima os sprites: troca o desenho (poucos, guardados) e transforma o desenho da vez (muitos quadros, de graça).
 -- Espelha pela direção da câmera. O pé fica preso no chão ao esticar, achatar e inclinar.
 local RunService = game:GetService("RunService")
 local Gen = require(script.Parent.SpriteGen)
@@ -9,13 +9,13 @@ A.__index = A
 export type Spec = Gen.Spec
 export type Animator = typeof(setmetatable({} :: {
 	holder: Instance, spec: Spec, cache: { [string]: Frame }, stage: Frame?, pals: { [string]: any }, pose: string, base: string, frame: number, t: number,
-	mirror: boolean, current: Frame?, hurtFlash: number, onDone: (() -> ())?, flashing: boolean, blink: boolean, held: boolean, frozen: boolean, part: BasePart?,
+	mirror: boolean, current: Frame?, hurtFlash: number, onDone: (() -> ())?, flashing: boolean, blink: boolean, held: boolean, frozen: boolean, part: BasePart?, size: number, side: { [Frame]: boolean }, rate: number,
 }, A))
 
-function A.new(holder: Instance, spec: Spec): Animator
+function A.new(holder: Instance, spec: Spec, mirror: boolean?): Animator
 	local self = setmetatable({
 		holder = holder, spec = spec, cache = {}, stage = nil, pals = {}, pose = "idle", base = "idle", frame = 1, t = 0,
-		mirror = false, current = nil, hurtFlash = 0, onDone = nil, flashing = false, blink = false, held = false, frozen = false, part = nil,
+		mirror = mirror == true, current = nil, hurtFlash = 0, onDone = nil, flashing = false, blink = false, held = false, frozen = false, part = nil, size = 6, side = {}, rate = 1,
 	}, A)
 	-- cada um começa num ponto da respiração, para o grupo não respirar junto
 	self.frame = math.random(1, Gen.poses.idle.frames)
@@ -38,21 +38,25 @@ function A._stage(self: Animator): Frame
 	return f
 end
 
-function A._build(self: Animator, v: string, e: string, p: number): Frame
+function A._build(self: Animator, v: string, e: string, p: number, white: boolean): Frame
 	-- carta não tem pose de corpo: o desenho dela só muda com rosto e fase
 	if self.spec.kind == "creature" then v = "" end
-	local key = ("%s:%s:%d:%s:%s"):format(v, e, p, tostring(self.mirror), tostring(self.flashing))
-	local f = self.cache[key]
-	if f then return f end
-	local pk = if self.flashing then "white" else "normal"
+	local key = ("%s:%s:%d:%s"):format(v, e, p, tostring(white))
+	local done = self.cache[key]
+	if done then
+		if self.side[done] ~= self.mirror then Pixel.flip(done) self.side[done] = self.mirror end -- vira só o que vai aparecer
+		return done
+	end
+	local pk = if white then "white" else "normal"
 	local pal = self.pals[pk]
 	if not pal then
-		pal = Gen.palette(self.spec, self.flashing)
+		pal = Gen.palette(self.spec, white)
 		self.pals[pk] = pal
 	end
-	f = Pixel.render(Gen.grid(self.spec, v, e, p), pal, self:_stage(), self.mirror)
+	local f = Pixel.render(Gen.grid(self.spec, v, e, p), pal, self:_stage(), self.mirror)
 	f.Visible = false
 	self.cache[key] = f
+	self.side[f] = self.mirror
 	return f
 end
 
@@ -61,7 +65,7 @@ function A._show(self: Animator)
 	local k = def.keys[self.frame] or def.keys[1]
 	local e = k.e or "open"
 	if self.blink and self.pose == "idle" and (self.frame == 6 or self.frame == 7) then e = "blink" end
-	local f = self:_build(k.v or "stand", e, k.p or 1)
+	local f = self:_build(k.v or "stand", e, k.p or 1, self.flashing)
 	if self.current and self.current ~= f then self.current.Visible = false end
 	f.Visible = true
 	self.current = f
@@ -69,10 +73,15 @@ function A._show(self: Animator)
 	local dir = if self.mirror then -1 else 1
 	local w, h, r = k.w or 1, k.h or 1, (k.r or 0) * dir
 	local a = math.rad(r)
-	local s = self:_stage()
-	s.Size = UDim2.fromScale(w, h)
-	s.Rotation = r
-	s.Position = UDim2.fromScale(0.5 + (k.x or 0) * dir / 24 + math.sin(a) * h / 2, 1 + (k.y or 0) / 24 - math.cos(a) * h / 2)
+	-- inclinado, o canto de baixo entraria no chão: sobe até o ponto mais baixo encostar (y = altura desse ponto)
+	local low, ra = 0, math.rad(k.r or 0)
+	if ra ~= 0 then
+		for _, q in Pixel.edge(Gen.grid(self.spec, k.v or "stand", e, k.p or 1)) do low = math.max(low, math.sin(ra) * q[1] * w + math.cos(ra) * q[2] * h) end
+	end
+	-- vai no desenho da vez, não no palco: assim os guardados não são recalculados a cada quadro
+	f.Size = UDim2.fromScale(w, h)
+	f.Rotation = r
+	f.Position = UDim2.fromScale(0.5 + (k.x or 0) * dir / 24 + math.sin(a) * h / 2, 1 + (k.y or 0) / 24 - low - math.cos(a) * h / 2)
 end
 
 function A.play(self: Animator, pose: string, onDone: (() -> ())?)
@@ -92,7 +101,7 @@ function A.setBase(self: Animator, pose: string)
 	if not Gen.poses[pose] or self.base == pose then return end
 	local resting = self.pose == self.base
 	self.base = pose
-	if resting then self.pose = pose self.frame = 1 self.t = 0 self:_show() end
+	if resting then self.pose = pose self.frame = 1 self.t = 0 self.held = false self:_show() end
 end
 -- volta tudo ao normal (fim de luta): tira queda, cansaço e tontura
 function A.reset(self: Animator)
@@ -104,7 +113,23 @@ function A.reset(self: Animator)
 	self.onDone = nil
 	self:_show()
 end
-function A.setMirror(self: Animator, m: boolean) if self.mirror ~= m then self.mirror = m self:_show() end end
+function A.setMirror(self: Animator, m: boolean)
+	if self.mirror == m then return end
+	self.mirror = m
+	self:_show()
+end
+-- desenha antes da hora, um por quadro, para o toque do Parry não criar nada; white prepara também o clarão
+function A.warm(self: Animator, names: { string }, white: boolean?)
+	task.spawn(function()
+		local kinds: { boolean } = if white then { false, true } else { false }
+		for _, name in names do for _, k in Gen.poses[name].keys do for _, w in kinds do
+			if not self.holder.Parent then return end
+			local n = #self:_stage():GetChildren()
+			self:_build(k.v or "stand", k.e or "open", k.p or 1, w)
+			if #self:_stage():GetChildren() > n then task.wait() end
+		end end end
+	end)
+end
 function A.flash(self: Animator, secs: number) self.hurtFlash = secs self.flashing = true self:_show() end
 
 function A.update(self: Animator, dt: number)
@@ -114,7 +139,7 @@ function A.update(self: Animator, dt: number)
 	end
 	local def = Gen.poses[self.pose]
 	if self.held then return end
-	self.t += dt
+	self.t += if self.pose == "walk" then dt * self.rate else dt -- o passo acompanha a velocidade de quem anda
 	local step = 1 / def.fps
 	if self.t < step then return end
 	self.t -= step
@@ -127,7 +152,7 @@ function A.update(self: Animator, dt: number)
 	else
 		local cb = self.onDone
 		self.onDone = nil
-		if def.hold then self.held = true else self.pose = self.base self.frame = 1 end
+		if def.from then self.frame = def.from elseif def.hold then self.held = true else self.pose = self.base self.frame = 1 end
 		self:_show()
 		if cb then cb() end
 		return
@@ -137,6 +162,7 @@ end
 function A.destroy(self: Animator)
 	for _, f in self.cache do f:Destroy() end
 	table.clear(self.cache)
+	table.clear(self.side)
 	table.clear(self.pals)
 	self.current = nil
 	if self.stage then self.stage:Destroy() self.stage = nil end
@@ -145,7 +171,7 @@ end
 -- solta os desenhos guardados que não estão na tela (sprite longe, fim de luta)
 function A.trim(self: Animator)
 	for key, f in self.cache do
-		if f ~= self.current then f:Destroy() self.cache[key] = nil end
+		if f ~= self.current then f:Destroy() self.side[f] = nil self.cache[key] = nil end
 	end
 end
 
@@ -154,17 +180,19 @@ local live: { Animator } = {}
 function A.track(self: Animator): Animator table.insert(live, self) return self end
 function A.untrack(self: Animator) local i = table.find(live, self) if i then table.remove(live, i) end end
 A.paused = false
-local FREEZE = 170 -- studs: mais longe que isto o sprite congela (poupa o celular; mal se vê)
+local FREEZE = 170 -- studs: mais longe que isto o sprite sempre congela
+local MIN_PX = 12 -- e também quando fica menor que isto na tela: aí respirar mexe menos de 1 pixel
 RunService.RenderStepped:Connect(function(dt)
 	if A.paused then return end
 	local cam = workspace.CurrentCamera
 	local eye = if cam then cam.CFrame.Position else Vector3.zero
+	local reach = if cam then cam.ViewportSize.Y / (2 * math.tan(math.rad(cam.FieldOfView) / 2) * MIN_PX) else math.huge -- studs por stud de altura
 	for i = #live, 1, -1 do
 		local a = live[i]
 		if not a then continue end -- um callback pode ter tirado itens da lista no meio do laço
 		if not a.holder.Parent then
 			table.remove(live, i)
-		elseif a.part and (a.part.Position - eye).Magnitude > FREEZE then
+		elseif a.part and (a.part.Position - eye).Magnitude > math.min(FREEZE, a.size * reach) then
 			if not a.frozen then a.frozen = true a:trim() end
 		else
 			a.frozen = false
@@ -174,7 +202,7 @@ RunService.RenderStepped:Connect(function(dt)
 end)
 
 -- Sombra redonda no chão sob cada sprite (Régua: "a sombra encosta no pé"). Segue o sprite e cola no chão por raio.
-local shadows: { { part: Part, ad: BasePart, bb: BillboardGui, size: number, seen: boolean, feet: number } } = {}
+local shadows: { { part: Part, ad: BasePart, bb: BillboardGui, holder: Instance, feet: number, size: number, an: any } } = {}
 local shadowFolder: Folder? = nil
 local function ensureShadowFolder(): Folder
 	if shadowFolder and shadowFolder.Parent then return shadowFolder end
@@ -189,31 +217,39 @@ rayParams.FilterType = Enum.RaycastFilterType.Exclude
 RunService.RenderStepped:Connect(function()
 	for i = #shadows, 1, -1 do
 		local e = shadows[i]
-		if e.bb:IsDescendantOf(game) then e.seen = true end
-		if not e.ad.Parent or (e.seen and not e.bb:IsDescendantOf(game)) then
+		local cam = workspace.CurrentCamera
+		if not e.holder.Parent then -- sprite destruído
 			e.part:Destroy()
 			table.remove(shadows, i)
+		elseif not e.bb.Enabled or not e.bb:IsDescendantOf(game) or (cam and (cam.CFrame.Position - e.ad.Position).Magnitude > 140) then
+			e.part.Transparency = 1 -- escondido (criatura em luta) ou longe: sem raio, e a sombra volta depois
 		else
 			local origin = e.ad.Position
+			local k = Gen.poses[e.an.pose].keys[e.an.frame]
+			if cam and k then -- a sombra vai junto no bote, no recuo e na queda
+				local r = k.r or 0
+				local x = (k.x or 0) + (if math.abs(r) > 45 then math.sin(math.rad(r)) * 12 else 0) -- deitado: no meio do corpo
+				origin += cam.CFrame.RightVector * (x * (if e.an.mirror then -1 else 1) / 24 * e.size)
+			end
 			-- a sombra fica nos PÉS do sprite: o raio parte de um pouco acima dos pés e só vale se achar chão logo abaixo
 			local feetY = origin.Y + e.feet
-			rayParams.FilterDescendantsInstances = { ensureShadowFolder(), e.ad.Parent :: Instance }
+			rayParams.FilterDescendantsInstances = { ensureShadowFolder(), (e.ad.Parent or e.ad) :: Instance }
 			local hit = workspace:Raycast(Vector3.new(origin.X, feetY + 1.5, origin.Z), Vector3.new(0, -5, 0), rayParams)
 			local y = if hit then hit.Position.Y + 0.05 else feetY + 0.05
 			e.part.CFrame = CFrame.new(origin.X, y, origin.Z) * CFrame.Angles(0, 0, math.pi / 2)
-			-- quem está longe demais da câmera não precisa de sombra
-			local cam = workspace.CurrentCamera
-			e.part.Transparency = if cam and (cam.CFrame.Position - origin).Magnitude > 140 then 1 else 0.38
+			e.part.Transparency = 0.38
 		end
 	end
 end)
 
 -- BillboardGui pronto para pôr em cima de uma peça. size em studs.
-function A.billboard(adornee: BasePart, spec: Spec, sizeStuds: number, offsetY: number?): (BillboardGui, Animator)
+-- o BillboardGui não desenha objeto que fique INTEIRO fora dele, nem com ClipsDescendants = false: a folga cabe o bote e o pulo
+local ROOM = 2.4
+function A.billboard(adornee: BasePart, spec: Spec, sizeStuds: number, offsetY: number?, mirror: boolean?): (BillboardGui, Animator)
 	local bb = Instance.new("BillboardGui")
 	bb.Name = "Sprite"
 	bb.Adornee = adornee
-	bb.Size = UDim2.fromScale(sizeStuds, sizeStuds)
+	bb.Size = UDim2.fromScale(sizeStuds * ROOM, sizeStuds * ROOM)
 	bb.StudsOffset = Vector3.new(0, offsetY or 0, 0)
 	bb.AlwaysOnTop = false
 	bb.LightInfluence = 0
@@ -222,10 +258,13 @@ function A.billboard(adornee: BasePart, spec: Spec, sizeStuds: number, offsetY: 
 	bb.ClipsDescendants = false -- o golpe e o pulo saem da caixa do sprite
 	local holder = Instance.new("Frame")
 	holder.BackgroundTransparency = 1
-	holder.Size = UDim2.fromScale(1, 1)
+	holder.AnchorPoint = Vector2.new(0.5, 0.5)
+	holder.Position = UDim2.fromScale(0.5, 0.5)
+	holder.Size = UDim2.fromScale(1 / ROOM, 1 / ROOM)
 	holder.Parent = bb
-	local an = A.new(holder, spec):track()
+	local an = A.new(holder, spec, mirror):track()
 	an.part = adornee
+	an.size = sizeStuds
 	local d = math.max(1.4, sizeStuds * 0.62)
 	local sh = Instance.new("Part")
 	sh.Name = "SpriteShadow"
@@ -240,7 +279,7 @@ function A.billboard(adornee: BasePart, spec: Spec, sizeStuds: number, offsetY: 
 	sh.CanTouch = false
 	sh.CastShadow = false
 	sh.Parent = ensureShadowFolder()
-	table.insert(shadows, { part = sh, ad = adornee, bb = bb, size = sizeStuds, seen = false, feet = (offsetY or 0) - sizeStuds * 0.5 })
+	table.insert(shadows, { part = sh, ad = adornee, bb = bb, holder = holder :: Instance, feet = (offsetY or 0) - sizeStuds * 0.5, size = sizeStuds, an = an })
 	return bb, an
 end
 return A

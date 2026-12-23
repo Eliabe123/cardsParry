@@ -15,7 +15,7 @@ if mode == "poses" then
 		add(base, v, if v == "cheer" then "happy" elseif v == "aim" or v == "fire" or v == "guard" then "angry" elseif v == "kneel" then "dizzy" else "open", 1)
 	end
 elseif mode == "rostos" then
-	for _, e in { "open", "blink", "happy", "angry", "scared", "hurt", "tired", "dizzy" } do add(base, "stand", e, 2) end
+	for _, e in { "open", "blink", "happy", "angry", "scared", "hurt", "tired", "dizzy", "say" } do add(base, "stand", e, 2) end
 else
 	for i, pr in { "nil", "nil", "nil", "hat", "hood", "band", "beard", "apron" } do
 		add({ skin = skins[(i - 1) % 5 + 1], hair = hairs[(i - 1) % 6 + 1], outfit = outs[(i - 1) % 5 + 1], style = (i - 1) % 3 + 1, prop = if pr == "nil" then nil else pr }, "stand", "open", 1)

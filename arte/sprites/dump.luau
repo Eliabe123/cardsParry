@@ -12,7 +12,7 @@ elseif mode == "sil" then
 	for _, id in order do table.insert(cells, { grid = Art.creature(id, "open", 1), pal = Art.palette(id), sil = true }) end
 elseif mode == "expr" then
 	for _, id in { process.args[2], process.args[3] } do
-		for _, e in { "open", "blink", "happy", "angry", "scared", "hurt", "tired", "dizzy" } do table.insert(cells, { grid = Art.creature(id, e, 2), pal = Art.palette(id) }) end
+		for _, e in { "open", "blink", "happy", "angry", "scared", "hurt", "tired", "dizzy", "say" } do table.insert(cells, { grid = Art.creature(id, e, 2), pal = Art.palette(id) }) end
 	end
 end
 fs.writeFile("sheet.json", serde.encode("json", cells))

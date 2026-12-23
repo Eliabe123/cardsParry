@@ -9,7 +9,7 @@ local CH = { { "a", "b", "c", "d" }, { "e", "f", "g", "h" }, { "i", "j", "l", "m
 
 type Ctx = { n: number, m: { { number } }, t: { { number } }, s: { { string } } }
 local function new(n: number): Ctx
-	local m, t, s = {}, {}, {}
+	local m: { { number } }, t: { { number } }, s: { { string } } = {}, {}, {}
 	for y = 1, n do
 		m[y], t[y], s[y] = table.create(n, 0), table.create(n, 0), table.create(n, "")
 	end
@@ -87,9 +87,14 @@ end
 local function eyes(c: Ctx, x: number, y: number, gap: number, e: string, glow: boolean?)
 	local K = if glow then "G" else "K"
 	for i, ex in { x, x + gap } do
+		if glow then for yy = y - 1, y + 3 do for xx = ex - 1, ex + 2 do
+			local xi, yi = math.floor(xx + 0.5), math.floor(yy + 0.5)
+			local corner = (xx == ex - 1 or xx == ex + 2) and (yy == y - 1 or yy == y + 3)
+			if not corner and xi >= 1 and xi <= c.n and yi >= 1 and yi <= c.n and c.m[yi][xi] ~= 0 then sp(c, xx, yy, "K") end
+		end end end
 		if e == "blink" or e == "tired" then
 			sp(c, ex, y + 2, K) sp(c, ex + 1, y + 2, K)
-			if e == "tired" then sp(c, ex + (if i == 1 then 0 else 1), y + 1, K) end
+			if e == "tired" then sp(c, ex + (if i == 1 then 1 else 0), y + 1, K) end
 		elseif e == "happy" then
 			sp(c, ex - (if i == 1 then 1 else 0), y + 2, K) sp(c, ex + (if i == 1 then 0 else 1), y + 1, K)
 			sp(c, ex + (if i == 1 then 1 else 2), y + 2, K)
@@ -97,12 +102,16 @@ local function eyes(c: Ctx, x: number, y: number, gap: number, e: string, glow: 
 			if i == 1 then sp(c, ex, y, K) sp(c, ex + 1, y + 1, K) sp(c, ex, y + 2, K)
 			else sp(c, ex + 1, y, K) sp(c, ex, y + 1, K) sp(c, ex + 1, y + 2, K) end
 		elseif e == "dizzy" then
-			sp(c, ex, y, K) sp(c, ex + 1, y + 1, K) sp(c, ex, y + 2, K) sp(c, ex + 1, y, "W") sp(c, ex, y + 1, "W") sp(c, ex + 1, y + 2, "W")
+			local x0 = if i == 1 then ex - 1 else ex
+			sp(c, x0, y, K) sp(c, x0 + 2, y, K) sp(c, x0 + 1, y + 1, K) sp(c, x0, y + 2, K) sp(c, x0 + 2, y + 2, K)
+		elseif e == "scared" then
+			for dy = 0, 2 do sp(c, ex, y + dy, "W") sp(c, ex + 1, y + dy, "W") end
+			sp(c, ex + 1, y + 1, "K")
+			sp(c, ex + (if i == 1 then 1 else 0), y - 2, "K") sp(c, ex + (if i == 1 then 0 else 1), y - 1, "K")
 		else
 			for dy = 0, 2 do sp(c, ex, y + dy, K) sp(c, ex + 1, y + dy, K) end
 			sp(c, ex, y, "W")
-			if e == "scared" then sp(c, ex + 1, y, "W") sp(c, ex, y + 1, "W") sp(c, ex + 1, y + 2, "W")
-			elseif e == "angry" then
+			if e == "angry" then
 				-- sobrancelha inclinada
 				sp(c, ex + (if i == 1 then 1 else 0), y, "K") sp(c, ex + (if i == 1 then 0 else 1), y, K)
 				sp(c, ex + (if i == 1 then 0 else 1), y - 1, "K") sp(c, ex + (if i == 1 then -1 else 2), y - 2, "K")
@@ -112,19 +121,19 @@ local function eyes(c: Ctx, x: number, y: number, gap: number, e: string, glow: 
 	end
 end
 local function mouth(c: Ctx, x: number, y: number, e: string)
-	if e == "angry" or e == "hurt" or e == "scared" then
+	if e == "angry" or e == "hurt" or e == "scared" or e == "say" then
 		sp(c, x, y, "K") sp(c, x + 1, y, "K") sp(c, x, y + 1, "R") sp(c, x + 1, y + 1, "R")
 	elseif e == "happy" then sp(c, x - 1, y, "K") sp(c, x, y + 1, "K") sp(c, x + 1, y + 1, "K") sp(c, x + 2, y, "K")
 	else sp(c, x, y, "K") sp(c, x + 1, y, "K") end
 end
 local function flame(c: Ctx, x: number, y: number, h: number, ph: number, mat: number, inner: number)
 	local s = if ph == 2 then 1 else -1
-	poly(c, { x - h * 0.42, y, x - h * 0.45, y - h * 0.4, x - h * 0.15 * s, y - h * 0.62, x + 0.5 * s, y - h - 0.2, x + h * 0.32, y - h * 0.5, x + h * 0.45, y - h * 0.25, x + h * 0.4, y }, mat)
+	poly(c, { x - h * 0.42, y, x - h * 0.45, y - h * 0.4, x - h * 0.18, y - h * 0.62, x + 0.5 * s, y - h - 0.2, x + h * 0.32, y - h * 0.5, x + h * 0.45, y - h * 0.25, x + h * 0.4, y }, mat)
 	if h >= 5 then poly(c, { x - h * 0.2, y, x - h * 0.2, y - h * 0.3, x + 0.4 * s, y - h * 0.55, x + h * 0.25, y - h * 0.2, x + h * 0.2, y }, inner, false, 1) end
 end
 
 -- ============ espécies: materiais 1 corpo, 2 segundo, 3 brilho/energia, 4 terceiro ============
-type Def = { n: number, pal: { { number } }, draw: (Ctx, string, number) -> () }
+type Def = { n: number, pal: { { number } }, shiny: { number }?, draw: (Ctx, string, number) -> () }
 local D: { [string]: Def } = {}
 
 -- Raposinha de brasa: orelhas pontudas, cauda de chama
@@ -172,7 +181,7 @@ D.lume = { n = 24, pal = { { 196, 142, 60 }, { 255, 244, 196 }, { 255, 170, 60 }
 	ell(c, 12.2, 13.4, 6.6, 6, 2)
 	flame(c, 12.2, 18.4, 5.4, ph, 3, 2)
 	poly(c, { 5.6, 8.8, 9, 5.4, 15.6, 5.4, 19, 8.8 }, 1, true) poly(c, { 5.4, 21.4, 6.4, 18.2, 18.2, 18.2, 19.2, 21.4 }, 1, true)
-	line(c, 5, 10, 5, 17, 1, 2) line(c, 19, 10, 19, 17, 1, 4)
+	line(c, 5, 9, 5, 18, 1, 2, 2) line(c, 19, 9, 19, 18, 1, 4)
 	eyes(c, 9, 10, 5, e)
 	line(c, 4, 13, 2, 15 - ph, 4, 2) line(c, 20, 13, 22, 15 - ph, 4, 2)
 end }
@@ -198,8 +207,8 @@ D.maresia = { n = 24, pal = { { 108, 112, 226 }, { 196, 214, 255 }, { 110, 240, 
 	end
 	ell(c, 12, 9.4, 10, 7.6, 1)
 	poly(c, { 2, 10, 22.6, 10, 21, 14, 18, 12.6, 15, 14.6, 12, 12.8, 9, 14.6, 6, 12.6, 3.4, 14 }, 2, true)
-	ell(c, 8, 5.4, 1.8, 1.2, 3) ell(c, 15.4, 4.6, 1.3, 1, 3) ell(c, 18.6, 7.4, 1, 1, 3)
-	eyes(c, 8, 7.4, 6, e) mouth(c, 11, 10, e)
+	ell(c, 5, 7, 1.2, 1, 3) ell(c, 11.6, 3, 1.8, 1, 3) ell(c, 19, 6.6, 1, 1, 3)
+	eyes(c, 8, 5, 6, e) mouth(c, 11, 10, e)
 end }
 
 -- Baiacu-bolha: esfera transparente com nadadeiras e brilho grande
@@ -223,7 +232,7 @@ D.anzol = { n = 24, pal = { { 44, 92, 122 }, { 160, 206, 200 }, { 255, 232, 110 
 	poly(c, { 9, 15.4, 20.6, 13, 21.4, 17.4, 16, 20.4, 10, 18.4 }, 4, true, 4)
 	for _, x in { 11, 14, 17, 19 } do sp(c, x, 15, "W") end
 	for _, x in { 12, 15, 18 } do sp(c, x, 18, "W") end
-	eyes(c, 9, 10.4, 6, e)
+	eyes(c, 9, 10.4, 6, e, true)
 	line(c, 7, 22, 6, 23, 4, 2, 2) line(c, 14, 22, 15, 23, 4, 2, 2)
 end }
 
@@ -252,16 +261,16 @@ D.pedraio = { n = 24, pal = { { 122, 122, 140 }, { 172, 172, 186 }, { 255, 224, 
 end }
 
 -- Estrela elétrica: corpo de pontas
-D.chispa = { n = 24, pal = { { 255, 220, 66 }, { 255, 250, 206 }, { 140, 236, 255 }, { 168, 96, 200 } }, draw = function(c, e, ph)
+D.chispa = { n = 24, pal = { { 255, 214, 60 }, { 255, 250, 206 }, { 140, 236, 255 }, { 96, 52, 140 } }, draw = function(c, e, ph)
 	local s = if ph == 2 then 0.9 else 0
 	poly(c, { 12.4, 1.4 + s, 15, 7.4, 22.8 - s, 5 + s, 18.6, 11.6, 23.4 - s, 17, 17, 16.6, 17.6, 23.6, 12.4, 19.4, 7, 23.6, 7.8, 16.6, 1.4 + s, 17, 6, 11.6, 2 + s, 5 + s, 9.6, 7.4 }, 1)
-	ell(c, 12.4, 12.4, 5.2, 4.8, 2)
-	eyes(c, 9, 10.4, 6, e) mouth(c, 12, 14, e)
+	ell(c, 12.4, 12.4, 5.2, 4.8, 4)
+	eyes(c, 9, 10.4, 6, e, true)
 	if ph == 2 then sp(c, 3, 11, "C") sp(c, 2, 12, "C") sp(c, 21, 20, "C") sp(c, 22, 21, "C") else sp(c, 21, 2, "C") sp(c, 20, 3, "C") sp(c, 3, 20, "C") sp(c, 4, 21, "C") end
 end }
 
 -- Pilha com braços: cilindro, polo e medidor de carga
-D.pilha = { n = 24, pal = { { 66, 176, 122 }, { 236, 236, 226 }, { 255, 224, 84 }, { 66, 62, 84 } }, draw = function(c, e, ph)
+D.pilha = { n = 24, pal = { { 250, 206, 58 }, { 236, 236, 226 }, { 160, 246, 255 }, { 66, 58, 92 } }, draw = function(c, e, ph)
 	local s = if ph == 2 then 1 else 0
 	poly(c, { 9, 23.6, 9, 20, 11.6, 20, 11.6, 23.6 }, 4) poly(c, { 14, 23.6, 14, 20, 16.6, 20, 16.6, 23.6 }, 4)
 	poly(c, { 10, 5, 10, 2, 15, 2, 15, 5 }, 3)
@@ -269,8 +278,10 @@ D.pilha = { n = 24, pal = { { 66, 176, 122 }, { 236, 236, 226 }, { 255, 224, 84 
 	poly(c, { 6, 9, 6, 6, 7.4, 4.4, 17.6, 4.4, 19, 6, 19, 9 }, 4, true)
 	poly(c, { 7.6, 16.4, 7.6, 10, 17.4, 10, 17.4, 16.4 }, 2)
 	eyes(c, 9, 11, 6, e) mouth(c, 12, 14, e)
+	poly(c, { 7.6, 20, 7.6, 17, 17.4, 17, 17.4, 20 }, 4, false, 3)
 	for i = 0, 2 do local on = i <= (if ph == 2 then 2 else 1) sp(c, 9 + i * 3, 18, if on then "Y" else "K") sp(c, 10 + i * 3, 18, if on then "Y" else "K") end
-	line(c, 5, 13, 3, 15 - s * 3, 4, 2) line(c, 3, 15 - s * 3, 2, 14 - s * 3, 3, 2) line(c, 20, 13, 22, 15 - s * 3, 4, 2) line(c, 22, 15 - s * 3, 23, 14 - s * 3, 3, 2)
+	line(c, 5, 14, 3, 12 - s, 4, 2) line(c, 3, 11 - s, 3, 8 - s, 3, 1) line(c, 2, 8 - s, 2, 5 - s, 3, 2)
+	line(c, 20, 14, 22, 12 - s, 4, 2) line(c, 22, 11 - s, 22, 8 - s, 3, 2) line(c, 23, 8 - s, 23, 5 - s, 3, 2)
 end }
 
 -- Passarinho esgrimista: topete comprido, bico, asa-lâmina
@@ -282,12 +293,12 @@ D.pluma = { n = 24, pal = { { 92, 200, 164 }, { 244, 252, 240 }, { 255, 178, 74 
 	poly(c, { 12, 6, 8, 3, 3.4 - s, 1.6, 6, 5, 4, 6.4, 9, 9 }, 4) poly(c, { 12, 6, 11, 2.4, 9, 1.4, 14.4, 5 }, 1)
 	ell(c, 14, 9.4, 5, 4.4, 1, true)
 	poly(c, { 18, 8.6, 23, 10.6, 18, 12.2 }, 3, true)
-	eyes(c, 13, 7.6, 4, e)
+	eyes(c, 11, 7.6, 4, e)
 	poly(c, { 6, 13, 12, 13.6, 10, 17, 4 - s, 20 - s * 2 }, 4, true)
 end }
 
 -- Raia-planadora: asas enormes, cauda com pompom de vento
-D.rajada = { n = 24, pal = { { 140, 176, 226 }, { 242, 250, 255 }, { 158, 240, 214 }, { 74, 92, 160 } }, draw = function(c, e, ph)
+D.rajada = { n = 24, pal = { { 142, 218, 188 }, { 246, 255, 248 }, { 236, 250, 255 }, { 48, 112, 116 } }, draw = function(c, e, ph)
 	local s = if ph == 2 then 3 else 0
 	line(c, 12, 16, 11, 20, 4, 2) line(c, 11, 20, 13, 22, 4, 2) ell(c, 14.4, 22, 1.8, 1.6, 3)
 	poly(c, { 12, 5, 6, 6, 1.2, 9 + s * 1.4, 4, 11 + s, 6, 15, 9.4, 14, 12, 18 }, 1) poly(c, { 12, 5, 18, 6, 23.6, 9 + s * 1.4, 20.6, 11 + s, 18.4, 15, 15, 14, 12, 18 }, 1)
@@ -309,7 +320,7 @@ D.redemunho = { n = 24, pal = { { 160, 220, 206 }, { 232, 252, 246 }, { 255, 236
 end }
 
 -- Cervo-tempestade (Boss 3, mítico): galhada em coroa, juba de nuvem
-D.ventania = { n = 32, pal = { { 96, 134, 170 }, { 236, 244, 252 }, { 170, 255, 226 }, { 48, 58, 104 }, { 232, 200, 110 } }, draw = function(c, e, ph)
+D.ventania = { n = 32, pal = { { 84, 156, 146 }, { 236, 248, 244 }, { 170, 255, 226 }, { 34, 66, 84 }, { 206, 240, 232 } }, draw = function(c, e, ph)
 	local s = if ph == 2 then 1 else 0
 	for _, x in { 7, 12, 18, 23 } do poly(c, { x, 31.6, x, 24, x + 3, 24, x + 3, 31.6 }, if x == 7 or x == 23 then 4 else 1) line(c, x, 31, x + 2, 31, 5, 2) end
 	poly(c, { 6, 23, 1.6, 17 - s, 2, 22, 1.4, 26 - s, 7, 26 }, 2)
@@ -334,7 +345,7 @@ D.cascalho = { n = 24, pal = { { 154, 124, 88 }, { 196, 176, 140 }, { 126, 186, 
 	ell(c, 9, 7.6, 3, 1.2, 3) sp(c, 7, 6, "V") sp(c, 11, 6, "V")
 	poly(c, { 1.4, 20, 18, 20, 17, 21.6, 2.4, 21.6 }, 4)
 	ell(c, 18.4, 14.8, 4.6, 4.4, 2, true)
-	eyes(c, 16, 12.6, 4, e) mouth(c, 19, 17, e)
+	eyes(c, 16, 12.6, 4, e) mouth(c, 18, 17, e)
 end }
 
 -- Mandrágora espinhosa: folhas no topo, braço de espinho
@@ -363,11 +374,11 @@ end }
 -- Toupeira-bocarra (Boss 2, mítico): meio enterrada, mandíbula e garras
 D.tocaia = { n = 32, pal = { { 112, 78, 72 }, { 238, 222, 190 }, { 255, 122, 74 }, { 58, 38, 50 }, { 150, 116, 78 } }, draw = function(c, e, ph)
 	local s = if ph == 2 then 1 else 0
-	ell(c, 16, 15.6, 12.4, 12.6, 1)
-	for _, x in { 7, 11, 16, 21, 25 } do poly(c, { x - 1.6, 7 + math.abs(x - 16) * 0.42, x, 1.6 + math.abs(x - 16) * 0.42, x + 1.8, 7 + math.abs(x - 16) * 0.42 }, 4) end
+	for _, q in { { 6, 13, 1.6, 6, 10, 9 }, { 9, 10, 8, 2, 14, 7 }, { 13.4, 8, 16.2, 1.4, 19, 8 }, { 18.4, 7, 24.4, 2, 23.4, 10 }, { 22.4, 9, 30.8, 6, 26.4, 13 } } do poly(c, q, 2) end
+	ell(c, 16, 17, 11.4, 11, 1, true)
 	-- focinho em estrela
 	-- boca
-	poly(c, { 5.6, 17, 27, 17, 25, 26 + s, 20, 28 + s, 12, 28 + s, 7.4, 26 + s }, 4, true, 4)
+	poly(c, { 5.6, 17, 27, 17, 25, 26 + s, 23, 29, 9, 29, 7.4, 26 + s }, 4, true, 4)
 	ell(c, 16, 25 + s, 5, 2.4, 3)
 	for _, x in { 7, 11, 15, 19, 23 } do poly(c, { x, 17, x + 3.4, 17, x + 1.7, 21.4 }, 2, false, 1) end
 	for _, x in { 9, 13, 18, 22 } do poly(c, { x, 27.4 + s, x + 1.6, 23.6 + s, x + 3.2, 27.4 + s }, 2, false, 2) end
@@ -380,6 +391,7 @@ D.tocaia = { n = 32, pal = { { 112, 78, 72 }, { 238, 222, 190 }, { 255, 122, 74 
 	ell(c, 6, 31, 5, 2.4, 5, true) ell(c, 16, 31.4, 7, 2.6, 5, true) ell(c, 26, 31, 5, 2.4, 5, true)
 end }
 
+D.chispa.shiny = { 96, 208, 255 } D.pilha.shiny = { 96, 230, 170 }
 A.Species = D
 
 local function finish(c: Ctx): { string }
@@ -409,9 +421,9 @@ function A.creature(id: string, expr: string, ph: number): { string }
 	local d = D[id] or D.brasinha
 	local c = new(d.n)
 	d.draw(c, expr, ph)
-	g = finish(c)
-	cache[key] = g
-	return g
+	local made = finish(c)
+	cache[key] = made
+	return made
 end
 
 -- rampa de 4 tons: claro puxa para o quente, escuro para o azul-roxo
@@ -434,7 +446,7 @@ function A.palette(id: string, shiny: boolean?): { [string]: { number } }
 	for i, rgb in d.pal do
 		local base = rgb
 		if shiny then
-			if i == 1 then base = { 255, 204, 92 } elseif i == 4 then base = { 128, 74, 190 } end
+			if i == 1 then base = d.shiny or { 255, 204, 92 } elseif i == 4 then base = { 128, 74, 190 } end
 		end
 		for t, v in A.ramp(base) do p[CH[i][t]] = v end
 	end
@@ -448,19 +460,19 @@ local TN = 28
 local function leg(c: Ctx, x: number, lift: number, fwd: number)
 	line(c, x, 21, x + fwd * 0.5, 24 - lift, 4, 2, 2)
 	line(c, x + 1, 21, x + 1 + fwd * 0.5, 24 - lift, 4, 3, 2)
-	poly(c, { x - 0.6 + fwd, 28.4 - lift, x - 0.6 + fwd, 25 - lift, x + 2.6 + fwd, 25 - lift, x + 4 + fwd, 26.6 - lift, x + 4 + fwd, 28.4 - lift }, 5)
+	poly(c, { x - 0.6 + fwd, 27.6 - lift, x - 0.6 + fwd, 24.4 - lift, x + 2.6 + fwd, 24.4 - lift, x + 4 + fwd, 25.8 - lift, x + 4 + fwd, 27.6 - lift }, 5)
 end
 local function crossbow(c: Ctx, x: number, y: number, loaded: boolean)
 	line(c, x - 2, y, x + 5, y, 5, 2) line(c, x - 2, y + 1, x + 2, y + 1, 5, 4)
 	line(c, x + 3, y - 4, x + 5, y - 2, 5, 1) line(c, x + 5, y - 2, x + 5, y + 2, 5, 2) line(c, x + 3, y + 4, x + 5, y + 2, 5, 3)
-	for k = -3, 3 do sp(c, x + (if loaded then 2 - math.abs(k) * 0.3 else 3), y + k, "W") end
+	for k = -3, 3 do sp(c, x + (if loaded then math.abs(k) else 3), y + k, "W") end
 	if loaded then sp(c, x + 6, y, "Y") sp(c, x + 7, y, "Y") end
 end
 -- v: stand walk1..walk4 aim fire guard cheer cast talk crouch kneel
 function A.trainerGrid(look: Look, v: string, e: string, ph: number): { string }
 	local c = new(TN)
 	local s = if ph == 2 then 1 else 0
-	local bob = if v == "crouch" or v == "kneel" then 2 else 0
+	local bob = if v == "kneel" then 3 elseif v == "crouch" then 2 else 0
 	-- capa curta atrás (balança com ph)
 	poly(c, { 9, 15 + bob, 5 - s, 23 + bob - s, 8, 24 + bob, 12, 22 + bob }, 3, false, 4)
 	-- braço de trás
@@ -469,10 +481,10 @@ function A.trainerGrid(look: Look, v: string, e: string, ph: number): { string }
 	-- pernas
 	if v == "walk1" then leg(c, 10, 0, -2) leg(c, 14, 1, 2)
 	elseif v == "walk2" then leg(c, 11, 2, 0) leg(c, 14, 0, 0)
-	elseif v == "walk3" then leg(c, 10, 1, 2) leg(c, 14, 0, -2)
+	elseif v == "walk3" then leg(c, 12, 1, 4) leg(c, 12, 0, -4)
 	elseif v == "walk4" then leg(c, 11, 0, 0) leg(c, 14, 2, 0)
 	elseif v == "aim" or v == "fire" or v == "guard" then leg(c, 9, 0, -1) leg(c, 15, 0, 1)
-	elseif v == "kneel" then leg(c, 9, 0, -2) leg(c, 15, 0, 2)
+	elseif v == "kneel" then line(c, 10, 25, 6, 26, 4, 3, 2) line(c, 10, 26, 6, 27, 4, 3, 2) poly(c, { 3, 27.6, 3, 24.4, 6, 24.4, 6, 27.6 }, 5) leg(c, 16, 0, 2)
 	else leg(c, 10, 0, 0) leg(c, 14, 0, 0) end
 	-- tronco: casaco, cinto, fivela
 	poly(c, { 8.6, 23 + bob, 9.4, 15 + bob, 18, 15 + bob, 18.8, 23 + bob }, 3, true)
@@ -504,8 +516,8 @@ function A.trainerGrid(look: Look, v: string, e: string, ph: number): { string }
 	elseif look.prop == "band" then
 		line(c, 7, hy - 2, 20, hy - 2, 3, 1) line(c, 7, hy - 1, 20, hy - 1, 3, 3) line(c, 6, hy - 1, 4 - s, hy + 2, 3, 2, 2)
 	end
-	eyes(c, 12, hy + 1, 5, e)
-	if e == "happy" or e == "angry" or e == "hurt" or e == "scared" then mouth(c, 14, hy + 5, e) else sp(c, 15, hy + 5, "R") end
+	eyes(c, 12, hy + (if e == "happy" then 0 else 1), 5, e)
+	if e == "happy" or e == "angry" or e == "hurt" or e == "scared" or e == "say" then mouth(c, 14, hy + 4, e) else sp(c, 15, hy + 5, "R") end
 	sp(c, 11, hy + 4, "P") sp(c, 19, hy + 4, "P")
 	if look.prop == "beard" then
 		poly(c, { 10, hy + 3.6, 19.6, hy + 3.6, 18, hy + 8, 14, hy + 9.4, 11, hy + 8 }, 2, true) sp(c, 14, hy + 5, "R") sp(c, 15, hy + 5, "R")
@@ -516,7 +528,7 @@ function A.trainerGrid(look: Look, v: string, e: string, ph: number): { string }
 	if v == "aim" or v == "fire" then
 		line(c, 16, 17, 19, 17, 3, 1, 2) line(c, 16, 18, 19, 18, 3, 3, 2)
 		crossbow(c, if v == "fire" then 19 else 20, 16, v == "aim") ell(c, 19.6, 17.6, 1.2, 1.2, 1)
-		if v == "fire" then sp(c, 27, 14, "Y") sp(c, 27, 18, "Y") sp(c, 26, 16, "W") sp(c, 27, 16, "Y") end
+		if v == "fire" and s == 1 then sp(c, 27, 14, "Y") sp(c, 27, 18, "Y") sp(c, 26, 16, "W") sp(c, 27, 16, "Y") end
 	elseif v == "guard" then
 		line(c, 16, 18, 20, 15, 3, 1, 2)
 		for y = 9, 19 do for x = 22, 27 do sp(c, x, y, if y == 9 or y == 19 or x == 22 or x == 27 then "W" else "C") end end
@@ -530,7 +542,7 @@ function A.trainerGrid(look: Look, v: string, e: string, ph: number): { string }
 	elseif v == "talk" then line(c, 17, 18, 21, 16 - s, 3, 1, 2) ell(c, 22, 15 - s, 1.2, 1.2, 1)
 	else
 		line(c, 18, 17 + bob, 19, 20 + bob, 3, 2, 2)
-		if look.prop == nil or look.prop == "band" then crossbow(c, 20, 22 + bob, false) end
+		if look.prop == nil or look.prop == "band" then crossbow(c, 20, math.min(23, 22 + bob), false) end
 		ell(c, 19.4, 21 + bob, 1.2, 1.1, 1)
 	end
 	return finish(c)
