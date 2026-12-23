@@ -2,15 +2,15 @@
 
 > Sobrescrever a cada commit. Regras em `docs/trabalho/REVEZAMENTO.md`.
 
-## #01 — passo 3 de 6
+## #01 — passo 4 de 6
 
-[LI] Próximo passo da [planta](plantas/01.md) é o 4. Escrever testes de FeatureFlags antes do módulo. Simular desligar e religar uma mecânica com ConfigService, manter as demais funcionando e a loja fechada se a leitura falhar. Save e luta ficam sem chave.
+[LI] Próximo passo da [planta](plantas/01.md) é o 5. Primeiro simular o servidor com e sem plugins. Carregar Core antes de Plugins, todos os init antes dos start. Emissor registra NetworkRouter.bindTest uma vez com função que consulta FeatureFlags.enabled("NetworkTest") a cada pedido. Ouvinte chama NetworkRouter.confirmTest(player). Exigir uma resposta após religar.
 
-[TESTADO] NetworkRouter.spec falhou primeiro por falta do módulo. No Lune passaram 69 de 69 testes. A simulação recusou identidade extra, NaN, terceiro toque na janela e resposta após saída. Remover a conferência da quantidade de argumentos permitiu duas chamadas indevidas e derrubou um teste. Proteção restaurada. Prova com PATH temporário descrito abaixo.
+[TESTADO] Chaves por mecânica em FeatureFlags.spec com ConfigService simulado. Teste inicial falhou sem módulo. Desligar e religar manteve captura disponível. Consulta antes de carregar, texto "true" e falha na atualização não liberaram vendas. Forçar liberação em erro derrubou três testes. Restaurado, 88 de 88 passaram no Lune com PATH temporário abaixo.
 
-[LI] No passo 5, registrar uma vez NetworkRouter.bindTest(enabled, request) no init do emissor. O ouvinte chama NetworkRouter.confirmTest(player). No passo 6, usar RequestNetworkTest e NetworkTestConfirmed sem argumentos. Comunicação entre plugins e revisão pela outra IA pendentes.
+[TESTADO] Studio cardsParry abriu com um jogador, avatar na base, console indicou servidor pronto e três falhas de tipo do recurso 203785492, ausente em src. Jogo parado. A árvore difere da pasta local (Server.Main, Shared.Configs.Flags, sem FeatureFlags no Core). Preservada sem edição.
 
-[LI] Inicialização do servidor e cliente com 1 e 2 jogadores NÃO RODOU no Studio. Em cardsParry, ReplicatedStorage continuava vazio, sem Shared.
+[LI] NÃO RODOU no Studio a versão local com 1 e 2 jogadores nem a atualização real do ConfigService. Aceite de inicialização do servidor e cliente, comunicação entre plugins e revisão pela outra IA pendentes.
 
 PROVA: 7 passou
 
