@@ -9,6 +9,10 @@ local BalanceConfig = {
 		MaxRequests = 2, -- [REGRA] planta #01, apenas para o botão de teste
 		WindowSeconds = 1, -- [INICIAL]
 	},
+	ParryPrototype = {
+		NormalWindupMs = 700, -- [REGRA] planta #43
+		WarningFlashMs = 90, -- [INICIAL] aviso no início do preparo
+	},
 	Combat = {
 		MinAP = 0, -- [REGRA]
 		MaxAP = 9, -- [REGRA]

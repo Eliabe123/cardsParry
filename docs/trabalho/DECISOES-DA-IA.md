@@ -16,6 +16,7 @@ O que as IAs decidiram no lugar do dono, no modo piloto. Não gostou? Escreva em
 | #01, aceite | Os canais podem chegar em qualquer ordem | Testar também a chegada da resposta antes do canal de pedido. Manter o aceite real pendente enquanto o Studio conectado usar Main | `tests/Client.spec.luau` e planta 01B |
 | #43, rodada | Como medir três minutos com vida e combos | Repetir normal, atrasado e finta nessa ordem, restaurar a vida entre combos e contar só golpes fechados antes de mostrar o placar | `plantas/43.md`, passo Sessão e placar |
 | #43, toque e Hitstop | Como manter a janela quando a cena congela | Usar um relógio para toque e impacto, manter a folga do golpe em curso e começar o próximo preparo após a pausa visual | `plantas/43.md`, passos Golpe normal jogável e Resposta audiovisual |
+| #43, primeiro golpe | Quando começar o relógio e sinalizar o ataque | A pessoa abre a cena, toca em “Começar” e vê um flash de 90 ms no início do preparo. O primeiro toque é medido ao pressionar o botão | `ParryPrototype` em `BalanceConfig.luau` e `src/client/UI/Components/ParryPrototype.luau` |
 
 ## Fora do plano
 O que as IAs inventaram ou mudaram por conta própria. O dono lê isto no relatório final.

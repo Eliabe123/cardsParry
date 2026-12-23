@@ -2,15 +2,18 @@
 
 > Sobrescrever a cada commit. Regras em `docs/trabalho/REVEZAMENTO.md`.
 
-## #43 — planta pronta, construção pendente
+## #43 — passo 1 de 5, golpe normal implementado
 
-[LI] A [planta](plantas/43.md) tem cinco passos com fonte e casos de limite, erro e toque repetido. Próximo passo da #43 é o golpe normal jogável, reaproveitando o `DefenseJudge`. As decisões sobre o relógio, a pausa visual e a rodada estão em [DECISOES-DA-IA.md](DECISOES-DA-IA.md).
+[LI] O botão “Testar Parry” abre a cena local no Studio. “Começar” dispara o golpe normal de 700 ms e “De novo” repete. O controlador reaproveita o `DefenseJudge` e mede preparo, impacto e toque no mesmo relógio.
+
+[LI] Próximo passo da [planta](plantas/43.md) é **Resposta audiovisual**. Acrescentar som no preparo, flash e som metálico no Parry, `+1` visual e Hitstop de 65 ms. Atualizar a vida de demonstração uma vez por golpe e manter os horários do julgamento durante a pausa visual.
 
 PROVA: 7 passou
 
-* [TESTADO] `python3 scripts/verificar.py` passou com os binários locais do Rokit no PATH temporário.
-* [LI] NÃO RODOU no Studio com um ou dois clientes. O turno entregou a planta.
-* [LI] [DONO] NÃO RODOU o aceite da #43. Faltam cinco sessões de três minutos em celulares reais, a coleta de acertos por ritmo e de vontade de repetir, e o ajuste das janelas a partir dos dados.
+* [TESTADO] `python3 scripts/verificar.py` passou com os binários locais do Rokit no PATH temporário. `lune run tests/rodar` passou em 136 de 136 testes. O teste do protótipo falhou antes da criação do controlador e depois cobriu os limites de toque, toque cedo seguido de outro, ausência de toque, golpe seguinte, quadro perdido e estado separado entre sessões.
+* [TESTADO] `rojo build -o entrega/cardsParry.rbxl` remontou a entrega. `lune run tests/entrega` confirmou os módulos do protótipo e o julgador na montagem.
+* [LI] NÃO RODOU no Studio com um ou dois clientes. O lugar aberto em Edit tem `ReplicatedStorage.Shared` e ainda está sem `StarterPlayerScripts.Client` da montagem local.
+* [LI] [DONO] NÃO RODOU o aceite da #43. Faltam as cinco sessões de três minutos em celulares reais, o registro de acertos por ritmo e de repetição espontânea e declarada, e o ajuste das janelas após a coleta.
 
 ## #01 — passo 6 de 6, aceite no Studio pendente
 
