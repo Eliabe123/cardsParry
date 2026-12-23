@@ -4,7 +4,7 @@ O que as IAs decidiram no lugar do dono, no modo piloto. Não gostou? Escreva em
 
 | Issue | Faltava decidir | Escolha | Onde muda |
 | :--- | :--- | :--- | :--- |
-| Prova antes de começar | Os atalhos do Rokit falham nesta sessão | Usar os executáveis já instalados diretamente pelo PATH da sessão | Comando e versões em `HANDOFF.md` |
+| Prova antes de começar | Os atalhos do Rokit falham nesta sessão | Tratar o pedido como verificação antes da próxima Issue e usar os quatro executáveis já instalados no PATH temporário. As sete etapas passaram. A confirmação pelo PATH normal do piloto segue pendente | Comando, versões e limites da prova em `HANDOFF.md` |
 | #00 | Lune ausente no manifesto protegido pelo piloto | Propor Lune 0.8.9, versão que passou os 38 testes, para a etapa de preparação do piloto | Entrada em `[tools]` do `rokit.toml` e prova no `HANDOFF.md` |
 
 ## Fora do plano

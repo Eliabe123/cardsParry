@@ -10,7 +10,10 @@
 * **Próximo passo exato:** declarar `lune = "lune-org/lune@0.8.9"` em `[tools]` no `rokit.toml` pela preparação do piloto e repetir a prova pelo PATH normal do piloto. Depois, iniciar a #01 por `src/server/Core/EventBus.luau`.
 PROVA: 7 passou
 
-[TESTADO] 38 de 38 testes do jogo passaram. `python3 scripts/verificar.py` passou com o PATH tempor?rio abaixo. O atalho do Rokit nesta sess?o ainda retorna `home directory not found` antes de ler os manifestos.
+[TESTADO] Pedido «Deixar a prova verde antes de começar»: `python3 scripts/verificar.py` passou nas sete etapas com o PATH temporário abaixo, e `lune run tests/rodar` passou nos 38 testes do jogo. Com o PATH original desta sessão, os quatro atalhos do Rokit retornaram `home directory not found`. A prova no PATH normal do piloto segue pendente.
+
+* **Abertura de um clone limpo pelo README:** NÃO RODOU. [LI] O Studio conectado ao lugar `cardsParry` mostrou `Baseplate` e `SpawnLocation`, mas `ReplicatedStorage.Shared` estava ausente. NÃO RODOU no Studio por falta de sincronização com o Rojo.
+* **PR com erro de tipo proposital:** NÃO RODOU no CI. O pedido foi tratado como prova das ferramentas antes da próxima Issue.
 * **Cuidado com:** `ProfileStore` já vem baixado em `src/server/Vendor/`. As escolhas de interface, arte, som e mapa estão em `docs/ia/autonomia.md`
 
 ## Planta da Issue #00, tentativa 2
