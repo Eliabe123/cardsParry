@@ -1,0 +1,26 @@
+--!strict
+-- Guarda o que o servidor mostra do save do jogador e avisa quem quiser saber das mudanças.
+local RS = game:GetService("ReplicatedStorage")
+local Net = require(RS.Shared.NetClient)
+local Text = require(RS.Shared.Configs.Text)
+local D = {}
+D.snapshot = nil :: any
+local listeners: { (any) -> () } = {}
+function D.get(): any return D.snapshot end
+function D.slot(): any return D.snapshot and D.snapshot.slot end
+function D.settings(): any return D.snapshot and D.snapshot.account.settings or { language = "pt", reducedShake = false, reducedFlash = false, assisted = false }
+end
+function D.onChange(fn: (any) -> ()): () -> ()
+	table.insert(listeners, fn)
+	if D.snapshot then task.spawn(fn, D.snapshot) end
+	return function() local i = table.find(listeners, fn) if i then table.remove(listeners, i) end end
+end
+function D.start()
+	task.defer(function() Net.fire("RequestSnapshot", true) end)
+	Net.on("DataSnapshot", function(s)
+		D.snapshot = s
+		if s and s.account and s.account.settings then Text.lang = s.account.settings.language or "pt" end
+		for _, fn in table.clone(listeners) do task.spawn(fn, s) end
+	end)
+end
+return D

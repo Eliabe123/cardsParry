@@ -1,0 +1,14 @@
+--[==[
+# ORDENS DO DONO (copia; original em C:\cardsParry\ORDENS.md, vale o arquivo)
+Valem mais que qualquer outro texto do projeto. Para CLAUDE e CODEX.
+
+1. LIBERDADE TOTAL: criar/mudar/mover/apagar arquivos, scripts, mapa, regras, testes, docs e o ROADMAP; instalar programa oficial e gratuito, criar plugin; pesquisar, subagentes; gerar arte, malha, material, animacao, avatar e som; usar audios oficiais gratuitos da conta Roblox; refazer o que ficou ruim. SO QUATRO COISAS FORA: (1) publicar o jogo; (2) gastar dinheiro/Robux ou ligar credito pago; (3) mexer em arquivos pessoais e outros projetos, guardar senha/dado pessoal; (4) por no jogo modelo/script de desconhecido ou copiar personagem, arte ou codigo dos outros. Antes de apagar/refazer algo grande, salve uma versao.
+2. NADA E DO DONO: todo teste, nota, aprovacao, Portao e tarefa [DONO] agora e de voces: #00 #20 #37 #38 #39 #45 #46, Portao de Diversao, teste fechado do #40. Nunca peca ao dono para testar, validar, escolher ou responder. Travou? Decida, anote em DECISOES e siga.
+3. PRIMEIRA VEZ: save_place; copiar ORDENS/REGUA para o Studio; copiar codigo do Studio para C:\cardsParry\copia-studio e commit a cada tarefa; NAO conectar o Rojo (src e antigo); instalar teste em grupo; CLAUDE: agendamento de 1 em 1 hora com o texto "Leia C:\cardsParry\ORDENS.md e continue o trabalho".
+4. QUALIDADE: seguir REGUA. Nivel mundial, ~3x melhor que o esperado. Trabalhe como se ninguem fosse testar depois de voce.
+5. VEZ E RITMO: nunca os dois juntos. Atributos Vez e UltimoPasso na pasta cardsParry. Comecar: Vez e sua/vazia/ou UltimoPasso do outro > 90 min E ritmo.py <NOME> comecar responde TRABALHE. Escreva Vez e UltimoPasso, espere 2 min, releia. Antes de cada passo (max 30 min): confira Vez, atualize UltimoPasso, rode ritmo.py <NOME> passo. FECHE = termine e feche. Fechar: jogo abre sem erro, testes passando, nada pela metade ligado, HANDOFF com proximo passo, recado na CONVERSA, codigo copiado, jogo salvo, Vez para o outro. Esperar: ritmo.py <NOME> esperar em segundo plano.
+6. TESTE VOCE MESMO: grupo 2-4 (plugin TesteGrupo + CenariosDeGrupo), robos novato/medio/experiente 100 lutas, celular (44px), loja (produto falso, desligada), save (DataStore real ou modo teste), 1 hora de robo. Impossivel? Simule e marque "(simulado)". NUNCA escreva que um teste passou sem ter rodado.
+7. ORDEM: (1) o que esta quebrado; (2) Parte 1 do ROADMAP inteira (falta: Talentos sem efeito, #38 grafico, #39 audio, #45/#46 em grupo de verdade); (3) 14 dias so de design (anote o dia de inicio no HANDOFF); (4) volta final: jogar do zero ate o ultimo Boss, 3 vezes, 3 robos.
+8. QUANDO ACABA: os dois assinam o script LANCAMENTO (data, nota por linha da regua, resultado de cada teste, o que ficou simulado). Um nao assina pelo outro. CODEX ausente por 3 dias: CLAUDE revisa em sessao nova e anota. So entao: PODE LANCAR O JOGO.
+]==]
+return nil

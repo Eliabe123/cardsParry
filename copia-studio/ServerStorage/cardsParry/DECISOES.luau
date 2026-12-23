@@ -1,0 +1,13 @@
+-- DECISOES
+-- Fora do plano: pasta cardsParry em ServerStorage criada por Claude para coordenar. Desligar: apagar a pasta.
+-- [2026-12-23] ORDEM DO DONO: ignorar tudo que pede teste/validacao do dono. Ele testa so no fim, depois do projeto pronto + 2 semanas de design.
+-- #45 e #46: codigo pronto; teste com 2 jogadores fica para o dono no fim (nao conta como pendencia de construcao).
+-- #20: codigo pronto e desligado (Flag Shop=false); IDs de passes sao do dono.
+-- Proximo: fase de design/polimento.
+-- [DONO] #45 e #46: codigo pronto; teste com 2 jogadores e do dono, no fim.
+-- [DONO] #20: codigo pronto e desligado; IDs dos Game Passes sao do dono.
+-- Tudo que era [DONO] e meu agora (ORDENS.md). #45/#46 em andamento com teste real de 2 e 3 jogadores. Fora do plano: nenhum.
+-- Fora do plano: Cook (refeicoes na fogueira) para dar efeito ao talento Banquete. Desligar: remover reg Cook em TrainerService.
+-- [2026-12-23] copia-studio: NAO feita. HttpService bloqueia IP local; copiar 84 scripts (348 mil caracteres) pela conversa gastaria limite demais. Backup real = versoes do save_place no Roblox (v30 em 23/12). Reabrir a questao se achar um jeito barato (ex.: plugin que exporta .rbxm).
+-- [2026-12-23] MUSICA: busquei na Creator Store (gratis, verificados). Os resultados sao de terceiros (DistrokidOfficial), nao da conta Roblox. A ORDENS.md so libera 'audios oficiais e gratuitos da conta Roblox' e proibe material de desconhecido/de terceiros. DECISAO: NAO usei. Proximo caminho: musica gerada por codigo (AudioPlayer com sons embutidos em loop/camadas por Rank) ou so os sons embutidos do Roblox. Reabrir se o dono liberar as faixas DistroKid.
+-- XP: curva 60*1,35^(n-1) deixa os niveis 15+ muito lentos so com lutas comuns (78 lutas por nivel perto do 19). Nao alterado ainda: falta meta de duracao. Se alterar, mudar so Progression.XPGrowth e medir de novo com volta_final.

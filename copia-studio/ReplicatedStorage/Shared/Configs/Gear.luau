@@ -1,0 +1,20 @@
+--!strict
+-- Armas (mudam a Mira Livre e o ataque básico) e Relíquias (até 2). Textos em pt/en.
+local G = {}
+G.Weapons = {
+	crossbow = { id = "crossbow", name = { pt = "Besta de Ferro", en = "Iron Crossbow" }, aimPower = 100, aimPosture = 10, basicMult = 1.0, statusBonus = 0, desc = { pt = "Tiro firme e certeiro.", en = "Steady, accurate shot." } },
+	sling = { id = "sling", name = { pt = "Funda Veloz", en = "Swift Sling" }, aimPower = 70, aimPosture = 14, basicMult = 0.9, statusBonus = 1, desc = { pt = "Tiros leves que quebram a Postura e prolongam estados.", en = "Light shots that break Posture and prolong statuses." } },
+	bow = { id = "bow", name = { pt = "Arco Curto", en = "Short Bow" }, aimPower = 85, aimPosture = 12, basicMult = 1.1, statusBonus = 0, desc = { pt = "Equilibrado, com ataque básico forte.", en = "Balanced, with a strong basic attack." } },
+}
+G.WeaponOrder = { "crossbow", "sling", "bow" }
+G.Relics = {
+	brasa = { id = "brasa", name = { pt = "Brasa de Bolso", en = "Pocket Ember" }, desc = { pt = "+10% de dano de Fogo.", en = "+10% Fire damage." } },
+	perola = { id = "perola", name = { pt = "Pérola da Maré", en = "Tide Pearl" }, desc = { pt = "O Frasco cura 20% a mais.", en = "Flask heals 20% more." } },
+	apito = { id = "apito", name = { pt = "Apito do Vento", en = "Wind Whistle" }, desc = { pt = "Primeiro Parry da luta dá +1 AP extra.", en = "First Parry gives +1 extra AP." } },
+	selo = { id = "selo", name = { pt = "Selo de Ferro", en = "Iron Seal" }, desc = { pt = "-10% de dano recebido.", en = "-10% damage taken." } },
+	trevo = { id = "trevo", name = { pt = "Trevo Gasto", en = "Worn Clover" }, desc = { pt = "+5 pontos na chance de captura.", en = "+5 points capture chance." } },
+	lente = { id = "lente", name = { pt = "Lente do Rastreador", en = "Tracker's Lens" }, desc = { pt = "+10% de Postura causada.", en = "+10% Posture dealt." } },
+}
+G.RelicOrder = { "brasa", "perola", "apito", "selo", "trevo", "lente" }
+G.Oils = { Fire = "Brasa", Water = "Maré", Lightning = "Faísca", Wind = "Vento", Earth = "Terra" }
+return G

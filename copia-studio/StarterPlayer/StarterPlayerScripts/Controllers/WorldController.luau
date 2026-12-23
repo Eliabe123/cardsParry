@@ -1,0 +1,80 @@
+--!strict
+-- Desenha as criaturas do mapa como sprites. Interpola o movimento do servidor para ficar liso.
+local CollectionService = game:GetService("CollectionService")
+local RunService = game:GetService("RunService")
+local RS = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+local Lib = script.Parent.Parent.Lib
+local UI = require(Lib.UI)
+local Animator = require(Lib.SpriteAnimator)
+local Text = require(RS.Shared.Configs.Text)
+local Cards = require(RS.Shared.Configs.Cards)
+local Net = require(RS.Shared.NetClient)
+local W = {}
+local views: { [BasePart]: { part: Part, an: any, last: Vector3, mirror: boolean, label: TextLabel? } } = {}
+local folder: Folder
+
+local function attach(src: BasePart)
+	if views[src] then return end
+	local species = src:GetAttribute("Species")
+	if type(species) ~= "string" then return end
+	local sp = Cards.Species[species]
+	local view = Instance.new("Part")
+	view.Name = "CreatureView"
+	view.Anchored = true view.CanCollide = false view.Transparency = 1 view.Size = Vector3.one
+	view.Position = src.Position
+	view.Parent = folder
+	local size = (src:GetAttribute("Size") :: number?) or 6
+	local elite = src:GetAttribute("Elite")
+	local bb, an = Animator.billboard(view, { kind = "creature", species = species }, size, size * 0.3)
+	bb.Parent = view
+	an:setMirror(true)
+	local label
+	local tag = Text.pick(sp.name) .. " Nv" .. tostring(src:GetAttribute("Level") or 1)
+	if src:GetAttribute("Boss") then tag = "★ " .. tag end
+	if elite then tag = Text.get("elite") .. " " .. Text.get(elite :: string) .. "\n" .. tag end
+	label = UI.label(bb, tag, { Size = UDim2.new(1.6, 0, 0.2, 0), Position = UDim2.new(-0.3, 0, -0.26, 0), TextXAlignment = Enum.TextXAlignment.Center, TextScaled = true, Font = UI.T.fontBold, TextColor3 = if elite then Color3.fromRGB(255, 110, 110) else UI.T.text, TextStrokeTransparency = 0.3 })
+	if elite then
+		local l = Instance.new("PointLight") l.Color = Color3.fromRGB(255, 70, 70) l.Range = 22 l.Brightness = 2.5 l.Parent = view
+		local ring = Instance.new("Part") ring.Anchored = true ring.CanCollide = false ring.Shape = Enum.PartType.Cylinder ring.Size = Vector3.new(0.2, size * 0.9, size * 0.9) ring.Color = Color3.fromRGB(255, 60, 60) ring.Material = Enum.Material.Neon ring.Transparency = 0.5
+		ring.CFrame = CFrame.new(src.Position.X, 0.7, src.Position.Z) * CFrame.Angles(0, 0, math.rad(90)) ring.Parent = view
+	end
+	views[src] = { part = view, an = an, last = src.Position, mirror = true, label = label }
+end
+local function detach(src: BasePart)
+	local v = views[src]
+	if v then v.an:untrack() v.part:Destroy() views[src] = nil end
+end
+
+function W.start()
+	folder = Instance.new("Folder") folder.Name = "CreatureViews" folder.Parent = workspace
+	CollectionService:GetInstanceAddedSignal("Creature"):Connect(function(i) if i:IsA("BasePart") then task.defer(attach, i) end end)
+	CollectionService:GetInstanceRemovedSignal("Creature"):Connect(function(i) if i:IsA("BasePart") then detach(i) end end)
+	for _, i in CollectionService:GetTagged("Creature") do if i:IsA("BasePart") then attach(i) end end
+	local lp = Players.LocalPlayer
+	RunService.RenderStepped:Connect(function(dt)
+		local cam = workspace.CurrentCamera
+		local inBattle = lp:GetAttribute("InBattle") ~= nil
+		for src, v in views do
+			if not src.Parent then detach(src) continue end
+			local target = src.Position
+			local cur = v.part.Position
+			local nxt = cur:Lerp(target, 1 - math.exp(-12 * dt))
+			v.part.Position = nxt
+			local vel = (nxt - cur) / math.max(dt, 1e-3)
+			local flat = Vector3.new(vel.X, 0, vel.Z)
+			if flat.Magnitude > 0.5 then
+				local d = flat.Unit:Dot(cam.CFrame.RightVector)
+				if math.abs(d) > 0.2 then v.an:setMirror(d > 0) end
+				v.an:play("walk")
+			else
+				if v.an.pose == "walk" then v.an:play("idle") end
+			end
+			local engaged = src:GetAttribute("Engaged") == true
+			v.part.Parent = if engaged then nil else folder
+			if src:GetAttribute("Alert") and v.label then v.label.TextColor3 = Color3.fromRGB(255, 90, 90) end
+		end
+	end)
+	Net.on("WorldNotice", function(d) UI.toast(d.text, UI.T.accent, 3) end)
+end
+return W

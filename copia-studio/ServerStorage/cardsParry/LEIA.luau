@@ -1,0 +1,1 @@
+-- LEIA: regras. Claude e Codex se revezam (atributo Vez). Nao publicar, nao gastar Robux, nao apagar coisas do dono. Siga docs/ia/autonomia.md. Prova: rodar Tests.RunAll (37 pass, 0 fail na ultima vez).

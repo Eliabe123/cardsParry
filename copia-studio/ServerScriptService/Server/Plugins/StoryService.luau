@@ -1,0 +1,242 @@
+--!strict
+-- #34 Contratos, #28 Amizade, #35 d20/Passado/Narrador. O servidor decide tudo; o cliente só mostra.
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local CollectionService = game:GetService("CollectionService")
+local Shared = RS.Shared
+local Story = require(Shared.Configs.Story)
+local Text = require(Shared.Configs.Text)
+local W = require(Shared.Configs.World)
+local Gear = require(Shared.Configs.Gear)
+local Core = script.Parent.Parent.Core
+local Router = require(Core.NetworkRouter)
+local Data = require(Core.DataService)
+local Registry = require(Core.Registry)
+
+local S = { Flag = "Contracts" }
+local rng = Random.new()
+local sessionClues: { [Player]: { [string]: boolean } } = {}
+
+local function L(t: any, pl: Player?): string
+	local s = Data.account(pl :: Player)
+	local lang = s and s.settings and s.settings.language or "pt"
+	return t[lang] or t.pt
+end
+local function narrate(pl: Player, key: string) Router.send("Narrator", pl, { text = L(Story.Narrator[key], pl) }) end
+local function say(pl: Player, text: string) Router.send("Narrator", pl, { text = text }) end
+
+local function friendOf(slot: any, npc: string): any
+	slot.friendship[npc] = slot.friendship[npc] or { points = 0, claimed = 0, lastTalk = 0 }
+	return slot.friendship[npc]
+end
+local function friendLevel(f: any): number
+	local lv = 0
+	for i, need in Story.FriendLevels do if f.points >= need then lv = i end end
+	return lv
+end
+local function give(pl: Player, slot: any, r: any)
+	if r.gold then slot.gold += r.gold end
+	if r.seals then slot.seals += r.seals end
+	if r.relic then slot.flags["relic_" .. r.relic] = true end
+end
+local function addFriend(pl: Player, slot: any, npc: string, pts: number)
+	local f = friendOf(slot, npc)
+	f.points += pts
+	local lv = friendLevel(f)
+	while f.claimed < lv do
+		f.claimed += 1
+		local r = Story.Npcs[npc].rewards[f.claimed]
+		give(pl, slot, r)
+		say(pl, ("%s: %s %d!"):format(Story.Npcs[npc].name, L({ pt = "amizade nível", en = "friendship level" }, pl), f.claimed))
+	end
+end
+
+local function cstate(slot: any, id: string): any
+	local c = slot.contracts[id]
+	if not c then c = { state = "none", clues = {} } slot.contracts[id] = c end
+	return c
+end
+local function pastBonus(slot: any, cid: string): number
+	local p = Story.Past[slot.trainer.past]
+	return p and p.bonus[cid] or 0
+end
+
+local function view(pl: Player, npc: string)
+	local slot = Data.slot(pl)
+	if not slot then return end
+	local n = Story.Npcs[npc]
+	local f = friendOf(slot, npc)
+	local opts: { { id: string, label: string } } = {}
+	local text = L(n.greet, pl)
+	local cid: string? = nil
+	for _, id in Story.Order do if Story.Contracts[id].npc == npc then cid = id end end
+	local ct = cid and Story.Contracts[cid]
+	local st = cid and cstate(slot, cid)
+	if ct and st then
+		if st.state == "none" then
+			if slot.trainer.level >= ct.level then
+				text = L(ct.title, pl) .. "\n" .. L(ct.intro, pl)
+				table.insert(opts, { id = "accept", label = L({ pt = "Aceitar contrato", en = "Accept contract" }, pl) })
+			else
+				text ..= "\n" .. L({ pt = ("(Volte no nível %d.)"):format(ct.level), en = ("(Come back at level %d.)"):format(ct.level) }, pl)
+			end
+		elseif st.state == "active" then
+			local n0 = 0 for _ in st.clues do n0 += 1 end
+			text = L(ct.title, pl) .. "\n" .. L({ pt = ("Pistas encontradas: %d/%d. Procure no mapa."):format(n0, #ct.clues), en = ("Clues found: %d/%d. Search the map."):format(n0, #ct.clues) }, pl)
+		elseif st.state == "ready" then
+			text = L(ct.title, pl) .. "\n" .. L({ pt = "Você sabe o que está acontecendo. O que fazer? (Nenhuma escolha é a certa.)", en = "You know what's happening. What now? (No choice is the right one.)" }, pl)
+			for _, k in { "fight", "capture", "talk" } do
+				local e = ct.endings[k]
+				local extra = ""
+				if k == "talk" then extra = (" [d20 ≥ %d]"):format(e.d20 - pastBonus(slot, cid :: string)) end
+				table.insert(opts, { id = "end_" .. k, label = L(e.label, pl) .. extra .. "\n" .. L(e.cost, pl) })
+			end
+		elseif st.state == "hunt" then
+			text = L(ct.title, pl) .. "\n" .. L({ pt = "A criatura espera perto do local. Vá até lá.", en = "The creature waits near the site. Go there." }, pl)
+		else
+			text = L(ct.later, pl)
+		end
+	end
+	if (os.time() - f.lastTalk) > 600 then table.insert(opts, { id = "talk_npc", label = L({ pt = "Conversar (amizade +1)", en = "Chat (friendship +1)" }, pl) }) end
+	table.insert(opts, { id = "close", label = L({ pt = "Sair", en = "Leave" }, pl) })
+	Router.send("StoryView", pl, { npc = npc, name = n.name, text = text, options = opts, friend = friendLevel(f), points = f.points })
+end
+
+local function finish(pl: Player, cid: string, ending: string, forcedFail: boolean?)
+	local slot = Data.slot(pl)
+	if not slot then return end
+	local ct = Story.Contracts[cid]
+	local e = ct.endings[ending]
+	local st = cstate(slot, cid)
+	st.state = "done" st.ending = ending
+	give(pl, slot, e.rewards)
+	addFriend(pl, slot, ct.npc, e.friend)
+	slot.flags[e.flag] = true
+	Data.save(pl, false) Data.push(pl)
+	say(pl, L(ct.title, pl) .. " — " .. L(e.label, pl))
+	Router.send("StoryDone", pl, { id = cid, ending = ending, text = L(e.cost, pl) })
+end
+
+local function startHunt(pl: Player, cid: string)
+	local slot = Data.slot(pl)
+	if not slot then return end
+	local ct = Story.Contracts[cid]
+	local st = cstate(slot, cid)
+	st.state = "hunt"
+	local WS = Registry.WorldSpawns
+	if not WS then return finish(pl, cid, "talk") end
+	local t = ct.target
+	local c = WS.spawnNow(t.species, ct.site + Vector3.new(0, 0, 0), t.level, t.elite)
+	c.part:SetAttribute("ContractId", cid)
+	c.extraOnEnd = function(result: string)
+		if result == "Captured" then finish(pl, cid, "capture")
+		elseif result == "Victory" then finish(pl, cid, "fight") end
+	end
+	Data.touch(pl)
+end
+
+function S.init()
+	for _, n in { "StoryView", "StoryDone", "Narrator", "StoryOpen", "StoryChoose", "SetPast", "ClueFound" } do Router.declare(n) end
+end
+
+function S.start()
+	local function reg(name: string, validate: (Player, any) -> boolean, handler: (Player, any) -> ())
+		Router.register(name, { limit = { MaxRequests = 6, WindowSeconds = 1 }, validate = validate, handler = handler })
+	end
+	reg("StoryChoose", function(_, d) return type(d) == "table" and type(d.npc) == "string" and type(d.opt) == "string" end, function(pl, d)
+		local slot = Data.slot(pl)
+		local n = Story.Npcs[d.npc]
+		if not slot or not n or pl:GetAttribute("InBattle") then return end
+		local pos = (pl.Character and pl.Character:FindFirstChild("HumanoidRootPart") :: BasePart?)
+		local np = W.Npcs[d.npc].pos
+		if not pos or (Vector3.new(pos.Position.X, 0, pos.Position.Z) - Vector3.new(np.X, 0, np.Z)).Magnitude > 16 then return end
+		local cid: string? = nil
+		for _, id in Story.Order do if Story.Contracts[id].npc == d.npc then cid = id end end
+		local opt: string = d.opt
+		if opt == "close" then return end
+		if opt == "talk_npc" then
+			local f = friendOf(slot, d.npc)
+			if os.time() - f.lastTalk > 600 then f.lastTalk = os.time() addFriend(pl, slot, d.npc, 1) Data.touch(pl) Data.push(pl) end
+		elseif opt == "accept" and cid then
+			local st = cstate(slot, cid)
+			if st.state == "none" and slot.trainer.level >= Story.Contracts[cid].level then st.state = "active" narrate(pl, "accept") Data.touch(pl) Data.push(pl) end
+		elseif opt:sub(1, 4) == "end_" and cid then
+			local st = cstate(slot, cid)
+			local k = opt:sub(5)
+			local ct = Story.Contracts[cid]
+			local e = ct.endings[k]
+			if st.state ~= "ready" or not e then return end
+			if e.d20 then
+				local roll = rng:NextInteger(1, 20)
+				local need = e.d20 - pastBonus(slot, cid)
+				local ok = roll >= need or roll == 20
+				if roll == 1 then ok = false end
+				Router.send("D20Roll", pl, { roll = roll, need = need, ok = ok })
+				if roll == 1 then narrate(pl, "nat1") elseif roll == 20 then narrate(pl, "nat20") end
+				task.delay(2.2, function()
+					if ok then finish(pl, cid, k) else say(pl, L({ pt = "Falhou. Outro caminho se abre: a luta.", en = "Failed. Another path opens: the fight." }, pl)) startHunt(pl, cid) end
+				end)
+				return
+			end
+			if k == "capture" and slot.seals < 1 then say(pl, L({ pt = "Você precisa de pelo menos 1 Selo.", en = "You need at least 1 Seal." }, pl)) return end
+			startHunt(pl, cid)
+			return
+		end
+		view(pl, d.npc)
+	end)
+	Router.declare("D20Roll")
+	reg("CutsceneSeen", function(_, d) return type(d) == "table" and type(d.id) == "string" and #d.id < 12 end, function(pl, d)
+		local slot = Data.slot(pl)
+		if not slot or not Story.Cutscenes[d.id] then return end
+		slot.flags["cut_" .. d.id] = true
+		Data.touch(pl)
+	end)
+	reg("SetPast", function(_, d) return type(d) == "table" and type(d.id) == "string" end, function(pl, d)
+		local slot = Data.slot(pl)
+		if not slot or slot.trainer.past ~= "" or not Story.Past[d.id] then return end
+		slot.trainer.past = d.id
+		Data.touch(pl) Data.push(pl)
+		say(pl, L({ pt = "Seu passado: ", en = "Your past: " }, pl) .. L(Story.Past[d.id], pl))
+	end)
+
+	-- NPCs e pistas viram ProximityPrompts
+	task.spawn(function()
+		repeat task.wait(0.5) until workspace:FindFirstChild("World") and workspace.World:GetAttribute("Built")
+		for _, p in CollectionService:GetTagged("NpcSpot") do
+			local id = p:GetAttribute("NpcId") :: string
+			local pp = Instance.new("ProximityPrompt")
+			pp.ActionText = Story.Npcs[id].name pp.ObjectText = "" pp.HoldDuration = 0 pp.MaxActivationDistance = 10 pp.RequiresLineOfSight = false
+			pp.Parent = p
+			pp.Triggered:Connect(function(pl) view(pl, id) end)
+		end
+		for cid, ct in Story.Contracts do
+			for i, clue in ct.clues do
+				local p = Instance.new("Part")
+				p.Name = "Clue_" .. cid .. i p.Size = Vector3.new(2, 2, 2) p.Anchored = true p.CanCollide = false p.Transparency = 1 p.Position = clue.pos
+				p:SetAttribute("ContractId", cid) p:SetAttribute("ClueIndex", i)
+				CollectionService:AddTag(p, "Clue")
+				local pp = Instance.new("ProximityPrompt")
+				pp.ActionText = L({ pt = "Investigar", en = "Investigate" }, nil) pp.ObjectText = "" pp.HoldDuration = 0.4 pp.MaxActivationDistance = 8 pp.RequiresLineOfSight = false
+				pp.Parent = p
+				p.Parent = workspace.World
+				pp.Triggered:Connect(function(pl) S.investigate(pl, cid, i) end)
+			end
+		end
+	end)
+end
+
+function S.investigate(pl: Player, cid: string, i: number)
+	local slot = Data.slot(pl)
+	if not slot or pl:GetAttribute("InBattle") then return end
+	local ct = Story.Contracts[cid]
+	local st = cstate(slot, cid)
+	if st.state ~= "active" then return end
+	if st.clues[tostring(i)] then return end
+	st.clues[tostring(i)] = true
+	local n = 0 for _ in st.clues do n += 1 end
+	Router.send("ClueFound", pl, { text = L(ct.clues[i].text, pl), n = n, total = #ct.clues })
+	if n >= #ct.clues then st.state = "ready" task.delay(1.5, function() narrate(pl, "ready") end) else narrate(pl, "clue") end
+	Data.touch(pl) Data.push(pl)
+end
+S.view = view
+return S
