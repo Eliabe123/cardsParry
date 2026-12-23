@@ -2,18 +2,19 @@
 
 > Sobrescrever a cada commit. Regras em `docs/trabalho/REVEZAMENTO.md`.
 
-## #43 — passo 3 de 5, ritmos e combo implementados
+## #43 — passo 4 de 5, sessão e placar
 
-[LI] A cena encadeia normal, atrasado com pausa no alto e finta com avanço e recuo. O falso movimento começa aos 500 ms do preparo e o impacto da finta ocorre aos 1.200 ms. A vida passa de um golpe ao outro. Após três Parries, o defensor avança e aparece “Contra-ataque!”. “De novo” reinicia o combo com a vida cheia.
+[LI] A cena repete os três ritmos e restaura a vida a cada combo. Aos três minutos, descarta o golpe aberto, mostra tentativas e resultados por ritmo e oferece “De novo”. O placar inclui Esquivas Perfeitas no total de Esquivas. A contagem regressiva aparece ao lado da vida.
 
-[LI] Próximo passo da [planta](plantas/43.md) é **Sessão e placar**. Cronometrar três minutos desde “Começar”, repetir o combo com vida cheia a cada volta e registrar cada golpe fechado por ritmo. Separar tentativas de cada defesa, Parries, Esquivas (incluindo as Perfeitas) e erros. Ao expirar, descartar o golpe aberto e mostrar o placar. “De novo” inicia uma única sessão limpa, mesmo com toques repetidos.
+[LI] Próximo passo da [planta](plantas/43.md) é **[DONO] Teste e ajuste**. Em versão autorizada, colher cinco rodadas de três minutos em celulares reais. Registrar os acertos por ritmo e as repetições espontâneas e declaradas. Usar os resultados para ajustar as janelas em `BalanceConfig`, comparar a simulação antes e depois e repetir a prova.
 
 PROVA: 7 passou
 
-* [TESTADO] Os casos do combo falharam antes da implementação. Depois, `lune run tests/rodar` passou em 180 de 180. Foram conferidos os três horários, os mínimos configuráveis entre impactos e de preparo, a espera pelo Hitstop, o dano acumulado, a tentativa gasta na finta e a Esquiva Perfeita cancelando o contra-ataque.
-* [TESTADO] `python3 scripts/verificar.py` passou nas sete etapas com os executáveis locais do Rokit no PATH temporário. `rojo build --output entrega/cardsParry.rbxl` remontou a entrega e `lune run tests/entrega` conferiu as fontes, incluindo a lógica do combo.
-* [LI] NÃO RODOU no Studio com um ou dois clientes. O Play aberto contém Main e Controllers.ParryLab na árvore de edição e não recebeu StarterPlayerScripts.Client da entrega. O Play aberto foi preservado. Faltam conferir console, som (inclusive o timbre metálico), captura, leitura das animações com áudio mudo e isolamento entre dois clientes.
-* [LI] [DONO] NÃO RODOU o aceite da #43. Faltam cinco pessoas de fora testarem três minutos cada em celulares reais, medir acertos por ritmo e repetição espontânea e declarada, e usar os resultados para ajustar as janelas.
+* [TESTADO] Os casos de sessão falharam antes da implementação. Depois, `lune run tests/rodar` passou em 205 de 205. Conferiu o limite de três minutos, os golpes e tentativas por ritmo, a contagem durante Hitstop, o descarte do golpe aberto, a vida restaurada e o placar limpo ao repetir.
+* [TESTADO] Em simulação local do componente com Trove, toques repetidos em “Começar” e “De novo” deixaram uma conexão de quadro e uma de defesa por botão em cada cena ativa. A simulação também conferiu o placar em português e inglês, o fechamento e a independência entre dois clientes simulados.
+* [TESTADO] `python3 scripts/verificar.py` passou nas sete etapas com os executáveis locais do Rokit no PATH temporário. `rojo build --output entrega/cardsParry.rbxl` remontou a entrega e `lune run tests/entrega` conferiu suas fontes.
+* [LI] NÃO RODOU no Studio com um ou dois clientes. A sessão em Play foi preservada. A árvore de edição tem Main e Controllers.ParryLab, enquanto a entrega usa StarterPlayerScripts.Client. Faltam conferir console, tela, som e isolamento na montagem local aberta no Studio.
+* [LI] [DONO] NÃO RODOU o aceite da #43. Cinco pessoas em celulares reais, acertos por ritmo, repetições e ajuste das janelas seguem pendentes.
 
 ## #01 — passo 6 de 6, aceite no Studio pendente
 

@@ -116,6 +116,17 @@ local function mount(parent: ScreenGui, labels: typeof(_texts.ParryPrototype.pt)
 	health.Size = UDim2.new(1, 0, 0, 30)
 	health.Parent = scene
 
+	local scoreboard = status:Clone()
+	scoreboard.Name = "Scoreboard"
+	scoreboard.Position = UDim2.fromOffset(12, 52)
+	scoreboard.Size = UDim2.new(1, -24, 0, 102)
+	scoreboard.TextScaled = true
+	scoreboard.Visible = false
+	local scoreTextSize = Instance.new("UITextSizeConstraint")
+	scoreTextSize.MaxTextSize = 15
+	scoreTextSize.Parent = scoreboard
+	scoreboard.Parent = scene
+
 	local enemyColor = Color3.fromRGB(222, 112, 84)
 	local flashColor = Color3.fromRGB(255, 233, 172)
 	local enemy = block("Enemy", enemyColor, scene)
@@ -175,6 +186,10 @@ local function mount(parent: ScreenGui, labels: typeof(_texts.ParryPrototype.pt)
 		player.Position = UDim2.new(defenderX, 0, 0, laneY)
 		player.BackgroundColor3 = playerColor
 		reward.Visible = false
+		enemy.Visible = true
+		player.Visible = true
+		health.Visible = true
+		scoreboard.Visible = false
 		showHealth(balance.MaxHealth)
 		parry.Visible = false
 		dodge.Visible = false
@@ -195,10 +210,13 @@ local function mount(parent: ScreenGui, labels: typeof(_texts.ParryPrototype.pt)
 		round:Clean()
 		stopSounds()
 		local startedAtMs = nowMs()
-		local combo = prototype.beginCombo(startedAtMs)
-		local counterAtMs: number? = nil
+		local session = prototype.beginSession(startedAtMs)
 		local lastParryAtMs: number? = nil
 		repeatHit.Visible = false
+		scoreboard.Visible = false
+		enemy.Visible = true
+		player.Visible = true
+		health.Visible = true
 
 		local function playWarning()
 			warningSound:Stop()
@@ -206,7 +224,49 @@ local function mount(parent: ScreenGui, labels: typeof(_texts.ParryPrototype.pt)
 			warningSound:Play()
 		end
 
-		local function draw(clockMs: number): boolean
+		local function finish()
+			round:Clean()
+			stopSounds()
+			enemy.Visible = false
+			player.Visible = false
+			health.Visible = false
+			reward.Visible = false
+			parry.Visible = false
+			dodge.Visible = false
+			status.Text = labels.scoreTitle
+			local lines = {}
+			for _, rhythm in prototype.rhythms do
+				local score = session.score[rhythm]
+				table.insert(
+					lines,
+					string.format(
+						labels.scoreAttempts,
+						labels.rhythms[rhythm],
+						score.judged,
+						score.parryAttempts,
+						score.dodgeAttempts
+					)
+				)
+				table.insert(
+					lines,
+					string.format(
+						labels.scoreResults,
+						score.parries,
+						score.dodges,
+						score.perfectDodges,
+						score.errors
+					)
+				)
+			end
+			scoreboard.Text = table.concat(lines, "\n")
+			scoreboard.Visible = true
+			repeatHit.Text = labels.retry
+			repeatHit.Visible = true
+		end
+
+		local function draw(clockMs: number)
+			local combo = session.combo
+			local counterAtMs = session.counterAtMs
 			local trial = combo.hit
 			local parryAtMs = trial.parryAtMs
 			local frozen = prototype.inHitstop(trial, clockMs)
@@ -228,32 +288,30 @@ local function mount(parent: ScreenGui, labels: typeof(_texts.ParryPrototype.pt)
 				then labels.counter
 				elseif trial.result then labels[trial.result]
 				else labels.windup
-			showHealth(trial.health)
+			local remainingSeconds = math.ceil((session.deadlineMs - clockMs) / 1000)
+			health.Text = string.format(
+				labels.timeAndHealth,
+				string.format(labels.health, trial.health, balance.MaxHealth),
+				math.floor(remainingSeconds / 60),
+				remainingSeconds % 60
+			)
 			local canDefend = not trial.closed
 			parry.Visible = canDefend
 			dodge.Visible = canDefend
-			local canRepeat = combo.finished and counterProgress >= 1
-			if canRepeat then
-				repeatHit.Text = labels.retry
-				repeatHit.Visible = true
-			end
-			return canRepeat and not reward.Visible
 		end
 
 		playWarning()
 		draw(startedAtMs)
-		local frameConnection: RBXScriptConnection
-		frameConnection = round:Connect(runService.RenderStepped, function()
+		round:Connect(runService.RenderStepped, function()
 			local clockMs = nowMs()
-			if prototype.advanceCombo(combo, clockMs) then
+			if prototype.advanceSession(session, clockMs) then
 				playWarning()
 			end
-			if combo.counter and counterAtMs == nil then
-				counterAtMs = clockMs
+			if session.expired then
+				finish()
+				return
 			end
-			if draw(clockMs) then
-				frameConnection:Disconnect()
-			end
+			draw(clockMs)
 		end)
 		for control, action in
 			{ [parry] = "Parry", [dodge] = "Dodge" } :: { [TextButton]: "Parry" | "Dodge" }
@@ -264,9 +322,13 @@ local function mount(parent: ScreenGui, labels: typeof(_texts.ParryPrototype.pt)
 					or input.UserInputType == Enum.UserInputType.MouseButton1
 				then
 					local clockMs = nowMs()
-					local trial = combo.hit
+					local trial = session.combo.hit
 					local hadParry = trial.parryAtMs ~= nil
-					prototype.press(trial, clockMs, action)
+					prototype.pressSession(session, clockMs, action)
+					if session.expired then
+						finish()
+						return
+					end
 					if not hadParry and trial.parryAtMs then
 						lastParryAtMs = trial.parryAtMs
 						warningSound:Stop()

@@ -10,6 +10,7 @@ local BalanceConfig = {
 		WindowSeconds = 1, -- [INICIAL]
 	},
 	ParryPrototype = {
+		SessionDurationMs = 180000, -- [REGRA] planta #43
 		NormalWindupMs = 700, -- [REGRA] planta #43
 		DelayedWindupMs = 1100,
 		DelayedPauseStartMs = 300, -- [INICIAL] pausa visível com o bloco no alto

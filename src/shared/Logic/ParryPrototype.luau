@@ -40,6 +40,26 @@ type Combo = {
 	counter: boolean,
 }
 
+local function emptyScore()
+	return {
+		judged = 0,
+		parryAttempts = 0,
+		dodgeAttempts = 0,
+		parries = 0,
+		dodges = 0,
+		perfectDodges = 0,
+		errors = 0,
+	}
+end
+
+type Session = {
+	deadlineMs: number,
+	expired: boolean,
+	combo: Combo,
+	score: { [Rhythm]: typeof(emptyScore()) },
+	counterAtMs: number?,
+}
+
 local function begin(
 	startMs: number,
 	rhythm: Rhythm?,
@@ -135,6 +155,82 @@ local function advanceCombo(combo: Combo, nowMs: number): boolean
 	return false
 end
 
+local function beginSession(nowMs: number): Session
+	local score = {}
+	for _, rhythm in rhythmOrder do
+		score[rhythm] = emptyScore()
+	end
+	return {
+		deadlineMs = nowMs + config.SessionDurationMs,
+		expired = false,
+		combo = beginCombo(nowMs),
+		score = score,
+	}
+end
+
+local function expire(session: Session, nowMs: number): boolean
+	if nowMs >= session.deadlineMs then
+		session.expired = true
+	end
+	return session.expired
+end
+
+local function closeAndScore(session: Session, nowMs: number)
+	local trial = session.combo.hit
+	if trial.closed or not advance(trial, nowMs) then
+		return
+	end
+	local score = session.score[trial.rhythm]
+	score.judged += 1
+	if trial.attempt == "Parry" then
+		score.parryAttempts += 1
+	elseif trial.attempt == "Dodge" then
+		score.dodgeAttempts += 1
+	end
+	if trial.result == "Parry" then
+		score.parries += 1
+	elseif trial.result == "Hit" then
+		score.errors += 1
+	elseif trial.result == "Dodge" or trial.result == "PerfectDodge" then
+		score.dodges += 1
+		if trial.result == "PerfectDodge" then
+			score.perfectDodges += 1
+		end
+	end
+end
+
+local function advanceSession(session: Session, nowMs: number): boolean
+	if expire(session, nowMs) then
+		return false
+	end
+	closeAndScore(session, nowMs)
+	local combo = session.combo
+	if advanceCombo(combo, nowMs) then
+		return true
+	end
+	if not combo.finished then
+		return false
+	end
+	if combo.counter then
+		local counterAtMs = session.counterAtMs or nowMs
+		session.counterAtMs = counterAtMs
+		if nowMs < counterAtMs + config.CounterMotionMs then
+			return false
+		end
+	end
+	session.combo = beginCombo(nowMs)
+	session.counterAtMs = nil
+	return true
+end
+
+local function pressSession(session: Session, nowMs: number, action: judge.Action)
+	if expire(session, nowMs) then
+		return
+	end
+	closeAndScore(session, nowMs)
+	press(session.combo.hit, nowMs, action)
+end
+
 return table.freeze({
 	begin = begin,
 	beginCombo = beginCombo,
@@ -143,4 +239,8 @@ return table.freeze({
 	inHitstop = inHitstop,
 	canStartNext = canStartNext,
 	press = press,
+	rhythms = table.freeze(rhythmOrder),
+	beginSession = beginSession,
+	advanceSession = advanceSession,
+	pressSession = pressSession,
 })

@@ -19,12 +19,14 @@ O que as IAs decidiram no lugar do dono, no modo piloto. Não gostou? Escreva em
 | #43, primeiro golpe | Quando começar o relógio e sinalizar o ataque | A pessoa abre a cena, toca em “Começar” e vê um flash de 90 ms no início do preparo. O primeiro toque é medido ao pressionar o botão | `ParryPrototype` em `BalanceConfig.luau` e `src/client/UI/Components/ParryPrototype.luau` |
 | #43, resposta audiovisual | Valores e sons provisórios da demonstração | Cada repetição manual começa com 100 de vida. O golpe causa 20 de dano base, e o `+1` aparece por até 240 ms. O aviso usa o som de salto e o Parry usa o toque agudo do controle de volume, ambos incluídos no Roblox | `ParryPrototype` em `src/shared/Configs/BalanceConfig.luau` |
 | #43, ritmos e combo | Como mostrar a pausa, a finta e o contra-ataque com dois blocos | O atrasado para no alto. A finta avança e recua sem flash ou som extra. Após três Parries, o bloco defensor avança brevemente e a tela mostra “Contra-ataque!”. Até o placar entrar, “De novo” repete o combo inteiro com a vida cheia | Tempos em `BalanceConfig.ParryPrototype`, movimento em `UI/Components/ParryPrototype.luau` |
+| #43, sessão e placar | Como encerrar quando chega um toque ou quadro no limite | Encerrar aos 180.000 ms pelo mesmo relógio do golpe. Registrar o fechamento mesmo durante Hitstop. Descartar o golpe ainda em aberto quando a sessão expira | `advanceSession` e `pressSession` em `src/shared/Logic/ParryPrototype.luau` |
 
 ## Fora do plano
 O que as IAs inventaram ou mudaram por conta própria. O dono lê isto no relatório final.
 
 | O quê | Por quê | Como desligar ou desfazer |
 | :--- | :--- | :--- |
+| #43, relógio visível | Mostrar quanto falta para o placar com uma contagem ao lado da vida | Usar só o texto de vida na função `draw` em `src/client/UI/Components/ParryPrototype.luau`. O relógio da sessão continua no módulo de lógica |
 | #01, dependências da entrega | A prova aceitava Signal e Trove vazios quando os atalhos do Wally estavam intactos. Conferir também os módulos indicados pelos atalhos | Remover a leitura de `_Index` no laço final de `tests/entrega.luau` e o subpasso correspondente da planta |
 | #01, passo 6, conferência da entrega | A sessão aberta usa outros scripts. Comparar o arquivo local com as fontes antes do Play e manter o aceite no Studio separado | Remover o teste independente `tests/entrega.luau` e sua linha na planta. O jogo e a verificação geral não dependem dele |
 | #00, tentativa 2 ? declarar Lune 0.8.9 em `aftman.toml` | O Rokit l? esse manifesto complementar e o piloto preserva o arquivo principal | Remover `aftman.toml` quando o Lune estiver declarado em `rokit.toml` |
