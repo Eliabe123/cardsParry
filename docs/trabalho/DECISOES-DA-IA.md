@@ -7,6 +7,7 @@ O que as IAs decidiram no lugar do dono, no modo piloto. Não gostou? Escreva em
 | Prova antes de começar | Os atalhos do Rokit falham nesta sessão | Tratar o pedido como verificação antes da próxima Issue e usar os quatro executáveis já instalados no PATH temporário. As sete etapas passaram. A confirmação pelo PATH normal do piloto segue pendente | Comando, versões e limites da prova em `HANDOFF.md` |
 | #00 | Lune ausente no manifesto protegido pelo piloto | Propor Lune 0.8.9, versão que passou os 38 testes, para a etapa de preparação do piloto | Entrada em `[tools]` do `rokit.toml` e prova no `HANDOFF.md` |
 | #01 | Como provar a comunicação sem depender da luta | Dois plugins de teste e um botão exclusivo do Studio. As chaves usam ConfigService no servidor | `plantas/01.md`, passos 4 a 6 |
+| #01, passo 1 | Como manter o emissor único ao religar | O plugin reserva o evento uma vez no init e guarda a função de emitir durante a sessão. Cada ouvinte limpa seu próprio Trove ao desligar | `src/server/Core/EventBus.luau`, funções `claim` e `listen` |
 
 ## Fora do plano
 O que as IAs inventaram ou mudaram por conta própria. O dono lê isto no relatório final.

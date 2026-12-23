@@ -8,6 +8,7 @@
 local EventBusContract = {
 	-- Eventos internos do servidor
 	ServerEvents = {
+		NetworkTestRequested = "NetworkTestRequested", -- (player: Player) somente no Studio
 		PlayerDataLoaded = "PlayerDataLoaded", -- (player: Player, accountData: AccountData)
 		PlayerSlotChanged = "PlayerSlotChanged", -- (player: Player, slotId: string)
 		CardCreated = "CardCreated", -- (player: Player, cardInstance: CardInstance, source: string)
