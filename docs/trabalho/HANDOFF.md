@@ -2,17 +2,17 @@
 
 > Sobrescrever a cada commit. Regras em `docs/trabalho/REVEZAMENTO.md`.
 
-## #01 — passo 5 de 6
+## #01 — passo 6 de 6, aceite no Studio pendente
 
-[LI] Próximo passo da [planta](plantas/01.md) é o 6. Testar primeiro o cliente, carregar Controllers antes de UI e criar o botão “Testar rede” só no Studio com textos PT/EN. Usar RequestNetworkTest sem argumentos e NetworkTestConfirmed do contrato. Conferir toque antes de conectar e resposta individual com 1 e 2 jogadores.
-
-[TESTADO] Server.spec falhou antes da implementação. No Lune, Core antes de Plugins, todos os init antes dos start, servidor sem Plugins e exemplos inativos fora do Studio. Emissor e Ouvinte conversaram pelo EventBus com roteador, sinal e chave simulados. Insistir com chave desligada não gerou resposta e religar gerou uma só para o remetente. NetworkRouter.spec também recusou identidade extra e evitou resposta após saída. Forçar a chave ligada derrubou dois testes. Restaurada, 96 de 96 passaram com PATH temporário abaixo.
+[LI] Próximo passo da [planta](plantas/01.md) é validar a montagem local no Studio com 1 e 2 jogadores. Abrir entrega/cardsParry.rbxl ou confirmar que o Rojo trouxe Client.UI.NetworkTestPanel e Server.Core.NetworkRouter. Conferir console, tocar em “Testar rede” em um cliente e conferir “Rede confirmada” só nele. Repetir no outro. Verificar também a chave real e passar para revisão da outra IA.
 
 PROVA: 7 passou
 
-[TESTADO] Studio cardsParry com um jogador mostrou o avatar na base. Console indicou servidor pronto, DataStore sem acesso em modo de teste e três falhas de tipo do recurso 203785492. Jogo parado. A árvore aberta ainda usa Server.Main e DataService, diferente dos arquivos locais. Preservada sem edição.
-
-[LI] NÃO RODOU no Studio a versão local do servidor e cliente com 1 ou 2 jogadores. Aceite de inicialização, ConfigService real e revisão pela outra IA pendentes.
+* [TESTADO] Cliente e servidor em simulação no Lune, 114 de 114 testes. Client.spec falhou antes do código pela falta de TestTexts. Controllers carregam antes da tela. Sem botão fora do Studio. PT e EN e confirmação isolada em dois clientes simulados.
+* [TESTADO] Toque antes dos dois canais não envia, fechar durante a conexão cancela a espera e avisos repetidos não duplicam pedidos. Enviar 42 no pedido derrubou dois testes. Linha restaurada.
+* [TESTADO] Server.spec e NetworkRouter.spec com sinais e chaves simulados cobrem Emissor e Ouvinte pelo EventBus, desligar e religar sem duplicar, rejeitar identidade extra e saída antes da resposta. FeatureFlags.spec cobre as chaves em simulação.
+* [TESTADO] Rojo montou entrega/cardsParry.rbxl. Lune leu no arquivo Client, NetworkTest, NetworkTestPanel, NetworkRouter e Trove.
+* [LI] NÃO RODOU no Studio a versão local com 1 ou 2 jogadores. Inicialização sem erros e ConfigService real continuam sem prova. A sessão cardsParry já estava em Play com Main e NetClient em vez da montagem local. Captura mostrou avatar na base. Console indicou DataStore em modo de teste e três falhas de tipo do recurso 203785492. Sessão preservada sem edição.
 
 ## Histórico da #00
 

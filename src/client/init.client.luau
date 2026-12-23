@@ -1,11 +1,25 @@
 --!strict
---[[
-	Bootstrap do Cliente (Issue #01 implementará o carregamento dinâmico de Controllers/ e UI/).
-	Ordem garantida:
-	  1. Carrega Controllers/ (CameraController, SpriteAnimator, InputController, AudioJuice...)
-	  2. Inicializa UI/ (TitleDiorama, CombatHUD, DeckBuilder...)
-]]
+type Component = { init: (() -> ())?, start: (() -> ())? }
+local components: { Component } = {}
 
-print(
-	"[Project EchoDeck][Client] Bootstrap inicial carregado. Aguardando implementação da Issue #01."
-)
+local function discover(folder: Instance)
+	for _, child in folder:GetChildren() do
+		if child:IsA("ModuleScript") then
+			local component: Component = require(child)
+			table.insert(components, component)
+		end
+	end
+end
+
+discover(script.Controllers)
+discover(script.UI)
+for _, component in components do
+	if component.init then
+		component.init()
+	end
+end
+for _, component in components do
+	if component.start then
+		component.start()
+	end
+end
