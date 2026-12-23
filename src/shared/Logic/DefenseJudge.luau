@@ -37,7 +37,9 @@ function DefenseJudge.judgePress(
 		return "Hit" -- NaN: horário inválido
 	end
 
-	local windowMs = if press.Action == "Parry" then windows.ParryWindowMs else windows.DodgeWindowMs
+	local windowMs = if press.Action == "Parry"
+		then windows.ParryWindowMs
+		else windows.DodgeWindowMs
 	if earlyMs > windowMs then
 		return "TooEarly"
 	end

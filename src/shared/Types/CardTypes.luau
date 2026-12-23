@@ -25,12 +25,7 @@ export type CardClass =
 	| "Duelist"
 	| "Reaper"
 
-export type CardRarity =
-	"Common"
-	| "Rare"
-	| "Epic"
-	| "Mythic"
-	| "Secret"
+export type CardRarity = "Common" | "Rare" | "Epic" | "Mythic" | "Secret"
 
 export type OriginSeal =
 	"Standard"
@@ -53,7 +48,12 @@ export type FocusNodeConfig = {
 	PrerequisiteMode: "All" | "Any", -- "Any": basta um dos pré-requisitos
 	ExclusiveGroup: string?, -- Só um nó por grupo pode estar ativo na mesma carta
 	FocusPointCost: number,
-	EffectType: "StatBonus" | "SkillUnlock" | "ParryBonus" | "QTEBonus" | "OverdriveUnlock" | "FieldUtility",
+	EffectType: "StatBonus"
+		| "SkillUnlock"
+		| "ParryBonus"
+		| "QTEBonus"
+		| "OverdriveUnlock"
+		| "FieldUtility",
 	EffectData: { [string]: any },
 }
 

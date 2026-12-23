@@ -52,8 +52,22 @@ local BalanceConfig = {
 	Enemies = {
 		CommonMob = { HP = 400, Posture = 90, HitDamage = 60, MinHits = 1, MaxHits = 3, Feint = 0 }, -- [INICIAL] simulação
 		Boss1 = { HP = 1800, Posture = 300, HitDamage = 95, MinHits = 2, MaxHits = 4, Feint = 0 }, -- [INICIAL] simulação
-		Boss2 = { HP = 2300, Posture = 300, HitDamage = 120, MinHits = 3, MaxHits = 5, Feint = 0.10 }, -- [INICIAL] simulação
-		Boss3 = { HP = 2500, Posture = 300, HitDamage = 140, MinHits = 4, MaxHits = 6, Feint = 0.12 }, -- [INICIAL] simulação
+		Boss2 = {
+			HP = 2300,
+			Posture = 300,
+			HitDamage = 120,
+			MinHits = 3,
+			MaxHits = 5,
+			Feint = 0.10,
+		}, -- [INICIAL] simulação
+		Boss3 = {
+			HP = 2500,
+			Posture = 300,
+			HitDamage = 140,
+			MinHits = 4,
+			MaxHits = 6,
+			Feint = 0.12,
+		}, -- [INICIAL] simulação
 	},
 
 	Capture = {

@@ -6,4 +6,6 @@
 	  2. Inicializa UI/ (TitleDiorama, CombatHUD, DeckBuilder...)
 ]]
 
-print("[Project EchoDeck][Client] Bootstrap inicial carregado. Aguardando implementação da Issue #01.")
+print(
+	"[Project EchoDeck][Client] Bootstrap inicial carregado. Aguardando implementação da Issue #01."
+)

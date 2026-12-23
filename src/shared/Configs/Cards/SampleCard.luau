@@ -96,7 +96,10 @@ local SampleCard: CardTypes.CardConfig = {
 			PrerequisiteMode = "Any",
 			FocusPointCost = 5,
 			EffectType = "OverdriveUnlock",
-			EffectData = { OverdriveSkillId = "od_supernova_eclipse", DomainId = "domain_solar_flare" },
+			EffectData = {
+				OverdriveSkillId = "od_supernova_eclipse",
+				DomainId = "domain_solar_flare",
+			},
 		},
 	},
 	-- Árvore completa custa 11. Com 9 pontos: A+B sem Ápice, ou um ramo + Ápice.

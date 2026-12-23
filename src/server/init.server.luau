@@ -7,4 +7,6 @@
 	  3. Executa fase :Start() em todos após contratos registrados.
 ]]
 
-print("[Project EchoDeck][Server] Bootstrap inicial carregado. Aguardando implementação da Issue #01.")
+print(
+	"[Project EchoDeck][Server] Bootstrap inicial carregado. Aguardando implementação da Issue #01."
+)
