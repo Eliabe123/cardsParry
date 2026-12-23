@@ -12,3 +12,4 @@ O que as IAs inventaram ou mudaram por conta própria. O dono lê isto no relat�
 
 | O quê | Por quê | Como desligar ou desfazer |
 | :--- | :--- | :--- |
+| #00, tentativa 2 ? declarar Lune 0.8.9 em `aftman.toml` | O Rokit l? esse manifesto complementar e o piloto preserva o arquivo principal | Remover `aftman.toml` quando o Lune estiver declarado em `rokit.toml` |

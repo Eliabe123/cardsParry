@@ -5,11 +5,19 @@
 * **Com o bastão:** ninguém
 * **Bastão livre às:** ainda medindo
 * **Seção do roadmap:** 1.1 Ligar o projeto
-* **Issue atual:** #00, tentativa 1 de 3. A correção permanente do Lune depende da preparação do piloto.
+* **Issue atual:** #00, tentativa 2 de 3. Lune declarado em `aftman.toml`.
 * **Feito nesta Issue:** documentos, tipos, CI e skills escritos; estrutura reorganizada (decisão 0003); planta geral e da primeira luta (decisão 0004); co-op e Talentos (decisão 0005); método, casos de ouro, ritmo e julgamento do Parry (decisão 0006); piloto automático (decisão 0007)
 * **Próximo passo exato:** declarar `lune = "lune-org/lune@0.8.9"` em `[tools]` no `rokit.toml` pela preparação do piloto e repetir a prova pelo PATH normal do piloto. Depois, iniciar a #01 por `src/server/Core/EventBus.luau`.
-* **PROVA:** 7 passou. `[TESTADO]` `python3 scripts/verificar.py` terminou com código 0 usando os executáveis já instalados de Lune 0.8.9, StyLua 2.0.2, Selene 0.27.1 e Rojo 7.4.4 diretamente no PATH da sessão.
+PROVA: 7 passou
+
+[TESTADO] 38 de 38 testes do jogo passaram. `python3 scripts/verificar.py` passou com o PATH tempor?rio abaixo. O atalho do Rokit nesta sess?o ainda retorna `home directory not found` antes de ler os manifestos.
 * **Cuidado com:** `ProfileStore` já vem baixado em `src/server/Vendor/`. As escolhas de interface, arte, som e mapa estão em `docs/ia/autonomia.md`
+
+## Planta da Issue #00, tentativa 2
+
+* Corrigir a descoberta do Lune pelo atalho do piloto. Nenhuma mudança no jogo ou nos dados.
+* Declarar a versão já instalada em `aftman.toml`, lido pelo Rokit após o manifesto principal.
+* Conferir a busca pela raiz, executar os testes do jogo e repetir a prova completa. O piloto confirma o atalho no ambiente dele.
 
 ## Depuração da #00
 
@@ -18,6 +26,7 @@
 * H2 `[TESTADO]` Lune 0.8.9 ausente ou quebrado. Descartada ao executar o binário instalado diretamente. Os 38 testes passaram.
 * H3 `[TESTADO]` Falha ao localizar a pasta pessoal no ambiente desta sessão. Com o PATH original, os quatro atalhos retornaram `home directory not found`. O erro persistiu ao definir `ROKIT_HOME` na sessão. O piloto relatou um erro diferente ao localizar o Lune no manifesto.
 * Causa da falha do piloto `[LI]`: falta a entrada do Lune em `rokit.toml`, e o atalho existente pode deixar a etapa de declaração sem executar. `scripts/piloto.py` lista o manifesto em `PROTEGIDOS` e restaura mudanças feitas pela IA antes da prova.
+* [LI] O [executor do Rokit 1.2.0](https://github.com/rojo-rbx/rokit/blob/v1.2.0/src/runner/mod.rs) usa a [busca nos manifestos](https://github.com/rojo-rbx/rokit/blob/v1.2.0/lib/discovery/mod.rs) incluindo Aftman. [TESTADO] A leitura dos dois TOML em ordem encontrou `lune-org/lune@0.8.9`. [SUPOSI??O] A execu??o pelo atalho no ambiente do piloto ainda precisa de confirma??o.
 * Aceite no Studio `[LI]`: o lugar aberto mostrava `Baseplate` e `SpawnLocation`. `ReplicatedStorage.Shared` estava ausente. **NÃO RODOU no Studio** por falta de sincronização com o Rojo. A abertura a partir de um clone limpo segue sem validação.
 * Aceite no CI: **NÃO RODOU** a verificação de um PR com erro de tipo proposital.
 

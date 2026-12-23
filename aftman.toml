@@ -1,0 +1,3 @@
+# O Rokit também lê este arquivo. Remover quando rokit.toml declarar o Lune.
+[tools]
+lune = "lune-org/lune@0.8.9"
