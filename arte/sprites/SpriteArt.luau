@@ -424,7 +424,7 @@ function A.ramp(rgb: { number }): { { number } }
 end
 A.Fixed = {
 	K = { 28, 18, 38 }, W = { 255, 255, 255 }, R = { 206, 62, 78 }, G = { 255, 240, 150 }, Y = { 255, 240, 130 }, O = { 255, 160, 50 },
-	Q = { 170, 255, 236 }, P = { 255, 150, 176 }, C = { 160, 246, 255 }, V = { 132, 214, 92 }, U = { 226, 170, 255 },
+	Q = { 170, 255, 236 }, P = { 255, 150, 176 }, C = { 160, 246, 255 }, V = { 132, 214, 92 }, U = { 226, 170, 255 }, N = { 240, 230, 208 }, M = { 190, 172, 160 },
 } :: { [string]: { number } }
 -- shiny troca o corpo por ouro e o segundo tom por violeta, mantendo a forma
 function A.palette(id: string, shiny: boolean?): { [string]: { number } }
@@ -441,5 +441,108 @@ function A.palette(id: string, shiny: boolean?): { [string]: { number } }
 	p.z = { math.floor(d.pal[1][1] * 0.16 + 10), math.floor(d.pal[1][2] * 0.12 + 6), math.floor(d.pal[1][3] * 0.16 + 22) }
 	return p
 end
-A._tools = { new = new, put = put, sp = sp, ell = ell, poly = poly, line = line, finish = finish }
+-- ============ Treinador e NPCs: 28x28, cabeça grande, braço que muda por pose ============
+-- materiais: 1 pele, 2 cabelo, 3 roupa, 4 calça, 5 couro/arma
+export type Look = { skin: { number }, hair: { number }, outfit: { number }, style: number, prop: string? }
+local TN = 28
+local function leg(c: Ctx, x: number, lift: number, fwd: number)
+	line(c, x, 21, x + fwd * 0.5, 24 - lift, 4, 2, 2)
+	line(c, x + 1, 21, x + 1 + fwd * 0.5, 24 - lift, 4, 3, 2)
+	poly(c, { x - 0.6 + fwd, 28.4 - lift, x - 0.6 + fwd, 25 - lift, x + 2.6 + fwd, 25 - lift, x + 4 + fwd, 26.6 - lift, x + 4 + fwd, 28.4 - lift }, 5)
+end
+local function crossbow(c: Ctx, x: number, y: number, loaded: boolean)
+	line(c, x - 2, y, x + 5, y, 5, 2) line(c, x - 2, y + 1, x + 2, y + 1, 5, 4)
+	line(c, x + 3, y - 4, x + 5, y - 2, 5, 1) line(c, x + 5, y - 2, x + 5, y + 2, 5, 2) line(c, x + 3, y + 4, x + 5, y + 2, 5, 3)
+	for k = -3, 3 do sp(c, x + (if loaded then 2 - math.abs(k) * 0.3 else 3), y + k, "W") end
+	if loaded then sp(c, x + 6, y, "Y") sp(c, x + 7, y, "Y") end
+end
+-- v: stand walk1..walk4 aim fire guard cheer cast talk crouch kneel
+function A.trainerGrid(look: Look, v: string, e: string, ph: number): { string }
+	local c = new(TN)
+	local s = if ph == 2 then 1 else 0
+	local bob = if v == "crouch" or v == "kneel" then 2 else 0
+	-- capa curta atrás (balança com ph)
+	poly(c, { 9, 15 + bob, 5 - s, 23 + bob - s, 8, 24 + bob, 12, 22 + bob }, 3, false, 4)
+	-- braço de trás
+	if v == "cheer" then line(c, 9, 17, 5, 11, 3, 3, 2) ell(c, 5.4, 9.8, 1.2, 1.2, 1)
+	elseif v ~= "aim" and v ~= "fire" then line(c, 9, 17 + bob, 7, 20 + bob, 3, 3, 2) ell(c, 7.4, 21 + bob, 1.2, 1.1, 1) end
+	-- pernas
+	if v == "walk1" then leg(c, 10, 0, -2) leg(c, 14, 1, 2)
+	elseif v == "walk2" then leg(c, 11, 2, 0) leg(c, 14, 0, 0)
+	elseif v == "walk3" then leg(c, 10, 1, 2) leg(c, 14, 0, -2)
+	elseif v == "walk4" then leg(c, 11, 0, 0) leg(c, 14, 2, 0)
+	elseif v == "aim" or v == "fire" or v == "guard" then leg(c, 9, 0, -1) leg(c, 15, 0, 1)
+	elseif v == "kneel" then leg(c, 9, 0, -2) leg(c, 15, 0, 2)
+	else leg(c, 10, 0, 0) leg(c, 14, 0, 0) end
+	-- tronco: casaco, cinto, fivela
+	poly(c, { 8.6, 23 + bob, 9.4, 15 + bob, 18, 15 + bob, 18.8, 23 + bob }, 3, true)
+	line(c, 9, 21 + bob, 18, 21 + bob, 5, 3) sp(c, 14, 21 + bob, "Y") sp(c, 13, 21 + bob, "Y")
+	line(c, 14, 17 + bob, 14, 20 + bob, 3, 4)
+	if look.prop == "apron" then poly(c, { 10, 24 + bob, 10, 17 + bob, 17.4, 17 + bob, 17.4, 24 + bob }, 5, true)
+		for y = 17 + bob, 23 + bob do for x = 10, 17 do sp(c, x, y, if x >= 16 or y >= 23 + bob then "M" else "N") end end
+		sp(c, 12, 20 + bob, "M") sp(c, 13, 20 + bob, "M") sp(c, 14, 20 + bob, "M")
+	end
+	-- cabeça
+	local hy = 9 + bob
+	ell(c, 13.4, hy, 6.6, 6, 2)
+	ell(c, 14.4, hy + 1.6, 5.4, 4.6, 1)
+	-- rosto sempre claro: sobe um tom da sombra
+	for y = 1, TN do for x = 1, TN do if c.m[y][x] == 1 and y < 17 + bob and x > 8 then c.t[y][x] = math.max(1, c.t[y][x] - 1) end end end
+	if look.prop ~= "hood" then ell(c, 8.4, hy + 2, 1.4, 1.6, 1, true) end
+	if look.style == 2 then
+		poly(c, { 7, hy - 2, 5.4, hy + 7, 9, hy + 7.6, 9.4, hy }, 2)
+		poly(c, { 7, hy, 8, hy - 6, 14, hy - 7.6, 20, hy - 4.6, 20.4, hy - 0.4, 16, hy - 2.6, 11, hy - 1 }, 2, true)
+	elseif look.style == 3 then
+		poly(c, { 7, hy - 1, 5, hy - 6, 9, hy - 5.4, 10, hy - 8, 13, hy - 5.6, 17, hy - 8, 17.4, hy - 5, 21.6, hy - 5, 20, hy - 0.6, 17, hy - 2.4, 13, hy - 0.6, 10, hy - 2 }, 2, true)
+	else
+		poly(c, { 7, hy + 1, 6.6, hy - 4, 10, hy - 7, 17, hy - 7.2, 20.6, hy - 4, 20.4, hy - 0.4, 18, hy - 2, 16, hy - 0.4, 14, hy - 2.4, 11, hy - 0.4, 9, hy - 1 }, 2, true)
+	end
+	if look.prop == "hat" then
+		poly(c, { 3.6, hy - 2, 6, hy - 4.4, 21, hy - 4.4, 23.6, hy - 2 }, 5, true) poly(c, { 8, hy - 4, 9.4, hy - 7.4, 17.6, hy - 7.4, 19, hy - 4 }, 5, true)
+	elseif look.prop == "hood" then
+		poly(c, { 5.6, hy + 6, 5.6, hy - 3, 9, hy - 7, 17, hy - 7, 21, hy - 3, 20.4, hy - 0.6, 15, hy - 3, 10, hy - 1, 9, hy + 6 }, 3, true)
+	elseif look.prop == "band" then
+		line(c, 7, hy - 2, 20, hy - 2, 3, 1) line(c, 7, hy - 1, 20, hy - 1, 3, 3) line(c, 6, hy - 1, 4 - s, hy + 2, 3, 2, 2)
+	end
+	eyes(c, 12, hy + 1, 5, e)
+	if e == "happy" or e == "angry" or e == "hurt" or e == "scared" then mouth(c, 14, hy + 5, e) else sp(c, 15, hy + 5, "R") end
+	sp(c, 11, hy + 4, "P") sp(c, 19, hy + 4, "P")
+	if look.prop == "beard" then
+		poly(c, { 10, hy + 3.6, 19.6, hy + 3.6, 18, hy + 8, 14, hy + 9.4, 11, hy + 8 }, 2, true) sp(c, 14, hy + 5, "R") sp(c, 15, hy + 5, "R")
+	else -- cachecol
+		line(c, 10, 15 + bob, 18, 15 + bob, 5, 1) line(c, 10, 16 + bob, 17, 16 + bob, 5, 3)
+	end
+	-- braço da frente e o que ele segura
+	if v == "aim" or v == "fire" then
+		line(c, 16, 17, 19, 17, 3, 1, 2) line(c, 16, 18, 19, 18, 3, 3, 2)
+		crossbow(c, if v == "fire" then 19 else 20, 16, v == "aim") ell(c, 19.6, 17.6, 1.2, 1.2, 1)
+		if v == "fire" then sp(c, 27, 14, "Y") sp(c, 27, 18, "Y") sp(c, 26, 16, "W") sp(c, 27, 16, "Y") end
+	elseif v == "guard" then
+		line(c, 16, 18, 20, 15, 3, 1, 2)
+		for y = 9, 19 do for x = 22, 27 do sp(c, x, y, if y == 9 or y == 19 or x == 22 or x == 27 then "W" else "C") end end
+		for _, q in { { 24, 13 }, { 25, 13 }, { 23, 14 }, { 24, 14 }, { 25, 14 }, { 26, 14 }, { 24, 15 }, { 25, 15 } } do sp(c, q[1], q[2], "W") end
+		ell(c, 21.4, 15.6, 1.3, 1.3, 1)
+	elseif v == "cheer" then line(c, 18, 17, 22, 11, 3, 1, 2) ell(c, 22.6, 9.8, 1.3, 1.3, 1)
+	elseif v == "cast" then
+		line(c, 17, 17, 21, 13, 3, 1, 2)
+		for y = 4, 11 do for x = 21, 26 do sp(c, x, y, if y == 4 or y == 11 or x == 21 or x == 26 then "Y" else "O") end end
+		sp(c, 23, 7, "W") sp(c, 24, 7, "W") sp(c, 23, 8, "W") sp(c, 24, 8, "W") ell(c, 22.4, 12.4, 1.3, 1.3, 1)
+	elseif v == "talk" then line(c, 17, 18, 21, 16 - s, 3, 1, 2) ell(c, 22, 15 - s, 1.2, 1.2, 1)
+	else
+		line(c, 18, 17 + bob, 19, 20 + bob, 3, 2, 2)
+		if look.prop == nil or look.prop == "band" then crossbow(c, 20, 22 + bob, false) end
+		ell(c, 19.4, 21 + bob, 1.2, 1.1, 1)
+	end
+	return finish(c)
+end
+function A.trainerPalette(look: Look): { [string]: { number } }
+	local p: { [string]: { number } } = {}
+	for k, v in A.Fixed do p[k] = v end
+	for i, rgb in { look.skin, look.hair, look.outfit, { 74, 66, 98 }, { 146, 96, 58 } } do
+		for t, v in A.ramp(rgb) do p[CH[i][t]] = v end
+	end
+	p.z = { 30, 20, 40 }
+	return p
+end
+
 return A
