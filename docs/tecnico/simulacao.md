@@ -103,3 +103,7 @@ XP e Gold por minuto, comparado a jogar sozinho (mob comum, medio):
 | Com o dobro de vida por pessoa, amigo iniciante atrapalhava | `+80%`, e quem sai leva a parte dele |
 | Quarteto ganharia menos por minuto do que jogando sozinho | Laço de 10%, 15% e 20% |
 | Quarteto de iniciantes quase não vence o Boss 3 | Esperado. Com treino ou tempo assistido, melhora |
+
+## #01 — limite do botão de teste no Studio
+
+[TESTADO] A meta é permitir dois toques seguidos e conter repetições. Sem filtro, A faria cinco pedidos, três no segundo 10, um em 10,999 e outro em 11. Com o limite, passam o primeiro, o segundo e o quinto. B mantém sua própria janela. Prova em `tests/RequestGuard.spec.luau`.

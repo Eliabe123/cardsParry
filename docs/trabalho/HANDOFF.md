@@ -2,13 +2,13 @@
 
 > Sobrescrever a cada commit. Regras em `docs/trabalho/REVEZAMENTO.md`.
 
-## #01 — passo 1 de 6
+## #01 — passo 2 de 6
 
-[LI] Próximo passo da [planta](plantas/01.md) é escrever `tests/RequestGuard.spec.luau` antes de criar `src/shared/Logic/RequestGuard.luau`. Simular dois pedidos aceitos de A, terceiro recusado, B independente e A liberado na janela seguinte. O executor já descobre arquivos .spec.luau.
+[LI] Próximo passo da [planta](plantas/01.md) é escrever os testes do NetworkRouter antes do módulo. Registrar pedido e resposta de teste só no Studio. Validar remetente, rota, direção, estado e dados. Guardar a janela devolvida por RequestGuard.check por jogador e rota, usar o relógio do servidor e limpar na saída.
 
-[TESTADO] Evento interno NetworkTestRequested com Signal e Trove do Wally no Lune, jogador e serviços simulados. O teste inicial falhou por ausência do módulo. Um disparo alcançou dois ouvintes uma vez cada. Ataques em EventBus.spec.luau — segundo emissor recusado, saída de um ouvinte sem afetar o outro e reconexão sem duplicar. Ao desativar a reserva, o teste de segundo emissor falhou. Reserva restaurada. 43 de 43 testes passaram com o PATH temporário abaixo.
+[TESTADO] No Lune, RequestGuard.spec falhou primeiro pela ausência do módulo. Depois passaram 58 de 58 testes, incluindo os do EventBus do passo 1. O executor já descobre os arquivos .spec.luau. Ataques simulados — repetição no mesmo instante, pedidos intercalados de A e B e horários inválidos. O limite volta exatamente após um segundo. Trocar >= por > na contagem derrubou dois testes. Regra restaurada e prova feita com o PATH temporário abaixo.
 
-[LI] Aceite da #01 ainda pendente. Inicialização do servidor e cliente NÃO RODOU no Studio porque ReplicatedStorage em cardsParry segue sem Shared. Comunicação entre plugins aguarda o passo 5. Chaves por mecânica aguardam o passo 4. Revisão pela outra IA pendente.
+[LI] Inicialização do servidor e cliente NÃO RODOU no Studio. Em cardsParry, ReplicatedStorage ainda estava sem Shared. Comunicação entre plugins pendente no passo 5 e chaves por mecânica no passo 4. Revisão pela outra IA pendente.
 
 PROVA: 7 passou
 

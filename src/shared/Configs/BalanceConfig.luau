@@ -5,6 +5,10 @@
 ]]
 
 local BalanceConfig = {
+	NetworkTest = {
+		MaxRequests = 2, -- [REGRA] planta #01, apenas para o botão de teste
+		WindowSeconds = 1, -- [INICIAL]
+	},
 	Combat = {
 		MinAP = 0, -- [REGRA]
 		MaxAP = 9, -- [REGRA]
