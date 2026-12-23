@@ -11,7 +11,8 @@ PROVA: 7 passou
 * [TESTADO] Cliente e servidor em simulação no Lune, 114 de 114 testes. Client.spec falhou antes do código pela falta de TestTexts. Controllers carregam antes da tela. Sem botão fora do Studio. PT e EN e confirmação isolada em dois clientes simulados.
 * [TESTADO] Toque antes dos dois canais não envia, fechar durante a conexão cancela a espera e avisos repetidos não duplicam pedidos. Enviar 42 no pedido derrubou dois testes. Linha restaurada.
 * [TESTADO] Server.spec e NetworkRouter.spec com sinais e chaves simulados cobrem Emissor e Ouvinte pelo EventBus, desligar e religar sem duplicar, rejeitar identidade extra e saída antes da resposta. FeatureFlags.spec cobre as chaves em simulação.
-* [TESTADO] Rojo montou entrega/cardsParry.rbxl. Lune leu no arquivo Client, NetworkTest, NetworkTestPanel, NetworkRouter e Trove.
+* [TESTADO] Após `rojo build -o entrega/cardsParry.rbxl`, `lune run tests/entrega` confirmou 15 fontes e as duas entradas habilitadas. Esvaziar Client só na memória fez o teste apontar init.client.luau. Rodar separado de verificar.py, que monta outro arquivo temporário.
+* [TESTADO] A sessão conectada ainda tem Main em StarterPlayerScripts no modo de edição. Ao abrir o arquivo local em outro processo, o Studio encerrou duas vezes antes de conectar (código -529697949 na segunda). A leitura pelo Lune passou, os registros de texto das falhas estavam vazios e a causa do encerramento segue desconhecida. Só iniciar e parar o Play na sessão que contém a montagem local.
 * [LI] NÃO RODOU no Studio a versão local com 1 ou 2 jogadores. Inicialização sem erros e ConfigService real continuam sem prova. A sessão cardsParry já estava em Play com Main e NetClient em vez da montagem local. Captura mostrou avatar na base. Console indicou DataStore em modo de teste e três falhas de tipo do recurso 203785492. Sessão preservada sem edição.
 
 ## Histórico da #00
