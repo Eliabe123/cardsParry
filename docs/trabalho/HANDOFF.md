@@ -2,6 +2,15 @@
 
 > Sobrescrever a cada commit. Regras em `docs/trabalho/REVEZAMENTO.md`.
 
+## #01 — somente a planta
+
+[LI] [Planta da #01](plantas/01.md) em seis passos. Próximo passo na construção é testar o emissor único antes de criar o EventBus. Aceite de inicialização, plugins e chaves pendente. NÃO RODOU no Studio porque ReplicatedStorage não contém Shared em cardsParry.
+
+[TESTADO] Verificação do projeto existente com o PATH temporário abaixo. Nenhum código alterado.
+PROVA: 7 passou
+
+## Histórico da #00
+
 * **Com o bastão:** ninguém
 * **Bastão livre às:** ainda medindo
 * **Seção do roadmap:** 1.1 Ligar o projeto
