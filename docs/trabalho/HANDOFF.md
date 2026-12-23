@@ -8,7 +8,9 @@
 
 PROVA: 7 passou
 
-* [TESTADO] Cliente e servidor em simulação no Lune, 114 de 114 testes. Client.spec falhou antes do código pela falta de TestTexts. Controllers carregam antes da tela. Sem botão fora do Studio. PT e EN e confirmação isolada em dois clientes simulados.
+* [TESTADO] Cliente e servidor em simulação no Lune, 119 de 119 testes. Controllers carregam antes da tela. Sem botão fora do Studio. PT e EN e confirmação isolada em dois clientes simulados.
+* [TESTADO] Client.spec agora entrega os canais nas duas ordens. Um canal mantém o botão desabilitado e o toque não envia. Com os dois, um toque envia uma vez. Forçar o botão a continuar desabilitado na cópia em memória derrubou o novo teste (118/119). Restaurado e conferido.
+* [TESTADO] Nova tentativa em Edit. A sessão conectada contém Main e Shared.NetClient. A entrega passou em `lune run tests/entrega`, mas abrir com `-localPlaceFile` encerrou o novo processo com -529697949 antes de conectar. Só a sessão original permaneceu. NÃO RODOU no Studio o Play da entrega, console, captura ou teste com 1 e 2 jogadores. [LI] Retomar quando o Studio carregar a montagem local. Não repetir a mesma abertura sem mudança no ambiente.
 * [TESTADO] Toque antes dos dois canais não envia, fechar durante a conexão cancela a espera e avisos repetidos não duplicam pedidos. Enviar 42 no pedido derrubou dois testes. Linha restaurada.
 * [TESTADO] Server.spec e NetworkRouter.spec com sinais e chaves simulados cobrem Emissor e Ouvinte pelo EventBus, desligar e religar sem duplicar, rejeitar identidade extra e saída antes da resposta. FeatureFlags.spec cobre as chaves em simulação.
 * [TESTADO] Após `rojo build -o entrega/cardsParry.rbxl`, `lune run tests/entrega` confirmou 15 fontes e as duas entradas habilitadas. Esvaziar Client só na memória fez o teste apontar init.client.luau. Rodar separado de verificar.py, que monta outro arquivo temporário.

@@ -139,7 +139,7 @@ local function boot(studio, locale)
 	igual(order, { "NetworkTest", "NetworkTestPanel" }, "controller antes da tela")
 	local response = signal()
 	client.confirm = response.fire
-	function client.connect()
+	function client.connect(replyFirst: boolean?)
 		local folderMock = { FindFirstChild = storage.FindFirstChild }
 		storage.Remotes = folderMock
 		local function remote()
@@ -155,14 +155,23 @@ local function boot(studio, locale)
 			igual(select("#", ...), 0, "pedido sem identidade nem dados")
 			client.sent += 1
 		end
-		folderMock[names.RequestNetworkTest] = request
-		storage.DescendantAdded.fire(request)
-		client.button.Activated.fire()
-		igual(client.sent, 0, "sem resposta ainda não envia")
 		local reply = remote()
 		reply.OnClientEvent = response
-		folderMock[names.NetworkTestConfirmed] = reply
-		storage.DescendantAdded.fire(reply)
+		local function publishRequest()
+			folderMock[names.RequestNetworkTest] = request
+			storage.DescendantAdded.fire(request)
+		end
+		local function publishReply()
+			folderMock[names.NetworkTestConfirmed] = reply
+			storage.DescendantAdded.fire(reply)
+		end
+		local first = if replyFirst then publishReply else publishRequest
+		local last = if replyFirst then publishRequest else publishReply
+		first()
+		igual(client.button.Interactable, false, "um canal não habilita o botão")
+		client.button.Activated.fire()
+		igual(client.sent, 0, "um canal não basta para enviar")
+		last()
 		storage.DescendantAdded.fire(reply)
 	end
 	return client
@@ -181,13 +190,15 @@ return function()
 	a.connect()
 	igual(a.button.Text, "Testar rede", "português")
 	local b = boot(true, "en-us")
-	b.connect()
+	b.connect(true)
+	igual(b.button.Interactable, true, "resposta antes do pedido habilita ao completar a conexão")
 	a.button.Activated.fire()
 	igual(a.sent, 1, "um pedido mesmo com avisos repetidos")
 	a.confirm()
 	igual(a.button.Text, "Rede confirmada", "confirmação de A")
 	igual(b.button.Text, "Test network", "B não recebeu a confirmação de A")
 	b.button.Activated.fire()
+	igual(b.sent, 1, "B enviou uma vez após receber os canais na ordem inversa")
 	b.confirm()
 	igual(b.button.Text, "Network confirmed", "confirmação de B")
 	b.close()

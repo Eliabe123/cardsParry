@@ -13,6 +13,7 @@ O que as IAs decidiram no lugar do dono, no modo piloto. Não gostou? Escreva em
 | #01, passo 4 | Falha ao consultar as chaves | Loja e ofertas de passes começam fechadas e exigem confirmação booleana. Em falha, as demais preservam o último valor válido ou começam ligadas. Save e luta não consultam chaves | defaults e read em src/server/Core/FeatureFlags.luau |
 | #01, passo 5 | Pedido logo ao abrir a rota | Registrar o ouvinte no init, antes de publicar a rota no start. Consultar a chave a cada pedido sem recriar conexões | init dos plugins Emissor e Ouvinte em src/server/Plugins |
 | #01, passo 6 | Toque antes da conexão | Mostrar Conectando... e só habilitar o botão com os dois canais presentes. Português para idioma pt e inglês nos demais casos | NetworkTestPanel, NetworkTest e TestTexts |
+| #01, aceite | Os canais podem chegar em qualquer ordem | Testar também a chegada da resposta antes do canal de pedido. Manter o aceite real pendente enquanto o Studio conectado usar Main | `tests/Client.spec.luau` e planta 01B |
 
 ## Fora do plano
 O que as IAs inventaram ou mudaram por conta própria. O dono lê isto no relatório final.
