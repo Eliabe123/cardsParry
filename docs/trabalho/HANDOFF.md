@@ -2,13 +2,15 @@
 
 > Sobrescrever a cada commit. Regras em `docs/trabalho/REVEZAMENTO.md`.
 
-## #01 — passo 2 de 6
+## #01 — passo 3 de 6
 
-[LI] Próximo passo da [planta](plantas/01.md) é escrever os testes do NetworkRouter antes do módulo. Registrar pedido e resposta de teste só no Studio. Validar remetente, rota, direção, estado e dados. Guardar a janela devolvida por RequestGuard.check por jogador e rota, usar o relógio do servidor e limpar na saída.
+[LI] Próximo passo da [planta](plantas/01.md) é o 4. Escrever testes de FeatureFlags antes do módulo. Simular desligar e religar uma mecânica com ConfigService, manter as demais funcionando e a loja fechada se a leitura falhar. Save e luta ficam sem chave.
 
-[TESTADO] No Lune, RequestGuard.spec falhou primeiro pela ausência do módulo. Depois passaram 58 de 58 testes, incluindo os do EventBus do passo 1. O executor já descobre os arquivos .spec.luau. Ataques simulados — repetição no mesmo instante, pedidos intercalados de A e B e horários inválidos. O limite volta exatamente após um segundo. Trocar >= por > na contagem derrubou dois testes. Regra restaurada e prova feita com o PATH temporário abaixo.
+[TESTADO] NetworkRouter.spec falhou primeiro por falta do módulo. No Lune passaram 69 de 69 testes. A simulação recusou identidade extra, NaN, terceiro toque na janela e resposta após saída. Remover a conferência da quantidade de argumentos permitiu duas chamadas indevidas e derrubou um teste. Proteção restaurada. Prova com PATH temporário descrito abaixo.
 
-[LI] Inicialização do servidor e cliente NÃO RODOU no Studio. Em cardsParry, ReplicatedStorage ainda estava sem Shared. Comunicação entre plugins pendente no passo 5 e chaves por mecânica no passo 4. Revisão pela outra IA pendente.
+[LI] No passo 5, registrar uma vez NetworkRouter.bindTest(enabled, request) no init do emissor. O ouvinte chama NetworkRouter.confirmTest(player). No passo 6, usar RequestNetworkTest e NetworkTestConfirmed sem argumentos. Comunicação entre plugins e revisão pela outra IA pendentes.
+
+[LI] Inicialização do servidor e cliente com 1 e 2 jogadores NÃO RODOU no Studio. Em cardsParry, ReplicatedStorage continuava vazio, sem Shared.
 
 PROVA: 7 passou
 

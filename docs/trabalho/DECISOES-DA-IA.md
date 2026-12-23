@@ -9,6 +9,7 @@ O que as IAs decidiram no lugar do dono, no modo piloto. Não gostou? Escreva em
 | #01 | Como provar a comunicação sem depender da luta | Dois plugins de teste e um botão exclusivo do Studio. As chaves usam ConfigService no servidor | `plantas/01.md`, passos 4 a 6 |
 | #01, passo 1 | Como manter o emissor único ao religar | O plugin reserva o evento uma vez no init e guarda a função de emitir durante a sessão. Cada ouvinte limpa seu próprio Trove ao desligar | `src/server/Core/EventBus.luau`, funções `claim` e `listen` |
 | #01, passo 2 | Duração da janela do botão de teste | Dois pedidos por jogador em um segundo a partir do primeiro pedido. Recusas não prolongam a espera | NetworkTest em `src/shared/Configs/BalanceConfig.luau` e `RequestGuard.check` |
+| #01, passo 3 | O que enviar ao testar a rede | Pedido e confirmação sem argumentos. Só o servidor identifica o jogador. Cada sentido tem seu próprio RemoteEvent no Studio | EventBusContract e NetworkRouter |
 
 ## Fora do plano
 O que as IAs inventaram ou mudaram por conta própria. O dono lê isto no relatório final.

@@ -29,6 +29,10 @@ local EventBusContract = {
 
 	-- Nomes Oficiais de RemoteEvents (ReplicatedStorage.Remotes)
 	Remotes = {
+		-- Somente no Studio, sem argumentos em ambos os sentidos.
+		RequestNetworkTest = "RequestNetworkTest", -- cliente → servidor
+		NetworkTestConfirmed = "NetworkTestConfirmed", -- servidor → cliente
+
 		-- Entrada & Menu
 		RequestSelectSlot = "RequestSelectSlot",
 		RequestCreateSlot = "RequestCreateSlot",
