@@ -1,12 +1,29 @@
 --!strict
---[[
-	Bootstrap do Servidor (Issue #01 implementará o carregamento dinâmico de Core/ e Plugins/).
-	Ordem garantida:
-	  1. Inicializa Core/ (EventBus, NetworkRouter, DataService, CombatService...)
-	  2. Inicializa Plugins/ (FocusTree, Capture, RiskPactsAndEchoes, GachaAltar...)
-	  3. Executa fase :Start() em todos após contratos registrados.
-]]
+type Service = { init: (() -> ())?, start: (() -> ())? }
+local services: { Service } = {}
 
-print(
-	"[Project EchoDeck][Server] Bootstrap inicial carregado. Aguardando implementação da Issue #01."
-)
+local function discover(folder: Instance?)
+	if not folder then
+		return
+	end
+	for _, child in folder:GetChildren() do
+		if child:IsA("ModuleScript") then
+			local service: Service = require(child)
+			table.insert(services, service)
+		end
+	end
+end
+
+discover(script.Core)
+discover(script:FindFirstChild("Plugins"))
+
+for _, service in services do
+	if service.init then
+		service.init()
+	end
+end
+for _, service in services do
+	if service.start then
+		service.start()
+	end
+end

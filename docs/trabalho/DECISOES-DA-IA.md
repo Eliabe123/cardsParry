@@ -11,6 +11,7 @@ O que as IAs decidiram no lugar do dono, no modo piloto. Não gostou? Escreva em
 | #01, passo 2 | Duração da janela do botão de teste | Dois pedidos por jogador em um segundo a partir do primeiro pedido. Recusas não prolongam a espera | NetworkTest em `src/shared/Configs/BalanceConfig.luau` e `RequestGuard.check` |
 | #01, passo 3 | O que enviar ao testar a rede | Pedido e confirmação sem argumentos. Só o servidor identifica o jogador. Cada sentido tem seu próprio RemoteEvent no Studio | EventBusContract e NetworkRouter |
 | #01, passo 4 | Falha ao consultar as chaves | Loja e ofertas de passes começam fechadas e exigem confirmação booleana. Em falha, as demais preservam o último valor válido ou começam ligadas. Save e luta não consultam chaves | defaults e read em src/server/Core/FeatureFlags.luau |
+| #01, passo 5 | Pedido logo ao abrir a rota | Registrar o ouvinte no init, antes de publicar a rota no start. Consultar a chave a cada pedido sem recriar conexões | init dos plugins Emissor e Ouvinte em src/server/Plugins |
 
 ## Fora do plano
 O que as IAs inventaram ou mudaram por conta própria. O dono lê isto no relatório final.

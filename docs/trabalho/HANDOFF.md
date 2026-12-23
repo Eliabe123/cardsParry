@@ -2,17 +2,17 @@
 
 > Sobrescrever a cada commit. Regras em `docs/trabalho/REVEZAMENTO.md`.
 
-## #01 — passo 4 de 6
+## #01 — passo 5 de 6
 
-[LI] Próximo passo da [planta](plantas/01.md) é o 5. Primeiro simular o servidor com e sem plugins. Carregar Core antes de Plugins, todos os init antes dos start. Emissor registra NetworkRouter.bindTest uma vez com função que consulta FeatureFlags.enabled("NetworkTest") a cada pedido. Ouvinte chama NetworkRouter.confirmTest(player). Exigir uma resposta após religar.
+[LI] Próximo passo da [planta](plantas/01.md) é o 6. Testar primeiro o cliente, carregar Controllers antes de UI e criar o botão “Testar rede” só no Studio com textos PT/EN. Usar RequestNetworkTest sem argumentos e NetworkTestConfirmed do contrato. Conferir toque antes de conectar e resposta individual com 1 e 2 jogadores.
 
-[TESTADO] Chaves por mecânica em FeatureFlags.spec com ConfigService simulado. Teste inicial falhou sem módulo. Desligar e religar manteve captura disponível. Consulta antes de carregar, texto "true" e falha na atualização não liberaram vendas. Forçar liberação em erro derrubou três testes. Restaurado, 88 de 88 passaram no Lune com PATH temporário abaixo.
-
-[TESTADO] Studio cardsParry abriu com um jogador, avatar na base, console indicou servidor pronto e três falhas de tipo do recurso 203785492, ausente em src. Jogo parado. A árvore difere da pasta local (Server.Main, Shared.Configs.Flags, sem FeatureFlags no Core). Preservada sem edição.
-
-[LI] NÃO RODOU no Studio a versão local com 1 e 2 jogadores nem a atualização real do ConfigService. Aceite de inicialização do servidor e cliente, comunicação entre plugins e revisão pela outra IA pendentes.
+[TESTADO] Server.spec falhou antes da implementação. No Lune, Core antes de Plugins, todos os init antes dos start, servidor sem Plugins e exemplos inativos fora do Studio. Emissor e Ouvinte conversaram pelo EventBus com roteador, sinal e chave simulados. Insistir com chave desligada não gerou resposta e religar gerou uma só para o remetente. NetworkRouter.spec também recusou identidade extra e evitou resposta após saída. Forçar a chave ligada derrubou dois testes. Restaurada, 96 de 96 passaram com PATH temporário abaixo.
 
 PROVA: 7 passou
+
+[TESTADO] Studio cardsParry com um jogador mostrou o avatar na base. Console indicou servidor pronto, DataStore sem acesso em modo de teste e três falhas de tipo do recurso 203785492. Jogo parado. A árvore aberta ainda usa Server.Main e DataService, diferente dos arquivos locais. Preservada sem edição.
+
+[LI] NÃO RODOU no Studio a versão local do servidor e cliente com 1 ou 2 jogadores. Aceite de inicialização, ConfigService real e revisão pela outra IA pendentes.
 
 ## Histórico da #00
 
