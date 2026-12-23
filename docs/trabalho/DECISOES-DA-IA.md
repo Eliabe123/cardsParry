@@ -14,6 +14,8 @@ O que as IAs decidiram no lugar do dono, no modo piloto. Não gostou? Escreva em
 | #01, passo 5 | Pedido logo ao abrir a rota | Registrar o ouvinte no init, antes de publicar a rota no start. Consultar a chave a cada pedido sem recriar conexões | init dos plugins Emissor e Ouvinte em src/server/Plugins |
 | #01, passo 6 | Toque antes da conexão | Mostrar Conectando... e só habilitar o botão com os dois canais presentes. Português para idioma pt e inglês nos demais casos | NetworkTestPanel, NetworkTest e TestTexts |
 | #01, aceite | Os canais podem chegar em qualquer ordem | Testar também a chegada da resposta antes do canal de pedido. Manter o aceite real pendente enquanto o Studio conectado usar Main | `tests/Client.spec.luau` e planta 01B |
+| #43, rodada | Como medir três minutos com vida e combos | Repetir normal, atrasado e finta nessa ordem, restaurar a vida entre combos e contar só golpes fechados antes de mostrar o placar | `plantas/43.md`, passo Sessão e placar |
+| #43, toque e Hitstop | Como manter a janela quando a cena congela | Usar um relógio para toque e impacto, manter a folga do golpe em curso e começar o próximo preparo após a pausa visual | `plantas/43.md`, passos Golpe normal jogável e Resposta audiovisual |
 
 ## Fora do plano
 O que as IAs inventaram ou mudaram por conta própria. O dono lê isto no relatório final.

@@ -2,6 +2,16 @@
 
 > Sobrescrever a cada commit. Regras em `docs/trabalho/REVEZAMENTO.md`.
 
+## #43 — planta pronta, construção pendente
+
+[LI] A [planta](plantas/43.md) tem cinco passos com fonte e casos de limite, erro e toque repetido. Próximo passo da #43 é o golpe normal jogável, reaproveitando o `DefenseJudge`. As decisões sobre o relógio, a pausa visual e a rodada estão em [DECISOES-DA-IA.md](DECISOES-DA-IA.md).
+
+PROVA: 7 passou
+
+* [TESTADO] `python3 scripts/verificar.py` passou com os binários locais do Rokit no PATH temporário.
+* [LI] NÃO RODOU no Studio com um ou dois clientes. O turno entregou a planta.
+* [LI] [DONO] NÃO RODOU o aceite da #43. Faltam cinco sessões de três minutos em celulares reais, a coleta de acertos por ritmo e de vontade de repetir, e o ajuste das janelas a partir dos dados.
+
 ## #01 — passo 6 de 6, aceite no Studio pendente
 
 [LI] Próximo passo da [planta](plantas/01.md) é validar a montagem local no Studio com 1 e 2 jogadores. Abrir entrega/cardsParry.rbxl ou confirmar que o Rojo trouxe Client.UI.NetworkTestPanel e Server.Core.NetworkRouter. Conferir console, tocar em “Testar rede” em um cliente e conferir “Rede confirmada” só nele. Repetir no outro. Verificar também a chave real e passar para revisão da outra IA.
