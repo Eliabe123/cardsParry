@@ -33,6 +33,7 @@ end
 check(shared.Events.EventBusContract, "src/shared/Events/EventBusContract.luau")
 check(shared.Logic.RequestGuard, "src/shared/Logic/RequestGuard.luau")
 check(shared.Logic.DefenseJudge, "src/shared/Logic/DefenseJudge.luau")
+check(shared.Logic.ParryPrototype, "src/shared/Logic/ParryPrototype.luau")
 check(shared.Configs.BalanceConfig, "src/shared/Configs/BalanceConfig.luau")
 check(shared.Configs.TestTexts, "src/shared/Configs/TestTexts.luau")
 for _, name in { "Signal", "Trove" } do

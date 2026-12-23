@@ -11,6 +11,13 @@ local BalanceConfig = {
 	},
 	ParryPrototype = {
 		NormalWindupMs = 700, -- [REGRA] planta #43
+		DelayedWindupMs = 1100,
+		DelayedPauseStartMs = 300, -- [INICIAL] pausa visível com o bloco no alto
+		DelayedPauseEndMs = 750,
+		FeintWindupMs = 1200,
+		FeintAtMs = 500,
+		FeintMotionMs = 240, -- [INICIAL] avanço curto seguido de recuo
+		CounterMotionMs = 320,
 		WarningFlashMs = 90, -- [INICIAL] aviso no início do preparo
 		HitstopMs = 65, -- [REGRA] direção de arte
 		ParryFeedbackMs = 240,

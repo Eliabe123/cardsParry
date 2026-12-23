@@ -8,6 +8,9 @@ local balance = config.ParryPrototype
 local _texts = require(storage.Shared.Configs.TestTexts)
 local prototype = require(script.Parent.Parent.Parent.Controllers.ParryPrototype)
 
+local defenderX = 0.24
+local laneY = 100
+
 local function nowMs(): number
 	return math.floor(os.clock() * 1000)
 end
@@ -58,6 +61,28 @@ local function audio(cue: typeof(balance.Audio.Warning), output: AudioDeviceOutp
 	return player
 end
 
+local function enemyPosition(trial: prototype.TrialHit, visualMs: number): UDim2
+	local elapsed = visualMs - trial.startMs
+	local duration = trial.hit.ImpactMs - trial.startMs
+	local progress = math.clamp(elapsed / duration, 0, 1)
+	local height = 0
+	if trial.rhythm == "Delayed" then
+		local pause = math.clamp(
+			elapsed - balance.DelayedPauseStartMs,
+			0,
+			balance.DelayedPauseEndMs - balance.DelayedPauseStartMs
+		)
+		local movingMs = duration - (balance.DelayedPauseEndMs - balance.DelayedPauseStartMs)
+		progress = math.clamp((elapsed - pause) / movingMs, 0, 1)
+		height = 28 * math.sin(math.pi * progress)
+	end
+	local feintAtMs = trial.feintAtMs
+	local feint = if feintAtMs
+		then math.sin(math.pi * math.clamp((visualMs - feintAtMs) / balance.FeintMotionMs, 0, 1))
+		else 0
+	return UDim2.new(0.8 - 0.41 * progress - 0.16 * feint, 0, 0, laneY - height - 14 * feint)
+end
+
 local function mount(parent: ScreenGui, labels: typeof(_texts.ParryPrototype.pt))
 	local scene = Instance.new("Frame")
 	scene.Name = "Arena"
@@ -96,7 +121,7 @@ local function mount(parent: ScreenGui, labels: typeof(_texts.ParryPrototype.pt)
 	local enemy = block("Enemy", enemyColor, scene)
 	local playerColor = Color3.fromRGB(99, 193, 219)
 	local player = block("Defender", playerColor, scene)
-	player.Position = UDim2.new(0.24, 0, 0, 100)
+	player.Position = UDim2.new(defenderX, 0, 0, laneY)
 	local reward = status:Clone()
 	reward.Name = "ParryReward"
 	reward.AnchorPoint = Vector2.new(0.5, 1)
@@ -147,6 +172,7 @@ local function mount(parent: ScreenGui, labels: typeof(_texts.ParryPrototype.pt)
 		status.Text = ""
 		enemy.Position = UDim2.new(0.8, 0, 0, 100)
 		enemy.BackgroundColor3 = enemyColor
+		player.Position = UDim2.new(defenderX, 0, 0, laneY)
 		player.BackgroundColor3 = playerColor
 		reward.Visible = false
 		showHealth(balance.MaxHealth)
@@ -168,39 +194,45 @@ local function mount(parent: ScreenGui, labels: typeof(_texts.ParryPrototype.pt)
 		end
 		round:Clean()
 		stopSounds()
-		local trial = prototype.begin(nowMs())
+		local startedAtMs = nowMs()
+		local combo = prototype.beginCombo(startedAtMs)
+		local counterAtMs: number? = nil
+		local lastParryAtMs: number? = nil
 		repeatHit.Visible = false
-		parry.Visible = true
-		dodge.Visible = true
-		status.Text = labels.windup
-		enemy.BackgroundColor3 = flashColor
-		player.BackgroundColor3 = playerColor
-		reward.Visible = false
-		showHealth(trial.health)
-		warningSound.TimePosition = 0
-		warningSound:Play()
+
+		local function playWarning()
+			warningSound:Stop()
+			warningSound.TimePosition = 0
+			warningSound:Play()
+		end
 
 		local function draw(clockMs: number): boolean
-			prototype.advance(trial, clockMs)
+			local trial = combo.hit
 			local parryAtMs = trial.parryAtMs
 			local frozen = prototype.inHitstop(trial, clockMs)
 			local visualMs = if parryAtMs and frozen then parryAtMs else clockMs
 			local elapsed = visualMs - trial.startMs
-			local progress = math.clamp(elapsed / (trial.hit.ImpactMs - trial.startMs), 0, 1)
-			enemy.Position = UDim2.new(0.8 - 0.41 * progress, 0, 0, 100)
+			local counterProgress = if counterAtMs
+				then math.clamp((clockMs - counterAtMs) / balance.CounterMotionMs, 0, 1)
+				else 1
+			local lunge = math.sin(math.pi * counterProgress)
+			enemy.Position = enemyPosition(trial, visualMs) + UDim2.fromScale(0.1 * lunge, 0)
+			player.Position = UDim2.new(defenderX + 0.15 * lunge, 0, 0, laneY)
 			enemy.BackgroundColor3 = if elapsed < balance.WarningFlashMs
 				then flashColor
 				else enemyColor
 			player.BackgroundColor3 = if frozen then Color3.new(1, 1, 1) else playerColor
-			reward.Visible = parryAtMs ~= nil and clockMs < parryAtMs + balance.ParryFeedbackMs
-			if trial.result then
-				status.Text = labels[trial.result]
-			end
+			reward.Visible = lastParryAtMs ~= nil
+				and clockMs < lastParryAtMs + balance.ParryFeedbackMs
+			status.Text = if combo.counter
+				then labels.counter
+				elseif trial.result then labels[trial.result]
+				else labels.windup
 			showHealth(trial.health)
 			local canDefend = not trial.closed
 			parry.Visible = canDefend
 			dodge.Visible = canDefend
-			local canRepeat = prototype.canStartNext(trial, clockMs)
+			local canRepeat = combo.finished and counterProgress >= 1
 			if canRepeat then
 				repeatHit.Text = labels.retry
 				repeatHit.Visible = true
@@ -208,9 +240,18 @@ local function mount(parent: ScreenGui, labels: typeof(_texts.ParryPrototype.pt)
 			return canRepeat and not reward.Visible
 		end
 
+		playWarning()
+		draw(startedAtMs)
 		local frameConnection: RBXScriptConnection
 		frameConnection = round:Connect(runService.RenderStepped, function()
-			if draw(nowMs()) then
+			local clockMs = nowMs()
+			if prototype.advanceCombo(combo, clockMs) then
+				playWarning()
+			end
+			if combo.counter and counterAtMs == nil then
+				counterAtMs = clockMs
+			end
+			if draw(clockMs) then
 				frameConnection:Disconnect()
 			end
 		end)
@@ -223,14 +264,16 @@ local function mount(parent: ScreenGui, labels: typeof(_texts.ParryPrototype.pt)
 					or input.UserInputType == Enum.UserInputType.MouseButton1
 				then
 					local clockMs = nowMs()
+					local trial = combo.hit
 					local hadParry = trial.parryAtMs ~= nil
 					prototype.press(trial, clockMs, action)
-					draw(clockMs)
 					if not hadParry and trial.parryAtMs then
+						lastParryAtMs = trial.parryAtMs
 						warningSound:Stop()
 						parrySound.TimePosition = 0
 						parrySound:Play()
 					end
+					draw(clockMs)
 				end
 			end)
 		end

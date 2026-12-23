@@ -2,28 +2,28 @@
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local equal = require("./apoio").igual
+local balance = require("../src/shared/Configs/BalanceConfig")
+local judge = require("../src/shared/Logic/DefenseJudge")
 
-return function()
-	local storage = {
-		Shared = {
-			Configs = { BalanceConfig = require("../src/shared/Configs/BalanceConfig") },
-			Logic = { DefenseJudge = require("../src/shared/Logic/DefenseJudge") },
-		},
-	}
-	local prototype = luau.load(fs.readFile("src/client/Controllers/ParryPrototype.luau"), {
+local function loadPrototype(config: typeof(balance))
+	return luau.load(fs.readFile("src/shared/Logic/ParryPrototype.luau"), {
 		injectGlobals = true,
 		environment = {
-			game = {
-				GetService = function()
-					return storage
-				end,
+			script = {
+				Parent = {
+					Parent = { Configs = { BalanceConfig = config } },
+					DefenseJudge = judge,
+				},
 			},
 			require = function(module)
 				return module
 			end,
 		},
 	})()
+end
 
+return function()
+	local prototype = loadPrototype(balance)
 	local start = 2000
 	for _, case in
 		{
@@ -100,4 +100,53 @@ return function()
 	prototype.press(firstClient, start + 730, "Parry")
 	equal(firstClient.result, "Parry", "O quadro no impacto não altera o julgamento")
 	equal(secondClient.result, nil, "O toque só resolve o golpe da própria sessão")
+
+	for _, defense in { "Parry", "Dodge" } do
+		local combo = prototype.beginCombo(start)
+		prototype.press(combo.hit, start + 730, "Parry")
+		equal(prototype.advanceCombo(combo, start + 794), false, "Atrasado espera o Hitstop")
+		equal(
+			prototype.advanceCombo(combo, start + 795),
+			true,
+			"Atrasado ganha seu próprio preparo"
+		)
+		equal(combo.hit.hit.ImpactMs, start + 1895, "Atrasado dura 1100 ms")
+
+		prototype.press(combo.hit, start + 1895, defense)
+		prototype.advanceCombo(combo, start + 1960)
+		equal(combo.hit.hit.ImpactMs, start + 3160, "Finta dura 1200 ms")
+		equal(combo.hit.feintAtMs, start + 2460, "Falso movimento aos 500 ms do preparo")
+		prototype.press(combo.hit, start + 3160, "Parry")
+		prototype.advanceCombo(combo, start + 3191)
+		equal(combo.finished, false, "Contra-ataque espera o último Hitstop")
+		prototype.advanceCombo(combo, start + 3225)
+		prototype.advanceCombo(combo, start + 3500)
+		equal(combo.finished, true, "Combo encerra após três golpes")
+		equal(#combo.results, 3, "Quadros seguintes não registram o último golpe novamente")
+		equal(combo.counter, defense == "Parry", "Esquiva Perfeita também cancela o contra-ataque")
+	end
+
+	local combo = prototype.beginCombo(start)
+	prototype.advanceCombo(combo, start + 731)
+	equal(combo.hit.health, 80, "Segundo golpe carrega a vida restante")
+	prototype.advanceCombo(combo, start + 1862)
+	equal(combo.hit.health, 60, "Terceiro golpe carrega o dano acumulado")
+	prototype.advanceCombo(combo, start + 2362)
+	equal(combo.hit.health, 60, "Movimento falso não causa dano")
+	prototype.press(combo.hit, start + 2362, "Parry")
+	prototype.press(combo.hit, start + 3062, "Parry")
+	prototype.advanceCombo(combo, start + 3093)
+	equal(combo.hit.result, "Hit", "Toque na finta gasta a única tentativa")
+	equal(combo.hit.health, 40, "Finta cobra dano apenas no fechamento do golpe real")
+
+	local adjustedBalance = table.clone(balance)
+	adjustedBalance.Defense = table.clone(adjustedBalance.Defense)
+	adjustedBalance.Defense.MinTelegraphMs = 900
+	adjustedBalance.Defense.MinHitSpacingMs = 1400
+	local adjustedPrototype = loadPrototype(adjustedBalance)
+	local adjustedCombo = adjustedPrototype.beginCombo(start)
+	equal(adjustedCombo.hit.hit.ImpactMs, start + 900, "Preparo mínimo prevalece sobre o normal")
+	adjustedPrototype.advanceCombo(adjustedCombo, start + 931)
+	equal(adjustedCombo.hit.startMs, start + 931, "Próximo preparo começa depois do fechamento")
+	equal(adjustedCombo.hit.hit.ImpactMs, start + 2300, "Espaçamento mínimo vale entre impactos")
 end

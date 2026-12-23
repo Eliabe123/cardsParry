@@ -107,3 +107,9 @@ XP e Gold por minuto, comparado a jogar sozinho (mob comum, medio):
 ## #01 — limite do botão de teste no Studio
 
 [TESTADO] A meta é permitir dois toques seguidos e conter repetições. Sem filtro, A faria cinco pedidos, três no segundo 10, um em 10,999 e outro em 11. Com o limite, passam o primeiro, o segundo e o quinto. B mantém sua própria janela. Prova em `tests/RequestGuard.spec.luau`.
+
+## #43 — tempos do combo de demonstração
+
+[TESTADO] Antes havia um impacto aos 700 ms do preparo. O combo usa impactos aos 700, 1.100 e 1.200 ms dos seus respectivos preparos, com movimento falso aos 500 ms do terceiro. `ParryPrototype.spec.luau` conferiu os horários e confirmou que elevar os mínimos de preparo e espaçamento desloca os impactos conforme a configuração.
+
+[TESTADO] Três Parries deixam 100 de vida e dão contra-ataque. Trocar um deles por Esquiva Perfeita conserva a vida e cancela o contra-ataque. Errar os três deixa 40 de vida. [LI] As janelas seguem em 150 ms de Parry, 220 ms de Esquiva e 30 ms de folga. A leitura dos ritmos em celulares reais aguarda o teste com pessoas.

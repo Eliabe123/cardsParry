@@ -2,19 +2,18 @@
 
 > Sobrescrever a cada commit. Regras em `docs/trabalho/REVEZAMENTO.md`.
 
-## #43 — passo 2 de 5, resposta audiovisual implementada
+## #43 — passo 3 de 5, ritmos e combo implementados
 
-[LI] O preparo tem aviso sonoro. O Parry mostra flash e +1, toca um som agudo provisório e congela a posição dos blocos por 65 ms. A vida é atualizada no fechamento do golpe. O preparo e a resposta visual funcionam pelo relógio da cena, sem depender da reprodução dos sons.
+[LI] A cena encadeia normal, atrasado com pausa no alto e finta com avanço e recuo. O falso movimento começa aos 500 ms do preparo e o impacto da finta ocorre aos 1.200 ms. A vida passa de um golpe ao outro. Após três Parries, o defensor avança e aparece “Contra-ataque!”. “De novo” reinicia o combo com a vida cheia.
 
-[LI] Próximo passo da [planta](plantas/43.md) é **Ritmos e combo**. Encadear 700, 1.100 e 1.200 ms, mostrar o movimento falso aos 500 ms da finta, aplicar os mínimos configurados de preparo e espaçamento e usar `earnsCounter` para exibir o contra-ataque após três Parries. Começar cada preparo após o fechamento e o Hitstop do golpe anterior. Levar a vida restante de um golpe ao outro.
+[LI] Próximo passo da [planta](plantas/43.md) é **Sessão e placar**. Cronometrar três minutos desde “Começar”, repetir o combo com vida cheia a cada volta e registrar cada golpe fechado por ritmo. Separar tentativas de cada defesa, Parries, Esquivas (incluindo as Perfeitas) e erros. Ao expirar, descartar o golpe aberto e mostrar o placar. “De novo” inicia uma única sessão limpa, mesmo com toques repetidos.
 
 PROVA: 7 passou
 
-* [TESTADO] `python3 scripts/verificar.py` passou com os binários locais do Rokit no PATH temporário. Os casos novos falharam antes da implementação. Depois, `lune run tests/rodar` passou em 154 de 154 testes. Esquiva cedo deixa 88 de vida, Parry cedo ou silêncio deixam 80, e acertos conservam 100. Quadros e toques repetidos não aplicam dano novamente.
-* [TESTADO] O Parry aos 730 ms fecha o golpe aos 731 ms, mas só libera o próximo preparo aos 795 ms. O Parry cedo, aos 550 ms, deixa a cena pronta para repetir quando termina a folga.
-* [TESTADO] `rojo build -o entrega/cardsParry.rbxl` remontou a entrega e `lune run tests/entrega` confirmou as fontes conferidas.
-* [LI] NÃO RODOU no Studio com um ou dois clientes. A sessão cardsParry em Edit ainda contém Main e Controllers.ParryLab sem StarterPlayerScripts.Client da entrega. O som, inclusive o timbre metálico, e os efeitos visuais com e sem áudio precisam de conferência em Play.
-* [LI] [DONO] NÃO RODOU o aceite da #43. Faltam cinco sessões de três minutos em celulares reais, acertos por ritmo, repetição espontânea e declarada, e ajuste das janelas após a coleta.
+* [TESTADO] Os casos do combo falharam antes da implementação. Depois, `lune run tests/rodar` passou em 180 de 180. Foram conferidos os três horários, os mínimos configuráveis entre impactos e de preparo, a espera pelo Hitstop, o dano acumulado, a tentativa gasta na finta e a Esquiva Perfeita cancelando o contra-ataque.
+* [TESTADO] `python3 scripts/verificar.py` passou nas sete etapas com os executáveis locais do Rokit no PATH temporário. `rojo build --output entrega/cardsParry.rbxl` remontou a entrega e `lune run tests/entrega` conferiu as fontes, incluindo a lógica do combo.
+* [LI] NÃO RODOU no Studio com um ou dois clientes. O Play aberto contém Main e Controllers.ParryLab na árvore de edição e não recebeu StarterPlayerScripts.Client da entrega. O Play aberto foi preservado. Faltam conferir console, som (inclusive o timbre metálico), captura, leitura das animações com áudio mudo e isolamento entre dois clientes.
+* [LI] [DONO] NÃO RODOU o aceite da #43. Faltam cinco pessoas de fora testarem três minutos cada em celulares reais, medir acertos por ritmo e repetição espontânea e declarada, e usar os resultados para ajustar as janelas.
 
 ## #01 — passo 6 de 6, aceite no Studio pendente
 
