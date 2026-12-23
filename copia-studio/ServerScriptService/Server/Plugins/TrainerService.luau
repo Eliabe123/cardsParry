@@ -250,7 +250,9 @@ function S.start()
 		if not res.ok then return notice(pl, "baddeck", res.reason) end
 		if #ids == 0 then return notice(pl, "baddeck") end -- sem carta nenhuma não dá para lutar
 		slot.deck = ids
-		if slot.vanguard and not table.find(ids, slot.vanguard) then slot.vanguard = ids[1] end
+		-- quem entra primeiro: o que o jogador pediu, ou quem já era, ou a primeira do deck
+		if type(d.vanguard) == "string" and table.find(ids, d.vanguard) then slot.vanguard = d.vanguard
+		elseif not slot.vanguard or not table.find(ids, slot.vanguard) then slot.vanguard = ids[1] end
 		Data.touch(pl) snapshot(pl)
 	end)
 end

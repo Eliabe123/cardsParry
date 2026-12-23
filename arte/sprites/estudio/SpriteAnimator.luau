@@ -9,13 +9,13 @@ A.__index = A
 export type Spec = Gen.Spec
 export type Animator = typeof(setmetatable({} :: {
 	holder: Instance, spec: Spec, cache: { [string]: Frame }, stage: Frame?, pals: { [string]: any }, pose: string, base: string, frame: number, t: number,
-	mirror: boolean, current: Frame?, hurtFlash: number, onDone: (() -> ())?, flashing: boolean, blink: boolean, held: boolean, frozen: boolean, part: BasePart?, size: number, side: { [Frame]: boolean }, rate: number,
+	mirror: boolean, current: Frame?, born: Frame?, hurtFlash: number, onDone: (() -> ())?, flashing: boolean, blink: boolean, held: boolean, frozen: boolean, part: BasePart?, size: number, side: { [Frame]: boolean }, rate: number,
 }, A))
 
 function A.new(holder: Instance, spec: Spec, mirror: boolean?): Animator
 	local self = setmetatable({
 		holder = holder, spec = spec, cache = {}, stage = nil, pals = {}, pose = "idle", base = "idle", frame = 1, t = 0,
-		mirror = mirror == true, current = nil, hurtFlash = 0, onDone = nil, flashing = false, blink = false, held = false, frozen = false, part = nil, size = 6, side = {}, rate = 1,
+		mirror = mirror == true, current = nil, born = nil, hurtFlash = 0, onDone = nil, flashing = false, blink = false, held = false, frozen = false, part = nil, size = 6, side = {}, rate = 1,
 	}, A)
 	-- cada um começa num ponto da respiração, para o grupo não respirar junto
 	self.frame = math.random(1, Gen.poses.idle.frames)
@@ -57,16 +57,40 @@ function A._build(self: Animator, v: string, e: string, p: number, white: boolea
 	f.Visible = false
 	self.cache[key] = f
 	self.side[f] = self.mirror
+	self.born = f
 	return f
 end
 
+-- desenho novo leva uns 2 quadros para o motor pintar: o antigo só sai depois disso (senão o sprite piscava e sumia)
+local leaving: { { f: Frame, an: any, n: number } } = {}
+local function sweep()
+	for i = #leaving, 1, -1 do
+		local l = leaving[i]
+		l.n -= 1
+		if l.n <= 0 then
+			if l.an.current ~= l.f then l.f.Visible = false end
+			table.remove(leaving, i)
+		end
+	end
+end
+
+local function forget(an: any) for i = #leaving, 1, -1 do if leaving[i].an == an then table.remove(leaving, i) end end end
+
 function A._show(self: Animator)
+	self.born = nil
 	local def = Gen.poses[self.pose]
 	local k = def.keys[self.frame] or def.keys[1]
 	local e = k.e or "open"
 	if self.blink and self.pose == "idle" and (self.frame == 6 or self.frame == 7) then e = "blink" end
 	local f = self:_build(k.v or "stand", e, k.p or 1, self.flashing)
-	if self.current and self.current ~= f then self.current.Visible = false end
+	local old = self.current
+	if old and old ~= f then
+		local wait = nil
+		for _, l in leaving do if l.an == self then wait = l end end
+		if self.born ~= f then old.Visible = false
+		elseif wait then old.Visible = false wait.n = 3 -- já há um antigo segurando a tela: no máximo dois à vista
+		else table.insert(leaving, { f = old, an = self, n = 3 }) end
+	end
 	f.Visible = true
 	self.current = f
 	-- transformação em volta do pé: o centro do palco sai de cima do pé conforme a altura e a inclinação
@@ -160,6 +184,7 @@ function A.update(self: Animator, dt: number)
 	self:_show()
 end
 function A.destroy(self: Animator)
+	forget(self)
 	for _, f in self.cache do f:Destroy() end
 	table.clear(self.cache)
 	table.clear(self.side)
@@ -170,6 +195,7 @@ end
 
 -- solta os desenhos guardados que não estão na tela (sprite longe, fim de luta)
 function A.trim(self: Animator)
+	forget(self)
 	for key, f in self.cache do
 		if f ~= self.current then f:Destroy() self.side[f] = nil self.cache[key] = nil end
 	end
@@ -183,6 +209,7 @@ A.paused = false
 local FREEZE = 170 -- studs: mais longe que isto o sprite sempre congela
 local MIN_PX = 12 -- e também quando fica menor que isto na tela: aí respirar mexe menos de 1 pixel
 RunService.RenderStepped:Connect(function(dt)
+	sweep()
 	if A.paused then return end
 	local cam = workspace.CurrentCamera
 	local eye = if cam then cam.CFrame.Position else Vector3.zero

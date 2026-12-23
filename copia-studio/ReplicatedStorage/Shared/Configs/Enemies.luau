@@ -13,7 +13,7 @@ E.Bosses = {
 			{ { gap = 800, kind = "Normal" }, { gap = 800, kind = "Normal" }, { gap = 1000, kind = "Normal" } },
 			{ { gap = 700, kind = "Normal" }, { gap = 900, kind = "Normal" }, { gap = 700, kind = "Normal" }, { gap = 1100, kind = "Delayed", delay = 350 } },
 		},
-		phases = { { below = 1.0, combos = { 1, 2 } }, { below = 0.5, combos = { 2, 3 } } },
+		phases = { { below = 1.0, combos = { 1, 2 } }, { below = 0.5, combos = { 2, 3 }, line = { pt = "A fornalha acordou!", en = "The furnace woke up!" } } },
 	},
 	boss2 = {
 		id = "boss2", species = "tocaia", name = { pt = "Tocaia Rastejante", en = "Creeping Burrowmaw" }, tier = "Boss2", level = 9, needLevel = 6, needBoss = "boss1", scale = 2.2,
@@ -23,7 +23,7 @@ E.Bosses = {
 			{ { gap = 700, kind = "Normal" }, { gap = 700, kind = "Normal", fake = 500 }, { gap = 900, kind = "Delayed", delay = 420 }, { gap = 800, kind = "Normal" } },
 			{ { gap = 800, kind = "Normal" }, { gap = 900, kind = "Special" }, { gap = 700, kind = "Normal" }, { gap = 800, kind = "Delayed", delay = 400 }, { gap = 700, kind = "Normal", fake = 400 } },
 		},
-		phases = { { below = 1.0, combos = { 1, 2 } }, { below = 0.6, combos = { 2, 3 } } },
+		phases = { { below = 1.0, combos = { 1, 2 } }, { below = 0.6, combos = { 2, 3 }, line = { pt = "O chão está com fome.", en = "The ground is hungry." } } },
 	},
 	boss3 = {
 		id = "boss3", species = "ventania", name = { pt = "Ventania Coroada", en = "Crowned Storm" }, tier = "Boss3", level = 14, needLevel = 10, needBoss = "boss2", scale = 2.0,
@@ -33,7 +33,7 @@ E.Bosses = {
 			{ { gap = 700, kind = "Normal", fake = 450 }, { gap = 700, kind = "Delayed", delay = 400 }, { gap = 600, kind = "Normal" }, { gap = 900, kind = "Special" }, { gap = 700, kind = "Normal", fake = 400 } },
 			{ { gap = 600, kind = "Normal" }, { gap = 700, kind = "Normal", fake = 380 }, { gap = 700, kind = "Delayed", delay = 430 }, { gap = 600, kind = "Normal" }, { gap = 800, kind = "Delayed", delay = 380 }, { gap = 900, kind = "Special" } },
 		},
-		phases = { { below = 1.0, combos = { 1, 2 } }, { below = 0.66, combos = { 2, 3 } }, { below = 0.33, combos = { 3 } } },
+		phases = { { below = 1.0, combos = { 1, 2 } }, { below = 0.66, combos = { 2, 3 }, line = { pt = "Segure o chapéu!", en = "Hold on to your hat!" } }, { below = 0.33, combos = { 3 }, line = { pt = "Olho do furacão!", en = "Eye of the storm!" } } },
 	},
 }
 E.BossOrder = { "boss1", "boss2", "boss3" }

@@ -10,6 +10,7 @@ local Enemies = require(RS.Shared.Configs.Enemies)
 local Text = require(RS.Shared.Configs.Text)
 local DataC = require(script.Parent.DataController)
 local T = UI.T
+local Combat = require(script.Parent.CombatController)
 local C = {}
 local gui: ScreenGui
 local playing = false
@@ -20,10 +21,12 @@ function C.play(id: string)
 	if not lines or playing or (s and s.flags["cut_" .. id]) then return end
 	playing = true
 	Net.fire("CutsceneSeen", { id = id })
+	local boss = Enemies.Bosses[id] ~= nil
+	if boss then task.defer(Combat.cinema, true) end
 	local top = UI.frame(gui, { Size = UDim2.new(1, 0, 0, 0), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0 })
 	local bot = UI.frame(gui, { Size = UDim2.new(1, 0, 0, 0), Position = UDim2.fromScale(0, 1), AnchorPoint = Vector2.new(0, 1), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0 })
 	local label = UI.label(gui, "", { Size = UDim2.new(1, -120, 0, 60), Position = UDim2.new(0, 60, 1, -92), TextSize = 20, TextXAlignment = Enum.TextXAlignment.Center, TextTransparency = 1, Font = Enum.Font.Merriweather, TextColor3 = Color3.fromRGB(236, 228, 255) })
-	local skip = UI.label(gui, "Clique ou Esc para pular", { Size = UDim2.fromOffset(200, 18), Position = UDim2.new(1, -208, 0, 6), TextSize = 11, TextColor3 = T.dim, TextXAlignment = Enum.TextXAlignment.Right })
+	local skip = UI.label(gui, (if Text.lang == "en" then "Tap or Esc to skip" else "Toque ou Esc para pular"), { Size = UDim2.fromOffset(200, 18), Position = UDim2.new(1, -208, 0, 6), TextSize = 11, TextColor3 = T.dim, TextXAlignment = Enum.TextXAlignment.Right })
 	UI.tween(top, 0.5, { Size = UDim2.new(1, 0, 0, 46) })
 	UI.tween(bot, 0.5, { Size = UDim2.new(1, 0, 0, 100) })
 	local skipped = false
@@ -40,6 +43,7 @@ function C.play(id: string)
 		task.wait(0.4)
 	end
 	conn:Disconnect()
+	if boss then Combat.cinema(false) end
 	UI.tween(top, 0.4, { Size = UDim2.new(1, 0, 0, 0) })
 	UI.tween(bot, 0.4, { Size = UDim2.new(1, 0, 0, 0) })
 	task.wait(0.45)

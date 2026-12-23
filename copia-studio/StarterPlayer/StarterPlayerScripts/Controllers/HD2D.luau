@@ -8,7 +8,16 @@ local Animator = require(Lib.SpriteAnimator)
 local UI = require(Lib.UI)
 local H = {}
 local lp = Players.LocalPlayer
-local rigs: { [Player]: { anim: any, bb: BillboardGui, root: BasePart, humanoid: Humanoid, lastMirror: boolean, conn: RBXScriptConnection? } } = {}
+local rigs: { [Player]: { anim: any, bb: BillboardGui, root: BasePart, humanoid: Humanoid, lastMirror: boolean, conn: RBXScriptConnection?, app: RBXScriptConnection? } } = {}
+local function drop(p: Player)
+	local r = rigs[p]
+	if not r then return end
+	if r.conn then r.conn:Disconnect() end
+	if r.app then r.app:Disconnect() end
+	r.anim:untrack()
+	r.bb:Destroy()
+	rigs[p] = nil
+end
 
 local function appearanceOf(p: Player)
 	local s = p:GetAttribute("App")
@@ -33,15 +42,15 @@ local function attach(p: Player, char: Model)
 	local root = char:WaitForChild("HumanoidRootPart", 10) :: BasePart?
 	local hum = char:WaitForChild("Humanoid", 10) :: Humanoid?
 	if not root or not hum then return end
-	if rigs[p] then rigs[p].bb:Destroy() rigs[p].anim:destroy() if rigs[p].conn then rigs[p].conn:Disconnect() end end
+	drop(p)
 	hideAvatar(char)
 	hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	-- espera o avatar terminar de montar para esconder tudo
 	task.delay(1.5, function() if char.Parent then hideAvatar(char) end end)
 	local bb, anim = Animator.billboard(root, { kind = "trainer", appearance = appearanceOf(p) }, 6.2, 0.1)
 	bb.Parent = root
-	local name = UI.new("TextLabel", bb, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0.14, 0), Position = UDim2.new(0, 0, -0.14, 0), Text = p.DisplayName, TextScaled = true, Font = UI.T.fontBold, TextColor3 = UI.T.text, TextStrokeTransparency = 0.4 })
-	local rig = { anim = anim, bb = bb, root = root, humanoid = hum, lastMirror = false, conn = nil :: RBXScriptConnection? }
+	local name = UI.new("TextLabel", anim.holder, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0.14, 0), Position = UDim2.new(0, 0, -0.14, 0), Text = p.DisplayName, TextScaled = true, Font = UI.T.fontBold, TextColor3 = UI.T.text, TextStrokeTransparency = 0.4 })
+	local rig = { anim = anim, bb = bb, root = root, humanoid = hum, lastMirror = false, conn = nil :: RBXScriptConnection?, app = nil :: RBXScriptConnection? }
 	rigs[p] = rig
 	rig.conn = RunService.RenderStepped:Connect(function()
 		if not root.Parent then return end
@@ -56,9 +65,12 @@ local function attach(p: Player, char: Model)
 			if math.abs(d) > 0.2 then anim:setMirror(d < 0) end
 		end
 		local want = if speed > 2 and not inBattle then "walk" else "idle"
-		if anim.pose == "idle" or anim.pose == "walk" then anim:play(want) end
+		anim.rate = math.clamp(speed / 10, 0.6, 1.6)
+		if want == "walk" then
+			if anim.pose == "idle" or anim.pose == anim.base then anim:play("walk") end
+		elseif anim.pose == "walk" then anim:play("idle") end
 	end)
-	p:GetAttributeChangedSignal("App"):Connect(function() anim.spec.appearance = appearanceOf(p) anim:destroy() anim.cache = {} anim:_show() end)
+	rig.app = p:GetAttributeChangedSignal("App"):Connect(function() anim.spec.appearance = appearanceOf(p) anim:destroy() anim:_show() end)
 end
 
 local function track(p: Player)
@@ -69,6 +81,6 @@ function H.rig(p: Player) return rigs[p] end
 function H.start()
 	for _, p in Players:GetPlayers() do track(p) end
 	Players.PlayerAdded:Connect(track)
-	Players.PlayerRemoving:Connect(function(p) local r = rigs[p] if r then if r.conn then r.conn:Disconnect() end rigs[p] = nil end end)
+	Players.PlayerRemoving:Connect(drop)
 end
 return H

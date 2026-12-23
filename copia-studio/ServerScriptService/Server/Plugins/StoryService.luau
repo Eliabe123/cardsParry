@@ -266,7 +266,7 @@ function S.start()
 			local id = p:GetAttribute("NpcId") :: string
 			npcPart[id] = p
 			local pp = Instance.new("ProximityPrompt")
-			pp.ActionText = Story.Npcs[id].name pp.ObjectText = "" pp.HoldDuration = 0 pp.MaxActivationDistance = 10 pp.RequiresLineOfSight = false
+			pp.ActionText = Story.Npcs[id].name pp.ObjectText = "" pp.HoldDuration = 0 pp.MaxActivationDistance = 12 pp.RequiresLineOfSight = false pp.Style = Enum.ProximityPromptStyle.Custom
 			pp.Parent = p
 			pp.Triggered:Connect(function(pl) view(pl, id) end)
 		end
@@ -277,7 +277,8 @@ function S.start()
 				p:SetAttribute("ContractId", cid) p:SetAttribute("ClueIndex", i)
 				CollectionService:AddTag(p, "Clue")
 				local pp = Instance.new("ProximityPrompt")
-				pp.ActionText = L({ pt = "Investigar", en = "Investigate" }, nil) pp.ObjectText = "" pp.HoldDuration = 0.4 pp.MaxActivationDistance = 8 pp.RequiresLineOfSight = false
+				pp.ActionText = L({ pt = "Investigar", en = "Investigate" }, nil) pp.ObjectText = "" pp.HoldDuration = 0.4 pp.MaxActivationDistance = 9 pp.RequiresLineOfSight = false pp.Style = Enum.ProximityPromptStyle.Custom
+				pp.KeyboardKeyCode = Enum.KeyCode.F pp.GamepadKeyCode = Enum.KeyCode.ButtonY -- outra tecla: uma pista perto do NPC não toma o lugar da conversa
 				pp.Parent = p
 				p.Parent = workspace.World
 				pp.Triggered:Connect(function(pl) S.investigate(pl, cid, i) end)

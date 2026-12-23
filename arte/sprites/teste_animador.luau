@@ -76,7 +76,11 @@ for _, spec in { { kind = "creature", species = "brasinha" }, { kind = "creature
 				ok(near(fx, 0.5 + (k.x or 0) * (if m then -1 else 1) / 24) and fy <= 1 + (k.y or 0) / 24 + 1e-4, name .. " pe fora do lugar")
 				local vis = 0
 				for _, f in a.stage:GetChildren() do if f.Visible then vis += 1 end end
-				ok(vis == 1, name .. " com " .. vis .. " desenhos visiveis")
+				ok(s.Visible and vis <= 2, name .. " com " .. vis .. " desenhos visiveis") -- o antigo segura a tela ate o novo ser pintado
+				for _ = 1, 3 do steps[1](0) end
+				vis = 0
+				for _, f in a.stage:GetChildren() do if f.Visible then vis += 1 end end
+				ok(vis == 1, name .. " com " .. vis .. " desenhos visiveis depois de 3 quadros")
 			end
 			if def.loop then ok(called == 0, name .. " laco chamou o fim") else ok(called == 1, name .. " chamou o fim " .. called .. " vezes") end
 			if def.hold then ok(a.pose == name and a.frame >= (def.from or def.frames), name .. " nao segurou o fim") elseif not def.loop then ok(a.pose == "idle", name .. " nao voltou") end

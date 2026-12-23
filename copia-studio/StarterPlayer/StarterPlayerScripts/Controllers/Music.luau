@@ -8,6 +8,7 @@ local M = {}
 local out: AudioDeviceOutput? = nil
 local mood = "world"
 local low = false
+local stage = 1 -- fase do Boss: mais rápido e com mais camadas
 local running = false
 
 -- Escala menor pentatônica (semitons a partir da tônica) e progressão Am - F - C - G (raízes em semitons)
@@ -32,12 +33,12 @@ local function output(): AudioDeviceOutput
 end
 
 local function note(kind: string, semis: number, vol: number)
-	if Sfx.muted then return end
+	if Sfx.muted or Sfx.music <= 0 then return end
 	local b = BASE[kind]
 	pcall(function()
 		local p = Instance.new("AudioPlayer")
 		p.Asset = b.id
-		p.Volume = b.vol * vol * Sfx.volume
+		p.Volume = b.vol * vol * Sfx.music
 		p.PlaybackSpeed = 2 ^ (semis / 12)
 		p.Parent = SoundService
 		local w = Instance.new("Wire")
@@ -88,6 +89,14 @@ local function step(i: number)
 		if pos % 2 == 0 then note("bass", root - 12 + drop, if pos % 8 == 0 then 1 else 0.6) end
 		if pos % 2 == 1 then note("hat", 12, rng:NextNumber(0.6, 1)) end
 		if pos % 4 == 0 then note("kick", -10, 1) end
+		if mood == "boss" and stage >= 2 then
+			if pos % 4 == 3 then note("kick", -14, 0.8) end -- contratempo
+			if pos == 8 then note("bass", root - 24 + 7, 0.7) end
+		end
+		if mood == "boss" and stage >= 3 then
+			if pos % 8 == 4 then note("lead", root + 18, 0.8) end -- trítono agudo: perigo
+			if pos % 2 == 0 then note("hat", 5, 0.8) end
+		end
 		if pos % 2 == 0 and rng:NextNumber() < 0.7 then
 			local d = PENTA[rng:NextInteger(3, #PENTA)]
 			note("lead", root + d + (if mood == "boss" and pos % 8 == 6 then 1 else 0), rng:NextNumber(0.7, 1))
@@ -112,6 +121,7 @@ function M.set(m: string)
 	end
 end
 function M.get(): string return mood end
+function M.setStage(n: number) stage = n end
 function M.setLife(frac: number)
 	low = frac < 0.3 and frac > 0
 end
@@ -127,7 +137,7 @@ function M.start()
 				-- a vinheta começa sempre no início do compasso
 			end
 			step(i)
-			task.wait(STEP[mood] or 0.4)
+			task.wait((STEP[mood] or 0.4) * (if mood == "boss" then 1 - 0.09 * (stage - 1) else 1))
 		end
 	end)
 end

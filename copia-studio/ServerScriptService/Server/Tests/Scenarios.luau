@@ -84,7 +84,9 @@ S.fx_go = function(R, pl)
 	local C = R.CombatService
 	local t = os.clock()
 	while pl:GetAttribute("InBattle") and os.clock() - t < 10 do task.wait(0.3) end
-	local b = C.begin({ pl }, { kind = "wild", species = "brasinha", level = 1 })
+	local RSx = game.ReplicatedStorage
+	local boss = RSx:GetAttribute("FxBoss") -- "boss1".."boss3"; FxSpecies = outra criatura (para ver cada cenário)
+	local b = C.begin({ pl }, if boss then { kind = "boss", bossId = boss, level = 5 } else { kind = "wild", species = RSx:GetAttribute("FxSpecies") or "brasinha", level = 1 })
 	if not b then return "luta nao comecou" end
 	R.__fxB = b
 	b.enemy.maxHp *= 30 b.enemy.hp = b.enemy.maxHp
@@ -130,6 +132,27 @@ S.fx_status = function(R, pl)
 	if not b then return "sem luta" end
 	local q = b.byUser[pl.UserId]
 	return { done = b.done, phase = b.phase, turn = b.turn, broken = b.enemy.broken, post = b.enemy.posture, hp = b.enemy.hp, od = q.overdrive, mainDone = q.mainDone, pHp = q.hp }
+end
+S.fx_hp = function(R, pl)
+	local b = R.__fxB
+	if not b then return "sem luta" end
+	b.enemy.hp = math.max(1, math.floor(b.enemy.maxHp * (tonumber(game.ReplicatedStorage:GetAttribute("FxHp")) or 0.5)))
+	return b.enemy.hp
+end
+S.fx_lose = function(R, pl)
+	local b = R.__fxB
+	if not b then return "sem luta" end
+	pl:SetAttribute("DevBot", nil)
+	b.byUser[pl.UserId].hp = 1
+	for _, c in b.byUser[pl.UserId].deck do c.hp = 1 end
+	R.CombatService.act(pl, { action = "Basic", battleId = b.id })
+	return "ok"
+end
+S.fx_seal = function(R, pl)
+	local b = R.__fxB
+	if not b then return "sem luta" end
+	R.CombatService.act(pl, { action = "Seal", battleId = b.id })
+	return "ok"
 end
 S.fx_end = function(R, pl)
 	local b = R.__fxB

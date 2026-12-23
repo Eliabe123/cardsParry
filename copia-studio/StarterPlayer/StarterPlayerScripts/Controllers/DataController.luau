@@ -3,6 +3,7 @@
 local RS = game:GetService("ReplicatedStorage")
 local Net = require(RS.Shared.NetClient)
 local Text = require(RS.Shared.Configs.Text)
+local Sfx = require(script.Parent.Parent.Lib.Sfx)
 local D = {}
 D.snapshot = nil :: any
 local listeners: { (any) -> () } = {}
@@ -19,7 +20,12 @@ function D.start()
 	task.defer(function() Net.fire("RequestSnapshot", true) end)
 	Net.on("DataSnapshot", function(s)
 		D.snapshot = s
-		if s and s.account and s.account.settings then Text.lang = s.account.settings.language or "pt" end
+		local st = s and s.account and s.account.settings
+		if st then
+			Text.lang = st.language or "pt"
+			Sfx.volume = st.sfxVolume or 0.8
+			Sfx.music = st.musicVolume or 0.7
+		end
 		for _, fn in table.clone(listeners) do task.spawn(fn, s) end
 	end)
 end

@@ -5,9 +5,9 @@ local Core = script.Parent.Parent.Core
 local Router = require(Core.NetworkRouter)
 local Data = require(Core.DataService)
 local S = {}
-local MAX = { body = 4, hair = 4, outfit = 4, skin = 4, hairColor = 5 }
+local Looks = require(game:GetService("ReplicatedStorage").Shared.Configs.Looks)
+-- ordem do texto publicado (o HD-2D lê nesta ordem); "body" ficou só para saves antigos
 local ORDER = { "body", "hair", "outfit", "skin", "hairColor" }
-S.Max, S.Order = MAX, ORDER
 local function publish(pl: Player)
 	local slot = Data.slot(pl)
 	if not slot then return end
@@ -23,9 +23,9 @@ function S.start()
 		handler = function(pl, d)
 			local slot = Data.slot(pl)
 			if not slot or pl:GetAttribute("InBattle") then return end
-			for _, k in ORDER do
-				local v = d[k]
-				if type(v) == "number" and v == math.floor(v) and v >= 1 and v <= MAX[k] then slot.trainer.appearance[k] = v end
+			for _, k in Looks.Order do
+				local v = Looks.clean(k, d[k])
+				if v then slot.trainer.appearance[k] = v end
 			end
 			publish(pl) Data.touch(pl) Data.push(pl)
 		end })

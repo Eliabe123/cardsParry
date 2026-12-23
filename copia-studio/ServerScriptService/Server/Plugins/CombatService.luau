@@ -54,11 +54,21 @@ local function techList(p: any): { any }
 	return out
 end
 
+-- fase do Boss pela vida que resta (1, 2 ou 3); inimigo comum fica sempre na 1
+local function stageOf(e: any): number
+	local n = 1
+	if e.isBoss and e.def then for i, ph in e.def.phases do if e.hp / e.maxHp <= ph.below then n = i end end end
+	return n
+end
+
 local function snapshot(b: any, p: any): any
 	local e = b.enemy
 	local others = {}
 	for _, o in b.participants do
-		if o ~= p and not o.gone then table.insert(others, { name = o.player.DisplayName, userId = o.userId, hp = o.hp, maxHp = o.maxHp, downed = o.downed, away = o.away, acted = o.mainDone }) end
+		if o ~= p and not o.gone then
+			local v = vanguard(o)
+			table.insert(others, { name = o.player.DisplayName, userId = o.userId, hp = o.hp, maxHp = o.maxHp, downed = o.downed, away = o.away, acted = o.mainDone, card = if v and not v.fallen then v.species else nil })
+		end
 	end
 	local deck = {}
 	for i, c in p.deck do table.insert(deck, { uuid = c.uuid, species = c.species, hp = c.hp, maxHp = c.maxHp, fallen = c.fallen, front = i == p.vi, trap = p.trapIdx == i }) end
@@ -71,7 +81,7 @@ local function snapshot(b: any, p: any): any
 	end
 	return {
 		id = b.id, turn = b.turn, phase = b.phase, timeLeft = math.max(0, (b.deadlineAt or 0) - now()),
-		enemy = { name = e.name, species = e.species, element = e.element, hp = e.hp, maxHp = e.maxHp, posture = e.posture, maxPosture = e.maxPosture, broken = e.broken, shield = e.shield, shieldMax = e.shieldMax, elite = e.elite, isBoss = e.isBoss, level = e.level, status = e.status and e.status.element, weakKnown = p.weakKnown, weak = if p.weakKnown then e.weak else nil, scale = e.scale, bossId = e.bossId },
+		enemy = { name = e.name, species = e.species, element = e.element, hp = e.hp, maxHp = e.maxHp, posture = e.posture, maxPosture = e.maxPosture, broken = e.broken, shield = e.shield, shieldMax = e.shieldMax, elite = e.elite, isBoss = e.isBoss, level = e.level, status = e.status and e.status.element, weakKnown = p.weakKnown, weak = if p.weakKnown then e.weak else nil, scale = e.scale, stage = stageOf(e), bossId = e.bossId },
 		you = { hp = p.hp, maxHp = p.maxHp, ap = p.ap, overdrive = p.overdrive, overdriveMax = B.Combat.OverdriveMax, flask = p.flask, flaskUsed = p.flaskUsed, aimShots = p.aimShots, aimMax = B.Combat.FreeAimMaxShots, mainDone = p.mainDone, downed = p.downed, seals = slot and slot.seals or 0, techs = techList(p), deck = deck, trap = p.trapIdx ~= nil, weapon = p.weapon, qte = p.qte ~= nil, revives = p.revivesLeft, weaponName = Gear.Weapons[p.weapon].name },
 		away = p.away, trapUseful = e.hasSpecial == true, daily = b.spec.daily == true,
 		others = others, style = { rank = CM.rankOf(p.style), pts = p.style, idx = CM.rankIndex(p.style) },
@@ -570,8 +580,9 @@ local function doSeal(b: any, p: any)
 	if has(p, "trevo") then chance = math.min(1, chance + 0.05) end
 	slot.seals -= 1
 	local roll = rng:NextNumber()
-	fx(b, { type = "seal", userId = p.userId, chance = chance })
-	if roll < chance then
+	local ok = roll < chance
+	fx(b, { type = "seal", userId = p.userId, chance = chance, ok = ok })
+	if ok then
 		slot.firstCaptureDone = true
 		local card = Data.newCard(e.species, { origin = "capture" })
 		if Data.addCard(p.player, card, "capture") then
@@ -583,7 +594,12 @@ local function doSeal(b: any, p: any)
 		end
 	end
 	Data.touch(p.player)
-	afterMain(b, p)
+	if ok then afterMain(b, p) return end
+	-- falhou: a carta ainda treme na tela de todos; o inimigo só age depois que ela quebra
+	p.mainDone = true
+	push(b)
+	local token = b.phaseToken
+	task.delay(1.9, function() if not b.done and b.phaseToken == token then afterMain(b, p) end end)
 end
 
 local function doRevive(b: any, p: any, targetId: number)
@@ -640,9 +656,7 @@ local function pickCombo(b: any): { Pat.HitDef }
 	local e = b.enemy
 	if e.isBoss then
 		local def = e.def
-		local frac = e.hp / e.maxHp
-		local phase = def.phases[1]
-		for _, ph in def.phases do if frac <= ph.below then phase = ph end end
+		local phase = def.phases[stageOf(e)]
 		local idx = phase.combos[rng:NextInteger(1, #phase.combos)]
 		return def.combos[idx]
 	end

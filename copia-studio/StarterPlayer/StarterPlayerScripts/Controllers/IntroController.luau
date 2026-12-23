@@ -9,9 +9,8 @@ local Net = require(RS.Shared.NetClient)
 local Story = require(RS.Shared.Configs.Story)
 local W = require(RS.Shared.Configs.World)
 local DataC = require(script.Parent.DataController)
-local Look = { "body", "hair", "outfit", "skin", "hairColor" }
-local LookMax = { body = 4, hair = 4, outfit = 4, skin = 4, hairColor = 5 }
-local LookName = { body = "Corpo", hair = "Cabelo", outfit = "Roupa", skin = "Pele", hairColor = "Cor do cabelo" }
+local Looks = require(RS.Shared.Configs.Looks)
+local UserInputService = game:GetService("UserInputService")
 local T = UI.T
 local C = {}
 local lp = Players.LocalPlayer
@@ -51,28 +50,35 @@ function C.start()
 			lore.Text = "Bem-vindo de volta."
 			local menu = UI.frame(cover, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
 			local sub = UI.frame(cover, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false })
-			local function back() lore.Visible = true sub.Visible = false menu.Visible = true orbitTarget = nil for _, c in sub:GetChildren() do c:Destroy() end end
+			local function back() cover.BackgroundTransparency = 0.15 lore.Visible = true sub.Visible = false menu.Visible = true orbitTarget = nil for _, c in sub:GetChildren() do c:Destroy() end end
 			UI.button(menu, "JOGAR", function() close() end, { Size = UDim2.fromOffset(220, 44), Position = UDim2.new(0.5, -110, 0.55, 0), TextSize = 22 })
-			UI.button(menu, "CUSTOM", function()
+			UI.button(menu, "VISUAL", function()
 				menu.Visible = false sub.Visible = true lore.Visible = false
 				local r = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 				orbitTarget = if r then r.Position else nil
-				local rows = UI.frame(sub, { Size = UDim2.fromOffset(300, 230), Position = UDim2.new(0, 30, 0.35, 0), BackgroundTransparency = 1 })
+				cover.BackgroundTransparency = 0.6 -- para ver o Treinador mudar
+				local rows = UI.frame(sub, { Size = UDim2.fromOffset(300, 200), Position = UDim2.new(0, 24, 0.5, -90), BackgroundTransparency = 1 })
 				local labels = {}
 				local function refresh()
 					local a = DataC.slot().trainer.appearance
-					for _, k in Look do labels[k].Text = ("%s: %d/%d"):format(LookName[k], a[k] or 1, LookMax[k]) end
+					for _, k in Looks.Order do labels[k].Text = ("%s  %d/%d"):format(Looks.Names[k].pt, math.min(a[k] or 1, Looks.Max[k]), Looks.Max[k]) end
 				end
-				for i, k in Look do
-					local y = (i - 1) * 38
-					UI.button(rows, "◀", function() local a = table.clone(DataC.slot().trainer.appearance) a[k] = ((a[k] or 1) - 2) % LookMax[k] + 1 Net.fire("SetAppearance", a) end, { Size = UDim2.fromOffset(34, 30), Position = UDim2.fromOffset(0, y), TextSize = 14 })
-					labels[k] = UI.label(rows, "", { Size = UDim2.fromOffset(190, 30), Position = UDim2.fromOffset(40, y), TextSize = 15, TextXAlignment = Enum.TextXAlignment.Center })
-					UI.button(rows, "▶", function() local a = table.clone(DataC.slot().trainer.appearance) a[k] = (a[k] or 1) % LookMax[k] + 1 Net.fire("SetAppearance", a) end, { Size = UDim2.fromOffset(34, 30), Position = UDim2.fromOffset(236, y), TextSize = 14 })
+				local function step(k: string, d: number)
+					local a = table.clone(DataC.slot().trainer.appearance)
+					a[k] = (math.min(a[k] or 1, Looks.Max[k]) - 1 + d) % Looks.Max[k] + 1
+					Net.fire("SetAppearance", a)
 				end
-				UI.button(sub, "Voltar", back, { Size = UDim2.fromOffset(120, 34), Position = UDim2.new(0, 30, 1, -50), TextSize = 16 })
+				for i, k in Looks.Order do
+					local y = (i - 1) * 50
+					UI.button(rows, "◀", function() step(k, -1) end, { Size = UDim2.fromOffset(48, 44), Position = UDim2.fromOffset(0, y), TextSize = 16 })
+					labels[k] = UI.label(rows, "", { Size = UDim2.fromOffset(180, 44), Position = UDim2.fromOffset(54, y), TextSize = 16, TextXAlignment = Enum.TextXAlignment.Center })
+					UI.button(rows, "▶", function() step(k, 1) end, { Size = UDim2.fromOffset(48, 44), Position = UDim2.fromOffset(240, y), TextSize = 16 })
+				end
+				UI.button(sub, "Voltar", back, { Size = UDim2.fromOffset(120, 44), Position = UDim2.new(1, -144, 1, -60), TextSize = 16 })
 				refresh()
-				DataC.onChange(function() if sub.Visible then pcall(refresh) end end)
-			end, { Size = UDim2.fromOffset(220, 40), Position = UDim2.new(0.5, -110, 0.55, 54), TextSize = 20 })
+				local stop = DataC.onChange(function() if sub.Visible then pcall(refresh) end end)
+				rows.Destroying:Once(stop)
+			end, { Size = UDim2.fromOffset(220, 44), Position = UDim2.new(0.5, -110, 0.55, 50), TextSize = 20 })
 			UI.button(menu, "CRÉDITOS", function()
 				menu.Visible = false sub.Visible = true lore.Visible = false
 				local st = DataC.slot().stats
@@ -81,8 +87,8 @@ function C.start()
 				table.insert(lines, "")
 				table.insert(lines, ("Seus recordes: %d vitórias, %d Bosses derrotados, %d Parrys perfeitos"):format(st.wins, bw, st.parries))
 				UI.label(sub, table.concat(lines, "\n"), { Size = UDim2.new(1, -80, 0, 190), Position = UDim2.new(0, 40, 0.3, 0), TextSize = 17, TextXAlignment = Enum.TextXAlignment.Center })
-				UI.button(sub, "Voltar", back, { Size = UDim2.fromOffset(120, 34), Position = UDim2.new(0.5, -60, 1, -50), TextSize = 16 })
-			end, { Size = UDim2.fromOffset(220, 40), Position = UDim2.new(0.5, -110, 0.55, 102), TextSize = 20 })
+				UI.button(sub, "Voltar", back, { Size = UDim2.fromOffset(120, 44), Position = UDim2.new(0.5, -60, 1, -52), TextSize = 16 })
+			end, { Size = UDim2.fromOffset(220, 44), Position = UDim2.new(0.5, -110, 0.55, 100), TextSize = 20 })
 			return
 		end
 		-- primeira vez: sem menu. Abertura curta e luta.
@@ -98,17 +104,18 @@ function C.start()
 			close()
 			Net.fire("TutorialStart", true)
 		end)
-		UI.button(cover, "Pular", function() if started then Net.fire("TutorialStart", { skip = true }) close() end end, { Size = UDim2.fromOffset(90, 30), Position = UDim2.new(1, -100, 1, -40), TextSize = 14 })
+		UI.button(cover, "Pular", function() if started then Net.fire("TutorialStart", { skip = true }) close() end end, { Size = UDim2.fromOffset(100, 44), Position = UDim2.new(1, -112, 1, -56), TextSize = 14 })
 	end
 	local off
 	off = DataC.onChange(function(s)
-		if s and s.slot then begin(s.slot) end
+		if s and s.slot then begin(s.slot) if off then off() end end
 	end)
 
 	-- dicas durante a luta guiada
 	local hint = UI.label(gui, "", { Size = UDim2.fromOffset(560, 44), Position = UDim2.new(0.5, -280, 0, 130), TextSize = 15, TextXAlignment = Enum.TextXAlignment.Center, Visible = false, TextStrokeTransparency = 0.3, Font = T.fontBold })
 	local tutorialOn = false
-	Net.on("CombatStarted", function() local s = DataC.slot() if s and not s.tutorialDone then tutorialOn = true hint.Visible = true hint.Text = "Escolha Mirar e depois Atacar. Quando o golpe do inimigo brilhar, aperte ESPAÇO (Parry)." end end)
+	Net.on("CombatStarted", function() local s = DataC.slot() if s and not s.tutorialDone then tutorialOn = true hint.Visible = true 		local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
+		hint.Text = "Escolha Mirar e depois Atacar. O inimigo recua, brilha e bate: " .. (if touch then "toque em PARRY na hora do golpe." else "aperte ESPAÇO na hora do golpe.") end end)
 	Net.on("CombatEnded", function() hint.Visible = false end)
 	Net.on("TutorialDone", function(d)
 		hint.Visible = false
@@ -117,7 +124,7 @@ function C.start()
 			local f = UI.panel(gui, { Size = UDim2.fromOffset(420, 190), Position = UDim2.new(0.5, -210, 0.5, -95) })
 			UI.label(f, "Qual é o seu passado?", { Size = UDim2.new(1, 0, 0, 30), Position = UDim2.fromOffset(0, 8), TextSize = 20, Font = T.fontBold, TextXAlignment = Enum.TextXAlignment.Center })
 			for i, id in Story.PastOrder do
-				UI.button(f, Story.Past[id].pt, function() Net.fire("SetPast", { id = id }) f:Destroy() UI.toast("Bem-vindo, Treinador. Siga as trilhas até a vila.", T.good, 5) end, { Size = UDim2.new(1, -40, 0, 36), Position = UDim2.fromOffset(20, 44 + (i - 1) * 44), TextSize = 16 })
+				UI.button(f, Story.Past[id].pt, function() Net.fire("SetPast", { id = id }) f:Destroy() UI.toast("Bem-vindo, Treinador. Siga as trilhas até a vila.", T.good, 5) end, { Size = UDim2.new(1, -40, 0, 44), Position = UDim2.fromOffset(20, 42 + (i - 1) * 48), TextSize = 16 })
 			end
 		end
 	end)

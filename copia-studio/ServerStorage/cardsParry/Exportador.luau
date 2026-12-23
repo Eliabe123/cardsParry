@@ -16,5 +16,7 @@ return function(part: number): string
 		table.insert(cur, e) size += n
 	end
 	table.insert(parts, cur)
-	return H:JSONEncode({ part = part, total = #parts, count = #list, scripts = parts[part] or {} })
+	local out = H:JSONEncode({ part = part, total = #parts, count = #list, scripts = parts[part] or {} })
+	-- completa com espaços para a resposta sempre ir para arquivo, nunca para a conversa
+	return out .. string.rep(" ", math.max(0, 78000 - #out))
 end

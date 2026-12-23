@@ -101,6 +101,7 @@ local function makeCreature(zone: any, speciesId: string, boss: string?, forced:
 	pp.HoldDuration = 0
 	pp.MaxActivationDistance = if boss then 18 else 10
 	pp.RequiresLineOfSight = false
+	pp.Style = Enum.ProximityPromptStyle.Custom -- quem desenha é Controllers/Interact
 	pp.Parent = p
 	CollectionService:AddTag(p, "Creature")
 	p.Parent = root

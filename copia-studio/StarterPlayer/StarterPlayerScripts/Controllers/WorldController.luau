@@ -11,7 +11,8 @@ local Text = require(RS.Shared.Configs.Text)
 local Cards = require(RS.Shared.Configs.Cards)
 local Net = require(RS.Shared.NetClient)
 local W = {}
-local views: { [BasePart]: { part: Part, an: any, last: Vector3, mirror: boolean, label: TextLabel? } } = {}
+local views: { [BasePart]: { part: Part, an: any, bb: BillboardGui, last: Vector3, label: TextLabel?, tint: Color3, hidden: boolean, extra: { Instance } } } = {}
+local ALERT = Color3.fromRGB(255, 90, 90)
 local folder: Folder
 
 local function attach(src: BasePart)
@@ -26,20 +27,22 @@ local function attach(src: BasePart)
 	view.Parent = folder
 	local size = (src:GetAttribute("Size") :: number?) or 6
 	local elite = src:GetAttribute("Elite")
-	local bb, an = Animator.billboard(view, { kind = "creature", species = species }, size, size * 0.3)
+	local bb, an = Animator.billboard(view, { kind = "creature", species = species }, size, size * 0.3, true)
 	bb.Parent = view
-	an:setMirror(true)
+	local extra: { Instance } = {}
 	local label
 	local tag = Text.pick(sp.name) .. " Nv" .. tostring(src:GetAttribute("Level") or 1)
 	if src:GetAttribute("Boss") then tag = "★ " .. tag end
 	if elite then tag = Text.get("elite") .. " " .. Text.get(elite :: string) .. "\n" .. tag end
-	label = UI.label(bb, tag, { Size = UDim2.new(1.6, 0, 0.2, 0), Position = UDim2.new(-0.3, 0, -0.26, 0), TextXAlignment = Enum.TextXAlignment.Center, TextScaled = true, Font = UI.T.fontBold, TextColor3 = if elite then Color3.fromRGB(255, 110, 110) else UI.T.text, TextStrokeTransparency = 0.3 })
+	label = UI.label(an.holder, tag, { Size = UDim2.new(1.6, 0, 0.2, 0), Position = UDim2.new(-0.3, 0, -0.26, 0), TextXAlignment = Enum.TextXAlignment.Center, TextScaled = true, Font = UI.T.fontBold, TextColor3 = if elite then Color3.fromRGB(255, 110, 110) else UI.T.text, TextStrokeTransparency = 0.3 })
 	if elite then
 		local l = Instance.new("PointLight") l.Color = Color3.fromRGB(255, 70, 70) l.Range = 22 l.Brightness = 2.5 l.Parent = view
+		table.insert(extra, l)
 		local ring = Instance.new("Part") ring.Anchored = true ring.CanCollide = false ring.Shape = Enum.PartType.Cylinder ring.Size = Vector3.new(0.2, size * 0.9, size * 0.9) ring.Color = Color3.fromRGB(255, 60, 60) ring.Material = Enum.Material.Neon ring.Transparency = 0.5
 		ring.CFrame = CFrame.new(src.Position.X, 0.7, src.Position.Z) * CFrame.Angles(0, 0, math.rad(90)) ring.Parent = view
+		table.insert(extra, ring)
 	end
-	views[src] = { part = view, an = an, last = src.Position, mirror = true, label = label }
+	views[src] = { part = view, an = an, bb = bb, last = src.Position, label = label, tint = label.TextColor3, hidden = false, extra = extra }
 end
 local function detach(src: BasePart)
 	local v = views[src]
@@ -65,14 +68,21 @@ function W.start()
 			local flat = Vector3.new(vel.X, 0, vel.Z)
 			if flat.Magnitude > 0.5 then
 				local d = flat.Unit:Dot(cam.CFrame.RightVector)
-				if math.abs(d) > 0.2 then v.an:setMirror(d > 0) end
+				if math.abs(d) > 0.2 then v.an:setMirror(d < 0) end -- a arte olha para a direita
+				v.an.rate = math.clamp(flat.Magnitude / 7, 0.6, 1.6)
 				v.an:play("walk")
 			else
 				if v.an.pose == "walk" then v.an:play("idle") end
 			end
 			local engaged = src:GetAttribute("Engaged") == true
-			v.part.Parent = if engaged then nil else folder
-			if src:GetAttribute("Alert") and v.label then v.label.TextColor3 = Color3.fromRGB(255, 90, 90) end
+			if engaged ~= v.hidden then
+				-- some o desenho, não a peça: tirar a peça do mapa apagava a sombra para sempre
+				v.hidden = engaged
+				v.bb.Enabled = not engaged
+				for _, e in v.extra do if e:IsA("PointLight") then e.Enabled = not engaged else (e :: BasePart).Transparency = if engaged then 1 else 0.5 end end
+			end
+			if not engaged and v.extra[2] then (v.extra[2] :: BasePart).CFrame = CFrame.new(nxt.X, 0.7, nxt.Z) * CFrame.Angles(0, 0, math.rad(90)) end
+			if v.label then v.label.TextColor3 = if src:GetAttribute("Alert") then ALERT else v.tint end
 		end
 	end)
 	Net.on("WorldNotice", function(d) UI.toast(d.text, UI.T.accent, 3) end)

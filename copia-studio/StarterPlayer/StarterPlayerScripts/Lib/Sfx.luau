@@ -3,7 +3,8 @@
 local SoundService = game:GetService("SoundService")
 local Sfx = {}
 local out: AudioDeviceOutput? = nil
-Sfx.volume = 0.8
+Sfx.volume = 0.8 -- efeitos (opção do jogador)
+Sfx.music = 0.7 -- música (opção do jogador), lida por Controllers/Music
 Sfx.muted = false
 local lib: { [string]: { id: string, pitch: number, vol: number } } = {
 	parry = { id = "rbxasset://sounds/swordlunge.wav", pitch = 1.5, vol = 1.0 },
@@ -20,6 +21,7 @@ local lib: { [string]: { id: string, pitch: number, vol: number } } = {
 	bad = { id = "rbxasset://sounds/uuhhh.mp3", pitch = 1.0, vol = 0.6 },
 	seal = { id = "rbxasset://sounds/bass.wav", pitch = 1.4, vol = 0.8 },
 	reveal = { id = "rbxasset://sounds/electronicpingshort.wav", pitch = 1.0, vol = 1.0 },
+	talk = { id = "rbxasset://sounds/clickfast.wav", pitch = 1.0, vol = 0.32 },
 	step = { id = "rbxasset://sounds/action_footsteps_plastic.mp3", pitch = 1.0, vol = 0.2 },
 }
 Sfx.layers = {
@@ -41,8 +43,8 @@ local function output(): AudioDeviceOutput
 	out = o
 	return o
 end
-function Sfx.play(name: string, pitchJitter: number?, volMul: number?)
-	if Sfx.muted then return end
+function Sfx.play(name: string, pitchJitter: number?, volMul: number?, pitchMul: number?)
+	if Sfx.muted or Sfx.volume <= 0 then return end
 	-- Régua: o Parry soa em 3 camadas (corpo, brilho, estalo), cada uma com variação de tom, nunca igual duas vezes
 	local layers = Sfx.layers[name]
 	if layers then
@@ -58,8 +60,8 @@ function Sfx.play(name: string, pitchJitter: number?, volMul: number?)
 	local ok = pcall(function()
 		local p = Instance.new("AudioPlayer")
 		p.Asset = s.id
-		p.Volume = s.vol * Sfx.volume * (volMul or 1) * vv
-		p.PlaybackSpeed = s.pitch * vp * (1 + ((math.random() - 0.5) * 2) * (pitchJitter or 0.04))
+		p.Volume = math.min(3, s.vol * Sfx.volume * (volMul or 1) * vv)
+		p.PlaybackSpeed = s.pitch * (pitchMul or 1) * vp * (1 + ((math.random() - 0.5) * 2) * (pitchJitter or 0.04))
 		p.Parent = SoundService
 		local w = Instance.new("Wire")
 		w.SourceInstance = p

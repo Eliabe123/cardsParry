@@ -81,20 +81,55 @@ function UI.tween(inst: Instance, t: number, props: { [string]: any }, style: En
 	tw:Play()
 	return tw
 end
--- Aviso rápido no topo
+-- Aviso rápido no topo. Vários avisos se empilham (até 3); o mesmo texto não repete.
 local toastGui: ScreenGui? = nil
+local toasts: { { f: Frame, h: number, text: string } } = {}
+-- em tela estreita os botões do Roblox invadem o centro: o aviso anda para a direita o quanto precisar
+local function toastShift(): number
+	local g = toastGui
+	if not g then return 0 end
+	local sc = g:FindFirstChildOfClass("UIScale")
+	local wide = workspace.CurrentCamera.ViewportSize.X / (if sc then sc.Scale else 1)
+	return math.clamp((UI.topbar(g)) + 6 - (wide / 2 - 160), 0, math.max(0, wide / 2 - 166))
+end
+local function placeToasts()
+	local y = 10
+	for _, t in toasts do
+		UI.tween(t.f, 0.2, { Position = UDim2.new(0.5, -160 + toastShift(), 0, y) }, Enum.EasingStyle.Back)
+		y += t.h + 6
+	end
+end
+local function closeToast(t: any)
+	local i = table.find(toasts, t)
+	if not i then return end
+	table.remove(toasts, i)
+	placeToasts()
+	UI.tween(t.f, 0.2, { Position = UDim2.new(0.5, -160 + toastShift(), 0, -t.h - 20) }).Completed:Once(function() t.f:Destroy() end)
+end
 function UI.toast(text: string, color: Color3?, secs: number?)
-	if not toastGui or not toastGui.Parent then toastGui = UI.gui("Toasts", 100) end
+	if not toastGui or not toastGui.Parent then toastGui = UI.gui("Toasts", 100) UI.scaleToFit(toastGui, 820, 400) table.clear(toasts) end
 	local g = toastGui :: ScreenGui
-	local f = UI.panel(g, { Size = UDim2.new(0, 300, 0, 36), Position = UDim2.new(0.5, -150, 0, -50), BackgroundColor3 = T.panel })
+	for _, t in toasts do if t.text == text then return end end
+	while #toasts >= 3 do closeToast(toasts[1]) end
+	-- altura pelo número de linhas (cabem uns 38 caracteres por linha)
+	local lines = 0
+	for _, l in string.split(text, "\n") do lines += math.max(1, math.ceil((utf8.len(l) or #l) / 38)) end
+	local h = 18 + lines * 18
+	local f = UI.panel(g, { Size = UDim2.fromOffset(320, h), Position = UDim2.new(0.5, -160 + toastShift(), 0, -h - 20), BackgroundColor3 = T.panel })
 	stroke(f, color or T.accent, 2)
-	UI.label(f, text, { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, Font = T.fontBold, TextSize = 15 })
-	UI.tween(f, 0.25, { Position = UDim2.new(0.5, -150, 0, 14) }, Enum.EasingStyle.Back)
-	task.delay(secs or 2.2, function()
-		local tw = UI.tween(f, 0.25, { Position = UDim2.new(0.5, -150, 0, -50) })
-		tw.Completed:Wait()
-		f:Destroy()
-	end)
+	UI.label(f, text, { Size = UDim2.new(1, -16, 1, 0), Position = UDim2.fromOffset(8, 0), TextXAlignment = Enum.TextXAlignment.Center, Font = T.fontBold, TextSize = 15 })
+	local t = { f = f, h = h, text = text }
+	table.insert(toasts, t)
+	placeToasts()
+	task.delay(math.max(secs or 2.2, 1.2 + lines * 1.1), closeToast, t)
+end
+-- Canto de cima à esquerda é dos botões do Roblox. Devolve a largura e a altura que eles ocupam, em pixels de projeto.
+function UI.topbar(gui: Instance): (number, number)
+	local sc = gui:FindFirstChildOfClass("UIScale")
+	local k = if sc then sc.Scale else 1
+	local ok, r = pcall(function() return (game:GetService("GuiService") :: any).TopbarInset end)
+	if not ok or typeof(r) ~= "Rect" then return 0, 0 end
+	return r.Min.X / k, r.Max.Y / k
 end
 -- Tela cheia em escala segura: tudo cabe numa janela de 390 px de altura
 function UI.scaleToFit(gui: ScreenGui, designW: number, designH: number)
@@ -105,6 +140,7 @@ function UI.scaleToFit(gui: ScreenGui, designW: number, designH: number)
 		sc.Scale = math.clamp(math.min(v.X / math.min(designW, 620), v.Y / math.min(designH, 340)), 0.45, 1.6)
 	end
 	upd()
-	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(upd)
+	local conn = workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(upd)
+	gui.Destroying:Once(function() conn:Disconnect() end) -- sem isto cada luta deixava uma ligação para trás
 end
 return UI

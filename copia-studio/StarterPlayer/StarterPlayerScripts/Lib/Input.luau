@@ -54,4 +54,10 @@ function I.keyLabel(name: string): string
 	local k = keys[name]
 	return if k then k[1].Name else ""
 end
+-- quem joga no toque não vê nome de tecla
+function I.isTouch(): boolean
+	local U = game:GetService("UserInputService")
+	local ok, v = pcall(function() return (U :: any).PreferredInput == (Enum :: any).PreferredInput.Touch end)
+	return if ok then v else U.TouchEnabled and not U.KeyboardEnabled
+end
 return I

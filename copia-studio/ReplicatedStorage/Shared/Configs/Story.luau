@@ -2,13 +2,13 @@
 -- Contratos, NPCs e amizade. Dados puros: textos em pt e en.
 local S = {}
 S.Npcs = {
-	mara = { name = "Mara", app = { body = 2, hair = 3, outfit = 2, skin = 2, hairColor = 3 },
+	mara = { name = "Mara", app = { body = 2, hair = 3, outfit = 2, skin = 2, hairColor = 3, prop = "hat" },
 		greet = { pt = "A lagoa anda estranha. Os peixes sumiram e sobrou só... um eco.", en = "The pond is strange. The fish vanished and only an echo remains." },
 		rewards = { { relic = "perola" }, { gold = 150, card = "anzol" }, { relic = "lente" } } },
-	tito = { name = "Tito", app = { body = 1, hair = 2, outfit = 4, skin = 3, hairColor = 1 },
+	tito = { name = "Tito", app = { body = 1, hair = 2, outfit = 4, skin = 3, hairColor = 1, prop = "hood" },
 		greet = { pt = "Ei! Você ouve? O vento está repetindo uma voz que ninguém lembra.", en = "Hey! Hear that? The wind keeps repeating a voice nobody remembers." },
 		rewards = { { relic = "apito" }, { seals = 5, card = "rajada" }, { gold = 200 } } },
-	brasa = { name = "Dona Brasa", app = { body = 3, hair = 1, outfit = 1, skin = 4, hairColor = 5 },
+	brasa = { name = "Dona Brasa", app = { body = 3, hair = 1, outfit = 1, skin = 4, hairColor = 5, prop = "apron" },
 		greet = { pt = "Forjo o que o fogo ainda lembra. Algo nas ruínas está esfriando.", en = "I forge what the fire still remembers. Something in the ruins is going cold." },
 		rewards = { { relic = "selo" }, { gold = 250 }, { relic = "brasa" } } },
 }

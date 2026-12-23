@@ -1,11 +1,11 @@
 --!strict
--- Executa todos os módulos de Tests. Uso: require(game.ServerScriptService.Server.Tests.RunAll)()
-return function(): (number, number, { string })
+-- Uso: require(Tests.RunAll)(Tests)  -- executa todos os módulos *_spec da pasta, sempre na versão atual
+return function(folder: Instance): (number, number, { string })
 	local pass, fail, msgs = 0, 0, {}
-	for _, m in script.Parent:GetChildren() do
-		if m:IsA("ModuleScript") and m ~= script then
-			local c = m:Clone() -- clone novo: o require guarda cache da versão antiga
-			c.Parent = m.Parent
+	for _, m in folder:GetChildren() do
+		if m:IsA("ModuleScript") and m.Name:match("_spec$") then
+			local c = m:Clone()
+			c.Parent = folder
 			local ok, suite = pcall(require, c)
 			c:Destroy()
 			if not ok then
