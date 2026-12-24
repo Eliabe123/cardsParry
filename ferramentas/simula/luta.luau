@@ -45,6 +45,11 @@ function L.new(root)
 		pl.slot.vanguard = pl.slot.vanguard or card.uuid
 		return true
 	end
+	-- o save de verdade tem estas portas; aqui só a conta
+	function D.gold(pl, n) if pl.slot.gold + n < 0 then return false end pl.slot.gold += math.floor(n) return true end
+	function D.addMaterial(pl, el, n) if pl.slot.pouch then pl.slot.pouch[el] = (pl.slot.pouch[el] or 0) + n end end
+	function D.giveGear(pl, kind, id) local f = (if kind == "relic" then "relic_" else "own_") .. id if pl.slot.flags[f] then return false end pl.slot.flags[f] = true return true end
+	function D.giveCosmetic(pl, id) if pl.account.cosmetics[id] then return false end pl.account.cosmetics[id] = true return true end
 	w.over[core .. "DataService"] = D
 	w.over["ReplicatedStorage/Shared/Configs/Flags"] = { isOn = function() return true end }
 	G.Data = D
