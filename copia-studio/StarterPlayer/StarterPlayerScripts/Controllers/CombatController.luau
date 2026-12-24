@@ -287,6 +287,7 @@ local function buildGui()
 	UI.new("UIListLayout", els.chipsE, { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder })
 	-- topo esquerdo: turno e estilo
 	local tl = UI.panel(root, { Size = UDim2.fromOffset(112, 54), Position = UDim2.fromOffset(6, 6), BackgroundTransparency = 0.12 })
+	els.tl = tl
 	-- os botões do Roblox ficam no canto de cima: o painel de estilo desce e a barra do inimigo se afasta deles
 	local function dock()
 		if not top.Parent then return end
@@ -464,8 +465,14 @@ local function callout(text: string, color: Color3, secs: number)
 	-- acima da faixa do Overdrive (30) e abaixo do flash (40): Overdrive que quebra mostra os dois
 	-- ocupa o lugar do "Seu turno" enquanto dura, para não tapar nomes nem rostos
 	if els.banner then els.banner.Visible = false els.hint.Visible = false end
-	local l = UI.label(gui :: ScreenGui, text, { Size = UDim2.new(1, 0, 0, 52), Position = UDim2.new(0, 0, 0.17, -4), TextXAlignment = Enum.TextXAlignment.Center, Font = T.fontBold, TextSize = 46, TextColor3 = color, TextStrokeTransparency = 0, ZIndex = 32 })
+	local down = if els.banner then els.banner.Position.Y.Offset else 0 -- com a faixa de estados aberta, desce junto
+	local l = UI.label(gui :: ScreenGui, text, { Size = UDim2.new(1, 0, 0, 52), Position = UDim2.new(0, 0, 0.17, down - 4), TextXAlignment = Enum.TextXAlignment.Center, Font = T.fontBold, TextSize = 46, TextColor3 = color, TextStrokeTransparency = 0, ZIndex = 32 })
 	calloutLbl = l
+	-- faixa escura que some nas pontas: sem ela a fala do Chefe se perdia na lava
+	local bg = UI.frame(gui :: ScreenGui, { Size = UDim2.new(0.8, 0, 0, 56), Position = UDim2.new(0.1, 0, 0.17, down - 6), BackgroundColor3 = T.ink, BackgroundTransparency = 0.25, ZIndex = 31 })
+	l.Destroying:Once(function() bg:Destroy() end)
+	UI.new("UIGradient", bg, { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0), NumberSequenceKeypoint.new(0.7, 0), NumberSequenceKeypoint.new(1, 1) }) })
+	task.delay(secs, function() if bg.Parent then TweenService:Create(bg, TweenInfo.new(0.3), { BackgroundTransparency = 1 }):Play() end end)
 	local sc = Instance.new("UIScale") sc.Scale = 1.5 sc.Parent = l
 	TweenService:Create(sc, TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 	task.delay(secs, function()
@@ -517,7 +524,10 @@ local function techFace(b: TextButton, t: any, foe: string, status: string?)
 	end
 	Icons.put(b, KIND[t.kind] or t.element, 34, UDim2.new(0.5, -17, 0, 21), 2)
 	UI.label(b, Text.pick(t.name), { Size = UDim2.new(1, -8, 0, 26), Position = UDim2.fromOffset(4, 56), Font = T.fontBold, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 3 })
-	UI.label(b, if t.power > 0 then two("Força ", "Power ") .. t.power elseif t.kind == "heal" then two("Cura", "Heals") else two("Apoio", "Support"), { Size = UDim2.new(1, -8, 0, 13), Position = UDim2.fromOffset(4, 83), TextSize = 11, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = Color3.fromRGB(214, 208, 232), ZIndex = 3 })
+	local pct = function(x: number): string return ("%d%%"):format(x * 100 + 0.5) end
+	local what = if t.kind == "heal" then "+" .. pct(B.Combat.MendHeal) .. two(" de vida", " health") elseif t.kind == "buff" then "+" .. pct(B.Combat.BoonDamage - 1) .. two(" de dano", " damage")
+		elseif t.kind == "shield" then two("Escudo ", "Shield ") .. pct(B.Combat.WallShield) else two("Força ", "Power ") .. t.power
+	UI.label(b, what, { Size = UDim2.new(1, -8, 0, 13), Position = UDim2.fromOffset(4, 83), TextSize = 11, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = Color3.fromRGB(214, 208, 232), ZIndex = 3 })
 	-- vai reagir com o estado que está no inimigo: a melhor hora de usar esta carta
 	if t.power > 0 and status and (CM.reaction(status, t.element) or t.kind == "react" and status == "Mark") then
 		b.BackgroundColor3 = b.BackgroundColor3:Lerp(T.accent, 0.22)
@@ -570,7 +580,7 @@ function C.refresh()
 	els.turn.Text = L("turn") .. " " .. s.turn
 	els.rank.Text = s.style.rank
 	els.rank.TextColor3 = ({ T.dim, T.text, T.good, T.parry, T.accent, T.trap })[s.style.idx] or T.text
-	els.rankBar.set((s.style.pts % 40) / 40)
+	els.rankBar.set(s.style.frac or 0)
 	Music.setLife(y.hp / y.maxHp) els.hpY.set(y.hp / y.maxHp) els.hpY.text(("%d / %d"):format(y.hp, y.maxHp))
 	for i, pip in els.pipList do pip.BackgroundColor3 = if i <= y.ap then T.accent else Color3.fromRGB(40, 36, 60) pip.Hi.Visible = i <= y.ap end
 	elIcon(els.enemyEl, e.element)
@@ -996,7 +1006,7 @@ local function onState(s: any)
 		local def = s.enemy.bossId and Enemies.Bosses[s.enemy.bossId]
 		local line = def and def.phases[st] and def.phases[st].line
 		if up then
-			if line then task.delay(if calloutLbl then 1.6 else 0.3, function() if active and s.id == battleId and mode ~= "result" then callout(Text.pick(line), T.bad, 2) end end) end
+			if line then task.delay(if calloutLbl then 1.6 else 0.3, function() if active and s.id == battleId and mode ~= "result" then callout(Text.pick(line), Color3.fromRGB(255, 150, 120), 2) end end) end
 			shake(1.6) Sfx.play("break_")
 			if view.enemyAn then view.enemyAn:flash(0.25) end
 		end
@@ -1226,10 +1236,21 @@ local function onEnded(r: any)
 			if #extra > 0 then enter(UI.label(f, table.concat(extra, "   "), { Size = UDim2.new(1, -24, 0, 36), Position = UDim2.fromOffset(12, 154), TextXAlignment = Enum.TextXAlignment.Center, TextSize = 14, TextWrapped = true, TextColor3 = T.accent, ZIndex = 51 })) end
 		elseif not win then
 			local tip = TIPS[math.random(1, #TIPS)]
-			-- perder para um Chefe deixa mais forte na próxima: a pessoa precisa saber disso aqui
-			local grit = if rw.grit then two(("Garra: +%d%% de vida na próxima luta com ele."):format(B.Combat.GritHP * rw.grit * 100 + 0.5), ("Grit: +%d%% health next time you face it."):format(B.Combat.GritHP * rw.grit * 100 + 0.5)) else nil
-			UI.label(f, grit or two("A fogueira ainda está acesa.", "The campfire is still burning."), { Size = UDim2.new(1, -24, 0, 26), Position = UDim2.fromOffset(12, 62), TextXAlignment = Enum.TextXAlignment.Center, TextSize = 17, ZIndex = 51 })
-			enter(UI.label(f, two(tip[1], tip[2]), { Size = UDim2.new(1, -40, 0, 60), Position = UDim2.fromOffset(20, 104), TextXAlignment = Enum.TextXAlignment.Center, TextSize = 16, TextWrapped = true, TextColor3 = T.parry, ZIndex = 51 }))
+			-- quanto faltou, o que a derrota deu e uma dica: perder precisa dar vontade de tentar de novo
+			local en = state and state.enemy
+			local left = if en then math.max(1, math.floor(en.hp / en.maxHp * 100 + 0.5)) else nil
+			enter(UI.label(f, if left and left <= 60 then two(("Faltou só %d%% da vida dele."):format(left), ("Only %d%% of its health was left."):format(left)) else two("A fogueira ainda está acesa.", "The campfire is still burning."), { Size = UDim2.new(1, -24, 0, 24), Position = UDim2.fromOffset(12, 50), TextXAlignment = Enum.TextXAlignment.Center, TextSize = 16, ZIndex = 51 }))
+			local y = 88
+			if rw.grit then
+				local pct = B.Combat.GritHP * rw.grit * 100 + 0.5
+				local box = UI.frame(f, { Size = UDim2.new(1, -32, 0, 36), Position = UDim2.fromOffset(16, 78), BackgroundColor3 = Color3.fromRGB(24, 44, 36), ZIndex = 51 })
+				UI.px(box, T.good)
+				Icons.put(box, "heart", 20, UDim2.fromOffset(8, 8), 52)
+				UI.label(box, two(("Garra: +%d%% de vida contra este Chefe"):format(pct), ("Grit: +%d%% health against this Boss"):format(pct)), { Size = UDim2.new(1, -38, 1, 0), Position = UDim2.fromOffset(34, 0), Font = T.fontBold, TextSize = 13, TextColor3 = T.good, ZIndex = 52 })
+				enter(box)
+				y = 118
+			end
+			enter(UI.label(f, two(tip[1], tip[2]), { Size = UDim2.new(1, -32, 0, 38), Position = UDim2.fromOffset(16, y), TextXAlignment = Enum.TextXAlignment.Center, TextSize = 14, TextWrapped = true, TextColor3 = T.parry, ZIndex = 51 }))
 		end
 		UI.gold(UI.button(f, L("continue"), function() closeAll() end, { Size = UDim2.fromOffset(180, 46), Position = UDim2.new(0.5, -90, 1, -56), ZIndex = 52, BackgroundColor3 = Color3.fromRGB(104, 78, 30) }), true)
 	end

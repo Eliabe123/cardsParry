@@ -126,8 +126,9 @@ function M.start()
 				local left = (e.b_attack.AbsolutePosition.X - zero.AbsolutePosition.X) / sc.Scale
 				local bottom = view.Y - 4
 				local wide = left - W - 26 > 262
-				local w, h = if wide then W else 140, if wide then H else 108
-				local top = if wide then math.min(o.Y + z.Y / 2 - h / 2, bottom - h) else view.Y - 118 - h
+				-- na tela estreita ele fica no alto à esquerda, em cima do painel de Estilo: ali não tapa o Treinador
+				local w, h = if wide then W else 224, if wide then H else 62
+				local top = if wide then math.min(o.Y + z.Y / 2 - h / 2, bottom - h) else (e.tl.AbsolutePosition.Y - zero.AbsolutePosition.Y) / sc.Scale
 				box.Size = UDim2.fromOffset(w, h)
 				txt.TextSize = if wide then 15 else 14
 				if wide and o.X - left < 6 then

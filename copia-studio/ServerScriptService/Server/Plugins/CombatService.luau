@@ -61,6 +61,7 @@ local function stageOf(e: any): number
 	return n
 end
 
+local function stylePts(p: any, n: number) p.style = math.clamp(p.style + n * (p.styleGain or 1), 0, B.Style.Steps[#B.Style.Steps] + 60) end
 local function snapshot(b: any, p: any): any
 	local e = b.enemy
 	local others = {}
@@ -84,7 +85,7 @@ local function snapshot(b: any, p: any): any
 		enemy = { name = e.name, species = e.species, element = e.element, hp = e.hp, maxHp = e.maxHp, posture = e.posture, maxPosture = e.maxPosture, broken = e.broken, shield = e.shield, shieldMax = e.shieldMax, elite = e.elite, isBoss = e.isBoss, level = e.level, status = e.status and e.status.element, statusTurns = e.status and e.status.turns, weakKnown = p.weakKnown, weak = if p.weakKnown then e.weak else nil, scale = e.scale, stage = stageOf(e), bossId = e.bossId },
 		you = { hp = p.hp, maxHp = p.maxHp, ap = p.ap, overdrive = p.overdrive, overdriveMax = B.Combat.OverdriveMax, flask = p.flask, flaskUsed = p.flaskUsed, shield = p.shield, boon = p.boon, grit = p.grit, aimShots = p.aimShots, aimMax = B.Combat.FreeAimMaxShots, mainDone = p.mainDone, downed = p.downed, seals = slot and slot.seals or 0, techs = techList(p), deck = deck, trap = p.trapIdx ~= nil, weapon = p.weapon, qte = p.qte ~= nil, revives = p.revivesLeft, weaponName = Gear.Weapons[p.weapon].name },
 		away = p.away, trapUseful = e.hasSpecial == true, daily = b.spec.daily == true,
-		others = others, style = { rank = CM.rankOf(p.style), pts = p.style, idx = CM.rankIndex(p.style) },
+		others = others, style = { rank = CM.rankOf(p.style), pts = p.style, frac = CM.rankFrac(p.style), idx = CM.rankIndex(p.style) },
 		captureChance = chance, group = #b.participants,
 	}
 end
@@ -237,7 +238,7 @@ local function hitEnemy(b: any, p: any, ctx: any): number
 		e.breakSkips = B.Combat.BreakTurns
 		if e.shield > 0 then e.shield = 0 fx(b, { type = "shield", amount = 0, broken = true }) end -- o Break também estoura o escudo da Blindada
 		fx(b, { type = "break" })
-		p.style += 25
+		stylePts(p, 25)
 	end
 	if reflected > 0 then
 		-- o reflexo machuca, mas nunca derruba: para em 1 de vida
@@ -248,7 +249,6 @@ local function hitEnemy(b: any, p: any, ctx: any): number
 end
 
 local function addAP(p: any, n: number) p.ap = math.clamp(p.ap + n, 0, B.Combat.MaxAP) end
-local function stylePts(p: any, n: number) p.style = math.max(0, math.min(p.style + n, B.Style.PointsPerRank * #B.Style.Ranks - 1)) end
 
 local function aliveParticipants(b: any): { any }
 	local out = {}
@@ -521,7 +521,7 @@ resolveTech = function(b: any, p: any, techIdx: number, qteOk: boolean, cost: nu
 					addAP(p, 1)
 				end
 				b.enemy.status = nil
-				p.style += 20
+				stylePts(p, 20)
 			elseif t.kind == "react" and b.enemy.status.element == "Mark" then
 				-- a Explosão do Mago também detona o Marcado, com metade da força de uma reação
 				extra = 1 + (Mods.apply("reactionMult", p.sources, p, B.Combat.ReactionMultiplier) - 1) * 0.5
@@ -753,7 +753,7 @@ local function resolveEnemyPhase(b: any)
 					p.hp = math.max(0, p.hp - dmg)
 					p.stats.hitsTaken += 1
 					p.streak = 0
-					p.style = math.max(0, p.style - B.Style.HitPenalty)
+					p.style = CM.styleAfterHit(p.style)
 					-- a Vanguarda também sente o golpe
 					local v = vanguard(p)
 					if v and not v.fallen then
@@ -984,6 +984,7 @@ end
 -- medido na entrada: subir de nível no meio da luta não muda quem podia enfrentar o Boss
 local function markCouldFace(b: any, p: any)
 	local slot = Data.slot(p.player)
+	p.styleGain = if b.enemy.isBoss then 1 else B.Style.CommonGain -- luta curta: o Estilo sobe mais depressa
 	p.couldFace = b.enemy.isBoss ~= true or (slot ~= nil and (Enemies.canFace(b.enemy.bossId, slot.trainer.level, slot.stats.bossWins)))
 	-- Garra: cada derrota para este Chefe dá mais vida na próxima tentativa; some quando ele cai
 	if b.enemy.isBoss and not b.spec.daily and slot then

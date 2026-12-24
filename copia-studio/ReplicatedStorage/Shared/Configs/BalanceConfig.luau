@@ -58,7 +58,7 @@ local B = {
 		AdvantageMultiplier = 1.25, DisadvantageMultiplier = 0.80,
 		StrongAgainst = { Water = "Fire", Fire = "Wind", Wind = "Earth", Earth = "Lightning", Lightning = "Water" },
 	},
-	Style = { Ranks = { "D", "C", "B", "A", "S", "SS" }, PointsPerRank = 40, ParryPoints = 14, PerfectPoints = 18, CounterPoints = 30, HitPenalty = 35, XPBonusPerRank = 0.08 },
+	Style = { Ranks = { "D", "C", "B", "A", "S", "SS" }, Steps = { 0, 40, 110, 210, 340, 500 }, ParryPoints = 14, PerfectPoints = 18, CounterPoints = 30, HitPenalty = 30, HitLoss = 0.2, CommonGain = 2.2, XPBonusPerRank = 0.08 },
 	Economy = { XPPerMob = 38, StartingGold = 100, GoldPerMob = 25, GoldPerBoss = 200, SealPrice = 30, FlaskRefillPrice = 0, TalentSwapPrice = 150 },
 	Inventory = { MaxCards = 120, MaxMaterials = 99 },
 	World = { MaxElites = 3, MobRespawnSeconds = 25, DayLengthSeconds = 480, NpcActiveRadius = 160 },

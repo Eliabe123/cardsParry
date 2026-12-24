@@ -29,12 +29,21 @@ function M.reaction(statusElement: string?, techElement: string): boolean
 	return (B.Elements.StrongAgainst :: any)[techElement] == statusElement
 end
 
--- Rank de Estilo: pontos viram degraus D..SS. Perde ao tomar dano.
-function M.rankOf(points: number): string
-	local i = math.clamp(math.floor(points / B.Style.PointsPerRank) + 1, 1, #B.Style.Ranks)
-	return B.Style.Ranks[i]
+-- Rank de Estilo: pontos viram degraus D..SS, cada um mais longo que o anterior. Perde ao tomar dano.
+function M.rankIndex(points: number): number
+	local i = 1
+	for k, at in B.Style.Steps do if points >= at then i = k end end
+	return i
 end
-function M.rankIndex(points: number): number return math.clamp(math.floor(points / B.Style.PointsPerRank) + 1, 1, #B.Style.Ranks) end
+function M.rankOf(points: number): string return B.Style.Ranks[M.rankIndex(points)] end
+-- quanto falta para o próximo degrau, de 0 a 1 (no último fica cheio)
+function M.rankFrac(points: number): number
+	local i = M.rankIndex(points)
+	local from, to = B.Style.Steps[i], B.Style.Steps[i + 1]
+	return if to then math.clamp((points - from) / (to - from), 0, 1) else 1
+end
+-- um golpe levado tira uma parte do que a pessoa juntou: no alto dói mais
+function M.styleAfterHit(points: number): number return math.max(0, points * (1 - B.Style.HitLoss) - B.Style.HitPenalty) end
 
 -- Vida por pessoa extra no grupo
 function M.groupScale(players: number): number

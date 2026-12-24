@@ -26,7 +26,9 @@ T.reacao = function()
 	eq(CM.reaction("Fire", "Water"), true) eq(CM.reaction("Water", "Lightning"), true) eq(CM.reaction("Fire", "Lightning"), false) eq(CM.reaction(nil, "Water"), false)
 end
 T.rank_de_estilo = function()
-	eq(CM.rankOf(0), "D") eq(CM.rankOf(40), "C") eq(CM.rankOf(79), "C") eq(CM.rankOf(10000), "SS")
+	eq(CM.rankOf(0), "D") eq(CM.rankOf(40), "C") eq(CM.rankOf(109), "C") eq(CM.rankOf(110), "B") eq(CM.rankOf(10000), "SS")
+	eq(CM.rankFrac(0), 0) eq(CM.rankFrac(75), 0.5) eq(CM.rankFrac(10000), 1)
+	eq(CM.styleAfterHit(10), 0) eq(CM.styleAfterHit(400) < 340, true, "um golpe tira do S")
 end
 T.custo_do_deck_por_nivel = function()
 	eq(CM.deckCostLimit(1), 12) eq(CM.deckCostLimit(20), 24)

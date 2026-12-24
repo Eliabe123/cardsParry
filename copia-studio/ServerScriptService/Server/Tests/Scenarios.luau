@@ -196,6 +196,32 @@ S.fx_hp = function(R, pl)
 	b.enemy.hp = math.max(1, math.floor(b.enemy.maxHp * (tonumber(game.ReplicatedStorage:GetAttribute("FxHp")) or 0.5)))
 	return b.enemy.hp
 end
+-- troca a carta da frente por outra espécie (atributo FxCard), só para ver técnicas e avisos na tela
+S.fx_card = function(R, pl)
+	local b = cur(R, pl)
+	if not b then return "sem luta" end
+	local q = b.byUser[pl.UserId]
+	q.deck[q.vi].species = game.ReplicatedStorage:GetAttribute("FxCard") or "lume"
+	q.ap = 9
+	return q.deck[q.vi].species
+end
+-- muda o nível (atributo FxLevel), para ver o mapa como quem já jogou bastante
+S.nivel = function(R, pl)
+	local slot = R.DataService.slot(pl)
+	slot.trainer.level = game.ReplicatedStorage:GetAttribute("FxLevel") or 10
+	R.DataService.push(pl)
+	return slot.trainer.level
+end
+-- a criatura mais perto: nome, nível próprio, distância e o que está fazendo
+S.perto = function(R, pl)
+	local me = pl.Character.HumanoidRootPart.Position
+	local best, bd = nil, math.huge
+	for _, c in R.WorldSpawns.creatures() do
+		local d = (c.part.Position - me).Magnitude
+		if not c.boss and d < bd then best, bd = c, d end
+	end
+	return { especie = best.species, nivel = best.level, teto = best.top, dist = math.floor(bd * 10) / 10, estado = best.state, brava = best.aggro, elite = best.elite, x = best.part.Position.X, y = best.part.Position.Y, z = best.part.Position.Z }
+end
 S.fx_lose = function(R, pl)
 	local b = cur(R, pl)
 	if not b then return "sem luta" end
