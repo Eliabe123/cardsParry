@@ -1051,10 +1051,11 @@ local function revealCard(species: string, sync: number, shiny: boolean?, title:
 end
 
 local dolly: (any, number, number) -> ()
+-- dica com 3º campo só aparece contra quem faz aquilo
 local TIPS = {
 	{ "Espere o clarão branco. Aí sim, Parry.", "Wait for the white flash. Then Parry." },
-	{ "Finta não tem clarão. Não caia nela.", "Feints have no flash. Don't bite." },
-	{ "Golpe roxo não aceita Parry. Esquive.", "Purple hits can't be parried. Dodge." },
+	{ "Finta não tem clarão. Não caia nela.", "Feints have no flash. Don't bite.", "fake" },
+	{ "Golpe roxo não aceita Parry. Esquive.", "Purple hits can't be parried. Dodge.", "special" },
 	{ "Mirar gasta pouco e quebra a Postura.", "Aim is cheap and breaks Posture." },
 	{ "Um Tanque na frente segura parte do golpe por você.", "A Tank up front soaks part of each hit for you." },
 	{ "Carta com REAGE! bate bem mais forte.", "Cards marked REACTS! hit much harder." },
@@ -1235,7 +1236,12 @@ local function onEnded(r: any)
 			if rw.oilLeft then table.insert(extra, if rw.oilLeft > 0 then two(("Óleo: mais %d luta(s)"):format(rw.oilLeft), ("Oil: %d fight(s) left"):format(rw.oilLeft)) else two("O óleo acabou", "The oil ran out")) end
 			if #extra > 0 then enter(UI.label(f, table.concat(extra, "   "), { Size = UDim2.new(1, -24, 0, 36), Position = UDim2.fromOffset(12, 154), TextXAlignment = Enum.TextXAlignment.Center, TextSize = 14, TextWrapped = true, TextColor3 = T.accent, ZIndex = 51 })) end
 		elseif not win then
-			local tip = TIPS[math.random(1, #TIPS)]
+			local def = r.bossId and Enemies.Bosses[r.bossId]
+			local does: { [string]: boolean } = { special = state ~= nil and state.trapUseful == true }
+			for _, combo in if def then def.combos else {} do for _, h in combo do if h.fake then does.fake = true end end end
+			local bag = {}
+			for _, t in TIPS do if not t[3] or does[t[3] ] then table.insert(bag, t) end end
+			local tip = bag[math.random(1, #bag)]
 			-- quanto faltou, o que a derrota deu e uma dica: perder precisa dar vontade de tentar de novo
 			local en = state and state.enemy
 			local left = if en then math.max(1, math.floor(en.hp / en.maxHp * 100 + 0.5)) else nil
@@ -1252,7 +1258,20 @@ local function onEnded(r: any)
 			end
 			enter(UI.label(f, two(tip[1], tip[2]), { Size = UDim2.new(1, -32, 0, 38), Position = UDim2.fromOffset(16, y), TextXAlignment = Enum.TextXAlignment.Center, TextSize = 14, TextWrapped = true, TextColor3 = T.parry, ZIndex = 51 }))
 		end
-		UI.gold(UI.button(f, L("continue"), function() closeAll() end, { Size = UDim2.fromOffset(180, 46), Position = UDim2.new(0.5, -90, 1, -56), ZIndex = 52, BackgroundColor3 = Color3.fromRGB(104, 78, 30) }), true)
+		if r.retry then
+			-- a vontade de tentar de novo é agora: um toque e a luta recomeça, sem andar até lá
+			local again
+			again = UI.button(f, two("Tentar de novo", "Try again"), function()
+				if again:GetAttribute("Used") then return end
+				again:SetAttribute("Used", true)
+				Net.fire("BossRetry", true)
+				task.delay(2.5, function() if active and battleId == mine and f.Parent then closeAll() end end) -- não deu (o grupo saiu, passou o tempo): volta ao mapa
+			end, { Size = UDim2.fromOffset(168, 46), Position = UDim2.new(0, 14, 1, -56), ZIndex = 52, BackgroundColor3 = Color3.fromRGB(104, 78, 30) })
+			UI.gold(again, true)
+			UI.button(f, two("Voltar", "Leave"), function() closeAll() end, { Size = UDim2.fromOffset(108, 46), Position = UDim2.new(1, -122, 1, -56), ZIndex = 52 })
+		else
+			UI.gold(UI.button(f, L("continue"), function() closeAll() end, { Size = UDim2.fromOffset(180, 46), Position = UDim2.new(0.5, -90, 1, -56), ZIndex = 52, BackgroundColor3 = Color3.fromRGB(104, 78, 30) }), true)
+		end
 	end
 	task.delay(1.3 + lag, function()
 		if not active or battleId ~= mine then return end -- outra luta já começou: não abre o resultado velho por cima

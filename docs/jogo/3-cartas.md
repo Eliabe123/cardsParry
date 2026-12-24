@@ -84,37 +84,37 @@ Toda carta nasce no servidor com `UUID` próprio. Carta capturada vai direto par
 | Vitalidade | O que faz |
 | :--- | :--- |
 | Casca Grossa | `+15%` de vida |
-| Segundo Fôlego | O Frasco cura 30% a mais |
-| Muralha | Se a Vanguarda cai, `-20%` de dano recebido por 1 rodada |
-| ◆ Mão Amiga | Quem você levanta volta com 60% da vida. Sozinho: a carta que entra no lugar da caída traz `+1 AP` |
+| Segundo Fôlego | O Frasco cura 40% a mais |
+| Muralha | Se a Vanguarda cai, `-40%` de dano recebido por 2 rodadas |
+| ◆ Mão Amiga | Quem você levanta volta com 60% da vida. Sozinho: a carta que entra no lugar da caída traz `+2 AP` |
 
 | Poder de Arma | O que faz |
 | :--- | :--- |
-| Gatilho | O 1º tiro da Mira causa 30% a mais |
-| Olho Clínico | Ponto fraco tira 50% mais Postura |
-| Abertura | Atacar primeiro dá mais `+1 AP` |
-| ◆ Marcar Alvo | Depois da sua Mira, o próximo ataque de outra pessoa ou da sua carta causa 10% a mais |
+| Gatilho | O 1º tiro da Mira em cada turno causa 60% a mais |
+| Olho Clínico | Tiros da Mira tiram 50% mais Postura |
+| Abertura | Toda luta começa com `+2 AP` |
+| ◆ Marcar Alvo | Depois da sua Mira, o próximo ataque seu ou de outra pessoa causa 20% a mais |
 
 | Maestria | O que faz |
 | :--- | :--- |
 | Faísca | Estados elementais duram 1 rodada a mais |
-| Detonar | Reação causa 20% a mais |
-| Economia | A 1ª técnica com vantagem de elemento custa `-1 AP` |
-| ◆ Corrente | Reação em Dupla dá `+1 AP` aos dois. Sozinho: a 1ª reação da luta dá `+1 AP` |
+| Detonar | Reação causa 25% a mais |
+| Economia | Técnica com vantagem de elemento custa `-1 AP` (mínimo 1) |
+| ◆ Corrente | Reação em Dupla dá `+1 AP` aos dois. Sozinho: toda reação dá `+1 AP` |
 
 | Espírito | O que faz |
 | :--- | :--- |
-| Laço Forte | Bônus de sinergia 20% maior |
-| Rodízio | A 1ª Troca Tática da luta não encerra o turno |
-| Banquete | Comida da fogueira dura o dobro |
-| ◆ Inspirar | Seu Overdrive enche 10 da barra dos aliados. Sozinho: enche 10 da sua |
+| Laço Forte | Bônus de sinergia 50% maior |
+| Rodízio | 1 vez por turno, trocar de carta não encerra o turno |
+| Banquete | Comida da fogueira dura o dobro e rende mais |
+| ◆ Inspirar | Seu Overdrive enche 25 da barra dos aliados. Sozinho: enche 25 da sua |
 
 | Reflexo | O que faz |
 | :--- | :--- |
-| Contragolpe | Contra-Ataque 20% mais forte |
-| Passo Leve | Esquiva Perfeita tira o dobro de Postura |
-| Calma | Errar a Esquiva causa 50% do dano, não 60% |
-| ◆ Sincronia | Contra-Ataque em Grupo `+15%`. Sozinho: o mesmo contra combos de 4 golpes ou mais |
+| Contragolpe | Contra-Ataque 35% mais forte |
+| Passo Leve | Esquiva Perfeita tira o triplo de Postura |
+| Calma | Errar a Esquiva causa 35% do dano, não 60% |
+| ◆ Sincronia | Contra-Ataque em Grupo `+25%`. Sozinho: o mesmo contra combos de 3 golpes ou mais |
 
 **Nenhum Talento aumenta a janela do Parry.**
 

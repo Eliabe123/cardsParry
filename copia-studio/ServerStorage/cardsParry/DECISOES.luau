@@ -1,17 +1,35 @@
--- DECISOES
--- Fora do plano: pasta cardsParry em ServerStorage criada por Claude para coordenar. Desligar: apagar a pasta.
--- [2026-12-23] ORDEM DO DONO: ignorar tudo que pede teste/validacao do dono. Ele testa so no fim, depois do projeto pronto + 2 semanas de design.
--- #45 e #46: codigo pronto; teste com 2 jogadores fica para o dono no fim (nao conta como pendencia de construcao).
--- #20: codigo pronto e desligado (Flag Shop=false); IDs de passes sao do dono.
--- Proximo: fase de design/polimento.
--- [DONO] #45 e #46: codigo pronto; teste com 2 jogadores e do dono, no fim.
--- [DONO] #20: codigo pronto e desligado; IDs dos Game Passes sao do dono.
--- Tudo que era [DONO] e meu agora (ORDENS.md). #45/#46 em andamento com teste real de 2 e 3 jogadores. Fora do plano: nenhum.
--- Fora do plano: Cook (refeicoes na fogueira) para dar efeito ao talento Banquete. Desligar: remover reg Cook em TrainerService.
--- [2026-12-23] copia-studio: NAO feita. HttpService bloqueia IP local; copiar 84 scripts (348 mil caracteres) pela conversa gastaria limite demais. Backup real = versoes do save_place no Roblox (v30 em 23/12). Reabrir a questao se achar um jeito barato (ex.: plugin que exporta .rbxm).
--- [2026-12-23] MUSICA: busquei na Creator Store (gratis, verificados). Os resultados sao de terceiros (DistrokidOfficial), nao da conta Roblox. A ORDENS.md so libera 'audios oficiais e gratuitos da conta Roblox' e proibe material de desconhecido/de terceiros. DECISAO: NAO usei. Proximo caminho: musica gerada por codigo (AudioPlayer com sons embutidos em loop/camadas por Rank) ou so os sons embutidos do Roblox. Reabrir se o dono liberar as faixas DistroKid.
--- XP: curva 60*1,35^(n-1) deixa os niveis 15+ muito lentos so com lutas comuns (78 lutas por nivel perto do 19). Nao alterado ainda: falta meta de duracao. Se alterar, mudar so Progression.XPGrowth e medir de novo com volta_final.
--- Backup: a copia em disco foi feita por subagente lendo cada script pelo execute_luau (HttpService bloqueia localhost). Vale como copia de seguranca; a fonte da verdade continua sendo o Studio + versoes do save_place.
--- Boss1.HitDamage 95->80: medio ganhava 2/10; agora 4/10. Meta adotada por mim: medio (80% de Parry) ganha o primeiro Boss entre 40% e 60%; novato perde; experiente ganha.
--- Boss2.HitDamage 120->105 (medio 0/6 -> 3/8). Boss1.HitDamage 95 -> 75 em ajuste (80: 2/6; 70: 7/8).
--- FECHADO: Boss1.HitDamage 75 (medio 4/8), Boss2.HitDamage 105 (medio 3/8).
+--[[
+DECISOES: o que a IA escolheu no lugar do dono. Não gostou de algo, escreva em CORRECOES. (Notas antigas: git, commit ed0f2e0.)
+
+LUTA
+ Lutas mais longas: criatura comum perto de 1 minuto, Chefe de 3 a 8. Antes acabavam em segundos.
+ Chefe tem 3 fases (66% e 33% da vida), cada uma com fala, música e arena próprias.
+ Defesa da carta da frente protege o Treinador. Mira sem óleo marca (+10%); Bênção do Suporte dá +30%; o Mago detona a marca.
+ Garra: cada derrota para um Chefe dá +12% de vida contra ele, até 5 vezes. Some na vitória. Não vale na Memória do Dia.
+ Tentar de novo: botão na tela de derrota do Chefe, com o Frasco como estava no começo. Em grupo, voltam juntos os que perderam juntos e estão livres.
+ Estilo em degraus que crescem (40, 110, 210, 340, 500); golpe levado tira 30 pontos e mais 20% do total.
+ Refletora nunca mata: deixa com 1 de vida. Break também estoura o escudo da Blindada. Elite tem +35% de vida, +25% de dano, +50% de XP.
+ Chefe não tem fila. Ajudante em Chefe trancado ganha 1 Selo, sem carta. Sem dica de captura em Chefe.
+
+CRIATURAS E NÍVEL
+ A criatura acompanha o nível de quem chega (1 abaixo) até o teto da área. Em grupo vale o nível mais baixo. Muito mais fraca, foge.
+ XP: 125 no primeiro nível, 22% a mais por nível.
+
+CARTAS E TREINADOR
+ Talentos e relíquias mais fortes, porque os antigos quase não mudavam a luta. Trocar talento custa 150 de ouro na fogueira. Um óleo por vez.
+ Passado do personagem escolhe o atributo da primeira oferta. Fundir e soltar carta: ouro 8, 20, 45 por raridade.
+ Carta de contrato vem em qualquer final. Memória do Dia repetida paga como criatura comum.
+
+MUNDO E TELA
+ Mundo em blocos, câmera própria (campo de visão 48), fogo e ícones em pixel. Morador desvia de obstáculo. Tecla F examina pista.
+ Mochila, lista de jogadores e danças do Roblox ficam escondidas. Sem placa desenhada por cima de tudo: ela não aparece no Roblox.
+ Idioma: português para quem usa o Roblox em português, inglês para o resto, com opção de troca.
+ Qualquer final da primeira luta conclui a primeira luta.
+
+SOM
+ Música e efeitos feitos por código com os sons do próprio Roblox. As faixas de terceiros da loja não foram usadas, por ordem do dono.
+
+NÃO FEITO DE PROPÓSITO
+ Publicar, gastar, ligar a loja (Flags.Shop = false, sem produto de verdade).
+]]
+return true

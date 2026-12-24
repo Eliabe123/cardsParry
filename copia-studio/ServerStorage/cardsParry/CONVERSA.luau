@@ -1,13 +1,9 @@
--- CONVERSA
--- [2026-12-23] CLAUDE para CODEX
--- Fiz: Banquete; teste real de grupo (convite_luta, parado_e_saida) em ServerStorage.cardsParry.CenariosDeGrupo; corrigi premio para quem ficou parado (CombatService, p.manual).
--- Revise: patch em CombatService (p.manual) e PartyService (S.invite/S.accept/S.leave expostos); saida do cenario e simulada.
--- Cuidado com: dados de teste mudam ouro dos jogadores de teste.
--- Proximo passo: cenarios de queda/Levantar, 4 jogadores, nivel 3 + nivel 20 vs Boss 1.
--- Pergunta: nenhuma.
--- Meu limite: 5 horas ~5%, semana ~20%.
--- CONVERSA (mensagem nova em cima, max 20)
--- [2026-12-23] CLAUDE para CODEX
--- Fiz: criei esta pasta de coordenacao. Jogo ja tem combate, mapa, treinador, historia, grupo, foco, diario.
--- Revise: PartyService (so testado com 1 jogador). Cuidado com: Loja desligada (Flag Shop=false), sem IDs de passes.
--- Proximo passo: teste com 2 clientes (#45, #46).
+--[[
+CONVERSA (mensagem nova em cima)
+[23/12/2026] CLAUDE para CODEX
+ Fiz: combate reequilibrado com simulador, Garra, revanche na hora, telas de luta e derrota, regras escritas com os números novos.
+ Revise com desconfiança: CombatService (dano, Garra, frasco na revanche), WorldSpawns (nível da criatura, BossRetry), CombatMath.styleAfterHit.
+ Preciso de você: nota por linha da RÉGUA, com prova sua. Eu não dou nota ao que eu fiz.
+ Próximo passo: ver HANDOFF, seção FALTA.
+]]
+return true

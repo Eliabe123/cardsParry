@@ -26,6 +26,8 @@ local SIM_RANGE = 220
 local AGGRO_RANGE = 14
 local SAFE_SECONDS = 6 -- depois de uma luta, dá tempo de se afastar antes de outra criatura perseguir
 local safeUntil: { [Player]: number } = {}
+local lost: { [Player]: { c: any, at: number } } = {} -- última derrota para um Chefe do mapa, para a revanche na hora
+local RETRY_SECONDS = 180
 local LIFT = Vector3.new(0, 1.7, 0) -- do chão ao meio da peça da criatura
 
 local function isNight(): boolean return RS:GetAttribute("Night") == true end
@@ -162,7 +164,7 @@ startEncounter = function(players: { Player }, c: any, first: boolean): boolean
 	local Combat = Registry.CombatService
 	if not Combat or c.engaged then return false end
 	local spec
-	if c.boss then spec = { kind = "boss", bossId = c.boss, level = c.level }
+	if c.boss then spec = { kind = "boss", bossId = c.boss, level = c.level, retry = true }
 	else spec = { kind = "mob", species = c.species, level = levelFor(c, players), elite = c.elite, firstStrike = first } end
 	-- Boss é de cada jogador ou grupo, sem fila: ele continua no mapa para os outros. Criatura comum fica reservada.
 	if not c.boss then
@@ -176,7 +178,10 @@ startEncounter = function(players: { Player }, c: any, first: boolean): boolean
 			local ok, err = pcall(c.extraOnEnd, result, battle)
 			if not ok then warn("[WorldSpawns] fim de contrato: " .. tostring(err)) end
 		end
-		if c.boss then return end
+		if c.boss then
+			for _, pl in players do if pl.Parent then lost[pl] = if result == "Defeat" then { c = c, at = os.clock() } else nil end end
+			return
+		end
 		c.engaged = false
 		if c.part.Parent then
 			c.prompt.Enabled = true
@@ -228,6 +233,22 @@ function S.isSafe(pl: Player): boolean return os.clock() < (safeUntil[pl] or 0) 
 
 function S.init()
 	Router.declare("WorldNotice")
+	-- "Tentar de novo" na tela de derrota: volta para a luta com quem estava junto e ainda está livre
+	Router.register("BossRetry", {
+		limit = { MaxRequests = 2, WindowSeconds = 1 },
+		validate = function(_, d) return d == true end,
+		handler = function(pl)
+			local l = lost[pl]
+			if not l or os.clock() - l.at > RETRY_SECONDS or pl:GetAttribute("InBattle") then return end
+			local team = {}
+			for _, o in if Registry.PartyService then Registry.PartyService.group(pl) else { pl } do
+				local ol = lost[o]
+				if o == pl or ol and ol.c == l.c and not o:GetAttribute("InBattle") then table.insert(team, o) end
+			end
+			for _, o in team do lost[o] = nil end
+			startEncounter(team, l.c, false)
+		end,
+	})
 end
 
 function S.start()
@@ -236,6 +257,7 @@ function S.start()
 	root = Instance.new("Folder") root.Name = "Creatures" root.Parent = workspace
 	Players.PlayerRemoving:Connect(function(pl)
 		safeUntil[pl] = nil
+		lost[pl] = nil
 		for id, c in creatures do if c.ownerId == pl.UserId and not c.engaged then destroyCreature(id) end end
 	end)
 	-- chefes ficam sempre no lugar

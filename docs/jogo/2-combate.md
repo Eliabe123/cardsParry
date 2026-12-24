@@ -9,7 +9,8 @@ Números ficam em `src/shared/Configs/BalanceConfig.luau`. Se o texto e a config
 * **O inimigo fica reservado** para quem começou a luta. Boss é de cada jogador ou grupo, sem fila. Sem espaço no local, a luta vai para o ponto de arena mais próximo.
 * **Parado por 60 s** no próprio turno (20 s em grupo): o jogo usa o ataque básico.
 * **Derrota:** o Treinador chega a 0 de vida. Se a Vanguarda cai, outra carta entra sem gastar o turno.
-* **Tentar de novo:** perdeu para um Boss na Jornada, a revanche é na hora. A perda de loot só acontece se desistir.
+* **Tentar de novo:** perdeu para um Boss na Jornada, a revanche é na hora, num botão da própria tela de derrota, com o Frasco como estava no começo da luta. A perda de loot só acontece se desistir.
+* **Garra:** cada derrota para um Boss dá `+12%` de vida contra **aquele** Boss, até 5 vezes. Some quando ele cai. É o que deixa qualquer pessoa vencer um dia, sem facilitar para quem vence de primeira. Não vale na Memória do Dia.
 
 ## Turno do jogador
 Começa com `+1 AP`. O jogador faz **ações livres** e termina com **uma ação principal**.
@@ -46,7 +47,8 @@ Cada golpe tem animação de preparo, flash e som. O aviso anuncia o golpe, mas 
 
 ## Elementos na luta
 * **Vantagem:** `+25%` de dano e Postura. **Desvantagem:** `-20%`. O ciclo está em `3-cartas.md`.
-* **Reação:** a arma aplica um estado, e a carta detona. Exemplo: Encharcado + Raio atinge em área.
+* **Reação:** a arma com óleo aplica um estado, e a carta do elemento forte contra ele detona. A tela mostra o estado e quantos turnos faltam, e a carta que vai detonar aparece com **REAGE!**
+* **Marcado:** a Mira sem óleo marca o alvo. Enquanto dura, os golpes que não são tiro causam `+10%`, e a Explosão do Mago detona a marca com metade da força de uma reação.
 
 ## Break e captura
 Fraqueza, reação, Parry e contra-ataque tiram Postura. No **Break**, o alvo perde o turno, sofre 50% mais dano e abre a melhor chance de captura.
@@ -61,11 +63,11 @@ Fraqueza, reação, Parry e contra-ataque tiram Postura. No **Break**, o alvo pe
 Toda carta tem um. Sem o Ápice, é a versão básica da melhor técnica dela. O Ápice dá a versão exclusiva.
 
 ## Rank de Estilo
-De `D` a `SS`. Sobe com Parry, reação e armadilha, cai ao tomar dano. Ranks altos aumentam XP e drop (e Ecos, a partir do update 2.2), e a música cresce junto.
+De `D` a `SS`, e cada degrau pede mais que o anterior. Sobe com Parry, reação e armadilha, e mais depressa nas lutas curtas. Cada golpe levado tira uma parte do que a pessoa juntou, então no alto dói mais. Ranks altos aumentam XP e drop (e Ecos, a partir do update 2.2), e a música cresce junto.
 
 ## Tipos de luta
-* **Mob comum:** cerca de 1 minuto, com combos de 1 a 3 golpes. Atacar primeiro no mapa dá `+2 AP`. Inimigo muito mais fraco foge ou é vencido na hora.
-* **Boss:** 3 a 8 minutos (até 10 em grupo), com fases que mudam o ritmo. Quem usa Parry termina mais rápido.
+* **Mob comum:** cerca de 1 minuto, com combos de 1 a 3 golpes. Atacar primeiro no mapa dá `+2 AP`. A criatura acompanha o nível de quem chega perto (1 abaixo), até o teto da área: 10 na Lagoa e na Campina, 14 nas Ruínas e no Morro, 20 na Mata Funda. Em grupo vale o nível mais baixo. Inimigo 5 níveis ou mais abaixo foge.
+* **Boss:** 3 a 8 minutos (até 10 em grupo), com 3 fases que mudam o ritmo, a música e a arena (aos 66% e aos 33% da vida, marcados na barra). Quem usa Parry termina mais rápido.
 
 | Boss do lançamento | Combo | Meta: jogador médio, primeira tentativa |
 | :--- | :--- | :--- |
@@ -74,19 +76,19 @@ De `D` a `SS`. Sobe com Parry, reação e armadilha, cai ao tomar dano. Ranks al
 | 3º | 4 a 6, muitas fintas | Vence cerca de 2 em 5 |
 
 ## Elites
-1 em cada 8 criaturas do mapa vem com aura, nome e **1 modificador**. Dá o dobro de Gold e 1 Carta de Selo. A arte é a mesma.
+1 em cada 8 criaturas do mapa vem com aura, nome e **1 modificador**. Tem 35% mais vida, bate 25% mais forte e dá o dobro de Gold, 50% mais XP e 1 Carta de Selo. A arte é a mesma.
 
 | Elite | O que muda |
 | :--- | :--- |
-| **Blindada** | Começa com escudo que só a Mira Livre quebra |
+| **Blindada** | Começa com escudo que a Mira Livre quebra. O Break também estoura |
 | **Veloz** | 1 golpe a mais por combo |
-| **Sedenta** | Recupera vida quando acerta |
+| **Sedenta** | Recupera 4% da vida quando acerta |
 | **Refletora** | Devolve parte do dano do próprio elemento |
-| **Furiosa** | Bate mais forte a cada rodada |
+| **Furiosa** | Bate 15% mais forte a cada rodada, até 5 vezes |
 | **Traiçoeira** | Mais golpes atrasados e fintas |
 
 ## Conta do dano
-`Ataque × Potência ÷ 100 × 100 ÷ (100 + Defesa)`, vezes elemento, QTE (1,25) e Break (1,5). Arredonda só no fim, para o inteiro mais próximo, com mínimo de 1. Vida e Ataque sobem 4% por nível, do jogador e do inimigo.
+`Ataque × Potência ÷ 100 × 100 ÷ (100 + Defesa)`, vezes elemento, QTE (1,25) e Break (1,5). Arredonda só no fim, para o inteiro mais próximo, com mínimo de 1. Vida e Ataque sobem 4% por nível, do jogador e do inimigo. A Defesa da carta da frente soma na do Treinador: é o que faz um Tanque proteger.
 
 ## Depois do lançamento
 * **2ª carta em campo** contra Boss, para quem joga sozinho.

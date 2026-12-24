@@ -121,7 +121,7 @@ local function buildParticipant(player: Player, group: number): any?
 	local p: any = {
 		player = player, userId = player.UserId, level = tr.level, sources = sources, weapon = tr.weapon, deck = deck, vi = vi,
 		atkBase = B.Combat.TrainerBaseATK * sc, def = B.Combat.TrainerDEF, ap = B.Combat.StartingAP, overdrive = 0,
-		flask = slot.campfire.flask, flaskUsed = false, aimShots = 0, mainDone = false, actedTurns = 0, missed = 0, away = false, downed = false,
+		flask = slot.campfire.flask, flaskStart = slot.campfire.flask, flaskUsed = false, aimShots = 0, mainDone = false, actedTurns = 0, missed = 0, away = false, downed = false,
 		revivesLeft = B.Coop.RevivesPerPlayer, style = 0, trapIdx = nil, swapUsed = false, reactionUsed = false, parryUsed = false, perfectDodges = 0,
 		qte = nil, weakKnown = slot.album.weakness ~= nil, stats = { parries = 0, perfect = 0, hitsTaken = 0, counters = 0 }, markBonus = 0, shield = 0, muralha = 0, hurtNext = false,
 		assisted = false, synergy = dv, techUsedAdvantage = false, boon = 0, streak = 0, damageDealt = 0,
@@ -962,8 +962,10 @@ finish = function(b: any, result: string, extra: any?)
 	for _, p in b.participants do
 		if p.player.Parent then
 			local slot = Data.slot(p.player)
-			if slot then slot.campfire.flask = p.flask end
-			Router.send("CombatEnded", p.player, { battleId = b.id, result = mine[p.userId] or result, win = won, daily = b.spec.daily == true, bossId = b.enemy.bossId, rewards = rewards[p.userId], rank = CM.rankOf(p.style), boss = b.enemy.isBoss, species = b.enemy.species, name = b.enemy.name })
+			-- perdeu para um Chefe do mapa: o Frasco volta ao que era, e a revanche pode ser na hora
+			local again = result == "Defeat" and b.spec.retry == true
+			if slot then slot.campfire.flask = if again then p.flaskStart else p.flask end
+			Router.send("CombatEnded", p.player, { battleId = b.id, result = mine[p.userId] or result, win = won, daily = b.spec.daily == true, retry = again, bossId = b.enemy.bossId, rewards = rewards[p.userId], rank = CM.rankOf(p.style), boss = b.enemy.isBoss, species = b.enemy.species, name = b.enemy.name })
 			byPlayer[p.player] = nil
 			p.player:SetAttribute("InBattle", nil)
 		end
