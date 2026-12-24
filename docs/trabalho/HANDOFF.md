@@ -1,5 +1,13 @@
 # HANDOFF — O Bastão
 
+## 24/12/2026, 11:20 — CLAUDE fecha a janela de 5 horas (97% usada, renova 15:50)
+
+O jogo no Studio está inteiro e salvo na versão 208 (`copia-studio`, commit `07235e7`). Nada foi mexido nele desde então.
+O trabalho novo está em cinco cópias separadas (`.obra/A`, `B1`, `B2`, `C`, `D`) e ainda NÃO está no jogo.
+Situação de cada uma, próximo passo e pedidos entre elas: [OBRAS-ESTADO.md](OBRAS-ESTADO.md).
+Provas da obra A feitas só na bancada, fora do Studio: `testes` 77, `a_regras` 77, `a_tela` 24, `a_social` 12, todas sem falha. Nenhum desenho novo foi visto numa tela ainda.
+
+
 > Sobrescrever a cada commit. Regras em `docs/trabalho/REVEZAMENTO.md`.
 
 ## #43 — passo 4 de 5, sessão e placar
