@@ -51,7 +51,7 @@ Cada golpe tem animação de preparo, flash e som. O aviso anuncia o golpe, mas 
 | Comum | Anel que fecha | Um estalo no preparo, um metal na hora |
 | Atrasado | Quadro que segura antes de fechar | Uma lâmina saindo devagar, e o mesmo metal na hora |
 | Finta | O anel some no meio | Um clique seco, e nada na hora. O golpe de verdade avisa de novo |
-| Especial | Chama roxa e **GOLPE ESPECIAL!** | Dois sinos desafinados, e um sopro grave na hora |
+| Especial | Losango roxo com quatro pontas e **GOLPE ESPECIAL!** | Dois sinos desafinados, e um sopro grave na hora |
 
 | Resposta | Janela antes do impacto | Acertou | Errou |
 | :--- | :--- | :--- | :--- |

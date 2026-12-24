@@ -9,7 +9,7 @@ local function inst(class, name)
 	local o
 	o = setmetatable({ _kids = kids, ClassName = class, Name = name, Source = "" }, {
 		__newindex = function(t, k, v) if k == "Parent" then rawset(t, "_p", v) v._kids[t.Name] = t else rawset(t, k, v) end end,
-		__index = { FindFirstChild = function(_, k) return kids[k] end, GetFullName = function(s) return s.Name end, Destroy = function(s) s._p._kids[s.Name] = nil end },
+		__index = { FindFirstChild = function(_, k) return kids[k] end, GetFullName = function(s) return s.Name end, Destroy = function(s) s._p._kids[s.Name] = nil end, GetAttribute = function(s, k) return rawget(s, "at_" .. k) end, SetAttribute = function(s, k, v) rawset(s, "at_" .. k, v) end },
 	})
 	return o
 end
@@ -33,15 +33,22 @@ local function load(dir, node)
 end
 for _, r in ROOTS do local s = inst("Service", r) s.Parent = game if fs.isDir(COP .. "/" .. r) then load(COP .. "/" .. r, s) end end
 local i = 1
-while fs.isFile(PARTES .. "/parte" .. i .. ".luau") do
-	local fn = luau.load(fs.readFile(PARTES .. "/parte" .. i .. ".luau"), { debugName = "parte" .. i, environment = {
+local function roda(nome)
+	local fn = luau.load(fs.readFile(PARTES .. "/" .. nome .. ".luau"), { debugName = nome, environment = {
 		game = game, Instance = { new = function(c) return inst(c, "?") end },
 		loadstring = function(s) local ok, e = pcall(luau.compile, s) return if ok then true else nil, e end,
 	} })
 	local ok, r = pcall(fn)
-	if not ok then print("FALHOU parte " .. i .. ": " .. tostring(r)) process.exit(1) end
+	if not ok then print("FALHOU " .. nome .. ": " .. tostring(r)) process.exit(1) end
+	return r
+end
+while fs.isFile(PARTES .. "/parte" .. i .. ".luau") do
+	roda("parte" .. i)
+	if i % 7 == 0 then roda("parte" .. i) end -- repetir uma parte já feita não pode estragar nada
 	i += 1
 end
+print(roda("troca"))
+if game._kids.ServerStorage._kids.cardsParryNovo then print("a cesta sobrou") process.exit(1) end
 -- compara
 local bad, n = 0, 0
 local function cmp(dir, node, path)

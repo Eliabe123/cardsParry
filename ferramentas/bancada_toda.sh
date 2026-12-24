@@ -1,0 +1,19 @@
+#!/bin/bash
+# Roda todos os testes fora do Studio e mostra uma linha por teste. uso: bash bancada_toda.sh <pasta do codigo> [so estes testes]
+B="$1/bancada"; shift
+cd "$B" || exit 1
+L=~/.rokit/tool-storage/lune-org/lune/0.11.2/lune.exe
+T=$(mktemp -d)
+TESTES=("testes" "a_regras" "a_tela" "a_social" "liga" "luta_uma" "b1_grupo" "b1_telas" "b1_amizade" "b1_contrato" "b1_textos" "b1_aperto" "B2_criaturas" "B2_mapa" "B2_mundo" "B2_telas" "c_aventuras" "c_chaves" "c_dados" "c_grupo" "D_telas" "D_inteiro" "lixo" "vigia 1 6")
+[ $# -gt 0 ] && TESTES=("$@")
+n=0
+for t in "${TESTES[@]}"; do
+  f="$T/$(echo $t | tr ' ' '_').txt"
+  ( s=$(date +%s); timeout 420 $L run $t > "$f" 2>&1; r=$?; e=$(( $(date +%s) - s ))
+    ruim=$(grep -cE "^ *(FALHOU|FALHA|falhou|ERRO)|runtime error|syntax error" "$f")
+    echo "$t|saida $r|${e}s|$(grep -E "ok, |conferidos|conferidas|invariantes" "$f" | tail -1 | sed 's/^ *//' | cut -c1-120)$( [ $ruim -gt 0 ] && echo " <<< $ruim linhas ruins")"
+    [ $ruim -gt 0 ] && grep -E "^ *(FALHOU|FALHA|falhou|ERRO)|runtime error|syntax error" "$f" | head -6 | cut -c1-240 | sed 's/^/      /' ) &
+  n=$((n+1)); [ $((n % 7)) -eq 0 ] && wait
+done
+wait
+echo "arquivos em $T"

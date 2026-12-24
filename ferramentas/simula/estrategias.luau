@@ -6,6 +6,9 @@ local L = require("./luta")
 local T = require("./tipico")
 local G = L.new(process.env.SIM or "C:/cardsParry/copia-studio")
 if process.args[4] ~= "atual" then require("./proposta")(G) end
+-- DOM="Power=120,Lightning=2" troca números do Domínio só nesta conta
+for k, v in string.gmatch(process.env.DOM or "", "(%a+)=([%d%.]+)") do G.B.Domain[k] = tonumber(v) end
+L.CustoDominio = G.B.Domain.AP
 math.randomseed(21)
 local N = tonumber(process.args[1]) or 300
 local pf = process.args[2] or "medio"
@@ -27,6 +30,14 @@ if parte == "planos" then
 		linha(pl, function(b) return T.player(G, b.level, b.element, if pl == "reacao" then { oil = "Fire" } else nil) end, pl)
 	end
 	linha("completo, só Esquiva", function(b) return T.player(G, b.level, b.element) end, "completo", dodge)
+elseif parte == "dominio" then
+	-- o mesmo baralho com cada elemento na frente, sem e com Domínio
+	for _, sp in { "brasinha", "maresia", "fagulha", "zunido", "pluma", "pedraio", "cascalho" } do
+		local el = G.Cards.Species[sp].element
+		for _, pl in { "completo", "dominio" } do
+			linha(("%s (%s) %s"):format(sp, el, pl), function(b) local d = { sp } for _, o in { "gotinha", "brasinha", "pluma", "raiz" } do if o ~= sp then table.insert(d, o) end end return T.player(G, b.level, b.element, { deck = d, van = sp }) end, pl)
+		end
+	end
 elseif parte == "baralhos" then
 	local decks = {
 		{ "vantagem de elemento", function(b) return ({ Fire = { "gotinha", "maresia", "bolha", "brasinha", "pluma" }, Earth = { "pluma", "gotinha", "maresia", "brasinha", "raiz" }, Wind = { "brasinha", "fagulha", "forjao", "gotinha", "raiz", "pluma" } })[b.element] end },

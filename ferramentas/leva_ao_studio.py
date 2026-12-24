@@ -1,6 +1,6 @@
 # Compara uma pasta de codigo com copia-studio e escreve partes de ate ~14 KB que levam SO o que mudou para o Studio.
 # Confere a soma antes (o Studio tem de estar igual a copia-studio) e depois (tem de ficar igual a pasta). Cria script novo,
-# apaga o que saiu e divide o que e grande em passos.
+# apaga o que saiu e divide o que e grande em passos. Cole parte1, parte2... e por ultimo troca.luau.
 # uso: python -X utf8 leva_ao_studio.py <pasta de saida> [pasta do codigo, padrao .obra/fundacao]
 import difflib, glob, os, sys
 COP = 'C:/cardsParry/copia-studio'
@@ -16,24 +16,27 @@ def longa(t):
     n = 1
     while ']' + '=' * n + ']' in t or t.endswith(']' + '=' * n): n += 1
     return '[' + '=' * n + '[\n' + t + ']' + '=' * n + ']'
+# Cada parte escreve numa cesta (ServerStorage.cardsParryNovo), que nao roda. So a ultima, troca.luau, confere tudo e poe no lugar:
+# se a colagem parar no meio, o jogo continua inteiro, e rodar de novo uma parte ja feita nao estraga nada.
 CAB = '''local P = PARTE
 local function soma(s) local a = 7 for i = 1, #s do a = (a * 31 + string.byte(s, i)) % 1000000007 end return a end
-local fonte, ordem, out = {}, {}, {}
+local SS = game:FindFirstChild("ServerStorage")
+local cesta = SS:FindFirstChild("cardsParryNovo")
+if not cesta then cesta = Instance.new("Folder") cesta.Name = "cardsParryNovo" cesta.Parent = SS end
+local out = {}
 for _, m in P do
-	local o: any = game
-	for i, k in m.path do
-		local f = o:FindFirstChild(k)
-		if not f then
-			if not m.cria then error("nao achei " .. table.concat(m.path, "/")) end
-			f = Instance.new(if i == #m.path then m.cria else "Folder")
-			f.Name = k f.Parent = o
-		end
-		o = f
+	local chave = table.concat(m.path, "/")
+	local alvo = cesta:FindFirstChild(chave)
+	local src = ""
+	if alvo then src = alvo.Source
+	else
+		local o: any = game
+		for _, k in m.path do o = if o then o:FindFirstChild(k) else nil end
+		if not o and not m.cria then error("nao achei " .. chave) end
+		if o then src = o.Source end
 	end
-	local src = fonte[o] or o.Source
-	if m.cria and src == "return nil" or m.cria and src == "-- Hello world!" then src = "" end
-	if soma(src) ~= m.antes then error("diferente do disco: " .. o:GetFullName() .. " " .. #src) end
-	if m.apaga then fonte[o] = false ordem[#ordem + 1] = o continue end
+	if alvo and (alvo:GetAttribute("Passo") or 0) >= m.k then out[#out + 1] = m.path[#m.path] .. " (ja estava)" continue end
+	if soma(src) ~= m.antes then error("diferente do disco: " .. chave .. " " .. #src) end
 	local lines = string.split(src, "\\n")
 	for i = #m.h, 1, -1 do
 		local h = m.h[i]
@@ -45,16 +48,48 @@ for _, m in P do
 		lines = r
 	end
 	local s = table.concat(lines, "\\n")
-	if soma(s) ~= m.depois then error("soma final errada: " .. o:GetFullName()) end
-	if m.fim then local ok, e = loadstring(s) if not ok then error(o.Name .. ": " .. tostring(e)) end end
-	if fonte[o] == nil then ordem[#ordem + 1] = o end
-	fonte[o] = s
-end
-for _, o in ordem do
-	out[#out + 1] = o.Name .. (if fonte[o] == false then " (apagado)" else "")
-	if fonte[o] == false then o:Destroy() else o.Source = fonte[o] end
+	if soma(s) ~= m.depois then error("soma final errada: " .. chave) end
+	if m.fim then local ok, e = loadstring(s) if not ok then error(chave .. ": " .. tostring(e)) end end
+	if not alvo then alvo = Instance.new("ModuleScript") alvo.Name = chave alvo.Parent = cesta end
+	alvo.Source = s
+	alvo:SetAttribute("Passo", m.k)
+	out[#out + 1] = m.path[#m.path]
 end
 return "ok " .. table.concat(out, ", ")'''
+TROCA = '''-- confere a cesta inteira e troca tudo de uma vez
+local L = LISTA
+local function soma(s) local a = 7 for i = 1, #s do a = (a * 31 + string.byte(s, i)) % 1000000007 end return a end
+local SS = game:FindFirstChild("ServerStorage")
+local cesta = SS:FindFirstChild("cardsParryNovo")
+if not cesta then error("sem cesta") end
+local function acha(caminho) local o: any = game for _, k in string.split(caminho, "/") do o = if o then o:FindFirstChild(k) else nil end return o end
+local ruim = {}
+for _, m in L do
+	local o, n = acha(m[1]), cesta:FindFirstChild(m[1])
+	if soma(if o then o.Source else "") ~= m[3] then ruim[#ruim + 1] = "mudou no meio: " .. m[1] end
+	if m[4] and (not n or soma(n.Source) ~= m[4]) then ruim[#ruim + 1] = "falta na cesta: " .. m[1] end
+end
+if #ruim > 0 then error(table.concat(ruim, " | ")) end
+local criados, mudados, apagados = 0, 0, 0
+for _, m in L do
+	local o = acha(m[1])
+	if not m[4] then o:Destroy() apagados += 1 continue end
+	if not o then
+		local pai: any = game
+		local ks = string.split(m[1], "/")
+		for i = 1, #ks - 1 do
+			local f = pai:FindFirstChild(ks[i])
+			if not f then f = Instance.new("Folder") f.Name = ks[i] f.Parent = pai end
+			pai = f
+		end
+		o = Instance.new(m[2]) o.Name = ks[#ks]
+		o.Source = cesta:FindFirstChild(m[1]).Source
+		o.Parent = pai
+		criados += 1
+	else o.Source = cesta:FindFirstChild(m[1]).Source mudados += 1 end
+end
+cesta:Destroy()
+return ("trocado: %d criados, %d mudados, %d apagados"):format(criados, mudados, apagados)'''
 def arquivos(raiz):
     r = {}
     for topo in RAIZES:
@@ -100,22 +135,24 @@ def passos(rel, a, b):
         for i1, i2, ls in g: txt = txt[:i1] + ls + txt[i2:]  # de baixo para cima: os indices de cima continuam certos
         # no script as mudancas sao aplicadas da ultima para a primeira: grava em ordem de aplicacao invertida
         corpo = ','.join('{%d,%d,%s}' % (i1 + 1, i2, '""' if not ls else longa('\n'.join(ls) + '\n')) for i1, i2, ls in reversed(g))
-        out.append(op(path, '%santes=%d,depois=%d,%sh={%s}' % (cria, soma(antes), soma('\n'.join(txt)), 'fim=true,' if n == len(grupos) - 1 else '', corpo)))
+        out.append(op(path, '%sk=%d,antes=%d,depois=%d,%sh={%s}' % (cria, n + 1, soma(antes), soma('\n'.join(txt)), 'fim=true,' if n == len(grupos) - 1 else '', corpo)))
     assert '\n'.join(txt) == b, rel
     return out
 velho, novo = arquivos(COP), arquivos(LAB)
-ops, n = [], 0
+ops, n, lista = [], 0, []
 for rel in sorted(novo):
     a, b = velho.get(rel), novo[rel]
     if a == b: continue
     n += 1
     if a is None: print('novo:', rel)
     ops += passos(rel, a, b)
+    path, cl = nome(rel)
+    lista.append('{"%s","%s",%d,%d}' % ('/'.join(path), cl, soma(a or ''), soma(b)))
 # so apaga dentro das pastas que a copia tem (as obras nao guardam o ServerStorage, onde ficam os papeis e as ferramentas)
 tem = {r.split('/')[0] for r in novo}
 for rel in sorted(r for r in set(velho) - set(novo) if r.split('/')[0] in tem):
     print('apaga:', rel); n += 1
-    ops.append(op(nome(rel)[0], 'apaga=true,antes=%d' % soma(velho[rel])))
+    lista.append('{"%s","",%d}' % ('/'.join(nome(rel)[0]), soma(velho[rel])))
 partes, cur = [], []
 for o in ops:
     if cur and sum(map(len, cur)) + len(o) > CHEIO: partes.append(cur); cur = []
@@ -125,4 +162,5 @@ os.makedirs(SAI, exist_ok=True)
 for f in glob.glob(SAI + '/parte*.luau'): os.remove(f)
 for i, c in enumerate(partes, 1):
     open('%s/parte%d.luau' % (SAI, i), 'w', encoding='utf8', newline='\n').write(CAB.replace('PARTE', '{' + ',\n'.join(c) + '}', 1))
+open(SAI + '/troca.luau', 'w', encoding='utf8', newline='\n').write(TROCA.replace('LISTA', '{' + ','.join(lista) + '}', 1))
 print(n, 'scripts em', len(partes), 'partes; a maior tem', max([len(open('%s/parte%d.luau' % (SAI, i + 1), encoding='utf8').read()) for i in range(len(partes))] or [0]), 'letras')

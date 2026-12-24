@@ -151,7 +151,10 @@ function L.new(root)
 						local act = if h.Telegraph == "SpecialTrap" then (if d.canTrap then "TrapTrigger" else "Dodge") else (if hb.style == "dodge" then "Dodge" else "Parry")
 						-- golpe com atraso ou finta engana mais
 						local hard = (if h.Kind == "Delayed" then hb.trick else 1) * (if h.FakeAtMs then hb.trick else 1)
-						local p = (if act == "Parry" then hb.parry else hb.dodge) * hard
+						-- janela maior ou menor que a comum (Domínio do Vento, modo assistido): a mesma mão erra menos ou mais
+						local std = G.B.Defense.Presets.Standard
+						local w0, w1 = if act == "Parry" then std.ParryWindowMs else std.DodgeWindowMs, if act == "Parry" then d.windows.ParryWindowMs else d.windows.DodgeWindowMs
+						local p = L.comJanela(if act == "Parry" then hb.parry else hb.dodge, w0 + 30, w1 + 30) * hard
 						if math.random() < p then
 							-- Esquiva vale em 220 ms, mas só os últimos 150 ms são a Perfeita: quem esquiva não acerta sempre o miolo
 							table.insert(presses, { AtMs = h.ImpactMs - (if act == "Dodge" then math.random(10, 215) else 70), Action = act })
@@ -181,6 +184,15 @@ function L.new(root)
 		return out
 	end
 	return G
+end
+
+-- quem acerta p numa janela w0 acerta quanto numa janela w1? O erro da mão é uma curva normal do mesmo tamanho nas duas
+local function phi(z) return 1 / (1 + math.exp(-1.5976 * z - 0.07056 * z ^ 3)) end
+function L.comJanela(p, w0, w1)
+	if w0 == w1 or p <= 0 or p >= 1 then return p end
+	local lo, hi = 0, 6
+	for _ = 1, 40 do local m = (lo + hi) / 2 if 2 * phi(m) - 1 < p then lo = m else hi = m end end
+	return 2 * phi(lo * w1 / w0) - 1
 end
 
 -- ===== perfis =====
@@ -269,6 +281,16 @@ L.Planos = {
 		return L.Planos.esperto(s, m)
 	end,
 }
+-- abre o Domínio da carta da frente quando não há nenhum de pé; no resto, joga como o completo
+function L.Planos.dominio(s, m)
+	local b = base(s) if b then return b end
+	local y = s.you
+	local front = nil
+	for _, c in y.deck do if c.front and not c.fallen then front = c end end
+	if y.domain and front and y.ap >= L.CustoDominio and not s.domain and not s.enemy.broken and s.enemy.hp / s.enemy.maxHp > 0.15 then return { action = "Domain" } end
+	return L.Planos.completo(s, m)
+end
+L.CustoDominio = 3
 -- cada pessoa joga de um jeito: o plano é sorteado no começo da luta e vale até o fim
 local JEITOS = { "tecnica", "tecnica", "esperto", "esperto", "completo", "completo", "quebra", "basico" }
 function L.Planos.misto(s, m)
