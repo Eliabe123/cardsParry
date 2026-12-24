@@ -1,6 +1,6 @@
 # Le as partes exportadas do Studio (ServerStorage.cardsParry.Exportador) e atualiza copia-studio/.
 # Uso: python -I importa_copia.py arquivo1.txt arquivo2.txt ...
-# So apaga script antigo da copia quando TODAS as partes chegaram.
+# So apaga script antigo da copia com --completa (exportacao inteira) e com TODAS as partes. O delta nunca apaga.
 import json, os, sys
 
 RAIZ = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "copia-studio")
@@ -14,7 +14,7 @@ def ler(caminho):
     return obj
 
 
-def main(arquivos):
+def main(arquivos, completa):
     partes, total, count = {}, None, None
     for a in arquivos:
         o = ler(a)
@@ -38,6 +38,8 @@ def main(arquivos):
     print(f"partes {sorted(partes)} de {total}; scripts {len(novos)} de {count}")
     for m in mudou:
         print("  " + m)
+    if not completa:
+        return
     if faltam:
         print("FALTAM partes:", faltam, "(nada foi apagado)")
         return
@@ -55,4 +57,4 @@ def main(arquivos):
     open(os.path.join(RAIZ, "_conferencia.txt"), "w", encoding="utf-8").write("\n".join(linhas) + "\n")
 
 
-main(sys.argv[1:])
+main([a for a in sys.argv[1:] if a != "--completa"], "--completa" in sys.argv)

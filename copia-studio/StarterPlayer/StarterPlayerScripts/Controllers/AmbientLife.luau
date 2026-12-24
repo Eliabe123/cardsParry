@@ -1,0 +1,255 @@
+--!strict
+-- Régua: "em qualquer print, 5 coisas se mexem". Aqui: fumaça nas chaminés, folhas ao vento, poeira de luz e brilho na lagoa
+-- (os bichos e NPCs já andam; a fogueira já tem fogo). Tudo só no cliente e barato.
+local RS = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local Flame = require(script.Parent.Parent.Lib.PixelFlame)
+local WorldCamera = require(script.Parent.WorldCamera)
+local M = {}
+
+local function anchoredPart(name: string, size: Vector3): Part
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Transparency = 1
+	p.Size = size
+	p.Parent = workspace
+	return p
+end
+
+local function smokeFor(house: Model)
+	if house:GetAttribute("AmbientSmoke") then return end
+	house:SetAttribute("AmbientSmoke", true) -- só no cliente (atributo local)
+	-- a casa chega aos poucos (streaming): espera a chaminé
+	local chimney = house:WaitForChild("Chimney", 60) :: BasePart?
+	if not chimney then return end
+	local top = anchoredPart("ChimneySmoke", Vector3.new(1, 1, 1))
+	top.Position = chimney.Position + Vector3.new(0, 1, 0)
+	local e = Instance.new("ParticleEmitter")
+	e.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	e.Color = ColorSequence.new(Color3.fromRGB(215, 215, 220))
+	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.82), NumberSequenceKeypoint.new(0.6, 0.88), NumberSequenceKeypoint.new(1, 1) })
+	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 1.8) })
+	e.Lifetime = NumberRange.new(4, 6)
+	e.Rate = 3
+	e.Speed = NumberRange.new(2, 3)
+	e.SpreadAngle = Vector2.new(8, 8)
+	e.Acceleration = Vector3.new(1.5, 0.5, 0.6) -- o vento empurra a fumaça
+	e.LightInfluence = 0.6
+	e.Rotation = NumberRange.new(0, 360)
+	e.RotSpeed = NumberRange.new(-20, 20)
+	e.Parent = top
+end
+
+-- Pássaro: dois traços escuros que batem as asas, cruzando o céu devagar (só de dia, só na vila)
+local function spawnBird(cam: Camera)
+	local look = cam.CFrame.LookVector
+	local flat = Vector3.new(look.X, 0, look.Z)
+	if flat.Magnitude < 0.1 then return end
+	flat = flat.Unit
+	local right = flat:Cross(Vector3.yAxis)
+	local from = cam.CFrame.Position + flat * 70 - right * 60 + Vector3.new(0, math.random(22, 34), 0)
+	local to = cam.CFrame.Position + flat * 90 + right * 60 + Vector3.new(0, math.random(24, 40), 0)
+	local p = anchoredPart("Bird", Vector3.one)
+	p.Position = from
+	local bb = Instance.new("BillboardGui")
+	bb.Size = UDim2.fromOffset(34, 16)
+	bb.AlwaysOnTop = false
+	bb.LightInfluence = 0
+	bb.Parent = p
+	local wings = {}
+	for i = 1, 2 do
+		local w = Instance.new("Frame")
+		w.BorderSizePixel = 0
+		w.BackgroundColor3 = Color3.fromRGB(40, 36, 52)
+		w.Size = UDim2.fromOffset(15, 3)
+		w.AnchorPoint = Vector2.new(if i == 1 then 1 else 0, 0.5)
+		w.Position = UDim2.fromScale(0.5, 0.5)
+		w.Parent = bb
+		wings[i] = w
+	end
+	local dur = math.random(16, 22)
+	local t0 = os.clock()
+	local conn
+	conn = RunService.Heartbeat:Connect(function()
+		local a = (os.clock() - t0) / dur
+		if a >= 1 or not p.Parent then conn:Disconnect() p:Destroy() return end
+		p.Position = from:Lerp(to, a) + Vector3.new(0, math.sin(a * 9) * 1.2, 0)
+		-- bate as asas: ~4 batidas por segundo
+		local flap = math.sin((os.clock() - t0) * 24) * 22
+		wings[1].Rotation = flap
+		wings[2].Rotation = -flap
+	end)
+end
+
+function M.start()
+	local lp = Players.LocalPlayer
+	-- Copas, juncos e bandeirinhas balançam com o vento (só as mais próximas da câmera; mais forte na tempestade)
+	do
+		local swaying: { { part: BasePart, base: CFrame, phase: number, amp: number } } = {}
+		local lastScan, acc = 0, 0
+		local WIND = { Clear = 1, Wind = 2.2, Rain = 1.6, Storm = 3.2 }
+		local MAX = 240
+		RunService.Heartbeat:Connect(function(dt)
+			acc += dt
+			if acc < 1 / 30 then return end
+			acc = 0
+			local cam = workspace.CurrentCamera
+			if not cam or lp:GetAttribute("Arena") then return end
+			local now = os.clock()
+			if now - lastScan > 1.5 then
+				lastScan = now
+				for _, e in swaying do if e.part.Parent then e.part.CFrame = e.base end end
+				table.clear(swaying)
+				local cp = cam.CFrame.Position + cam.CFrame.LookVector * 24
+				for _, p in CollectionService:GetTagged("Sway") do
+					if #swaying >= MAX then break end
+					if p:IsA("BasePart") and (p.Position - cp).Magnitude < 58 then
+						local cf = p.CFrame
+						table.insert(swaying, { part = p, base = cf, phase = cf.X * 0.13 + cf.Z * 0.07 + cf.Y * 0.1, amp = math.clamp(p.Size.Magnitude * 0.026, 0.05, 0.26) })
+					end
+				end
+			end
+			local k = WIND[RS:GetAttribute("Weather") or "Clear"] or 1
+			local root = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			local eye = cam.CFrame.Position
+			-- quem precisa ficar à vista: o jogador, ou os dois lados do que a cena mostra
+			local film = WorldCamera.filming()
+			local side = cam.CFrame.RightVector * 3
+			local aims = if film then { WorldCamera.subject + side, WorldCamera.subject - side, WorldCamera.subject } elseif root then { root.Position } else {}
+			local ps, cfs = table.create(#swaying), table.create(#swaying)
+			for i, e in swaying do
+				local w = now * 1.3 + e.phase
+				-- folha entre a câmera e o jogador fica quase transparente
+				local q = e.base.Position - eye
+				local hide = false
+				for _, a in aims do
+					local to = a - eye
+					local dir = to.Unit
+					local t = q:Dot(dir)
+					if t > 0 and t < to.Magnitude - 2 and (q - dir * t).Magnitude < e.part.Size.Magnitude * 0.42 + (if film then 1 else 0) then hide = true break end
+				end
+				e.part.LocalTransparencyModifier = if hide then math.min(0.9, e.part.LocalTransparencyModifier + 0.12) else math.max(0, e.part.LocalTransparencyModifier - 0.12)
+				ps[i] = e.part
+				cfs[i] = e.base + Vector3.new(math.sin(w) * e.amp * k, 0, math.cos(w * 0.8) * e.amp * 0.6 * k)
+			end
+			if #ps > 0 then workspace:BulkMoveTo(ps, cfs, Enum.BulkMoveMode.FireCFrameChanged) end
+		end)
+	end
+	-- o moinho gira; mais rápido com vento
+	do
+		local ang = 0
+		RunService.Heartbeat:Connect(function(dt)
+			local cam = workspace.CurrentCamera
+			for _, m in CollectionService:GetTagged("Windmill") do
+				local hub = m:GetAttribute("Hub")
+				if typeof(hub) ~= "CFrame" or (cam.CFrame.Position - hub.Position).Magnitude > 260 then continue end
+				local w = RS:GetAttribute("Weather")
+				ang = (ang + dt * (if w == "Storm" then 2.4 elseif w == "Wind" then 1.5 else 0.6)) % (math.pi * 2)
+				local ps, cfs = {}, {}
+				for _, p in m:GetChildren() do
+					if p:IsA("BasePart") then
+						local off = p:GetAttribute("Off")
+						if typeof(off) ~= "CFrame" then off = hub:ToObjectSpace(p.CFrame) p:SetAttribute("Off", off) end
+						table.insert(ps, p)
+						table.insert(cfs, hub * CFrame.Angles(0, 0, ang) * (off :: CFrame))
+					end
+				end
+				if #ps > 0 then workspace:BulkMoveTo(ps, cfs, Enum.BulkMoveMode.FireCFrameChanged) end
+			end
+		end)
+	end
+	-- janelas e lampiões acendem ao anoitecer, um de cada vez
+	do
+		local DAY, NIGHT = Color3.fromRGB(142, 190, 214), Color3.fromRGB(255, 92, 22)
+		local function dress(p: Instance, wait: boolean)
+			if not p:IsA("BasePart") then return end
+			if wait then task.wait(math.random() * 5) end
+			if not p.Parent then return end
+			local on = RS:GetAttribute("Night") == true or RS:GetAttribute("Weather") == "Storm"
+			p.Material = if on then Enum.Material.Neon else Enum.Material.Plaster
+			p.Color = if on then NIGHT elseif p.Name == "Glass" then DAY else Color3.fromRGB(236, 206, 140)
+			local l = p:FindFirstChildOfClass("PointLight")
+			if l then l.Enabled = on end
+		end
+		local function all() for _, p in CollectionService:GetTagged("NightLight") do task.spawn(dress, p, true) end end
+		for _, p in CollectionService:GetTagged("NightLight") do dress(p, false) end
+		CollectionService:GetInstanceAddedSignal("NightLight"):Connect(function(p) task.defer(dress, p, false) end)
+		RS:GetAttributeChangedSignal("Night"):Connect(all)
+		RS:GetAttributeChangedSignal("Weather"):Connect(all)
+	end
+	-- fogo em pixel no lugar do fogo realista
+	do
+		local function burn(p: Instance)
+			if not p:IsA("BasePart") or p:FindFirstChild("PixelFlame") then return end
+			local old = p:FindFirstChildOfClass("Fire")
+			if old then old.Enabled = false end
+			local big = p:HasTag("Fogueira")
+			Flame.attach(p, if big then 4.6 else 2.8, if big then 5.6 else 3.4, -0.4, Flame.WARM)
+		end
+		for _, tag in { "Fogueira", "Brazier" } do
+			for _, p in CollectionService:GetTagged(tag) do burn(p) end
+			CollectionService:GetInstanceAddedSignal(tag):Connect(function(p) task.defer(burn, p) end)
+		end
+	end
+	-- reflexos na água: risquinhos claros que nascem e somem
+	task.spawn(function()
+		local W = require(RS.Shared.Configs.World)
+		while true do
+			task.wait(0.22)
+			local cam = workspace.CurrentCamera
+			local c = W.Pond.center
+			if cam and (cam.CFrame.Position - c).Magnitude < 110 and not lp:GetAttribute("Arena") then
+				local a, r = math.random() * 6.28, math.sqrt(math.random()) * 15
+				local g = anchoredPart("Glint", Vector3.new(0.4, 0.06, 0.4))
+				g.Material = Enum.Material.Neon
+				g.Color = Color3.fromRGB(214, 242, 255)
+				g.Position = c + Vector3.new(math.cos(a) * r, 0.54, math.sin(a) * r)
+				local T = game:GetService("TweenService")
+				T:Create(g, TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.Out, 0, true), { Transparency = 0.25, Size = Vector3.new(math.random(12, 26) / 10, 0.06, 0.35) }):Play()
+				task.delay(1.45, function() g:Destroy() end)
+			end
+		end
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(math.random(9, 20))
+			local cam = workspace.CurrentCamera
+			if cam and not RS:GetAttribute("Night") and not lp:GetAttribute("InBattle") and workspace:FindFirstChild("World") and cam.CameraType ~= Enum.CameraType.Scriptable then
+				spawnBird(cam)
+			end
+		end
+	end)
+	-- folhas e poeira de luz seguem a câmera
+	local air = anchoredPart("AmbientAir", Vector3.new(90, 1, 90))
+	local leaves = Instance.new("ParticleEmitter")
+	leaves.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	leaves.Color = ColorSequence.new(Color3.fromRGB(190, 215, 120), Color3.fromRGB(235, 200, 110))
+	leaves.Size = NumberSequence.new(0.35)
+	leaves.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, 0.2), NumberSequenceKeypoint.new(0.8, 0.3), NumberSequenceKeypoint.new(1, 1) })
+	leaves.Lifetime = NumberRange.new(7, 11)
+	leaves.Rate = 5
+	leaves.Speed = NumberRange.new(0.5, 1.5)
+	leaves.Acceleration = Vector3.new(3, -0.6, 1.2)
+	leaves.RotSpeed = NumberRange.new(-90, 90)
+	leaves.Rotation = NumberRange.new(0, 360)
+	leaves.LightEmission = 0.4
+	leaves.Parent = air
+
+	for _, h in CollectionService:GetTagged("House") do if h:IsA("Model") then task.spawn(smokeFor, h) end end
+	CollectionService:GetInstanceAddedSignal("House"):Connect(function(h) if h:IsA("Model") then task.defer(smokeFor, h) end end)
+
+	RunService.Heartbeat:Connect(function()
+		local cam = workspace.CurrentCamera
+		if cam then air.Position = cam.CFrame.Position + Vector3.new(0, 14, 0) end
+		-- de noite a poeira de luz some
+		leaves.Rate = if RS:GetAttribute("Night") then 1 else 5
+	end)
+end
+return M

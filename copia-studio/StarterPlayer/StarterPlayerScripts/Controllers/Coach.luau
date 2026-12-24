@@ -1,0 +1,152 @@
+--!strict
+-- Professor da primeira luta: um balão com seta em cima do botão certo, uma frase por vez, e a moldura que fecha em volta do
+-- PARRY e chega nele exatamente na hora do golpe.
+local RS = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Lib = script.Parent.Parent.Lib
+local UI = require(Lib.UI)
+local Input = require(Lib.Input)
+local Sfx = require(Lib.Sfx)
+local Net = require(RS.Shared.NetClient)
+local Text = require(RS.Shared.Configs.Text)
+local Combat = require(script.Parent.CombatController)
+local DataC = require(script.Parent.DataController)
+local T = UI.T
+local M = {}
+local function L(pt: string, en: string): string return if Text.lang == "en" then en else pt end
+local W, H = 270, 56
+local APPROACH = 900 -- ms: a moldura começa a fechar
+
+function M.start()
+	local gui: ScreenGui? = nil
+	local loop: RBXScriptConnection? = nil
+	local function stop()
+		if loop then loop:Disconnect() loop = nil end
+		if gui then gui:Destroy() gui = nil end
+	end
+	local function run()
+		stop()
+		local g = UI.gui("Coach", 14)
+		gui = g
+		UI.scaleToFit(g, 820, 400)
+		local box = UI.panel(g, { Size = UDim2.fromOffset(W, H), Visible = false, BackgroundColor3 = Color3.fromRGB(255, 244, 214), ZIndex = 20 })
+		UI.tint(box, T.accent)
+		local txt = UI.label(box, "", { Size = UDim2.new(1, -20, 1, -8), Position = UDim2.fromOffset(10, 4), TextSize = 15, Font = T.fontBold, TextColor3 = Color3.fromRGB(44, 30, 60), TextXAlignment = Enum.TextXAlignment.Center, TextYAlignment = Enum.TextYAlignment.Center, ZIndex = 21 })
+		-- seta em degraus, apontando para baixo
+		local arrow = UI.frame(g, { Size = UDim2.fromOffset(28, 16), BackgroundTransparency = 1, Visible = false, ZIndex = 20 })
+		local tip = UI.frame(g, { Size = UDim2.fromOffset(16, 28), BackgroundTransparency = 1, Visible = false, ZIndex = 20 }) -- a mesma seta, deitada
+		for i = 0, 3 do UI.frame(tip, { Size = UDim2.fromOffset(4, 28 - i * 8), Position = UDim2.fromOffset(i * 4, i * 4), BackgroundColor3 = T.accent, ZIndex = 20 }) end
+		for i = 0, 3 do UI.frame(arrow, { Size = UDim2.fromOffset(28 - i * 8, 4), Position = UDim2.fromOffset(i * 4, i * 4), BackgroundColor3 = T.accent, ZIndex = 20 }) end
+		-- moldura do tempo
+		local ring = UI.frame(g, { BackgroundTransparency = 1, Visible = false, ZIndex = 18 })
+		local rs = UI.new("UIStroke", ring, { Thickness = 5, Color = Color3.new(1, 1, 1), LineJoinMode = Enum.LineJoinMode.Miter }) :: UIStroke
+		local sc = g:FindFirstChildOfClass("UIScale") :: UIScale
+		local zero = UI.frame(g, { Size = UDim2.fromOffset(1, 1), BackgroundTransparency = 1 }) -- o canto da nossa tela (a barra do Roblox desloca as posições)
+		local parries, tried, lastText = 0, 0, ""
+		local usedTech = false
+		local seen: any = nil
+		loop = RunService.RenderStepped:Connect(function()
+			local p = Combat.peek()
+			local e = p.els
+			local target: GuiObject? = nil
+			local text = ""
+			ring.Visible = false
+			if p.active and p.state and e and e.root and e.root.Parent then
+				local s = p.state
+				if p.mode == "player" and not s.you.mainDone then
+					local en = s.enemy
+					local weak = not en.isBoss and (en.broken or en.hp < en.maxHp * 0.6 or s.turn >= 4) -- Chefe não se captura
+					if p.menu == "cards" then
+						target = e.sub
+						text = L("Escolha uma técnica. Ela gasta AP.", "Pick a technique. It spends AP.")
+					elseif p.menu == "main" and weak and s.you.seals > 0 then
+						target = e.b_seal
+						text = L("Ele está fraco! Use um Selo e capture. A primeira nunca falha.", "It's weak! Use a Seal to capture it. The first never fails.")
+					elseif p.menu == "main" and parries > 0 and not usedTech and s.you.ap >= 2 then
+						target = e.b_cards
+						text = L("O Parry deu AP. Gaste numa técnica da sua carta.", "Parry gave you AP. Spend it on a card technique.")
+					elseif p.menu == "main" then
+						target = e.b_attack
+						text = L("Ataque! Ele perde vida e Postura.", "Attack! It loses health and Posture.")
+					end
+				elseif p.mode == "qte" then
+					usedTech = true
+					target = e.qteBtn
+					text = L("Aperte quando o risco branco entrar no verde!", "Press when the white line enters the green!")
+				elseif p.mode == "defense" and p.defense then
+					local d = p.defense
+					if seen ~= d then seen = d tried += 1 end
+					local ms = (os.clock() - d.start) * 1000
+					local good, miss = false, false
+					local nxt: any = nil
+					for i, h in d.hits do
+						local r = d.resolved[i]
+						if r == "Parry" then good = true elseif r then miss = true end
+						if not nxt and not r and ms < h.ImpactMs + 60 then nxt = h end
+					end
+					target = e.parryBtn
+					if good then
+						text = L("Isso! Parry perfeito: +1 AP.", "Yes! Perfect Parry: +1 AP.")
+						if d.coached ~= true then d.coached = true parries += 1 end
+					elseif miss then text = L("Quase! Espere a moldura fechar.", "Close! Wait for the frame to shut.")
+					else
+						local key = if Input.isTouch() then "" else " (" .. Input.keyLabel("Parry") .. ")"
+						text = L("Ele vai bater! Quando a moldura fechar: PARRY" .. key, "It's attacking! When the frame shuts: PARRY" .. key)
+					end
+					if nxt then
+						local left = nxt.ImpactMs - ms
+						if left < APPROACH then
+							local k = math.clamp(left / APPROACH, 0, 1)
+							local b = e.parryBtn
+							local o = (b.AbsolutePosition - zero.AbsolutePosition) / sc.Scale
+							local z = b.AbsoluteSize / sc.Scale
+							local m = 90 * k
+							ring.Position = UDim2.fromOffset(o.X - m, o.Y - m)
+							ring.Size = UDim2.fromOffset(z.X + m * 2, z.Y + m * 2)
+							rs.Color = if left < d.windows.ParryWindowMs then T.good else Color3.new(1, 1, 1)
+							rs.Transparency = k * 0.5
+							ring.Visible = true
+						end
+					end
+				end
+			end
+			box.Visible = target ~= nil
+			arrow.Visible = false
+			tip.Visible = false
+			if target then
+				if text ~= lastText then
+					lastText = text
+					txt.Text = text
+					Sfx.play("talk", 0.1, 1.2, 1.2)
+				end
+				local view = workspace.CurrentCamera.ViewportSize / sc.Scale
+				local o, z = (target.AbsolutePosition - zero.AbsolutePosition) / sc.Scale, target.AbsoluteSize / sc.Scale
+				-- o balão nunca tapa os botões, a barra do tempo nem o inimigo: fica à esquerda deles, e a seta vai no botão
+				local swing = math.sin(os.clock() * 5) * 3
+				local left = (e.b_attack.AbsolutePosition.X - zero.AbsolutePosition.X) / sc.Scale
+				local bottom = view.Y - 4
+				local wide = left - W - 26 > 262
+				-- na tela estreita ele fica no alto à esquerda, em cima do painel de Estilo: ali não tapa o Treinador
+				local w, h = if wide then W else 224, if wide then H else 62
+				local top = if wide then math.min(o.Y + z.Y / 2 - h / 2, bottom - h) else (e.tl.AbsolutePosition.Y - zero.AbsolutePosition.Y) / sc.Scale
+				box.Size = UDim2.fromOffset(w, h)
+				txt.TextSize = if wide then 15 else 14
+				if wide and o.X - left < 6 then
+					box.Position = UDim2.fromOffset(left - w - 26 + swing, top)
+					tip.Position = UDim2.fromOffset(left - 24 + swing, top + h / 2 - 14)
+					tip.Visible = true
+				else
+					box.Position = UDim2.fromOffset(if wide then left - w - 26 else 8, top)
+					arrow.Position = UDim2.fromOffset(o.X + z.X / 2 - 14, o.Y - 20 + swing)
+					arrow.Visible = true
+				end
+			end
+		end)
+	end
+	Net.on("CombatStarted", function()
+		local s = DataC.slot()
+		if s and not s.tutorialDone then run() end
+	end)
+	Net.on("CombatEnded", stop)
+end
+return M

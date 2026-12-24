@@ -1,0 +1,107 @@
+--!strict
+-- Arenas no próprio mapa, sem tela de loading. Cada luta reserva um ponto; sem ponto livre, usa o mais próximo livre.
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local A = {}
+-- um ponto por jogador do servidor e folga: 8 fileiras de 8, longe uma da outra para não aparecer no fundo.
+-- As 2 primeiras arenas nascem com o servidor; as outras, só quando alguém precisa.
+local PER_ROW, ROWS, ROW_GAP, READY = 8, 8, 480, 2
+local SLOTS = PER_ROW * ROWS
+local used: { [number]: any } = {}
+-- o primeiro fica na frente, no eixo do inimigo; os outros em volta, com a coluna trocada para a carta de um não tapar o outro
+local SPOTS = { Vector3.new(-12, 3.8, 0), Vector3.new(-14.8, 3.8, -5.6), Vector3.new(-14.8, 3.8, 5.2), Vector3.new(-20.4, 3.8, -0.4) }
+local LIFT = Vector3.new(0, 0.6, 0) -- com isto o pé do desenho encosta no piso (o corpo 3D fica escondido)
+local root: Folder? = nil
+
+local function part(parent: Instance, props: { [string]: any }): Part
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Material = Enum.Material.Slate
+	for k, v in props do (p :: any)[k] = v end
+	p.Parent = parent
+	return p
+end
+
+local function build(i: number, center: Vector3): Model
+	local m = Instance.new("Model")
+	m.Name = "Arena_" .. i
+	local floor = part(m, { Name = "Floor", Shape = Enum.PartType.Cylinder, Size = Vector3.new(2, 76, 76), CFrame = CFrame.new(center) * CFrame.Angles(0, 0, math.rad(90)), Transparency = 1, CastShadow = false })
+	-- o resto do cenário é desenhado no cliente (Lib/ArenaScene)
+	-- o inimigo fica à direita (+X); os jogadores à esquerda
+	local anchor = part(m, { Name = "EnemyAnchor", Size = Vector3.new(1, 1, 1), Position = center + Vector3.new(12.5, 4.5, 0), Transparency = 1, CanCollide = false })
+	for k = 1, 4 do
+		part(m, { Name = "Spot" .. k, Size = Vector3.new(1, 1, 1), Position = center + SPOTS[k], Transparency = 1, CanCollide = false })
+	end
+	m.PrimaryPart = floor
+	CollectionService:AddTag(m, "Arena")
+	m.Parent = root
+	return m
+end
+
+local function rowOf(i: number): number return math.floor((i - 1) / PER_ROW) end
+local function centerOf(i: number): Vector3 return Vector3.new(-490 + ((i - 1) % PER_ROW) * 140, 0, -620 - rowOf(i) * ROW_GAP) end
+local function ensure(i: number): Model
+	local f = root :: Folder
+	local m = f:FindFirstChild("Arena_" .. i)
+	if m then return m :: Model end
+	return build(i, centerOf(i))
+end
+
+function A.start()
+	local r = workspace:FindFirstChild("Arenas")
+	if r then r:Destroy() end
+	local f = Instance.new("Folder") f.Name = "Arenas" f.Parent = workspace
+	root = f
+	for i = 1, READY do ensure(i) end
+end
+
+function A.enter(b: any, spec: any)
+	local slot
+	for i = 1, SLOTS do if not used[i] then slot = i break end end
+	if not slot then slot = 1 end -- só acontece com mais de 64 lutas ao mesmo tempo
+	used[slot] = b.id
+	local m = ensure(slot)
+	b.arena = m
+	b.arenaSlot = slot
+	local spots = {}
+	for k = 1, 4 do table.insert(spots, (m:FindFirstChild("Spot" .. k) :: Part).Position) end
+	local anchor = (m:FindFirstChild("EnemyAnchor") :: Part).Position
+	b.arenaInfo = { slot = slot, enemyPos = anchor, spots = spots, center = (m.PrimaryPart :: Part).Position }
+	b.returns = {}
+	for i, p in b.participants do
+		local char = p.player.Character
+		local rootPart = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if rootPart then
+			b.returns[p.userId] = rootPart.CFrame
+			rootPart.AssemblyLinearVelocity = Vector3.zero
+			rootPart.CFrame = CFrame.lookAt(spots[i] + LIFT, anchor)
+			rootPart.Anchored = true
+		end
+	end
+end
+function A.join(b: any, player: Player)
+	local m = b.arena
+	local char = player.Character
+	local rootPart = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not m or not rootPart then return end
+	local i = #b.participants
+	local spot = (m:FindFirstChild("Spot" .. i) :: Part).Position
+	b.returns[player.UserId] = rootPart.CFrame
+	rootPart.CFrame = CFrame.lookAt(spot + LIFT, b.arenaInfo.enemyPos)
+	rootPart.Anchored = true
+end
+function A.exit(b: any)
+	if b.arenaSlot and used[b.arenaSlot] == b.id then used[b.arenaSlot] = nil end
+	for _, p in b.participants do
+		local char = p.player.Character
+		local rootPart = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if rootPart then
+			rootPart.Anchored = false
+			local cf = b.returns and b.returns[p.userId]
+			if cf then rootPart.CFrame = cf + Vector3.new(0, 2, 0) end
+		end
+	end
+end
+return A
