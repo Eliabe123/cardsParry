@@ -16,7 +16,7 @@
 
 Quem vende é o comerciante da vila. O jogador começa com 10 Selos. **Meta:** um jogador ativo gasta pelo menos metade do que ganha, senão o Ganhos 2x não vale nada e o mercado futuro nasce inflacionado.
 
-**Óleo de elemento:** feito na fogueira. A arma passa a aplicar aquele elemento por 3 lutas.
+**Óleo de elemento:** feito na fogueira com 3 materiais do elemento, ou comprado pronto na banca. A arma passa a aplicar aquele elemento por 3 lutas.
 
 **Melhorar a arma:** com a Dona Brasa, até +5. Cada nível dá `+5%` no dano do Treinador e na Postura dos tiros, e vale só para aquela arma. Custa 120, 280, 600, 1.100 e 1.800. É para onde vai o ouro de quem joga muito.
 
@@ -33,6 +33,19 @@ Pó de Eco é material, não moeda. Cada moeda só aparece na tela quando o joga
 | **Servidor privado** | Jogar só com amigos | Todos |
 
 **Depois:** passe de temporada só visual, com prêmios em ordem fixa e conhecida.
+
+### Prêmio raro de cada vitória [INICIAL]
+| Inimigo | Carta da espécie | Relíquia |
+| :--- | :--- | :--- |
+| Criatura comum | 3% | — |
+| Elite | 8% | 5% |
+| Boss | (tem drop próprio) | 10% |
+
+Rank alto aumenta até uma vez e meia. A ficha da espécie no Álbum mostra a chance já com o bônus. Relíquia repetida vira 90 de ouro.
+
+**Materiais** não são sorte: comum dá 1, Elite 2, Boss 5, sempre do elemento do inimigo. Ficam na bolsa até descansar na fogueira. Três do mesmo elemento viram um óleo.
+
+**Sequência:** cada vitória seguida no mapa, do nível 3 em diante, deixa as criaturas mais fortes e o prêmio maior. Descansar ou perder zera.
 
 ### Saque 2x
 * **Vale em** mobs, Bosses e contratos, na Jornada e na Alma Fraturada, para cartas, armas, relíquias e materiais raros.

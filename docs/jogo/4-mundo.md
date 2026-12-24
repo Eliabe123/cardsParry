@@ -18,27 +18,29 @@ O mundo está sendo **esquecido**. Quando alguém é esquecido, sobra um **Eco**
 3. **Caçar:** luta ou conversa.
 4. **Decidir:** derrotar, capturar ou libertar. Cada opção custa algo, e o jogo não diz qual é a certa.
 
-Em grupo, a decisão é por voto (`9-coop.md`). Parte das consequências aparece mais tarde, em outro lugar. Nada de "mate 10".
+Em grupo, a decisão é por voto (`9-coop.md`). Parte das consequências aparece mais tarde, em outro lugar: cerca de 10 minutos depois, a câmera mostra uma única vez o que a decisão mudou, e a marca fica no mapa. Nada de "mate 10".
 
 ## Amizade e facções
 * 5 níveis por NPC, com missão, cena e recompensa (carta, técnica, relíquia ou elemento). **No lançamento, 3 níveis:** com 3 NPCs, são 9 cenas em vez de 15.
 * **Facções (update 2.2):** rivais fecham técnicas uma da outra **naquele slot**. Fazem mais sentido com mais de uma região.
 * Amizade dá **opção**, não poder obrigatório: sempre existe outro caminho de força igual.
+* **O nível sobe só por missão.** Conversar solta falas novas, mas não sobe nível. Relíquia repetida vira 180 de ouro.
 
 ## Toques de RPG de mesa
 * **d20 + Talentos do atributo**, 1 ou 2 vezes por contrato, fora da luta. O servidor rola, a tela mostra.
 * **Falhar abre outro caminho.** 1 e 20 naturais têm cenas próprias.
+* **A conta do dado:** cada contrato usa um atributo só. O bônus é +2 do passado certo mais 1 por Talento daquele atributo, até 4. O botão mostra a conta antes, e o resultado fica gravado na hora: sair e voltar não rola de novo.
 * **Passado do personagem** muda falas, pistas e soluções.
 * **Narrador** comenta em texto o que o jogador faz.
 * Rolar de novo nunca é vendido.
 
 ## Ambientação
 O mundo continua vivendo quando ninguém olha.
-* **NPCs** com casa, trabalho e horário. Lembram se foram ajudados, ignorados ou atacados.
-* **Animais** caçam, fogem, bebem água e dormem. Criaturas mudam conforme hora e clima.
+* **NPCs** com casa, trabalho e horário: trabalham das 6h às 18h30, ficam na fogueira até as 23h e dormem em casa. Lembram se foram ajudados, ignorados ou atacados.
+* **Animais** caçam, fogem, bebem água e dormem. Criaturas mudam conforme hora e clima. A Épica do mapa (Geodo) vive na Mata Funda, de noite ou na tempestade.
 * **Clima com antecipação:** o vento muda antes da chuva. Poças, neblina, poeira.
 * **Rastros** na neve e na lama, que também são pistas.
-* **Encontros na estrada** curtos e opcionais, sem repetir até a lista acabar.
+* **Encontros na estrada** curtos e opcionais, sem repetir até a lista acabar: 8 pessoas de passagem, uma pergunta, duas respostas e um prêmio pequeno mostrado no botão. O primeiro vem com 1 minuto de mapa; os outros, a cada 3 minutos e meio.
 * **Som antes de música.** A trilha entra em momentos marcados.
 * **HUD discreto** na exploração.
 

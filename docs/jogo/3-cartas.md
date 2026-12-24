@@ -21,6 +21,7 @@
 * **Ciclo:** Água > Fogo > Vento > Terra > Raio > Água.
 * **Luz e Sombra** são fortes uma contra a outra. **Vazio** é neutro e apaga efeitos.
 * Carta evoluída pode ter 2 elementos.
+* Cada elemento tem um **Domínio**: a carta da frente muda a arena por 3 turnos (`2-combate.md`). Libera no nível 4.
 
 ## Classes
 | No lançamento | Papel |
@@ -119,8 +120,8 @@ Toda carta nasce no servidor com `UUID` próprio. Carta capturada vai direto par
 **Nenhum Talento aumenta a janela do Parry.**
 
 * **Armas:** cada tipo muda a Mira Livre e o ataque básico.
-* **Relíquias:** até 2. Depois de algumas lutas, a passiva dela pode ser aprendida e usada em cartas, com limite de pontos.
-* **Utilidade no mapa:** certas cartas no deck ajudam a explorar (velocidade, radar, coleta).
+* **Relíquias:** até 2 no corpo. Depois de 15 vitórias com uma delas, a passiva é **aprendida** e pode viver dentro de uma carta. No máximo 2 cartas carregam uma passiva, e a mesma relíquia não conta duas vezes.
+* **Utilidade no mapa**, com a carta no deck: **Pé Ligeiro** (anda 10% mais rápido), **Faro** (uma segunda seta aponta a pista, a Elite ou a espécie seguida mais perto) e **Catador** (10% a mais de ouro e 1 material a mais das criaturas do mapa).
 
 ## Personagens originais
 Inspiração em arquétipos de anime, nunca cópia. **Teste:** sem ler o nome, alguém reconheceria um personagem específico? Se sim, mudar silhueta, cores ou marca. Nomes, textos e ids ficam só em `src/shared/Configs/`.

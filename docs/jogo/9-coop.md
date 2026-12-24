@@ -41,7 +41,8 @@ O líder só remove alguém fora da luta. Servidor de 20 com vagas guardadas par
 
 ## Contratos em grupo
 * Todos veem a mesma investigação. Pista achada por um vale para todos.
-* **Decisão por voto.** Empate vai para o d20, à vista de todos.
+* **Decisão por voto**, em 15 s, entre quem está perto do morador. Quem puxou a conversa já votou com a escolha dele. Se ninguém votar, nada é decidido. Empate vai para o d20, à vista de todos: o dado é dividido em partes iguais entre as opções empatadas.
+* **Conversar em grupo** usa um dado só, com o maior bônus entre os votantes.
 * Cada um guarda o resultado na própria aventura. Quem já fez aquele contrato ajuda, mas não vota.
 
 ## Fogueira em grupo
