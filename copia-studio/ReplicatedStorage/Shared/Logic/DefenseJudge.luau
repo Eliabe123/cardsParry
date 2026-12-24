@@ -36,7 +36,7 @@ function J.judgeCombo(hits: { Hit }, presses: { Press }, w: Windows, allowDodge:
 			end
 		end
 		table.insert(results, answer)
-		opensAt = closesAt
+		opensAt = closesAt + 250 -- toque atrasado (até 250 ms depois do golpe) não é tentativa no próximo
 	end
 	return results
 end

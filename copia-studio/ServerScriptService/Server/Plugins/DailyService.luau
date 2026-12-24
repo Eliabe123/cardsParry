@@ -9,6 +9,7 @@ local Registry = require(Core.Registry)
 local Enemies = require(RS.Shared.Configs.Enemies)
 local Cards = require(RS.Shared.Configs.Cards)
 local S = { Flag = "DailyMemory" }
+local PRIZE = { gold = 300, seals = 3 }
 local board: { [string]: { { name: string, userId: number, turns: number } } } = {}
 
 local function dayKey(): number return math.floor(os.time() / 86400) end
@@ -42,9 +43,12 @@ function S.start()
 		local t = S.today()
 		local group = if Registry.PartyService then Registry.PartyService.group(pl) else { pl }
 		local size = #group
-		Combat.begin(group, { kind = "boss", bossId = t.boss, level = t.level, daily = true, onEnd = function(result: string, b: any)
+		local day = dayKey() -- o dia é o do começo da luta
+		local prizeFor: { [number]: { gold: number, seals: number } } = {}
+		for _, m in group do local sl = Data.slot(m) if sl and sl.daily.lastClaim ~= day then prizeFor[m.UserId] = PRIZE end end
+		Combat.begin(group, { kind = "boss", bossId = t.boss, level = t.level, daily = true, prizeFor = prizeFor, onEnd = function(result: string, b: any)
 			if result ~= "Victory" then return end
-			local key = tostring(dayKey())
+			local key = tostring(day)
 			for _, m in group do
 				local sl = Data.slot(m)
 				-- só quem jogou pelo menos metade das rodadas
@@ -52,9 +56,9 @@ function S.start()
 					local turns = b.turn or 0
 					local prev = sl.daily.scores[key]
 					if not prev or turns < prev.turns then sl.daily.scores[key] = { turns = turns, size = size } end
-					if sl.daily.lastClaim ~= dayKey() then
-						sl.daily.lastClaim = dayKey()
-						sl.gold += 300 sl.seals += 3
+					if sl.daily.lastClaim ~= day then
+						sl.daily.lastClaim = day
+						sl.gold += PRIZE.gold sl.seals += PRIZE.seals
 					end
 					local bk = key .. "_" .. size
 					board[bk] = board[bk] or {}

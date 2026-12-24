@@ -41,7 +41,7 @@ function S.newSlot(id: string, name: string, now: number): SlotData
 		deck = {}, vanguard = nil, album = { seen = {}, weakness = {}, tracked = nil, captured = {} },
 		campfire = { flask = B.Combat.FlaskCharges, lastFire = nil, meal = nil, oils = {} },
 		contracts = {}, friendship = {}, activeBattle = nil, pendingTrades = {},
-		firstCaptureDone = false, tutorialDone = false, stats = { wins = 0, bossWins = {}, bossLosses = {}, parries = 0, playSeconds = 0 },
+		firstCaptureDone = false, tutorialDone = false, stats = { wins = 0, streak = 0, bossWins = {}, bossLosses = {}, parries = 0, playSeconds = 0 },
 		flags = {}, daily = { lastClaim = nil, scores = {} },
 	}
 end

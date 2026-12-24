@@ -26,6 +26,7 @@ local Data = require(script.Parent.DataController)
 local WorldCamera = require(script.Parent.WorldCamera)
 local T = UI.T
 local lp = Players.LocalPlayer
+local StarterGui = game:GetService("StarterGui")
 local C = {}
 
 local active = false
@@ -561,7 +562,7 @@ local function techFace(b: TextButton, t: any, foe: string, status: string?)
 		elseif t.kind == "shield" then two("Escudo ", "Shield ") .. pct(B.Combat.WallShield) else two("Força ", "Power ") .. t.power
 	UI.label(b, what, { Size = UDim2.new(1, -8, 0, 13), Position = UDim2.fromOffset(4, 83), TextSize = 11, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = Color3.fromRGB(214, 208, 232), ZIndex = 3 })
 	-- vai reagir com o estado que está no inimigo: a melhor hora de usar esta carta
-	if t.power > 0 and status and (CM.reaction(status, t.element) or t.kind == "react" and status == "Mark") then
+	if t.power > 0 and t.kind ~= "shield" and status and (CM.reaction(status, t.element) or t.kind == "react" and status == "Mark") then
 		b.BackgroundColor3 = b.BackgroundColor3:Lerp(T.accent, 0.22)
 		UI.stroke(b, T.accent, 2)
 		UI.label(b, two("REAGE!", "REACTS!"), { Size = UDim2.new(1, -4, 0, 15), Position = UDim2.fromOffset(0, 41), Font = T.fontBold, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = T.accent, BackgroundColor3 = T.ink, BackgroundTransparency = 0.12, ZIndex = 4 })
@@ -585,6 +586,7 @@ function C.refresh()
 	if postLab then postLab.TextColor3 = if e.broken then T.bg else T.text end
 	local list: { { any } } = {}
 	if e.shield and e.shield > 0 then list[1] = { "parry", L("shieldN"):format(e.shield), SHIELD } end
+	if (s.streak or 0) > 0 then list[#list + 1] = { "attack", ("%s %d  ·  +%d%%"):format(two("Sequência", "Streak"), s.streak, B.Streak.Hit * s.streak * 100 + 0.5), T.bad } end
 	if e.status then
 		local n = e.statusTurns or 1
 		local left = n .. (if n == 1 then two(" turno", " turn") else two(" turnos", " turns"))
@@ -609,7 +611,9 @@ function C.refresh()
 	if (y.boon or 0) > 0 then list[#list + 1] = { "star", ("%s +%d%%"):format(two("Bênção", "Blessing"), (B.Combat.BoonDamage - 1) * 100 + 0.5), T.accent } end
 	if (y.grit or 0) > 0 then list[#list + 1] = { "heart", ("%s +%d%%"):format(two("Garra", "Grit"), B.Combat.GritHP * y.grit * 100 + 0.5), T.good } end
 	chips(els.chipsY, list)
-	els.turn.Text = L("turn") .. " " .. s.turn
+	view.turnColor = view.turnColor or els.turn.TextColor3
+	view.turnLeft = -1 -- o laço da tela escreve o turno e o tempo
+	if mode ~= "player" and mode ~= "qte" then els.turn.Text = L("turn") .. " " .. s.turn els.turn.TextColor3 = view.turnColor end
 	els.rank.Text = s.style.rank
 	els.rank.TextSize = if #s.style.rank > 1 then 24 else 36 -- "SS" passava por cima da palavra Estilo
 	els.rank.TextColor3 = ({ T.dim, T.text, T.good, T.parry, T.accent, T.trap })[s.style.idx] or T.text
@@ -631,7 +635,7 @@ function C.refresh()
 		local f = UI.panel(els.party, { Size = UDim2.new(1, 0, 0, 34), BackgroundTransparency = 0.12 })
 		-- quem é, como está e o que falta fazer, sem precisar perguntar
 		local what, color = "", T.dim
-		if o.downed then what, color = (if mode == "player" and not y.downed and not y.mainDone then two("levante!", "revive!") else L("down")), T.bad
+		if o.downed then what, color = (if o.canRevive and mode == "player" and not y.downed and not y.mainDone then two("levante!", "revive!") else L("down")), T.bad
 		elseif o.away then what = two("ausente", "away")
 		elseif mode == "player" or mode == "wait" then
 			if o.acted then what, color = two("pronto", "ready"), T.good else what = two("escolhendo", "choosing") end
@@ -648,16 +652,17 @@ function C.refresh()
 	dis(els.b_attack, not canAct) dis(els.b_cards, not canAct) dis(els.b_tactic, not canAct)
 	-- alguém caiu: a Tática, onde fica o Levantar, acende
 	local fallen = false
-	for _, o in s.others do if o.downed then fallen = true end end
+	for _, o in s.others do if o.canRevive then fallen = true end end
 	UI.gold(els.b_tactic, canAct and fallen)
 	dis(els.b_aim, not canAct or y.ap < 1 or y.aimShots >= y.aimMax)
 	dis(els.b_flask, not canAct or y.flaskUsed or y.flask <= 0 or y.hp >= y.maxHp)
 	els.b_flask.Text = L("flask") .. " " .. y.flask
 	dis(els.b_seal, not canAct or e.isBoss or y.seals <= 0)
 	els.b_seal.Text = if e.isBoss then L("seal") else (L("seal") .. " " .. math.floor(s.captureChance * 100 + 0.5) .. "% (" .. y.seals .. ")")
-	dis(els.b_overdrive, not canAct or y.overdrive < y.overdriveMax)
-	els.b_overdrive.BackgroundColor3 = if y.overdrive >= y.overdriveMax then Color3.fromRGB(196, 118, 30) else T.panel2
-	UI.gold(els.b_overdrive, y.overdrive >= y.overdriveMax)
+	local burst = y.overdrive >= y.overdriveMax and front ~= nil and not front.fallen -- sem carta de pé não há quem solte
+	dis(els.b_overdrive, not canAct or not burst)
+	els.b_overdrive.BackgroundColor3 = if burst then Color3.fromRGB(196, 118, 30) else T.panel2
+	UI.gold(els.b_overdrive, burst)
 	-- submenu
 	for _, c in els.sub:GetChildren() do if c:IsA("TextButton") then c:Destroy() end end
 	els.sub.Visible = false
@@ -695,14 +700,14 @@ function C.refresh()
 			end
 		end
 		for _, o in s.others do
-			if o.downed then opt(L("revive") .. "\n" .. o.name, function() menu = "main" fire("Revive", { target = o.userId }) end, Color3.fromRGB(40, 90, 64), "heart") end
+			if o.canRevive then opt(L("revive") .. "\n" .. o.name, function() menu = "main" fire("Revive", { target = o.userId }) end, Color3.fromRGB(40, 90, 64), "heart") end
 		end
 		backBtn()
 	end
 	if els.sub.Visible then els.actions.Visible = false end
 	els.trapBtn.Visible = y.trap and mode == "defense"
 	if mode == "player" then
-		if y.mainDone then say(if #s.others > 0 then L("waiting") else "", T.dim) elseif y.downed then say(L("down"), T.bad, two("Um amigo pode te levantar.", "A friend can revive you.")) else say(L("yourTurn"), T.text) end
+		if y.mainDone then say(if #s.others > 0 then L("waiting") else "", T.dim) elseif y.downed then say(L("down"), T.bad, if (y.revives or 0) > 0 then two("Um amigo pode te levantar.", "A friend can revive you.") else two("Você já foi levantado nesta luta. Torça pelo grupo!", "You were already revived this fight. Cheer for the group!")) else say(L("yourTurn"), T.text) end
 	end
 end
 
@@ -751,7 +756,10 @@ local function onSeed(seed: any)
 	mode = "defense"
 	Music.setDefense(true)
 	menu = "none"
-	defense = { nonce = seed.nonce, turn = seed.turn, presses = {}, hits = seed.hits, start = os.clock(), windows = seed.windows, resolved = {}, duration = seed.durationMs, announced = {} }
+	qte = nil
+	els.qte.Visible = false
+	els.qteBtn.Visible = false
+	defense = { canTrap = seed.canTrap == true, nonce = seed.nonce, turn = seed.turn, presses = {}, hits = seed.hits, start = os.clock(), windows = seed.windows, resolved = {}, duration = seed.durationMs, announced = {} }
 	pattern = seed
 	C.refresh()
 	els.defense.Visible = true
@@ -769,15 +777,19 @@ end
 local function judgeNow(action: string, t: number)
 	local d = defense
 	if not d then return end
+	if action == "TrapTrigger" and not d.canTrap then return end -- sem armadilha armada a tecla não faz nada
 	local ms = (t - d.start) * 1000
-	table.insert(d.presses, { AtMs = ms, Action = action })
-	-- resultado imediato contra o golpe aberto
+	if #d.presses < #d.hits * 4 then table.insert(d.presses, { AtMs = ms, Action = action }) end
+	local from = 0
 	for i, h in d.hits do
-		if not d.resolved[i] and ms <= h.ImpactMs + d.windows.LateGraceMs then
+		local close = h.ImpactMs + d.windows.LateGraceMs
+		if ms <= close then
+			if d.resolved[i] or ms <= from then return end -- toque a mais (ou atrasado, do golpe que passou): não é do próximo
 			local r = J.judgePress({ ImpactMs = h.ImpactMs, Telegraph = h.Telegraph }, { AtMs = ms, Action = action :: any }, d.windows :: any, true)
 			if r == "TooEarly" then
-				d.windows.tries = (d.windows.tries or 0) + 1
-				if (d.windows.tries or 0) >= d.windows.TriesPerHit then d.resolved[i] = "TooEarly" d.windows.tries = 0 Sfx.play("fake") end
+				d.tries = d.tries or {}
+				d.tries[i] = (d.tries[i] or 0) + 1
+				if d.tries[i] >= d.windows.TriesPerHit then d.resolved[i] = "TooEarly" Sfx.play("fake") end
 				return
 			end
 			d.resolved[i] = r
@@ -789,6 +801,7 @@ local function judgeNow(action: string, t: number)
 			else Sfx.play("fake") end
 			return
 		end
+		from = close + 250
 	end
 end
 
@@ -815,8 +828,8 @@ local function qteSend(ms: number)
 	if ok then Sfx.play("perfect") flashScreen(T.good, 0.3) say(two("PERFEITO!", "PERFECT!"), T.good) else Sfx.play("fake") say("...", T.dim) end
 	els.qte.Visible = false
 	els.qteBtn.Visible = false
-	task.delay(0.15, function() qte = nil end)
-	mode = "wait"
+	task.delay(0.15, function() if qte == q then qte = nil end end)
+	if mode == "qte" then mode = "wait" end -- a defesa pode ter começado no meio
 end
 
 -- ===== Eventos do servidor =====
@@ -1024,6 +1037,8 @@ onFx = function(ev: any)
 	elseif ty == "lastBreath" then say(L("lastBreath"), T.accent)
 	elseif ty == "shield" then if ev.broken then say(L("shieldBroken"), T.accent) Sfx.play("break_") end
 	elseif ty == "trapArmed" then popup(worldPosOfUser(ev.userId), "!", T.trap)
+	elseif ty == "heat" then
+		callout(two("A memória se rasga! Todo golpe fica mais forte.", "The memory is tearing! Every hit grows stronger."), Color3.fromRGB(255, 150, 120), 2.4) Sfx.play("break_", 0, 0.7) shake(1)
 	elseif ty == "buff" then popup(worldPosOfUser(ev.userId), "+ATK", T.accent) Sfx.play("good")
 	end
 end
@@ -1031,6 +1046,7 @@ end
 local function onState(s: any)
 	if not active or s.id ~= battleId then return end
 	state = s
+	view.turnEnds = if s.phase == "player" then os.clock() + (s.timeLeft or 0) else nil
 	if RunService:IsStudio() then
 		lp:SetAttribute("DbgState", game:GetService("HttpService"):JSONEncode({ turn = s.turn, phase = s.phase, trapUseful = s.trapUseful, away = s.away, eHp = s.enemy.hp, eMax = s.enemy.maxHp, post = s.enemy.posture, broken = s.enemy.broken, ap = s.you.ap, hp = s.you.hp, od = s.you.overdrive, rank = s.style.rank, shield = s.enemy.shield, mainDone = s.you.mainDone, downed = s.you.downed, flask = s.you.flask }))
 	end
@@ -1066,6 +1082,7 @@ local function closeAll()
 	for _, c in conns do c:Disconnect() end
 	table.clear(conns)
 	active = false
+	pcall(function() StarterGui:SetCore("ResetButtonCallback", true) end)
 	lp:SetAttribute("Arena", nil)
 	mode = "wait"
 	destroyGui()
@@ -1278,8 +1295,10 @@ local function onEnded(r: any)
 			local extra = {}
 			if rw.levelUps and rw.levelUps > 0 then table.insert(extra, L("levelUp") .. " " .. rw.level) end
 			if rw.seals and rw.seals > 0 then table.insert(extra, ("%s +%d"):format(L("seal"), rw.seals)) end
+			if (rw.streak or 0) > 1 then table.insert(extra, two(("Sequência de %d! As criaturas estão mais bravas"):format(rw.streak), ("Streak of %d! Creatures are angrier"):format(rw.streak))) end
 			if rw.drop then table.insert(extra, two("Carta: ", "Card: ") .. Text.pick(Cards.Species[rw.drop].name)) end
-			if r.daily then table.insert(extra, two("Memória do Dia: veja o placar na fogueira", "Memory of the Day: see the campfire board")) end
+			if rw.prize then table.insert(extra, two(("1ª vitória do dia: +%d de ouro, +%d Selos"):format(rw.prize.gold, rw.prize.seals), ("First win today: +%d gold, +%d Seals"):format(rw.prize.gold, rw.prize.seals)))
+			elseif r.daily then table.insert(extra, two("Memória do Dia: veja o placar na fogueira", "Memory of the Day: see the campfire board")) end
 			if rw.oilLeft then table.insert(extra, if rw.oilLeft > 0 then two(("Óleo: mais %d luta(s)"):format(rw.oilLeft), ("Oil: %d fight(s) left"):format(rw.oilLeft)) else two("O óleo acabou", "The oil ran out")) end
 			if #extra > 0 then enter(UI.label(f, table.concat(extra, "   "), { Size = UDim2.new(1, -24, 0, 36), Position = UDim2.fromOffset(12, 154), TextXAlignment = Enum.TextXAlignment.Center, TextSize = 14, TextWrapped = true, TextColor3 = T.accent, ZIndex = 51 })) end
 		elseif not win then
@@ -1345,6 +1364,7 @@ local function onStarted(info: any)
 	for _, pl in Players:GetPlayers() do local rg = HD.rig(pl) if rg then rg.anim:setMirror(false) if pl == lp then rg.anim:warm({ "attack", "parry", "dodge", "cast" }) rg.anim:warm({ "hurt" }, true) end end end
 	say("", T.text)
 	Sfx.play("cue")
+	pcall(function() StarterGui:SetCore("ResetButtonCallback", false) end)
 	-- cartas das Vanguardas aparecem ao lado dos Treinadores quando o estado chega
 	conns[#conns + 1] = RunService.RenderStepped:Connect(function(dt)
 		if not active then return end
@@ -1410,6 +1430,15 @@ local function onStarted(info: any)
 		elseif view.enemyPart then
 			local ep = view.enemyPart :: BasePart
 			ep.Position = ep.Position:Lerp(view.enemyHome :: Vector3, 1 - math.exp(-10 * dt)) -- volta andando, sem salto
+		end
+		-- quanto falta para escolher: em grupo sempre, sozinho só no fim
+		local left = if view.turnEnds and state and (mode == "player" or mode == "qte") and not state.you.mainDone then math.max(0, math.ceil(view.turnEnds - os.clock())) else nil
+		if left and left > (if #state.others > 0 then 20 else 10) then left = nil end
+		if left ~= view.turnLeft and els.turn then
+			view.turnLeft = left
+			els.turn.Text = L("turn") .. " " .. state.turn .. (if left then "  ·  " .. left .. " s" else "")
+			els.turn.TextColor3 = if left and left <= 5 then T.bad else view.turnColor
+			if left and left <= 3 and left > 0 then Sfx.play("cue", 0, 1.5) end
 		end
 		if qte then
 			local ms = (os.clock() - qte.start) * 1000

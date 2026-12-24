@@ -322,7 +322,7 @@ function S.start()
 						local dir = (Vector3.new(r.Position.X, pos.Y, r.Position.Z) - pos)
 						if dir.Magnitude < 4 then
 							part:SetAttribute("Alert", nil)
-							startEncounter({ pl }, c, false)
+							startEncounter(if Registry.PartyService then Registry.PartyService.group(pl) else { pl }, c, false) -- ela alcança um, a luta é do grupo
 						else
 							local to, way = Ground.step(pos - LIFT, dir.Unit, 8.5 * dt)
 							if to then part.Position = to + LIFT end

@@ -4,8 +4,9 @@ local Lighting = game:GetService("Lighting")
 local RS = game:GetService("ReplicatedStorage")
 local CollectionService = game:GetService("CollectionService")
 local W = require(RS.Shared.Configs.World)
+local B = require(RS.Shared.Configs.BalanceConfig)
 local S = { Flag = "WorldLife" }
-local DAY_SECONDS = 600 -- um dia inteiro dura 10 minutos
+local DAY_SECONDS = B.World.DayLengthSeconds -- um dia inteiro dura 10 minutos
 local rng = Random.new()
 local PathfindingService = game:GetService("PathfindingService")
 local Ground = require(script.Parent.Parent.Map.Ground)

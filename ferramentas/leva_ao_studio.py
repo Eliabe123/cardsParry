@@ -43,8 +43,9 @@ for d, _, fs in os.walk(LAB):
         p = os.path.join(d, f).replace('\\', '/')
         rel = p[len(LAB) + 1:]
         q = COP + '/' + rel
-        a = open(q, encoding='utf8', newline='').read() if os.path.exists(q) else None
-        b = open(p, encoding='utf8', newline='').read()
+        # no disco o git troca o fim de linha; no Studio e sempre \n
+        a = open(q, encoding='utf8', newline='').read().replace('\r\n', '\n') if os.path.exists(q) else None
+        b = open(p, encoding='utf8', newline='').read().replace('\r\n', '\n')
         if a == b: continue
         if a is None: print('NOVO (criar na mao):', rel); continue
         A, B = a.split('\n'), b.split('\n')

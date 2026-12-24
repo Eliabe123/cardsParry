@@ -14,7 +14,7 @@ local list = {
 	{ "gatilho", "arm", false, "Gatilho", "Hair Trigger", "O 1º tiro da Mira em cada turno causa 60% a mais", "Your first Aim shot each turn deals 60% more" },
 	{ "olho_clinico", "arm", false, "Olho Clínico", "Keen Eye", "Seus tiros da Mira tiram 50% mais Postura", "Your Aim shots deal 50% more Posture" },
 	{ "abertura", "arm", false, "Abertura", "Opening", "Toda luta começa com +2 AP", "Every fight starts with +2 AP" },
-	{ "marcar_alvo", "arm", true, "Marcar Alvo", "Mark Target", "Depois da sua Mira, o próximo ataque seu ou de outra pessoa causa 20% a mais", "After your Aim, the next attack by you or someone else deals 20% more" },
+	{ "marcar_alvo", "arm", true, "Marcar Alvo", "Mark Target", "Depois da sua Mira, os golpes de todos causam 20% a mais até o próximo turno", "After your Aim, everyone's hits deal 20% more until the next turn" },
 	{ "faisca", "mae", false, "Faísca", "Spark", "Estados duram 1 rodada a mais, e alvo com estado leva 10% a mais de você", "Statuses last 1 more round, and targets with one take 10% more from you" },
 	{ "detonar", "mae", false, "Detonar", "Detonate", "Reação causa 25% a mais", "Reactions deal 25% more" },
 	{ "economia", "mae", false, "Economia", "Thrift", "Técnica de 3 AP ou mais custa 1 AP a menos", "Techniques of 3 AP or more cost 1 less AP" },

@@ -19,10 +19,8 @@ local Story = require(Shared.Configs.Story)
 local S = { Flag = "Trainer" }
 local rng = Random.new()
 local STALL = Vector3.new(24, 0, -14)
-local PRICES = { seal = 40, oil = 60, sling = 250, bow = 250 }
-local RELIC_PRICE = 180
+local PRICES = B.Economy.Prices
 local MEALS = { stew = 30, roast = 30, tea = 20 } -- ouro
-local MEAL_MINUTES = 30
 
 local function nearTagged(pl: Player, tag: string, range: number): boolean
 	local r = pl.Character and pl.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -88,10 +86,12 @@ function S.rest(pl: Player): string?
 	if not slot or busy(pl) then return nil end
 	if not nearTagged(pl, "Fogueira", 16) then return "far" end
 	slot.campfire.flask = B.Combat.FlaskCharges
+	local calmed = (slot.stats.streak or 0) > 0
+	slot.stats.streak = 0 -- descansar acalma as criaturas: a Sequência recomeça
 	slot.campfire.lastFire = os.time()
 	Data.save(pl, false)
 	snapshot(pl)
-	return "rested"
+	return if calmed then "calmed" else "rested"
 end
 
 -- Trocar Talento: devolve a escolha e mostra as mesmas opções daquele nível (docs/jogo/3-cartas.md)
@@ -122,7 +122,7 @@ function S.cook(pl: Player, id: string): string?
 	if not nearTagged(pl, "Fogueira", 16) then return "far" end
 	if slot.gold < price then return "poor" end
 	slot.gold -= price
-	local mins = MEAL_MINUTES * (if table.find(slot.trainer.talents, "banquete") then 2 else 1)
+	local mins = B.Economy.MealMinutes * (if table.find(slot.trainer.talents, "banquete") then 2 else 1)
 	slot.campfire.meal = { id = id, untilTime = os.time() + mins * 60 }
 	Data.save(pl, false)
 	snapshot(pl)
@@ -193,7 +193,7 @@ function S.start()
 		if item == "seal" then price = PRICES.seal
 		elseif item == "oil" then price = PRICES.oil
 		elseif item == "sling" or item == "bow" then price = PRICES[item]
-		elseif Gear.Relics[item] then price = RELIC_PRICE
+		elseif Gear.Relics[item] then price = PRICES.relic
 		elseif item == "upgrade" then
 			price = Gear.UpgradeCosts[Gear.weaponLevel(slot.trainer, slot.trainer.weapon) + 1]
 			if not price then return notice(pl, "maxweapon") end

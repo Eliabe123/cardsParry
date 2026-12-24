@@ -55,6 +55,7 @@ local TABS = {
 local NOTICE: { [string]: { any } } = {
 	far = { "Chegue perto da fogueira ou da banca.", "Get close to the campfire or the stall.", true },
 	rested = { "Você descansou. Frasco cheio.", "You rested. Flask is full." },
+	calmed = { "Você descansou. Frasco cheio, e as criaturas se acalmaram: a Sequência recomeça.", "You rested. Flask is full, and the creatures calmed down: your Streak starts over." },
 	locked = { "Você ainda não tem isso.", "You don't have that yet.", true },
 	poor = { "Ouro insuficiente.", "Not enough gold.", true },
 	cooked = { "Refeição pronta! Dura 30 minutos.", "Meal ready! Lasts 30 minutes." },
@@ -172,7 +173,7 @@ local function campTab(s: any)
 		if s.gold < (d[6] :: number) then off(b) end
 	end
 	for el, n in s.campfire.oils or {} do
-		if n > 0 and Gear.Oils[el] then row(l, L("Óleo de ", "Oil: ") .. Text.pick(Gear.Oils[el]), L(("Seus ataques levam %s por mais %d luta(s)."):format(Text.get(el), n), ("Your attacks carry %s for %d more fight(s)."):format(Text.get(el), n)), nil, nil, { icon = "oil", tone = Cards.Elements[el] }) end
+		if n > 0 and Gear.Oils[el] then row(l, L("Óleo de ", "Oil: ") .. Text.pick(Gear.Oils[el]), L(("Sua Mira aplica %s por mais %d luta(s)."):format(Text.get(el), n), ("Your Aim applies %s for %d more fight(s)."):format(Text.get(el), n)), nil, nil, { icon = "oil", tone = Cards.Elements[el] }) end
 	end
 	if os.clock() - dailyAsked > 5 then dailyAsked = os.clock() Net.fire("DailyStart", { info = true }) end
 	section(l, L("MEMÓRIA DO DIA", "MEMORY OF THE DAY"))
@@ -235,7 +236,7 @@ local function cardDetail(s: any, u: string)
 	end, canRel)
 	local pa = Cards.passiveOf(c.species)
 	row(l, nm(pa.name), nm(pa.desc))
-	for _, t in sp.techs do row(l, ("%s   %d AP"):format(nm(t.name), t.ap), if t.kind == "heal" then L("Cura quem precisa mais.", "Heals who needs it most.") elseif t.kind == "buff" then L("Aumenta o ataque do grupo.", "Raises the group's attack.") else L(("Poder %d"):format(t.power), ("Power %d"):format(t.power)) .. (if t.kind == "shield" then L(" e escudo", " and shield") elseif t.kind == "react" then L(", forte com reação", ", strong with reactions") else "")) end
+	for _, t in sp.techs do row(l, ("%s   %d AP"):format(nm(t.name), t.ap), if t.kind == "heal" then L(("Cura %d%% da vida de todos."):format(B.Combat.MendHeal * 100 + 0.5), ("Heals everyone for %d%% of health."):format(B.Combat.MendHeal * 100 + 0.5)) elseif t.kind == "buff" then L("Aumenta o ataque do grupo.", "Raises the group's attack.") else L(("Poder %d"):format(t.power), ("Power %d"):format(t.power)) .. (if t.kind == "shield" then L(" e escudo", " and shield") elseif t.kind == "react" then L(", forte com reação", ", strong with reactions") else "")) end
 	-- Focus
 	local cur: { [string]: string } = table.clone(c.focus or {})
 	section(l, ("FOCUS   %d/%d "):format(Focus.spent(cur), Focus.points(sync)) .. L("pontos. Refazer um galho custa 50.", "points. Redoing a branch costs 50."))
@@ -263,7 +264,7 @@ local ELS = { "Fire", "Water", "Lightning", "Wind", "Earth" }
 local function cardsTab(s: any)
 	if pick and s.cards[pick] then return cardDetail(s, pick) end
 	pick = nil
-	local res = DeckV.validate(s.deck, s.cards, s.trainer.level, if table.find(s.trainer.talents, "laco_forte") then 1.2 else 1)
+	local res = DeckV.validate(s.deck, s.cards, s.trainer.level, if table.find(s.trainer.talents, "laco_forte") then B.Deck.StrongBond else 1)
 	for i = 1, B.Deck.Size do
 		local u = s.deck[i]
 		local x = (i - 1) * 82
@@ -386,7 +387,7 @@ local function shopTab(s: any)
 		row(l, head, sub, if owned then L("Já é seu", "Owned") else tostring(price), function() if not owned then Net.fire("Buy", data) end end, { off = owned or s.gold < price, coin = not owned, icon = icon, tone = tone })
 	end
 	row(l, L("Banca da Dona Brasa", "Dona Brasa's stall"), L("Compre perto dela. De noite ela atende na fogueira.", "Buy next to her. At night she serves by the campfire."), nil, nil, { icon = "shop" })
-	item(L("Carta de Selo", "Seal Card"), L("Prende uma criatura enfraquecida.", "Binds a weakened creature."), 40, { item = "seal" }, false, "seal")
+	item(L("Carta de Selo", "Seal Card"), L("Prende uma criatura enfraquecida.", "Binds a weakened creature."), B.Economy.Prices.seal, { item = "seal" }, false, "seal")
 	local tr = s.trainer
 	local lv = Gear.weaponLevel(tr, tr.weapon)
 	local cost = Gear.UpgradeCosts[lv + 1]
@@ -396,9 +397,9 @@ local function shopTab(s: any)
 	else
 		row(l, weaponName(tr, tr.weapon), L("No máximo. A Dona Brasa não acha mais onde bater.", "Maxed out. Dona Brasa can't find a spot left to hammer."), nil, nil, { icon = tr.weapon })
 	end
-	for _, el in ELS do item(L("Óleo de ", "Oil: ") .. Text.pick(Gear.Oils[el]), L(("Ataques com %s por 3 lutas. Só um óleo por vez."):format(Text.get(el)), ("Attacks with %s for 3 fights. One oil at a time."):format(Text.get(el))), 60, { item = "oil", element = el }, false, "oil", Cards.Elements[el]) end
-	for _, id in { "sling", "bow" } do item(nm(Gear.Weapons[id].name), nm(Gear.Weapons[id].desc), 250, { item = id }, s.flags["own_" .. id] == true, id) end
-	for _, id in Gear.RelicOrder do item(nm(Gear.Relics[id].name), nm(Gear.Relics[id].desc), 180, { item = id }, s.flags["relic_" .. id] == true, id) end
+	for _, el in ELS do item(L("Óleo de ", "Oil: ") .. Text.pick(Gear.Oils[el]), L(("Sua Mira aplica %s por 3 lutas. Só um óleo por vez."):format(Text.get(el)), ("Your Aim applies %s for 3 fights. One oil at a time."):format(Text.get(el))), B.Economy.Prices.oil, { item = "oil", element = el }, false, "oil", Cards.Elements[el]) end
+	for _, id in { "sling", "bow" } do item(nm(Gear.Weapons[id].name), nm(Gear.Weapons[id].desc), B.Economy.Prices[id], { item = id }, s.flags["own_" .. id] == true, id) end
+	for _, id in Gear.RelicOrder do item(nm(Gear.Relics[id].name), nm(Gear.Relics[id].desc), B.Economy.Prices.relic, { item = id }, s.flags["relic_" .. id] == true, id) end
 end
 
 -- ===== Álbum =====
@@ -614,7 +615,9 @@ function H.start()
 	Net.on("PartyInvited", function(d) showInvite(d.from) end)
 	Net.on("TrainerNotice", function(d)
 		local n = NOTICE[d.key]
-		if n then UI.toast(L(n[1], n[2]), if n[3] then T.bad else T.good, 2.4) end
+		if not n then return end
+		local mins = if d.key == "cooked" then (if table.find((DataC.slot() :: any).trainer.talents, "banquete") then 2 else 1) * B.Economy.MealMinutes else 0
+		UI.toast((L(n[1], n[2]):gsub("30", if mins > 0 then tostring(mins) else "30")), if n[3] then T.bad else T.good, 2.4)
 	end)
 end
 return H

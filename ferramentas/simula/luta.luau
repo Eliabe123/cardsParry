@@ -148,7 +148,8 @@ function L.new(root)
 						local hard = (if h.Kind == "Delayed" then hb.trick else 1) * (if h.FakeAtMs then hb.trick else 1)
 						local p = (if act == "Parry" then hb.parry else hb.dodge) * hard
 						if math.random() < p then
-							table.insert(presses, { AtMs = h.ImpactMs - 70, Action = act })
+							-- Esquiva vale em 220 ms, mas só os últimos 150 ms são a Perfeita: quem esquiva não acerta sempre o miolo
+							table.insert(presses, { AtMs = h.ImpactMs - (if act == "Dodge" then math.random(10, 215) else 70), Action = act })
 						elseif act ~= "TrapTrigger" and math.random() < 0.5 then
 							table.insert(presses, { AtMs = h.ImpactMs - 330, Action = act }) -- apertou cedo
 						end
