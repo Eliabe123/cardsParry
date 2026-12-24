@@ -18,6 +18,8 @@ Quem vende é o comerciante da vila. O jogador começa com 10 Selos. **Meta:** u
 
 **Óleo de elemento:** feito na fogueira. A arma passa a aplicar aquele elemento por 3 lutas.
 
+**Melhorar a arma:** com a Dona Brasa, até +5. Cada nível dá `+5%` no dano do Treinador e na Postura dos tiros, e vale só para aquela arma. Custa 120, 280, 600, 1.100 e 1.800. É para onde vai o ouro de quem joga muito.
+
 Pó de Eco é material, não moeda. Cada moeda só aparece na tela quando o jogador chega ao sistema dela.
 
 ## Loja do lançamento

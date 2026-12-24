@@ -71,6 +71,8 @@ for person = 1, N do
 			for _, u in slot.deck do local c = slot.cards[u] if not c.focus and slot.gold > 50 then c.focus = G.bestFocus(c.sync + c.affinity, if math.random() < 0.6 then "atk" else "hp") end end
 			for _, r in { "selo", "perola", "lente" } do if #slot.trainer.relics < 2 and slot.gold >= 180 + 60 and not table.find(slot.trainer.relics, r) then slot.gold -= 180 table.insert(slot.trainer.relics, r) end end
 			if slot.trainer.weapon == "crossbow" and slot.gold >= 320 then slot.gold -= 250 slot.trainer.weapon = "bow" end
+			-- melhora a arma quando sobra ouro (guarda 150 para Selos e óleo)
+			if process.env.ARMA ~= "0" and G.Gear.UpgradeCosts then while true do local n = G.Gear.weaponLevel(slot.trainer, slot.trainer.weapon) local c = G.Gear.UpgradeCosts[n + 1] if not c or slot.gold < c + 150 or slot.trainer.weapon == "crossbow" then break end slot.gold -= c slot.trainer.weaponLevels[slot.trainer.weapon] = n + 1 tot.arma = (tot.arma or 0) + c end end
 			while slot.seals < 5 and slot.gold >= 80 do slot.gold -= 40 slot.seals += 1 end
 			build(slot)
 		end
@@ -122,4 +124,4 @@ local function show(k)
 end
 for _, l in { 3, 5, 7, 9, 12, 14, 17, 20 } do show("nivel" .. l) end
 for _, b in G.Enemies.BossOrder do show(b) end
-print(("  espécies no fim %.0f, ouro sobrando %.0f, derrotas para Chefe %.1f, para criatura %.1f"):format(tot.cards / N, tot.gold / N, tot.losses / N, tot.mobLoss / N))
+print(("  espécies no fim %.0f, ouro sobrando %.0f (gasto na arma %.0f), derrotas para Chefe %.1f, para criatura %.1f"):format(tot.cards / N, tot.gold / N, (tot.arma or 0) / N, tot.losses / N, tot.mobLoss / N))

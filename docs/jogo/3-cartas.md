@@ -97,9 +97,9 @@ Toda carta nasce no servidor com `UUID` próprio. Carta capturada vai direto par
 
 | Maestria | O que faz |
 | :--- | :--- |
-| Faísca | Estados elementais duram 1 rodada a mais |
+| Faísca | Estados duram 1 rodada a mais, e alvo com estado leva `10%` a mais de você |
 | Detonar | Reação causa 25% a mais |
-| Economia | Técnica com vantagem de elemento custa `-1 AP` (mínimo 1) |
+| Economia | Técnica de `3 AP` ou mais custa `1 AP` a menos |
 | ◆ Corrente | Reação em Dupla dá `+1 AP` aos dois. Sozinho: toda reação dá `+1 AP` |
 
 | Espírito | O que faz |
