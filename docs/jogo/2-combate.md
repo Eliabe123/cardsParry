@@ -89,7 +89,7 @@ De `D` a `SS`, e cada degrau pede mais que o anterior. Sobe com Parry, reação 
 
 ## Tipos de luta
 * **Mob comum:** cerca de 1 minuto, com combos de 1 a 3 golpes. Atacar primeiro no mapa dá `+2 AP`. A criatura acompanha o nível de quem chega perto (1 abaixo), até o teto da área: 10 na Lagoa e na Campina, 14 nas Ruínas e no Morro, 20 na Mata Funda. Em grupo vale o nível mais baixo. Inimigo 5 níveis ou mais abaixo foge.
-* **Sequência:** do nível 3 em diante, cada vitória seguida contra criaturas deixa a próxima 12% mais forte de golpe (até 20) e rende `+2%` de Gold e `+1%` de XP. Perder ou fugir zera. Em grupo, vale a menor sequência. É o que mantém a luta comum viva para quem já aprendeu.
+* **Sequência:** do nível 3 em diante, cada vitória seguida contra criaturas deixa a próxima 12% mais forte de golpe (até 20) e rende `+2%` de Gold e `+1%` de XP. Perder, fugir ou descansar zera. Em grupo, vale a menor sequência. É o que mantém a luta comum viva para quem já aprendeu.
 * **A memória se rasga:** luta de Boss que passa do turno 20 esquenta. Cada turno a mais deixa os golpes **dos dois lados** 5% mais fortes, até o dobro. Ninguém fica preso numa luta sem fim.
 * **Boss:** 3 a 8 minutos (até 10 em grupo), com 3 fases que mudam o ritmo, a música e a arena (aos 66% e aos 33% da vida, marcados na barra). Quem usa Parry termina mais rápido.
 
