@@ -51,6 +51,39 @@ S.story1 = function(R, pl)
 	out.state = slot.contracts.lagoa and slot.contracts.lagoa.state
 	return out
 end
+-- liga um contrato (FxContract) para ver objetivo, seta e pistas no mapa
+S.story_on = function(R, pl)
+	local slot = R.DataService.slot(pl)
+	local cid = game.ReplicatedStorage:GetAttribute("FxContract") or "lagoa"
+	slot.tutorialDone = true
+	slot.trainer.level = math.max(slot.trainer.level, 10)
+	slot.contracts[cid] = { state = "active", clues = {} }
+	R.DataService.push(pl)
+	return cid
+end
+-- perfil cheio, para revisar as telas do Menu
+S.rich = function(R, pl)
+	local D = R.DataService
+	local slot = D.slot(pl)
+	slot.tutorialDone = true slot.gold = 4200 slot.seals = 14
+	slot.trainer.level = 14 slot.trainer.xp = 60
+	local n = 0
+	for _, id in { "gotinha", "pluma", "cascalho", "maresia", "fagulha", "zunido", "chispa", "ventania", "tocaia", "raiz", "gotinha", "gotinha", "lume" } do
+		local c = D.newCard(id, { origin = "capture" })
+		c.focusPoints = 3 c.affinity = n * 9 c.shiny = n == 5
+		D.addCard(pl, c, "teste") n += 1
+	end
+	local i = 0
+	for u in slot.cards do if i < 4 and not table.find(slot.deck, u) then table.insert(slot.deck, u) i += 1 end end
+	D.push(pl)
+	return { cartas = n + 1, deck = #slot.deck }
+end
+S.story_info = function(R, pl)
+	local slot = R.DataService.slot(pl)
+	local out = {}
+	for id, c in slot.contracts do local n = 0 for _ in c.clues do n += 1 end out[id] = c.state .. " " .. n .. (if c.ending then " " .. c.ending else "") end
+	return out
+end
 S.storyState = function(R, pl)
 	local slot = R.DataService.slot(pl)
 	local c = slot.contracts.lagoa
@@ -80,6 +113,12 @@ S.meal1 = function(R, pl)
 	return out
 end
 -- #38 laboratório de efeitos (só teste no Studio): luta comum longa, Break e Overdrive sob comando. FxDelay (RS) = espera antes do golpe; FxOdBreak = Overdrive que também quebra
+-- a luta aberta pelo cenário ou, se não houver, a que o jogador está lutando agora
+local function cur(R: any, pl: Player): any
+	if R.__fxB then return R.__fxB end
+	for _, b in R.CombatService.all() do if b.byUser[pl.UserId] then return b end end
+	return nil
+end
 S.fx_go = function(R, pl)
 	local C = R.CombatService
 	local t = os.clock()
@@ -96,7 +135,7 @@ S.fx_go = function(R, pl)
 	return { id = b.id, eHp = b.enemy.hp, post = b.enemy.posture, maxPost = b.enemy.maxPosture }
 end
 local function fxWait(R, pl)
-	local b = R.__fxB
+	local b = cur(R, pl)
 	if not b or b.done then return nil, "sem luta" end
 	local t = os.clock()
 	while (b.phase ~= "player" or b.byUser[pl.UserId].mainDone) and os.clock() - t < 25 do task.wait(0.2) end
@@ -128,19 +167,19 @@ S.fx_od = function(R, pl)
 	return "overdrive agendado em " .. d .. (if brk then " (com break)" else "")
 end
 S.fx_status = function(R, pl)
-	local b = R.__fxB
+	local b = cur(R, pl)
 	if not b then return "sem luta" end
 	local q = b.byUser[pl.UserId]
 	return { done = b.done, phase = b.phase, turn = b.turn, broken = b.enemy.broken, post = b.enemy.posture, hp = b.enemy.hp, od = q.overdrive, mainDone = q.mainDone, pHp = q.hp }
 end
 S.fx_hp = function(R, pl)
-	local b = R.__fxB
+	local b = cur(R, pl)
 	if not b then return "sem luta" end
 	b.enemy.hp = math.max(1, math.floor(b.enemy.maxHp * (tonumber(game.ReplicatedStorage:GetAttribute("FxHp")) or 0.5)))
 	return b.enemy.hp
 end
 S.fx_lose = function(R, pl)
-	local b = R.__fxB
+	local b = cur(R, pl)
 	if not b then return "sem luta" end
 	pl:SetAttribute("DevBot", nil)
 	b.byUser[pl.UserId].hp = 1
@@ -149,13 +188,22 @@ S.fx_lose = function(R, pl)
 	return "ok"
 end
 S.fx_seal = function(R, pl)
-	local b = R.__fxB
+	local b = cur(R, pl)
 	if not b then return "sem luta" end
 	R.CombatService.act(pl, { action = "Seal", battleId = b.id })
 	return "ok"
 end
+-- como fx_seal, mas sem a primeira captura garantida: numa criatura rara quase sempre escapa
+S.fx_seal_fail = function(R, pl)
+	local b = cur(R, pl)
+	if not b then return "sem luta" end
+	R.DataService.slot(pl).firstCaptureDone = true
+	b.enemy.broken = false
+	R.CombatService.act(pl, { action = "Seal", battleId = b.id })
+	return { seals = R.DataService.slot(pl).seals, captured = b.captured ~= nil }
+end
 S.fx_end = function(R, pl)
-	local b = R.__fxB
+	local b = cur(R, pl)
 	pl:SetAttribute("DevBot", nil)
 	if b and not b.done then b.enemy.hp = 1 end
 	R.__fxB = nil

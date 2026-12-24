@@ -10,6 +10,7 @@ local RS = game:GetService("ReplicatedStorage")
 local Lib = script.Parent.Parent.Lib
 local UI = require(Lib.UI)
 local Sfx = require(Lib.Sfx)
+local Input = require(Lib.Input)
 local Text = require(RS.Shared.Configs.Text)
 local Story = require(RS.Shared.Configs.Story)
 local W = require(RS.Shared.Configs.World)
@@ -62,7 +63,7 @@ end
 local function keyText(p: ProximityPrompt): string?
 	local pref = UserInputService.PreferredInput
 	if pref == Enum.PreferredInput.Touch then return nil end
-	if pref == Enum.PreferredInput.Gamepad then return if p.GamepadKeyCode == Enum.KeyCode.ButtonY then "Y" else "X" end
+	if pref == Enum.PreferredInput.Gamepad then return Input.padName(p.GamepadKeyCode) end
 	return p.KeyboardKeyCode.Name
 end
 
@@ -90,7 +91,7 @@ local function show(p: ProximityPrompt)
 	if key then
 		local cap = UI.frame(btn, { Size = UDim2.fromOffset(32, 32), Position = UDim2.fromOffset(8, 8), BackgroundColor3 = color, ZIndex = 2 })
 		UI.corner(cap, 6)
-		UI.label(cap, key, { Size = UDim2.fromScale(1, 1), TextColor3 = T.bg, Font = T.fontBold, TextSize = 18, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 3 })
+		UI.label(cap, key, { Size = UDim2.fromScale(1, 1), TextColor3 = T.bg, Font = T.fontBold, TextSize = if #key > 2 then 10 else 18, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 3 })
 		x = 48
 	end
 	UI.label(btn, verb, { Size = UDim2.new(1, -x - 8, 0, 22), Position = UDim2.fromOffset(x, 4), Font = T.fontBold, TextSize = 17, ZIndex = 2, TextWrapped = false })

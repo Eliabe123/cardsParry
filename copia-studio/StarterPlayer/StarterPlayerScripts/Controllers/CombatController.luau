@@ -21,6 +21,7 @@ local B = require(RS.Shared.Configs.BalanceConfig)
 local CM = require(RS.Shared.Logic.CombatMath)
 local Text = require(RS.Shared.Configs.Text)
 local Data = require(script.Parent.DataController)
+local WorldCamera = require(script.Parent.WorldCamera)
 local T = UI.T
 local lp = Players.LocalPlayer
 local C = {}
@@ -33,7 +34,7 @@ local els: { [string]: any } = {}
 local view: { [string]: any } = {}
 local mode = "wait" -- wait | player | defense | qte | result
 local menu = "main"
-local savedCam: { type: Enum.CameraType, subject: Instance?, fov: number }? = nil
+local tookCam = false -- a câmera do mundo está com a luta
 local conns: { RBXScriptConnection } = {}
 local hitstopUntil = 0
 local pattern: any = nil
@@ -107,6 +108,7 @@ local function cardView(userId: number, species: string, pos: Vector3)
 	part.Anchored = true part.CanCollide = false part.Transparency = 1 part.Size = Vector3.one part.Position = pos
 	part.Parent = workspace
 	local bb, an = Animator.billboard(part, { kind = "creature", species = species }, 4.4, 0)
+	bb.MaxDistance = math.huge -- a arena fica longe do mapa
 	bb.Parent = part
 	view["card_" .. userId] = part
 	view["cardAn_" .. userId] = an
@@ -149,6 +151,7 @@ local function standIn(userId: number, pose: string)
 	part.Anchored = true part.CanCollide = false part.CanQuery = false part.Transparency = 1 part.Size = Vector3.one part.Position = pos
 	part.Parent = workspace
 	local bb, an = Animator.billboard(part, { kind = "trainer", appearance = r.anim.spec.appearance }, 6.2, 0.1)
+	bb.MaxDistance = math.huge
 	bb.Parent = part
 	an:setBase(pose)
 	view["stand_" .. userId] = part
@@ -172,7 +175,7 @@ end
 local function setupScene(info: any, enemyInfo: any)
 	clearView()
 	local cam = workspace.CurrentCamera
-	if not savedCam then savedCam = { type = cam.CameraType, subject = cam.CameraSubject, fov = cam.FieldOfView } end
+	tookCam = true
 	cam.CameraType = Enum.CameraType.Scriptable
 	cam.FieldOfView = 52
 	local c = info.center :: Vector3
@@ -192,6 +195,7 @@ local function setupScene(info: any, enemyInfo: any)
 	view.enemyPart = part
 	view.enemyBoss = enemyInfo.isBoss
 	local bb, an = Animator.billboard(part, { kind = "creature", species = enemyInfo.species }, size, size * 0.28, true)
+	bb.MaxDistance = math.huge
 	bb.Parent = part
 	an:play("appear")
 	an:warm({ "idle", "windup", "attack", "hurt" }, true)
@@ -282,6 +286,7 @@ local function buildGui()
 		els["b_" .. name] = UI.button(els.actions, L(name), cb, { Size = UDim2.fromOffset(86, 52), Position = UDim2.fromOffset((i - 1) * 89.3, 52), BackgroundColor3 = color, TextSize = 17 })
 	end
 	ab("attack", 1, Color3.fromRGB(110, 50, 60), function() fire("Basic") end)
+	els.b_attack:SetAttribute("PadFirst", true)
 	ab("cards", 2, Color3.fromRGB(60, 70, 120), function() menu = "cards" C.refresh() end)
 	ab("aim", 3, Color3.fromRGB(60, 100, 90), function() fire("Aim") end)
 	ab("tactic", 4, Color3.fromRGB(90, 70, 120), function() menu = "tactic" C.refresh() end)
@@ -290,6 +295,8 @@ local function buildGui()
 	els.parryBtn = UI.button(els.defense, L("parry"), nil, { Size = UDim2.fromOffset(175, 104), Position = UDim2.fromOffset(0, 0), BackgroundColor3 = Color3.fromRGB(26, 90, 120), TextSize = 28 })
 	els.dodgeBtn = UI.button(els.defense, L("dodge"), nil, { Size = UDim2.fromOffset(175, 104), Position = UDim2.fromOffset(179, 0), BackgroundColor3 = Color3.fromRGB(110, 90, 30), TextSize = 28 })
 	els.trapBtn = UI.button(els.defense, L("trap"), nil, { Size = UDim2.fromOffset(150, 46), Position = UDim2.fromOffset(-250, -52), BackgroundColor3 = Color3.fromRGB(90, 50, 130), TextSize = 15, Visible = false })
+	-- no controle, defesa é direto no botão: nada fica selecionado
+	for _, b in { els.parryBtn, els.dodgeBtn, els.trapBtn } do b.Selectable = false end
 	bound[#bound + 1] = Input.bindButton("Parry", els.parryBtn)
 	bound[#bound + 1] = Input.bindButton("Dodge", els.dodgeBtn)
 	bound[#bound + 1] = Input.bindButton("Trap", els.trapBtn)
@@ -300,6 +307,7 @@ local function buildGui()
 	els.qteZone = UI.frame(els.qteTrack, { Size = UDim2.fromScale(0.1, 1), BackgroundColor3 = T.good, BackgroundTransparency = 0.25, ZIndex = 10 })
 	els.qteMark = UI.frame(els.qteTrack, { Size = UDim2.new(0, 6, 1.4, 0), Position = UDim2.new(0, 0, -0.2, 0), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 11 })
 	els.qteBtn = UI.button(root, L("nowQTE"), nil, { Size = UDim2.fromOffset(354, 54), Position = UDim2.new(1, -360, 1, -60), BackgroundColor3 = Color3.fromRGB(30, 110, 70), TextSize = 26, Visible = false, ZIndex = 8 })
+	els.qteBtn.Selectable = false
 	bound[#bound + 1] = Input.bindButton("Confirm", els.qteBtn)
 	-- submenu: troca de lugar com os botões; com mais de 6 opções, rola
 	els.sub = UI.new("ScrollingFrame", root, { Size = STRIP.size, Position = STRIP.pos, BackgroundTransparency = 1, BorderSizePixel = 0, Visible = false, ZIndex = 6, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollingDirection = Enum.ScrollingDirection.Y, ScrollBarThickness = 5, ScrollBarImageColor3 = T.accent, ClipsDescendants = true })
@@ -401,6 +409,9 @@ local function callout(text: string, color: Color3, secs: number)
 	end)
 end
 
+-- o que está acontecendo agora, para o professor da primeira luta (Controllers/Coach)
+function C.peek(): any return { active = active, mode = mode, menu = menu, els = els, state = state, defense = defense } end
+
 -- ===== Render =====
 function C.refresh()
 	if not active or not state or not gui then return end
@@ -491,7 +502,7 @@ function C.refresh()
 	if els.sub.Visible then els.actions.Visible = false end
 	els.trapBtn.Visible = y.trap and mode == "defense"
 	if mode == "player" then
-		if y.mainDone then say(L("waiting"), T.dim) elseif y.downed then say(L("down"), T.bad) else say(L("yourTurn"), T.text) end
+		if y.mainDone then say(if #s.others > 0 then L("waiting") else "", T.dim) elseif y.downed then say(L("down"), T.bad) else say(L("yourTurn"), T.text) end
 	end
 end
 
@@ -861,13 +872,16 @@ local function closeAll()
 	-- ninguém leva a queda, o cansaço ou a comemoração para o mapa
 	for _, pl in Players:GetPlayers() do local r = userRig(pl.UserId) if r then r.anim:reset() r.anim:trim() end end
 	local cam = workspace.CurrentCamera
-	if savedCam then
-		cam.CameraType = savedCam.type
-		cam.FieldOfView = savedCam.fov
+	if tookCam then
+		-- volta sempre ao enquadramento do mundo: a luta pode ter começado no meio de um filme, com a câmera dele
+		tookCam = false
+		cam.CameraType = Enum.CameraType.Custom
+		cam.FieldOfView = WorldCamera.FOV
 		local ch = lp.Character
 		local hum = ch and ch:FindFirstChildOfClass("Humanoid")
 		if hum then cam.CameraSubject = hum end
-		savedCam = nil
+		local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if root then task.spawn(WorldCamera.settle, root) end
 	end
 	Animator.paused = false
 end
@@ -1147,6 +1161,7 @@ local function onStarted(info: any)
 	conns[#conns + 1] = Input.onPressed("Confirm", function(t) if mode == "qte" and qte then qteSend((t - qte.start) * 1000) end end)
 	conns[#conns + 1] = Input.onPressed("Attack", function() if mode == "player" and state and not state.you.mainDone then fire("Basic") end end)
 	conns[#conns + 1] = Input.onPressed("Aim", function() if mode == "player" and state and not state.you.mainDone then fire("Aim") end end)
+	conns[#conns + 1] = Input.onPressed("Cancel", function() if mode == "player" and menu ~= "main" then menu = "main" C.refresh() end end)
 	conns[#conns + 1] = Input.onPressed("Tactic", function() if mode == "player" then menu = if menu == "tactic" then "main" else "tactic" C.refresh() end end)
 end
 

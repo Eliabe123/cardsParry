@@ -75,9 +75,9 @@ S.Cutscenes = {
 S.Credits = { "cardsParry", "Design, código e arte procedural: Claude (Anthropic)", "Direção do projeto: o dono do jogo", "Obrigado por lembrar deles." }
 
 S.Past = { -- o passado muda falas, dá bônus no d20 em certos contratos e escolhe o atributo do 1º Talento
-	cacador = { pt = "Caçador", en = "Hunter", attr = "arm", bonus = { vento = 2 } },
-	pescador = { pt = "Pescador", en = "Fisher", attr = "ref", bonus = { lagoa = 2 } },
-	ferreiro = { pt = "Ferreiro", en = "Smith", attr = "vit", bonus = { ruina = 2 } },
+	cacador = { pt = "Caçador", en = "Hunter", attr = "arm", bonus = { vento = 2 }, prop = "hood", who = "Tito", line = { pt = "Você sabia escutar o mato.", en = "You knew how to hear the woods." } },
+	pescador = { pt = "Pescador", en = "Fisher", attr = "ref", bonus = { lagoa = 2 }, prop = "hat", who = "Mara", line = { pt = "Você sabia esperar.", en = "You knew how to wait." } },
+	ferreiro = { pt = "Ferreiro", en = "Smith", attr = "vit", bonus = { ruina = 2 }, prop = "apron", who = "Dona Brasa", line = { pt = "Você sabia consertar.", en = "You knew how to mend." } },
 }
 S.PastOrder = { "cacador", "pescador", "ferreiro" }
 S.Narrator = {

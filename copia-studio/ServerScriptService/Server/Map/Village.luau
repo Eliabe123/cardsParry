@@ -10,7 +10,7 @@ local HEART = Vector3.new(0, 0, 14)
 
 local function plaza(root: Instance)
 	-- calçada em anéis, com a borda comida
-	local a, b, line = rgb(214, 188, 142), rgb(202, 172, 126), rgb(176, 144, 108)
+	local a, b, line = rgb(202, 174, 130), rgb(188, 158, 114), rgb(164, 132, 98)
 	K.paint(root, -42, -34, 42, 52, 2, 0.62, function(x, z)
 		local d = math.sqrt(x * x + (z - 8) ^ 2) + math.noise(x * 0.12, z * 0.12, 3) * 5
 		if d > 37 then return nil end

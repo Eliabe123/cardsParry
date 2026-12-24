@@ -1,7 +1,17 @@
 --!strict
 -- Entrada pelo Input Action System: uma ação, vários dispositivos (teclado, controle, botão de toque).
 local RS = game:GetService("ReplicatedStorage")
+local Text = require(RS.Shared.Configs.Text)
 local I = {}
+-- nome de tecla como a pessoa conhece, e não como o motor chama
+local NAMES: { [string]: { pt: string, en: string } } = {
+	Space = { pt = "Espaço", en = "Space" }, LeftShift = { pt = "Shift", en = "Shift" }, Return = { pt = "Enter", en = "Enter" }, Backspace = { pt = "Apagar", en = "Backspace" },
+	Square = { pt = "Quadrado", en = "Square" }, Triangle = { pt = "Triângulo", en = "Triangle" }, Circle = { pt = "Bolinha", en = "Circle" }, Cross = { pt = "X", en = "Cross" },
+}
+local function nice(s: string): string
+	local n = NAMES[s]
+	return if n then (if Text.lang == "en" then n.en else n.pt) else s
+end
 local ctx: InputContext? = nil
 local actions: { [string]: InputAction } = {}
 local keys: { [string]: { Enum.KeyCode } } = {
@@ -9,7 +19,9 @@ local keys: { [string]: { Enum.KeyCode } } = {
 	Trap = { Enum.KeyCode.E, Enum.KeyCode.L }, Attack = { Enum.KeyCode.Q }, Aim = { Enum.KeyCode.R }, Tactic = { Enum.KeyCode.T },
 	Confirm = { Enum.KeyCode.Return }, Cancel = { Enum.KeyCode.Backspace }, Menu = { Enum.KeyCode.M },
 }
-local pads: { [string]: Enum.KeyCode } = { Parry = Enum.KeyCode.ButtonX, Dodge = Enum.KeyCode.ButtonB, Trap = Enum.KeyCode.ButtonY, Attack = Enum.KeyCode.ButtonR1, Aim = Enum.KeyCode.ButtonL1, Confirm = Enum.KeyCode.ButtonA }
+local pads: { [string]: Enum.KeyCode } = { Parry = Enum.KeyCode.ButtonX, Dodge = Enum.KeyCode.ButtonB, Trap = Enum.KeyCode.ButtonY, Attack = Enum.KeyCode.ButtonR1, Aim = Enum.KeyCode.ButtonL1, Confirm = Enum.KeyCode.ButtonA, Cancel = Enum.KeyCode.ButtonB, Menu = Enum.KeyCode.ButtonSelect }
+local UIS = game:GetService("UserInputService")
+local STUDIO = game:GetService("RunService"):IsStudio()
 
 function I.init()
 	if ctx then return end
@@ -49,15 +61,29 @@ function I.onPressed(name: string, fn: (t: number) -> ()): RBXScriptConnection
 	I.init()
 	return actions[name].Pressed:Connect(function() fn(os.clock()) end)
 end
--- Texto da tecla para mostrar na tela
+-- com o que a pessoa está jogando agora
+function I.mode(): string
+	if STUDIO and RS:GetAttribute("DevPad") then return "pad" end -- só para testar sem controle na mão
+	local p = UIS.PreferredInput
+	return if p == Enum.PreferredInput.Touch then "touch" elseif p == Enum.PreferredInput.Gamepad then "pad" else "keys"
+end
+function I.onMode(fn: (string) -> ()): RBXScriptConnection
+	return UIS:GetPropertyChangedSignal("PreferredInput"):Connect(function() fn(I.mode()) end)
+end
+-- nome do botão no controle da pessoa: X no Xbox, Square no PlayStation
+function I.padName(k: Enum.KeyCode): string
+	local s = UIS:GetStringForKeyCode(k)
+	if s == "" then s = k.Name end
+	return nice((s:gsub("^Button", "")))
+end
+-- Texto da tecla (ou do botão do controle) para mostrar na tela
 function I.keyLabel(name: string): string
+	if I.mode() == "pad" and pads[name] then return I.padName(pads[name]) end
 	local k = keys[name]
-	return if k then k[1].Name else ""
+	return if k then nice(k[1].Name) else ""
 end
 -- quem joga no toque não vê nome de tecla
 function I.isTouch(): boolean
-	local U = game:GetService("UserInputService")
-	local ok, v = pcall(function() return (U :: any).PreferredInput == (Enum :: any).PreferredInput.Touch end)
-	return if ok then v else U.TouchEnabled and not U.KeyboardEnabled
+	return I.mode() == "touch"
 end
 return I

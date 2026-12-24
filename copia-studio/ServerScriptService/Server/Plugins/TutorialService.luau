@@ -18,10 +18,10 @@ function S.start()
 		end
 		if slot.tutorialDone then return end
 		Combat.begin({ pl }, { kind = "mob", species = "gotinha", level = 1, firstStrike = true, tutorial = true, onEnd = function(result: string)
-			if result == "Victory" or result == "Captured" then
-				slot.tutorialDone = true Data.save(pl, false) Data.push(pl)
-				Router.send("TutorialDone", pl, { skipped = false })
-			end
+			-- perder também encerra a aula: antes, quem perdia ficava sem objetivo e sem escolher o passado
+			if not pl.Parent then return end
+			slot.tutorialDone = true Data.save(pl, false) Data.push(pl)
+			Router.send("TutorialDone", pl, { skipped = false, won = result == "Victory" or result == "Captured" })
 		end })
 	end })
 end

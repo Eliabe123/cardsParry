@@ -2,6 +2,7 @@
 -- Menu de exploração (tecla M): Fogueira, Cartas, Treinador, Loja, Álbum, Grupo e Opções. Todo pedido passa pelo servidor.
 local RS = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
 local Lib = script.Parent.Parent.Lib
 local UI = require(Lib.UI)
 local Input = require(Lib.Input)
@@ -479,7 +480,7 @@ render = function()
 end
 
 -- em luta, ou ainda olhando o resultado dela
-local function busy(): boolean return lp:GetAttribute("InBattle") ~= nil or lp:GetAttribute("Arena") ~= nil end
+local function busy(): boolean return lp:GetAttribute("InBattle") ~= nil or lp:GetAttribute("Arena") ~= nil or lp:GetAttribute("Cinema") ~= nil end
 function H.toggle(v: boolean?)
 	open = if v == nil then not open else v
 	win.Visible = open
@@ -529,14 +530,23 @@ function H.start()
 	body = UI.frame(win, { Size = UDim2.fromOffset(WIN_W - RAIL - 14, WIN_H - 58), Position = UDim2.fromOffset(RAIL + 6, 54), BackgroundTransparency = 1 })
 	local function toggleIfFree() if not busy() then H.toggle() end end
 	Input.onPressed("Menu", toggleIfFree)
-	local mb = UI.button(gui, if Input.isTouch() then "Menu" else "Menu (M)", toggleIfFree, { Size = UDim2.fromOffset(100, 44), Position = UDim2.new(1, -108, 0, 8), TextSize = 14 })
+	Input.onPressed("Cancel", function() if open and not UserInputService:GetFocusedTextBox() then H.toggle(false) end end)
+	local mb = UI.button(gui, "Menu", toggleIfFree, { Size = UDim2.fromOffset(100, 44), Position = UDim2.new(1, -108, 0, 8), TextSize = 14 })
 	menuBtn = mb
+	local function hintMenu()
+		local m = Input.mode()
+		mb.Text = if m == "keys" then ("Menu (%s)"):format(Input.keyLabel("Menu")) elseif m == "pad" then ("Menu  [%s]"):format(Input.keyLabel("Menu")) else "Menu"
+	end
+	hintMenu()
+	Input.onMode(hintMenu)
 	local function busyChanged()
 		local b = busy()
 		if b then H.toggle(false) end
 		mb.Visible = not b and not open
 	end
 	lp:GetAttributeChangedSignal("InBattle"):Connect(busyChanged)
+	lp:GetAttributeChangedSignal("Cinema"):Connect(busyChanged)
+	busyChanged()
 	lp:GetAttributeChangedSignal("Arena"):Connect(busyChanged)
 	-- vários avisos de dados no mesmo instante viram um desenho só
 	local queued = false

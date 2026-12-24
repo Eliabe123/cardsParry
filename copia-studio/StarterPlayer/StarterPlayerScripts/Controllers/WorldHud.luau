@@ -63,7 +63,7 @@ function H.goal(s: any, from: Vector3): (string?, string?, Vector3?)
 			return L("Fique mais forte", "Grow stronger"), ("%s  %d/%d"):format(L("Nível para ", "Level for ") .. nm, s.trainer.level, def.needLevel), nil
 		end
 	end
-	return L("Chefe do Dia", "Daily Boss"), L("Veja na fogueira", "Check the campfire"), W.Fires.village.pos
+	return L("Memória do Dia", "Memory of the Day"), L("Veja na fogueira", "Check the campfire"), W.Fires.village.pos
 end
 
 local function place(p: Vector3): (string?, string?)

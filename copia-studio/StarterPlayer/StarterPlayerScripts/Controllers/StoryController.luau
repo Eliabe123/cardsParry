@@ -6,6 +6,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Lib = script.Parent.Parent.Lib
 local UI = require(Lib.UI)
+local Input = require(Lib.Input)
 local Sfx = require(Lib.Sfx)
 local Animator = require(Lib.SpriteAnimator)
 local Net = require(RS.Shared.NetClient)
@@ -113,9 +114,9 @@ local function attachNpc(spot: BasePart)
 	view.Position = spot.Position + Vector3.new(0, 2.5, 0) view.Parent = workspace
 	local bb, an = Animator.billboard(view, { kind = "trainer", appearance = n.app }, 6.2, 0.1)
 	bb.Parent = view
-	UI.label(an.holder, n.name, { Size = UDim2.new(1.4, 0, 0.14, 0), Position = UDim2.new(-0.2, 0, -0.17, 0), TextXAlignment = Enum.TextXAlignment.Center, TextScaled = true, Font = T.fontBold, TextStrokeTransparency = 0.3 })
+	local tag = UI.label(an.holder, n.name, { Size = UDim2.new(1.4, 0, 0.14, 0), Position = UDim2.new(-0.2, 0, -0.17, 0), TextXAlignment = Enum.TextXAlignment.Center, TextScaled = true, Font = T.fontBold, TextStrokeTransparency = 0.3 })
 	local mark = UI.label(an.holder, "!", { Size = UDim2.fromScale(0.4, 0.3), Position = UDim2.fromScale(0.3, -0.47), TextXAlignment = Enum.TextXAlignment.Center, TextScaled = true, Font = Enum.Font.Arcade, TextColor3 = T.accent, TextStrokeTransparency = 0, TextStrokeColor3 = T.bg, Visible = false })
-	npcs[id] = { spot = spot, view = view, an = an, look = os.clock() + math.random(4, 9), near = false, mark = mark }
+	npcs[id] = { spot = spot, view = view, an = an, look = os.clock() + math.random(4, 9), near = false, mark = mark, tag = tag }
 	C.marks()
 end
 -- "!" quem tem contrato para você; "?" quem espera sua decisão
@@ -140,6 +141,7 @@ local function animateNpcs(dt: number)
 	local root = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	for id, e in npcs do
 		if not e.spot.Parent then continue end
+		e.tag.Visible = lp:GetAttribute("Cinema") == nil
 		local goal = e.spot.Position + Vector3.new(0, 2.5, 0)
 		local cur = e.view.Position
 		local nxt = cur:Lerp(goal, 1 - math.exp(-9 * dt))
@@ -183,6 +185,7 @@ function C.start()
 	nar = UI.label(gui, "", { Size = UDim2.fromOffset(560, 48), Position = UDim2.new(0.5, -280, 0, 60), Visible = false, Font = Enum.Font.Merriweather, TextSize = 16, TextColor3 = Color3.fromRGB(230, 220, 255), TextStrokeTransparency = 0.4, TextXAlignment = Enum.TextXAlignment.Center })
 	dice = UI.label(gui, "", { Size = UDim2.fromOffset(160, 90), Position = UDim2.new(0.5, -80, 0.5, -90), Visible = false, Font = T.fontBold, TextSize = 64, TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.2 })
 	Net.on("StoryView", showView)
+	Input.onPressed("Cancel", function() if dlg.Visible then closeDialog() end end)
 	Net.on("Narrator", function(d) narrate(d.text) end)
 	Net.on("ClueFound", function(d) Sfx.play("reveal") UI.toast(("%s %d/%d: %s"):format(L("Pista", "Clue"), d.n, d.total, d.text), T.accent, 6) end)
 	Net.on("StoryDone", function(d) Sfx.play("good") UI.toast(d.text, T.good, 6) end)
@@ -201,7 +204,7 @@ function C.start()
 	for _, i in CollectionService:GetTagged("NpcSpot") do if i:IsA("BasePart") then attachNpc(i) end end
 	RunService.RenderStepped:Connect(animateNpcs)
 	Data.onChange(C.marks)
-	local tap = UI.new("TextButton", dlg, { Text = "", BackgroundTransparency = 1, Size = dText.Size, Position = dText.Position, ZIndex = 4 })
+	local tap = UI.new("TextButton", dlg, { Text = "", BackgroundTransparency = 1, Size = dText.Size, Position = dText.Position, ZIndex = 4, Selectable = false })
 	tap.Activated:Connect(function() dText.MaxVisibleGraphemes = -1 end)
 	-- fecha o diálogo ao se afastar ou entrar em luta
 	task.spawn(function()

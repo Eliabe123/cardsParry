@@ -7,9 +7,9 @@ local M = {}
 
 -- cada humor: cor ambiente, cor externa, tom da tela, brilho, cor da neblina
 local HOURS = {
-	dawn = { amb = Color3.fromRGB(150, 120, 140), out = Color3.fromRGB(170, 140, 150), tint = Color3.fromRGB(255, 226, 205), bright = 1.8, haze = Color3.fromRGB(255, 190, 160) },
-	day = { amb = Color3.fromRGB(110, 120, 140), out = Color3.fromRGB(140, 150, 160), tint = Color3.fromRGB(255, 248, 238), bright = 2.4, haze = Color3.fromRGB(190, 215, 240) },
-	dusk = { amb = Color3.fromRGB(125, 105, 125), out = Color3.fromRGB(150, 120, 125), tint = Color3.fromRGB(255, 222, 195), bright = 1.9, haze = Color3.fromRGB(235, 160, 130) },
+	dawn = { amb = Color3.fromRGB(150, 120, 140), out = Color3.fromRGB(170, 140, 150), tint = Color3.fromRGB(255, 226, 205), bright = 1.5, haze = Color3.fromRGB(255, 190, 160) },
+	day = { amb = Color3.fromRGB(110, 120, 140), out = Color3.fromRGB(140, 150, 160), tint = Color3.fromRGB(255, 248, 238), bright = 1.85, haze = Color3.fromRGB(190, 215, 240) },
+	dusk = { amb = Color3.fromRGB(125, 105, 125), out = Color3.fromRGB(150, 120, 125), tint = Color3.fromRGB(255, 222, 195), bright = 1.55, haze = Color3.fromRGB(235, 160, 130) },
 	night = { amb = Color3.fromRGB(82, 92, 162), out = Color3.fromRGB(92, 104, 172), tint = Color3.fromRGB(204, 200, 255), bright = 1.1, haze = Color3.fromRGB(55, 70, 125), sat = -0.2 },
 }
 -- clima: multiplica brilho e saturação, esfria o tom

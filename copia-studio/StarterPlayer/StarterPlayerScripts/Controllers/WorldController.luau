@@ -57,7 +57,8 @@ function W.start()
 	local lp = Players.LocalPlayer
 	RunService.RenderStepped:Connect(function(dt)
 		local cam = workspace.CurrentCamera
-		local inBattle = lp:GetAttribute("InBattle") ~= nil
+		local film = lp:GetAttribute("Cinema") ~= nil
+		local me = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 		for src, v in views do
 			if not src.Parent then detach(src) continue end
 			local target = src.Position
@@ -82,6 +83,8 @@ function W.start()
 				for _, e in v.extra do if e:IsA("PointLight") then e.Enabled = not engaged else (e :: BasePart).Transparency = if engaged then 1 else 0.5 end end
 			end
 			if not engaged and v.extra[2] then (v.extra[2] :: BasePart).CFrame = CFrame.new(nxt.X, 0.7, nxt.Z) * CFrame.Angles(0, 0, math.rad(90)) end
+			-- nome só de perto: de longe vira poluição
+			if v.label then v.label.Visible = not film and me ~= nil and (me.Position - nxt).Magnitude < 60 end
 			if v.label then v.label.TextColor3 = if src:GetAttribute("Alert") then ALERT else v.tint end
 		end
 	end)

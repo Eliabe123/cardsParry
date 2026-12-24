@@ -11,6 +11,7 @@ local W = require(Shared.Configs.World)
 local Cards = require(Shared.Configs.Cards)
 local Enemies = require(Shared.Configs.Enemies)
 local Core = script.Parent.Parent.Core
+local Ground = require(script.Parent.Parent.Map.Ground)
 local Router = require(Core.NetworkRouter)
 local Data = require(Core.DataService)
 local Registry = require(Core.Registry)
@@ -25,6 +26,7 @@ local SIM_RANGE = 220
 local AGGRO_RANGE = 14
 local SAFE_SECONDS = 6 -- depois de uma luta, dá tempo de se afastar antes de outra criatura perseguir
 local safeUntil: { [Player]: number } = {}
+local LIFT = Vector3.new(0, 1.7, 0) -- do chão ao meio da peça da criatura
 
 local function isNight(): boolean return RS:GetAttribute("Night") == true end
 local function isStorm(): boolean return RS:GetAttribute("Weather") == "Storm" end
@@ -45,16 +47,14 @@ local function pickSpecies(zone: any): string?
 end
 
 local function groundPoint(zone: any): Vector3
-	for _ = 1, 20 do
+	for _ = 1, 40 do
 		local a, d = rng:NextNumber(0, math.pi * 2), rng:NextNumber(5, zone.radius)
-		local p = zone.center + Vector3.new(math.cos(a) * d, 0, math.sin(a) * d)
-		local ok = true
-		-- evita a lagoa e a vila
-		if (Vector3.new(p.X + 48, 0, p.Z - 52)).Magnitude < 26 then ok = false end
-		if Vector3.new(p.X, 0, p.Z).Magnitude < 60 then ok = false end
-		if ok then return p end
+		local x, z = zone.center.X + math.cos(a) * d, zone.center.Z + math.sin(a) * d
+		if Ground.inPond(x, z, 4) or Ground.inVillage(x, z) then continue end
+		local p = Ground.free(x, z)
+		if p then return p end
 	end
-	return zone.center
+	return Ground.near(zone.center)
 end
 
 local function destroyCreature(id: string)
@@ -79,7 +79,7 @@ local function makeCreature(zone: any, speciesId: string, boss: string?, forced:
 		elite = Enemies.EliteOrder[rng:NextInteger(1, #Enemies.EliteOrder)]
 		eliteCount += 1
 	end
-	local pos = if boss then W.Bosses[boss].pos else groundPoint(zone)
+	local pos = if boss then Vector3.new(W.Bosses[boss].pos.X, Ground.y(W.Bosses[boss].pos.X, W.Bosses[boss].pos.Z, 8), W.Bosses[boss].pos.Z) else groundPoint(zone)
 	local p = Instance.new("Part")
 	p.Name = if boss then "Boss_" .. boss else "Creature"
 	p.Size = Vector3.new(3, 3, 3)
@@ -88,7 +88,7 @@ local function makeCreature(zone: any, speciesId: string, boss: string?, forced:
 	p.CanCollide = false
 	p.CanQuery = true
 	local scale = if boss then Enemies.Bosses[boss].scale else sp.size
-	p.Position = pos + Vector3.new(0, 1.7, 0)
+	p.Position = pos + LIFT
 	p:SetAttribute("Id", id)
 	p:SetAttribute("Species", speciesId)
 	p:SetAttribute("Level", lv)
@@ -198,9 +198,10 @@ function S.startEncounter(players: { Player }, id: string, first: boolean): bool
 end
 function S.creatures() return creatures end
 function S.spawnNow(speciesId: string, pos: Vector3, level: number?, elite: string?): any
+	pos = Ground.near(pos)
 	local zone = { id = "dev", center = pos, radius = 4, level = { level or 1, level or 1 } }
 	local c = makeCreature(zone, speciesId, nil, { elite = elite })
-	c.part.Position = pos + Vector3.new(0, 1.7, 0)
+	c.part.Position = pos + LIFT
 	c.home = pos c.target = pos
 	return c
 end
@@ -231,7 +232,11 @@ function S.start()
 		c.state = "boss"
 	end
 	task.spawn(function()
-		task.wait(2)
+		-- só depois do mapa pronto: antes disso o morro e as pedras ainda não existem
+		repeat task.wait(0.25) until workspace:FindFirstChild("World") and workspace.World:GetAttribute("Built")
+		for _, c in creatures do
+			if c.boss then c.part.Position = Vector3.new(c.home.X, Ground.y(c.home.X, c.home.Z, 8), c.home.Z) + LIFT end
+		end
 		for _, z in W.Zones do for _ = 1, z.cap do spawnInZone(z) end end
 		-- reposição e troca dia/noite
 		while true do
@@ -270,8 +275,9 @@ function S.start()
 							part:SetAttribute("Alert", nil)
 							startEncounter({ pl }, c, false)
 						else
-							part.Position = pos + dir.Unit * 8.5 * dt
-							part:SetAttribute("Dir", dir.Unit)
+							local to, way = Ground.step(pos - LIFT, dir.Unit, 8.5 * dt)
+							if to then part.Position = to + LIFT end
+							part:SetAttribute("Dir", way)
 						end
 					end
 				else
@@ -285,9 +291,15 @@ function S.start()
 							c.target = if z then groundPoint(z) else c.home
 							part:SetAttribute("Moving", false)
 						else
-							part.Position = pos + to.Unit * 3.2 * dt
-							part:SetAttribute("Moving", true)
-							part:SetAttribute("Dir", to.Unit)
+							local step, way = Ground.step(pos - LIFT, to.Unit, 3.2 * dt)
+							if step then
+								part.Position = step + LIFT
+								part:SetAttribute("Moving", true)
+								part:SetAttribute("Dir", way)
+								-- contornando demais: desiste deste destino
+								c.detour = if way:Dot(to.Unit) < 0.9 then (c.detour or 0) + dt else 0
+							end
+							if not step or c.detour > 4 then c.target = pos c.detour = 0 end
 						end
 					end
 				end
