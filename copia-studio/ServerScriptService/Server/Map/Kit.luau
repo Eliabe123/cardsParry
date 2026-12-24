@@ -192,6 +192,7 @@ function K.sign(parent: Instance, pos: Vector3, yaw: number, lines: { string })
 		for _, f in { Enum.NormalId.Front, Enum.NormalId.Back } do
 			local g = Instance.new("SurfaceGui") g.Face = f g.PixelsPerStud = 32 g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud g.MaxDistance = 90 g.LightInfluence = 0.8 g.Parent = b
 			local l = Instance.new("TextLabel") l.BackgroundTransparency = 1 l.Size = UDim2.fromScale(0.94, 0.8) l.Position = UDim2.fromScale(0.03, 0.1) l.Text = t l.TextScaled = true l.Font = Enum.Font.GothamBold l.TextColor3 = rgb(58, 36, 34) l.Parent = g
+			game:GetService("CollectionService"):AddTag(l, "SignText")
 		end
 	end
 	box(m, cf * CFrame.new(0, 5.3, 0), 0.9, 0.3, 0.9, C.gold)

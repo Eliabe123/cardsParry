@@ -418,14 +418,14 @@ function C.refresh()
 	local s = state
 	local e, y = s.enemy, s.you
 	els.enemyName.Text = Text.pick(e.name)
-	els.enemyTag.Text = (if e.isBoss then L("boss") else (if e.elite then L("elite") .. " " .. L(e.elite) else "")) .. "  Nv " .. e.level
+	els.enemyTag.Text = (if e.isBoss then L("boss") else (if e.elite then L("elite") .. " " .. L(e.elite) else "")) .. "  " .. L("lv") .. " " .. e.level
 	els.hpE.set(e.hp / e.maxHp) els.hpE.text(("%d / %d"):format(e.hp, e.maxHp))
 	-- quebrado: barra cheia dourada com texto escuro (antes ficava vazia e preta, parecia "sem postura")
 	els.postE.set(if e.broken then 1 else e.posture / e.maxPosture) els.postE.text(if e.broken then L("broken") else (L("posture") .. " " .. e.posture))
 	els.postE.fill.BackgroundColor3 = if e.broken then T.accent else T.break_
 	local postLab = els.postE.frame:FindFirstChildOfClass("TextLabel")
 	if postLab then postLab.TextColor3 = if e.broken then T.bg else T.text end
-	els.shield.Text = if e.shield and e.shield > 0 then ("Escudo %d"):format(e.shield) else ""
+	els.shield.Text = if e.shield and e.shield > 0 then L("shieldN"):format(e.shield) else ""
 	els.turn.Text = L("turn") .. " " .. s.turn
 	els.rank.Text = s.style.rank
 	els.rank.TextColor3 = ({ T.dim, T.text, T.good, T.parry, T.accent, T.trap })[s.style.idx] or T.text
@@ -436,7 +436,7 @@ function C.refresh()
 	local front
 	for _, c in y.deck do if c.front then front = c end end
 	if front then
-		els.cardName.Text = Text.pick(Cards.Species[front.species].name) .. (if y.trap then "  [armadilha]" else "")
+		els.cardName.Text = Text.pick(Cards.Species[front.species].name) .. (if y.trap then L("trapTag") else "")
 		els.hpC.set(front.hp / front.maxHp)
 	else els.cardName.Text = "-" els.hpC.set(0) end
 	-- grupo
@@ -1048,7 +1048,7 @@ local function onEnded(r: any)
 				local ups = rw.levelUps or 0
 				local bar = UI.bar(f, T.parry, { Position = UDim2.fromOffset(16, 134), Size = UDim2.new(1, -32, 0, 16), ZIndex = 51 })
 				bar.set(if ups > 0 then 0 else math.clamp((tr.xp - rw.xp) / need, 0, 1), false)
-				bar.text(("Nv %d    %d / %d"):format(tr.level, tr.xp, need))
+				bar.text((L("lv") .. " %d    %d / %d"):format(tr.level, tr.xp, need))
 				task.delay(0.8, function() if f.Parent then bar.set(tr.xp / need) if ups > 0 then Sfx.play("perfect") Sfx.play("good") end end end)
 				enter(bar.frame)
 			end

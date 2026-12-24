@@ -160,12 +160,12 @@ local function campTab(s: any)
 		if s.gold < (d[6] :: number) then off(b) end
 	end
 	for el, n in s.campfire.oils or {} do
-		if n > 0 and Gear.Oils[el] then row(l, L("Óleo de ", "Oil: ") .. Gear.Oils[el], L(("Seus ataques levam %s por mais %d luta(s)."):format(Text.get(el), n), ("Your attacks carry %s for %d more fight(s)."):format(Text.get(el), n))) end
+		if n > 0 and Gear.Oils[el] then row(l, L("Óleo de ", "Oil: ") .. Text.pick(Gear.Oils[el]), L(("Seus ataques levam %s por mais %d luta(s)."):format(Text.get(el), n), ("Your attacks carry %s for %d more fight(s)."):format(Text.get(el), n))) end
 	end
 	if os.clock() - dailyAsked > 5 then dailyAsked = os.clock() Net.fire("DailyStart", { info = true }) end
 	section(l, L("MEMÓRIA DO DIA", "MEMORY OF THE DAY"))
 	if daily then
-		row(l, ("%s   Nv %d"):format(nm(daily.boss), daily.level), if daily.claimed then L("Prêmio de hoje já é seu. Lutar de novo vale pelo placar.", "Today's prize is yours. Fight again for the board.") else L("1ª vitória do dia: 300 de ouro e 3 Selos.", "First win of the day: 300 gold and 3 Seals."), L("Lutar", "Fight"), function() H.toggle(false) Net.fire("DailyStart", true) end)
+		row(l, ("%s   " .. Text.get("lv") .. " %d"):format(nm(daily.boss), daily.level), if daily.claimed then L("Prêmio de hoje já é seu. Lutar de novo vale pelo placar.", "Today's prize is yours. Fight again for the board.") else L("1ª vitória do dia: 300 de ouro e 3 Selos.", "First win of the day: 300 gold and 3 Seals."), L("Lutar", "Fight"), function() H.toggle(false) Net.fire("DailyStart", true) end)
 		for j, e in daily.board do row(l, ("%dº  %s"):format(j, e.name), L(("%d turnos"):format(e.turns), ("%d turns"):format(e.turns))) end
 	else
 		row(l, L("Buscando a memória de hoje...", "Looking for today's memory..."))
@@ -370,7 +370,7 @@ local function shopTab(s: any)
 	end
 	row(l, L("Banca da Dona Brasa", "Dona Brasa's stall"), L("Compre perto dela. De noite ela atende na fogueira.", "Buy next to her. At night she serves by the campfire."))
 	item(L("Carta de Selo", "Seal Card"), L("Prende uma criatura enfraquecida.", "Binds a weakened creature."), 40, { item = "seal" })
-	for _, el in ELS do item(L("Óleo de ", "Oil: ") .. Gear.Oils[el], L(("Ataques com %s por 3 lutas. Só um óleo por vez."):format(Text.get(el)), ("Attacks with %s for 3 fights. One oil at a time."):format(Text.get(el))), 60, { item = "oil", element = el }) end
+	for _, el in ELS do item(L("Óleo de ", "Oil: ") .. Text.pick(Gear.Oils[el]), L(("Ataques com %s por 3 lutas. Só um óleo por vez."):format(Text.get(el)), ("Attacks with %s for 3 fights. One oil at a time."):format(Text.get(el))), 60, { item = "oil", element = el }) end
 	for _, id in { "sling", "bow" } do item(nm(Gear.Weapons[id].name), nm(Gear.Weapons[id].desc), 250, { item = id }, s.flags["own_" .. id] == true) end
 	for _, id in Gear.RelicOrder do item(nm(Gear.Relics[id].name), nm(Gear.Relics[id].desc), 180, { item = id }, s.flags["relic_" .. id] == true) end
 end
@@ -446,7 +446,7 @@ local function optionsTab(_: any)
 		reducedShake = { L("Menos tremor", "Less shake"), L("A câmera quase não treme nos golpes.", "The camera barely shakes on hits.") },
 		reducedFlash = { L("Menos clarão", "Less flash"), L("Clarões fracos e sem faíscas.", "Dim flashes and no sparks.") },
 		assisted = { L("Tempo assistido", "Assisted timing"), L("Janela maior para o Parry e duas tentativas por golpe.", "Wider Parry window and two tries per hit.") },
-		language = { L("Idioma", "Language"), L("Menus e nomes. A história ainda é só em português.", "Menus and names. The story is still Portuguese only.") },
+		language = { L("Idioma", "Language"), L("Vale para menus, nomes e história.", "For menus, names and story.") },
 	}
 	for _, k in Rules.Order do
 		local v = st[k]
@@ -475,7 +475,7 @@ render = function()
 	end
 	-- Talento esperando: a aba avisa
 	if #s.trainer.talentRolls > 0 or #s.trainer.talents < math.min(20, math.floor(s.trainer.level / 2)) then tabBtns.trainer.Text ..= " ●" end
-	chips.Text = ("Nv %d     ● %d     ◆ %d"):format(s.trainer.level, s.gold, s.seals)
+	chips.Text = (Text.get("lv") .. " %d     ● %d     ◆ %d"):format(s.trainer.level, s.gold, s.seals)
 	DRAW[tab](s)
 end
 

@@ -99,7 +99,7 @@ S.Cutscenes = {
 	boss3 = { { pt = "No pico, o céu inteiro prende a respiração.", en = "On the peak, the whole sky holds its breath." }, { pt = "A Ventania ainda procura a voz que a chamava.", en = "The Stormcrown still searches for the voice that called it." } },
 	turn = { { pt = "O Forjão cai. Em seus olhos, por um instante, você se vê.", en = "The Forgehorn falls. In its eyes, for a moment, you see yourself." }, { pt = "Um Treinador sem memória. Um Eco que alguém invocou.", en = "A Trainer with no memory. An Echo someone summoned." }, { pt = "Talvez por isso eles confiem em você.", en = "Maybe that is why they trust you." } },
 }
-S.Credits = { "cardsParry", "Design, código e arte procedural: Claude (Anthropic)", "Direção do projeto: o dono do jogo", "Obrigado por lembrar deles." }
+S.Credits = { { pt = "cardsParry", en = "cardsParry" }, { pt = "Design, código e arte procedural: Claude (Anthropic)", en = "Design, code and procedural art: Claude (Anthropic)" }, { pt = "Direção do projeto: o dono do jogo", en = "Project direction: the game's owner" }, { pt = "Obrigado por lembrar deles.", en = "Thank you for remembering them." } }
 
 S.Past = { -- o passado muda falas, dá bônus no d20 em certos contratos e escolhe o atributo do 1º Talento
 	cacador = { pt = "Caçador", en = "Hunter", attr = "arm", bonus = { vento = 2 }, prop = "hood", who = "Tito", line = { pt = "Você sabia escutar o mato.", en = "You knew how to hear the woods." } },

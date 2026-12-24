@@ -9,7 +9,7 @@ D.snapshot = nil :: any
 local listeners: { (any) -> () } = {}
 function D.get(): any return D.snapshot end
 function D.slot(): any return D.snapshot and D.snapshot.slot end
-function D.settings(): any return D.snapshot and D.snapshot.account.settings or { language = "pt", reducedShake = false, reducedFlash = false, assisted = false }
+function D.settings(): any return D.snapshot and D.snapshot.account.settings or { language = Text.of(game:GetService("Players").LocalPlayer.LocaleId), reducedShake = false, reducedFlash = false, assisted = false }
 end
 function D.onChange(fn: (any) -> ()): () -> ()
 	table.insert(listeners, fn)
@@ -17,6 +17,7 @@ function D.onChange(fn: (any) -> ()): () -> ()
 	return function() local i = table.find(listeners, fn) if i then table.remove(listeners, i) end end
 end
 function D.start()
+	Text.lang = Text.of(game:GetService("Players").LocalPlayer.LocaleId) -- até o save chegar
 	task.defer(function() Net.fire("RequestSnapshot", true) end)
 	Net.on("DataSnapshot", function(s)
 		D.snapshot = s

@@ -13,6 +13,8 @@ local Bus = require(script.Parent.EventBus)
 local Router = require(script.Parent.NetworkRouter)
 
 export type Profile = { key: string, userId: number, sessionId: string, account: Schema.AccountData, slotId: string, dirty: boolean, released: boolean, lastSave: number, saving: boolean?, queued: boolean? }
+local TextOf = require(game:GetService("ReplicatedStorage").Shared.Configs.Text).of
+local function bye(pl: Player, pt: string, en: string): string return if TextOf(pl.LocaleId) == "en" then en else pt end
 local D = {}
 D.Schema = Schema
 
@@ -230,17 +232,18 @@ local function loadProfile(player: Player)
 	end
 	if err ~= nil then
 		warn("[DataService] não consegui carregar " .. player.Name .. ": " .. err)
-		player:Kick("Não foi possível carregar o seu progresso. Entre de novo em instantes.")
+		player:Kick(bye(player, "Não foi possível carregar o seu progresso. Entre de novo em instantes.", "We couldn't load your progress. Please rejoin in a moment."))
 		return
 	end
 	if not player.Parent then backend.save(key, data or Schema.newAccount(os.time()), sessionId, true) return end
 	local account: Schema.AccountData
 	if data then
 		local ok, res = pcall(function() local d = Schema.migrate(data) Schema.fillDefaults(d) return d end)
-		if not ok then warn("[DataService] migração falhou: " .. tostring(res)) player:Kick("Seu save precisa de ajuda. Nada foi apagado.") backend.save(key, data, sessionId, true) return end
+		if not ok then warn("[DataService] migração falhou: " .. tostring(res)) player:Kick(bye(player, "Seu save precisa de ajuda. Nada foi apagado.", "Your save needs help. Nothing was erased.")) backend.save(key, data, sessionId, true) return end
 		account = res
 	else
 		account = Schema.newAccount(os.time())
+		account.settings.language = TextOf(player.LocaleId)
 	end
 	account.analytics.sessions += 1
 	account.analytics.lastJoin = os.time()
@@ -296,7 +299,7 @@ function D.save(player: Player, release: boolean): boolean
 	local ok, why = write(p, false)
 	if why == "lock" and not p.released then
 		p.released = true -- o save já é de outra sessão: parar aqui é melhor do que jogar sem salvar
-		player:Kick("Seu jogo foi aberto em outro lugar. O progresso de lá é o que vale.")
+		player:Kick(bye(player, "Seu jogo foi aberto em outro lugar. O progresso de lá é o que vale.", "Your game was opened somewhere else. That progress is the one that counts."))
 	end
 	return ok
 end
@@ -315,7 +318,7 @@ function D.anySaving(): boolean for _, p in profiles do if p.saving then return 
 function D.registerScrubber(fn: (userId: number) -> ()) table.insert(scrubbers, fn) end
 -- Apaga os dados de um UserId, inclusive onde ele aparece nos perfis de outros (pedido de privacidade)
 function D.eraseUser(userId: number): boolean
-	for pl, p in profiles do if p.userId == userId then p.released = true profiles[pl] = nil pl:Kick("Dados apagados.") end end
+	for pl, p in profiles do if p.userId == userId then p.released = true profiles[pl] = nil pl:Kick(bye(pl, "Dados apagados.", "Data erased.")) end end
 	local ok = backend.erase(keyFor(userId))
 	for _, fn in scrubbers do pcall(fn, userId) end
 	return ok
@@ -326,6 +329,7 @@ function D.restoreTestProfile(player: Player)
 	local p = profiles[player]
 	if not p then return end
 	p.account = Schema.newAccount(os.time())
+	p.account.settings.language = TextOf(player.LocaleId)
 	p.slotId = ""
 	D.createSlot(player, "slot1", player.DisplayName)
 end

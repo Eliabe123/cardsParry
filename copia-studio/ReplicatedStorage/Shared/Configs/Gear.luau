@@ -16,5 +16,5 @@ G.Relics = {
 	lente = { id = "lente", name = { pt = "Lente do Rastreador", en = "Tracker's Lens" }, desc = { pt = "+10% de Postura causada.", en = "+10% Posture dealt." } },
 }
 G.RelicOrder = { "brasa", "perola", "apito", "selo", "trevo", "lente" }
-G.Oils = { Fire = "Brasa", Water = "Maré", Lightning = "Faísca", Wind = "Vento", Earth = "Terra" }
+G.Oils = { Fire = { pt = "Brasa", en = "Ember" }, Water = { pt = "Maré", en = "Tide" }, Lightning = { pt = "Faísca", en = "Spark" }, Wind = { pt = "Vento", en = "Gale" }, Earth = { pt = "Terra", en = "Clay" } }
 return G

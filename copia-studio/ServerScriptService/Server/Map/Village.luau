@@ -111,6 +111,7 @@ local function gate(root: Instance, pos: Vector3, to: Vector3, text: string)
 	for _, f in { Enum.NormalId.Front, Enum.NormalId.Back } do
 		local g = Instance.new("SurfaceGui") g.Face = f g.PixelsPerStud = 32 g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud g.MaxDistance = 140 g.LightInfluence = 0.8 g.Parent = s
 		local l = Instance.new("TextLabel") l.BackgroundTransparency = 1 l.Size = UDim2.fromScale(0.94, 0.76) l.Position = UDim2.fromScale(0.03, 0.12) l.Text = text l.TextScaled = true l.Font = Enum.Font.GothamBold l.TextColor3 = rgb(58, 36, 34) l.Parent = g
+		game:GetService("CollectionService"):AddTag(l, "SignText")
 	end
 end
 

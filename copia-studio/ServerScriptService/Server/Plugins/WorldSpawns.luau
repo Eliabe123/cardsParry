@@ -110,14 +110,14 @@ local function makeCreature(zone: any, speciesId: string, boss: string?, forced:
 	if zone then zoneCount[zone.id] = (zoneCount[zone.id] or 0) + 1 end
 	pp.Triggered:Connect(function(pl)
 		if c.engaged or pl:GetAttribute("InBattle") then return end
-		if c.ownerId and c.ownerId ~= pl.UserId then Router.send("WorldNotice", pl, { text = "Esta criatura faz parte do contrato de outra pessoa." }) return end
+		if c.ownerId and c.ownerId ~= pl.UserId then Router.send("WorldNotice", pl, { text = { pt = "Esta criatura faz parte do contrato de outra pessoa.", en = "This creature belongs to someone else's contract." } }) return end
 		if boss then
 			-- chefes pedem nível e o chefe anterior vencido
 			local slot = Data.slot(pl)
 			if not slot then return end
 			local ok, why = Enemies.canFace(boss, slot.trainer.level, slot.stats.bossWins)
 			if not ok then
-				Router.send("WorldNotice", pl, { text = if why == "level" then ("Este chefe pede nível %d."):format(Enemies.Bosses[boss].needLevel) else "Vença o chefe anterior primeiro." })
+				Router.send("WorldNotice", pl, { text = if why == "level" then { pt = ("Este chefe pede nível %d."):format(Enemies.Bosses[boss].needLevel), en = ("This boss needs level %d."):format(Enemies.Bosses[boss].needLevel) } else { pt = "Vença o chefe anterior primeiro.", en = "Beat the previous boss first." } })
 				return
 			end
 		end

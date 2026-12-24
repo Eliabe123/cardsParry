@@ -26,7 +26,7 @@ local function nameCard(id: string, level: number)
 	UI.new("UIGradient", box, { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, 0), NumberSequenceKeypoint.new(0.75, 0), NumberSequenceKeypoint.new(1, 1) }) })
 	local name = UI.label(box, Text.pick(def.name), { Size = UDim2.new(1, 0, 0, 54), Position = UDim2.fromOffset(0, 8), Font = Enum.Font.Arcade, TextSize = 38, TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.2, ZIndex = 6 })
 	local pop = UI.new("UIScale", name, { Scale = 2.4 }) :: UIScale
-	local sub = UI.label(box, (if Text.lang == "en" then "BOSS  ·  Lv " else "CHEFE  ·  Nv ") .. level, { Size = UDim2.new(1, 0, 0, 20), Position = UDim2.fromOffset(0, 62), Font = T.fontBold, TextSize = 15, TextColor3 = T.bad, TextXAlignment = Enum.TextXAlignment.Center, TextTransparency = 1, ZIndex = 6 })
+	local sub = UI.label(box, (if Text.lang == "en" then "BOSS  ·  " else "CHEFE  ·  ") .. Text.get("lv") .. " " .. level, { Size = UDim2.new(1, 0, 0, 20), Position = UDim2.fromOffset(0, 62), Font = T.fontBold, TextSize = 15, TextColor3 = T.bad, TextXAlignment = Enum.TextXAlignment.Center, TextTransparency = 1, ZIndex = 6 })
 	name.TextTransparency = 1
 	UI.tween(box, 0.12, { BackgroundTransparency = 0.25 })
 	UI.tween(name, 0.12, { TextTransparency = 0 })

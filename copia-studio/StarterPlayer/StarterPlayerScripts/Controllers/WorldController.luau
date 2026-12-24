@@ -88,6 +88,6 @@ function W.start()
 			if v.label then v.label.TextColor3 = if src:GetAttribute("Alert") then ALERT else v.tint end
 		end
 	end)
-	Net.on("WorldNotice", function(d) UI.toast(d.text, UI.T.accent, 3) end)
+	Net.on("WorldNotice", function(d) UI.toast(if type(d.text) == "table" then require(game:GetService("ReplicatedStorage").Shared.Configs.Text).pick(d.text) else d.text, UI.T.accent, 3) end)
 end
 return W

@@ -2,11 +2,14 @@
 -- Textos de interface em português e inglês. Nomes de cartas e de talentos ficam nos próprios Configs.
 local T = {}
 T.lang = "pt"
+-- idioma de quem entra pela 1ª vez, pelo idioma do Roblox da pessoa. Depois vale a escolha dela no Menu.
+function T.of(locale: string?): string return if (locale or ""):sub(1, 2):lower() == "pt" then "pt" else "en" end
 local d: { [string]: { pt: string, en: string } } = {
 	attack = { pt = "Atacar", en = "Attack" }, cards = { pt = "Cartas", en = "Cards" }, aim = { pt = "Mirar", en = "Aim" }, tactic = { pt = "Tática", en = "Tactics" },
 	flask = { pt = "Frasco", en = "Flask" }, seal = { pt = "Selo", en = "Seal" }, overdrive = { pt = "Overdrive", en = "Overdrive" },
 	parry = { pt = "PARRY", en = "PARRY" }, dodge = { pt = "ESQUIVA", en = "DODGE" }, trap = { pt = "ARMADILHA", en = "TRAP" },
 	defend = { pt = "DEFENDA!", en = "DEFEND!" }, yourTurn = { pt = "Seu turno", en = "Your turn" }, waiting = { pt = "Aguardando os outros...", en = "Waiting for others..." },
+	lv = { pt = "Nv", en = "Lv" }, shieldN = { pt = "Escudo %d", en = "Shield %d" }, trapTag = { pt = "  [armadilha]", en = "  [trap]" },
 	turn = { pt = "Turno", en = "Turn" }, hp = { pt = "Vida", en = "HP" }, ap = { pt = "AP", en = "AP" }, posture = { pt = "Postura", en = "Posture" },
 	broken = { pt = "QUEBRADO!", en = "BROKEN!" }, victory = { pt = "Vitória!", en = "Victory!" }, defeat = { pt = "Derrota", en = "Defeat" },
 	continue = { pt = "Continuar", en = "Continue" }, captured = { pt = "Capturada!", en = "Captured!" }, xp = { pt = "XP", en = "XP" }, gold = { pt = "Ouro", en = "Gold" },

@@ -27,7 +27,7 @@ local function L(pt: string, en: string): string return if Text.lang == "en" the
 local function root(): BasePart? return lp.Character and lp.Character:FindFirstChild("HumanoidRootPart") :: BasePart? end
 
 function C.start()
-	if RS:GetAttribute("NoIntro") then return end
+	if RS:GetAttribute("NoIntro") then lp:SetAttribute("Ready", true) return end
 	lp:SetAttribute("Cinema", true) -- esconde o botão Menu e os painéis
 	local gui = UI.gui("Intro", 50)
 	UI.scaleToFit(gui, 820, 400)
@@ -142,7 +142,8 @@ function C.start()
 			open()
 			local st = DataC.slot().stats
 			local bw = 0 for _ in st.bossWins do bw += 1 end
-			local lines = table.clone(Story.Credits)
+			local lines = {}
+			for _, c in Story.Credits do table.insert(lines, Text.pick(c)) end
 			table.insert(lines, "")
 			table.insert(lines, L("Seus recordes", "Your records"))
 			table.insert(lines, (L("%d vitórias   %d chefes   %d Parrys", "%d wins   %d bosses   %d Parries")):format(st.wins, bw, st.parries))
@@ -183,7 +184,7 @@ function C.start()
 		if not hold(0.3) then return cleanup() end
 		-- cena 2: na lagoa, o que sobra de quem foi esquecido
 		local at = V(W.Pond.center.X + 6, 3.4, W.Pond.center.Z - 2)
-		go(CFrame.lookAt(at + V(14, 3.4, 17), at + V(0, 1, 0)), CFrame.lookAt(at + V(9, 1.8, 12), at + V(0, 0.8, 0)), 7.4, 40)
+		go(CFrame.lookAt(at + V(11.5, 1.4, 14.5), at + V(0, 1, 0)), CFrame.lookAt(at + V(8.4, 1.5, 11.4), at + V(0, 0.8, 0)), 7.4, 40)
 		local g = Instance.new("Part")
 		g.Name = "IntroEcho" g.Anchored = true g.CanCollide = false g.CanQuery = false g.CanTouch = false g.Transparency = 1 g.Size = Vector3.one g.Position = at g.Parent = workspace
 		ghost = g
@@ -243,6 +244,8 @@ function C.start()
 		local t0 = os.clock()
 		repeat task.wait(0.1) until (workspace:FindFirstChild("World") and workspace.World:GetAttribute("Built") and root()) or os.clock() - t0 > 12
 		task.wait(0.5)
+		lp:SetAttribute("Ready", true) -- apaga a tela de carregamento (ReplicatedFirst/Loader)
+		task.wait(0.4)
 		if slot.tutorialDone or (RunService:IsStudio() and RS:GetAttribute("DevReturning")) then title() return end
 		local skip = UI.button(gui, L("Pular", "Skip"), function() skipped = true end, { Size = UDim2.fromOffset(92, 44), Position = UDim2.new(1, -104, 1, -58), TextSize = 14, ZIndex = 46 })
 		film()
