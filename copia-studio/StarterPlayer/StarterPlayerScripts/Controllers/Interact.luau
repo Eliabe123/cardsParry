@@ -5,6 +5,7 @@ local PPS = game:GetService("ProximityPromptService")
 local CollectionService = game:GetService("CollectionService")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local Lib = script.Parent.Parent.Lib
@@ -20,9 +21,10 @@ local Data = require(script.Parent.DataController)
 local T = UI.T
 local lp = Players.LocalPlayer
 local M = {}
-local WIDTH, HEIGHT = 186, 48
+local HEIGHT = 48
+local TextService = game:GetService("TextService")
 local gui: ScreenGui
-type Entry = { btn: TextButton, fill: Frame, pop: UIScale, part: BasePart }
+type Entry = { w: number, btn: TextButton, fill: Frame, pop: UIScale, part: BasePart }
 local shown: { [ProximityPrompt]: Entry } = {}
 local function L(pt: string, en: string): string return if Text.lang == "en" then en else pt end
 
@@ -80,25 +82,32 @@ end
 local function show(p: ProximityPrompt)
 	if shown[p] or not p.Parent or not p.Parent:IsA("BasePart") then return end
 	local verb, what, color = describe(p)
-	local btn = UI.button(gui, "", nil, { Size = UDim2.fromOffset(WIDTH, HEIGHT), AnchorPoint = Vector2.new(0.5, 0), BackgroundColor3 = T.bg, BackgroundTransparency = 0.08, ClipsDescendants = false, Position = UDim2.fromOffset(-500, 0) })
+	-- a largura acompanha o texto: nenhum nome cortado
+	local function wide(t: string, size: number, font: Enum.Font): number return TextService:GetTextSize(t, size, font, Vector2.new(1000, 100)).X end
+	local key = keyText(p)
+	local w = math.clamp((if key then 48 else 12) + math.max(wide(verb, 17, T.fontBold), wide(what, 12, T.font)) + 18, 130, 270)
+	local btn = UI.button(gui, "", nil, { Size = UDim2.fromOffset(w, HEIGHT), AnchorPoint = Vector2.new(0.5, 0), BackgroundColor3 = T.bg, BackgroundTransparency = 0.08, ClipsDescendants = false, Position = UDim2.fromOffset(-500, 0) })
 	local st = btn:FindFirstChildOfClass("UIStroke")
 	if st then st.Color = color st.Thickness = 2 end
 	local pop = UI.new("UIScale", btn, { Scale = 0.6 }) :: UIScale
 	local fill = UI.frame(btn, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = color, BackgroundTransparency = 0.55 })
 	UI.corner(fill, 8)
-	local key = keyText(p)
 	local x = 12
 	if key then
 		local cap = UI.frame(btn, { Size = UDim2.fromOffset(32, 32), Position = UDim2.fromOffset(8, 8), BackgroundColor3 = color, ZIndex = 2 })
 		UI.corner(cap, 6)
-		UI.label(cap, key, { Size = UDim2.fromScale(1, 1), TextColor3 = T.bg, Font = T.fontBold, TextSize = if #key > 2 then 10 else 18, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 3 })
+		local img = if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then Input.padImage(p.GamepadKeyCode) else ""
+		if img ~= "" then
+			cap.BackgroundTransparency = 1
+			UI.new("ImageLabel", cap, { Image = img, Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 3 })
+		else UI.label(cap, key, { Size = UDim2.fromScale(1, 1), TextColor3 = T.bg, Font = T.fontBold, TextSize = if #key > 2 then 10 else 18, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 3 }) end
 		x = 48
 	end
 	UI.label(btn, verb, { Size = UDim2.new(1, -x - 8, 0, 22), Position = UDim2.fromOffset(x, 4), Font = T.fontBold, TextSize = 17, ZIndex = 2, TextWrapped = false })
 	UI.label(btn, what, { Size = UDim2.new(1, -x - 8, 0, 16), Position = UDim2.fromOffset(x, 26), TextSize = 12, TextColor3 = T.dim, ZIndex = 2, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
 	btn.InputBegan:Connect(function(i) if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then p:InputHoldBegin() end end)
 	btn.InputEnded:Connect(function(i) if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then p:InputHoldEnd() end end)
-	shown[p] = { btn = btn, fill = fill, pop = pop, part = p.Parent :: BasePart }
+	shown[p] = { w = w, btn = btn, fill = fill, pop = pop, part = p.Parent :: BasePart }
 	UI.tween(pop, 0.18, { Scale = 1 }, Enum.EasingStyle.Back)
 	Sfx.play("hover", 0.05, 1.6)
 end
@@ -113,15 +122,16 @@ local function place()
 		if not e.part.Parent then hide(p) continue end
 		local v = cam:WorldToViewportPoint(e.part.Position - Vector3.new(0, 1.6, 0))
 		e.btn.Visible = v.Z > 0
-		table.insert(list, { e = e, x = math.clamp(v.X / k, WIDTH / 2 + 8, view.X - WIDTH / 2 - 8), y = math.clamp(v.Y / k + 6, 70, view.Y - HEIGHT - 10) })
+		table.insert(list, { e = e, x = math.clamp(v.X / k, e.w / 2 + 8, view.X - e.w / 2 - 8), y = math.clamp(v.Y / k + 6, 70, view.Y - HEIGHT - 10) })
 	end
 	-- dois alvos juntos: um embaixo do outro, nunca por cima
 	table.sort(list, function(a, b) return a.y < b.y end)
 	for i = 2, #list do
 		for j = 1, i - 1 do
-			if math.abs(list[i].x - list[j].x) < WIDTH + 6 and list[i].y - list[j].y < HEIGHT + 6 then
+			local gap = (list[i].e.w + list[j].e.w) / 2 + 6
+			if math.abs(list[i].x - list[j].x) < gap and list[i].y - list[j].y < HEIGHT + 6 then
 				if list[j].y + HEIGHT * 2 + 16 < view.Y then list[i].y = list[j].y + HEIGHT + 6
-				else list[i].x = if list[j].x + WIDTH * 1.5 + 14 < view.X then list[j].x + WIDTH + 6 else list[j].x - WIDTH - 6 end
+				else list[i].x = if list[j].x + gap + list[i].e.w / 2 + 8 < view.X then list[j].x + gap else list[j].x - gap end
 			end
 		end
 	end
@@ -145,6 +155,9 @@ function M.start()
 	RunService.RenderStepped:Connect(function()
 		local on = not M.blocked()
 		if PPS.Enabled ~= on then PPS.Enabled = on end
+		-- o direcional e o pulo na tela não têm uso na luta, no filme nem no Menu
+		local pad = not (lp:GetAttribute("Arena") or lp:GetAttribute("Cinema") or lp:GetAttribute("MenuOpen") or lp:GetAttribute("Dialog"))
+		if GuiService.TouchControlsEnabled ~= pad then GuiService.TouchControlsEnabled = pad end
 		if next(shown) then place() end
 	end)
 	-- pista só existe para quem está com o contrato aberto e ainda não a achou

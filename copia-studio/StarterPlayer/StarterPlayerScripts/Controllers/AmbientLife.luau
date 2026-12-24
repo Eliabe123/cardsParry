@@ -6,6 +6,7 @@ local RunService = game:GetService("RunService")
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local Flame = require(script.Parent.Parent.Lib.PixelFlame)
+local WorldCamera = require(script.Parent.WorldCamera)
 local M = {}
 
 local function anchoredPart(name: string, size: Vector3): Part
@@ -118,16 +119,23 @@ function M.start()
 			local k = WIND[RS:GetAttribute("Weather") or "Clear"] or 1
 			local root = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 			local eye = cam.CFrame.Position
-			local to = (if root then root.Position else eye + cam.CFrame.LookVector) - eye
-			local far, dir = to.Magnitude - 2, to.Unit
+			-- quem precisa ficar à vista: o jogador, ou os dois lados do que a cena mostra
+			local film = WorldCamera.filming()
+			local side = cam.CFrame.RightVector * 3
+			local aims = if film then { WorldCamera.subject + side, WorldCamera.subject - side, WorldCamera.subject } elseif root then { root.Position } else {}
 			local ps, cfs = table.create(#swaying), table.create(#swaying)
 			for i, e in swaying do
 				local w = now * 1.3 + e.phase
 				-- folha entre a câmera e o jogador fica quase transparente
 				local q = e.base.Position - eye
-				local t = q:Dot(dir)
-				local hide = t > 2 and t < far and (q - dir * t).Magnitude < e.part.Size.Magnitude * 0.42
-				e.part.LocalTransparencyModifier = if hide then math.min(0.78, e.part.LocalTransparencyModifier + 0.12) else math.max(0, e.part.LocalTransparencyModifier - 0.12)
+				local hide = false
+				for _, a in aims do
+					local to = a - eye
+					local dir = to.Unit
+					local t = q:Dot(dir)
+					if t > 0 and t < to.Magnitude - 2 and (q - dir * t).Magnitude < e.part.Size.Magnitude * 0.42 + (if film then 1 else 0) then hide = true break end
+				end
+				e.part.LocalTransparencyModifier = if hide then math.min(0.9, e.part.LocalTransparencyModifier + 0.12) else math.max(0, e.part.LocalTransparencyModifier - 0.12)
 				ps[i] = e.part
 				cfs[i] = e.base + Vector3.new(math.sin(w) * e.amp * k, 0, math.cos(w * 0.8) * e.amp * 0.6 * k)
 			end

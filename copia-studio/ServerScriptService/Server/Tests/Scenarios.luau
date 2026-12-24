@@ -47,11 +47,27 @@ S.story1 = function(R, pl)
 	local D = R.DataService
 	local slot = D.slot(pl)
 	local out: any = {}
-	for i = 1, 3 do St.investigate(pl, "lagoa", i) end
-	out.state = slot.contracts.lagoa and slot.contracts.lagoa.state
+	local cid = game.ReplicatedStorage:GetAttribute("FxContract") or "lagoa"
+	for i = 1, 3 do St.investigate(pl, cid, i) end
+	out.state = slot.contracts[cid] and slot.contracts[cid].state
 	return out
 end
 -- liga um contrato (FxContract) para ver objetivo, seta e pistas no mapa
+-- FxContract + FxEnding: contrato já terminado, para ver a marca que ele deixa no mapa
+S.story_done = function(R, pl)
+	local RSx = game.ReplicatedStorage
+	local slot = R.DataService.slot(pl)
+	slot.contracts[RSx:GetAttribute("FxContract") or "lagoa"] = { state = "done", clues = {}, ending = RSx:GetAttribute("FxEnding") or "talk" }
+	R.DataService.push(pl)
+	return "ok"
+end
+-- dado marcado (FxRoll), para ver o final que se quer; sem FxRoll volta ao acaso
+S.fx_d20 = function(R)
+	local v = game.ReplicatedStorage:GetAttribute("FxRoll")
+	local rng = Random.new()
+	R.StoryService.roll = function() return v or rng:NextInteger(1, 20) end
+	return v or "acaso"
+end
 S.story_on = function(R, pl)
 	local slot = R.DataService.slot(pl)
 	local cid = game.ReplicatedStorage:GetAttribute("FxContract") or "lagoa"

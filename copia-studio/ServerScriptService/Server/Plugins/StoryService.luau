@@ -17,6 +17,7 @@ local Cards = require(Shared.Configs.Cards)
 
 local S = { Flag = "Contracts" }
 local rng = Random.new()
+function S.roll(): number return rng:NextInteger(1, 20) end
 local hunts: { [Player]: { [string]: any } } = {} -- criatura viva do contrato de cada um, por contrato
 local npcPart: { [string]: BasePart } = {}
 -- onde o NPC está AGORA (de noite ele anda até a fogueira)
@@ -42,14 +43,17 @@ local function friendLevel(f: any): number
 	for i, need in Story.FriendLevels do if f.points >= need then lv = i end end
 	return lv
 end
-local function give(pl: Player, slot: any, r: any)
+-- from: de quem veio (a carta abre em cena); sem from é entrega atrasada, só um aviso
+local function give(pl: Player, slot: any, r: any, from: any?)
 	if r.gold then slot.gold += r.gold end
 	if r.seals then slot.seals += r.seals end
 	if r.relic then slot.flags["relic_" .. r.relic] = true end
 	-- carta única de amizade ou contrato: só entra se ele ainda não conseguiu essa espécie por aqui
 	if r.card and not slot.flags["card_" .. r.card] then
 		slot.flags["card_" .. r.card] = true
-		Data.addCard(pl, Data.newCard(r.card, { origin = "story" }), "story", true)
+		local card = Data.newCard(r.card, { origin = "story" })
+		Data.addCard(pl, card, "story", true)
+		if from then Router.send("CardGift", pl, { species = r.card, sync = card.sync, shiny = card.shiny, from = L(from, pl) }) return end
 		local nm = Cards.Species[r.card].name
 		task.delay(3, function() if pl.Parent then say(pl, L({ pt = "Carta nova: " .. nm.pt .. "!", en = "New card: " .. nm.en .. "!" }, pl)) end end)
 	end
@@ -61,7 +65,7 @@ local function addFriend(pl: Player, slot: any, npc: string, pts: number)
 	while f.claimed < lv do
 		f.claimed += 1
 		local r = Story.Npcs[npc].rewards[f.claimed]
-		give(pl, slot, r)
+		give(pl, slot, r, { pt = "Presente de " .. Story.Npcs[npc].name, en = "A gift from " .. Story.Npcs[npc].name })
 		say(pl, ("%s: %s %d!"):format(Story.Npcs[npc].name, L({ pt = "amizade nível", en = "friendship level" }, pl), f.claimed))
 	end
 end
@@ -78,13 +82,14 @@ end
 
 local ensureHunt: (pl: Player, cid: string) -> ()
 
-local function view(pl: Player, npc: string)
+local function view(pl: Player, npc: string, line: string?)
 	local slot = Data.slot(pl)
 	if not slot then return end
 	local n = Story.Npcs[npc]
 	local f = friendOf(slot, npc)
 	local opts: { { id: string, label: string } } = {}
 	local text = L(n.greet, pl)
+	local title: string?, note: string? = nil, nil -- nome do contrato e, ao lado, em que pé ele está
 	local cid: string? = nil
 	for _, id in Story.Order do if Story.Contracts[id].npc == npc then cid = id end end
 	local ct = cid and Story.Contracts[cid]
@@ -92,16 +97,21 @@ local function view(pl: Player, npc: string)
 	if ct and st then
 		if st.state == "none" then
 			if slot.trainer.level >= ct.level then
-				text = L(ct.title, pl) .. "\n" .. L(ct.intro, pl)
+				title = L(ct.title, pl)
+				text = L(ct.intro, pl)
 				table.insert(opts, { id = "accept", label = L({ pt = "Aceitar contrato", en = "Accept contract" }, pl) })
 			else
 				text ..= "\n" .. L({ pt = ("(Volte no nível %d.)"):format(ct.level), en = ("(Come back at level %d.)"):format(ct.level) }, pl)
 			end
 		elseif st.state == "active" then
 			local n0 = 0 for _ in st.clues do n0 += 1 end
-			text = L(ct.title, pl) .. "\n" .. L({ pt = ("Pistas encontradas: %d/%d. Procure no mapa."):format(n0, #ct.clues), en = ("Clues found: %d/%d. Search the map."):format(n0, #ct.clues) }, pl)
+			title = L(ct.title, pl)
+			note = ("%s %d/%d"):format(L({ pt = "Pistas", en = "Clues" }, pl), n0, #ct.clues)
+			text = L(ct.search, pl)
 		elseif st.state == "ready" then
-			text = L(ct.title, pl) .. "\n" .. L({ pt = "Você sabe o que está acontecendo. O que fazer? (Nenhuma escolha é a certa.)", en = "You know what's happening. What now? (No choice is the right one.)" }, pl)
+			title = L(ct.title, pl)
+			note = L({ pt = "Nenhuma escolha é a certa", en = "No choice is the right one" }, pl)
+			text = L(ct.ready, pl)
 			for _, k in { "fight", "capture", "talk" } do
 				local e = ct.endings[k]
 				local extra = ""
@@ -109,17 +119,21 @@ local function view(pl: Player, npc: string)
 				table.insert(opts, { id = "end_" .. k, label = L(e.label, pl) .. extra .. "\n" .. L(e.cost, pl) })
 			end
 		elseif st.state == "rolling" then
-			text = L(ct.title, pl) .. "\n" .. L({ pt = "O dado ainda está rolando...", en = "The die is still rolling..." }, pl)
+			title = L(ct.title, pl)
+			text = L({ pt = "O dado ainda está rolando...", en = "The die is still rolling..." }, pl)
 		elseif st.state == "hunt" then
 			ensureHunt(pl, cid :: string)
-			text = L(ct.title, pl) .. "\n" .. L({ pt = "A criatura espera perto do local. Vá até lá.", en = "The creature waits near the site. Go there." }, pl)
+			title = L(ct.title, pl)
+			text = L(ct.hunt, pl)
 		else
-			text = L(ct.later, pl)
+			-- cada final tem a sua fala; a do narrador (later) aparece na hora em que o contrato acaba
+			local e = ct.endings[st.ending or ""]
+			text = L(e and e.after or ct.later, pl)
 		end
 	end
 	if (os.time() - f.lastTalk) > 600 then table.insert(opts, { id = "talk_npc", label = L({ pt = "Conversar (amizade +1)", en = "Chat (friendship +1)" }, pl) }) end
 	table.insert(opts, { id = "close", label = L({ pt = "Sair", en = "Leave" }, pl) })
-	Router.send("StoryView", pl, { npc = npc, name = n.name, text = text, options = opts, friend = friendLevel(f), points = f.points })
+	Router.send("StoryView", pl, { npc = npc, name = n.name, text = line or text, title = title, note = note, options = opts, friend = friendLevel(f), points = f.points })
 end
 
 local function finish(pl: Player, cid: string, ending: string, forcedFail: boolean?)
@@ -132,12 +146,11 @@ local function finish(pl: Player, cid: string, ending: string, forcedFail: boole
 	st.state = "done" st.ending = ending
 	if hunts[pl] then hunts[pl][cid] = nil end
 	give(pl, slot, e.rewards)
-	if ct.card then give(pl, slot, { card = ct.card }) end -- qualquer final deixa a mesma carta
+	if ct.card then give(pl, slot, { card = ct.card }, ct.title) end -- qualquer final deixa a mesma carta
 	addFriend(pl, slot, ct.npc, e.friend)
 	slot.flags[e.flag] = true
 	Data.save(pl, false) Data.push(pl)
-	say(pl, L(ct.title, pl) .. " — " .. L(e.label, pl))
-	Router.send("StoryDone", pl, { id = cid, ending = ending, text = L(e.cost, pl) })
+	Router.send("StoryDone", pl, { id = cid, ending = ending, title = L(ct.title, pl) .. "  ·  " .. L(e.label, pl), text = L(e.done or ct.later, pl) })
 end
 
 local function startHunt(pl: Player, cid: string)
@@ -185,7 +198,7 @@ function S.resume(pl: Player)
 end
 
 function S.init()
-	for _, n in { "StoryView", "StoryDone", "Narrator", "StoryOpen", "StoryChoose", "SetPast", "ClueFound" } do Router.declare(n) end
+	for _, n in { "StoryView", "StoryDone", "Narrator", "StoryOpen", "StoryChoose", "SetPast", "ClueFound", "CardGift" } do Router.declare(n) end
 end
 
 function S.start()
@@ -205,7 +218,17 @@ function S.start()
 		if opt == "close" then return end
 		if opt == "talk_npc" then
 			local f = friendOf(slot, d.npc)
-			if os.time() - f.lastTalk > 600 then f.lastTalk = os.time() addFriend(pl, slot, d.npc, 1) Data.touch(pl) Data.push(pl) end
+			if os.time() - f.lastTalk > 600 then
+				f.lastTalk = os.time()
+				addFriend(pl, slot, d.npc, 1)
+				Data.touch(pl) Data.push(pl)
+				-- a primeira conversa reconhece quem tem o mesmo ofício; depois ela muda com a amizade
+				f.talks = (f.talks or 0) + 1
+				local p = Story.Past[slot.trainer.past]
+				local line = if f.talks == 1 and p and p.who == n.name then n.known else n.chat[(f.talks - 1) % #n.chat + 1]
+				view(pl, d.npc, L(line, pl))
+				return
+			end
 		elseif opt == "accept" and cid then
 			local st = cstate(slot, cid)
 			if st.state == "none" and slot.trainer.level >= Story.Contracts[cid].level then st.state = "active" narrate(pl, "accept") Data.touch(pl) Data.push(pl) end
@@ -217,13 +240,14 @@ function S.start()
 			if st.state ~= "ready" or not e then return end
 			if e.d20 then
 				st.state = "rolling" -- um dado por vez: sem isto dava para rolar várias vezes antes do resultado
-				local roll = rng:NextInteger(1, 20)
+				local roll = S.roll()
 				local need = e.d20 - pastBonus(slot, cid)
 				local ok = roll >= need or roll == 20
 				if roll == 1 then ok = false end
 				Router.send("D20Roll", pl, { roll = roll, need = need, ok = ok })
-				if roll == 1 then narrate(pl, "nat1") elseif roll == 20 then narrate(pl, "nat20") end
-				task.delay(2.2, function()
+				-- o narrador espera o dado parar: antes ele contava o resultado com o dado ainda rolando
+				task.delay(1.7, function() if pl.Parent then if roll == 1 then narrate(pl, "nat1") elseif roll == 20 then narrate(pl, "nat20") end end end)
+				task.delay(3.2, function()
 					if not pl.Parent or st.state ~= "rolling" then return end
 					if ok then finish(pl, cid, k) else say(pl, L({ pt = "Falhou. Outro caminho se abre: a luta.", en = "Failed. Another path opens: the fight." }, pl)) startHunt(pl, cid) end
 				end)
@@ -297,7 +321,7 @@ function S.investigate(pl: Player, cid: string, i: number)
 	st.clues[tostring(i)] = true
 	local n = 0 for _ in st.clues do n += 1 end
 	Router.send("ClueFound", pl, { text = L(ct.clues[i].text, pl), n = n, total = #ct.clues })
-	if n >= #ct.clues then st.state = "ready" task.delay(1.5, function() narrate(pl, "ready") end) else narrate(pl, "clue") end
+	if n >= #ct.clues then st.state = "ready" narrate(pl, "ready") end
 	Data.touch(pl) Data.push(pl)
 end
 S.view = view

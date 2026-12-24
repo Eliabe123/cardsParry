@@ -270,10 +270,11 @@ function V.hill(root: Instance)
 	box(root, CFrame.new(58, 5.6, 40) * CFrame.Angles(0, 0.4, 0.7), 0.4, 1.9, 0.12, rgb(96, 170, 240), { shadow = false })
 	K.rock(root, Vector3.new(57, 3.6, 39), 0.5)
 	for i = 0, 7 do box(root, CFrame.new(80, 0.5, 10) * CFrame.Angles(0, i * math.pi / 4, 0) * CFrame.new(3.4, 0, 0) * CFrame.Angles(0, 0.4, 0), 0.25, 0.1, 1.7, rgb(92, 72, 62), { shadow = false }) end
-	local B = K.at(Vector3.new(64, 0.4, 28), -20)
-	for _, x in { -1.6, 1.6 } do box(root, B * CFrame.new(x, 2.4, 0), 0.5, 4.8, 0.5, C.woodDark, { solid = true }) end
-	box(root, B * CFrame.new(0, 4.8, 0), 4.4, 0.5, 0.6, C.wood)
-	box(root, B * CFrame.new(0.3, 0.8, 1.2) * CFrame.Angles(0.9, 0, 0.5), 1.8, 1.6, 1.8, C.gold)
-	box(root, B * CFrame.new(0.3, 0.45, 2) * CFrame.Angles(0.9, 0, 0.5), 2.4, 0.5, 2.4, shade(C.gold, -0.15))
+	local B = K.at(Vector3.new(68, 0.4, 28), -20)
+	local arch = K.model(root, "BellArch")
+	for _, x in { -1.6, 1.6 } do box(arch, B * CFrame.new(x, 2.4, 0), 0.5, 4.8, 0.5, C.woodDark, { solid = true }) end
+	box(arch, B * CFrame.new(0, 4.8, 0), 4.4, 0.5, 0.6, C.wood)
+	box(arch, B * CFrame.new(0.3, 0.8, 1.2) * CFrame.Angles(0.9, 0, 0.5), 1.8, 1.6, 1.8, C.gold, { tag = "TitoBell" })
+	box(arch, B * CFrame.new(0.3, 0.45, 2) * CFrame.Angles(0.9, 0, 0.5), 2.4, 0.5, 2.4, shade(C.gold, -0.15), { tag = "TitoBell" })
 end
 return V

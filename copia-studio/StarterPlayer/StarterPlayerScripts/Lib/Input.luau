@@ -76,6 +76,8 @@ function I.padName(k: Enum.KeyCode): string
 	if s == "" then s = k.Name end
 	return nice((s:gsub("^Button", "")))
 end
+-- desenho do botão, que já vem com o motor (o símbolo certo de cada marca de controle)
+function I.padImage(k: Enum.KeyCode): string return UIS:GetImageForKeyCode(k) end
 -- Texto da tecla (ou do botão do controle) para mostrar na tela
 function I.keyLabel(name: string): string
 	if I.mode() == "pad" and pads[name] then return I.padName(pads[name]) end

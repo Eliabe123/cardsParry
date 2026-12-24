@@ -9,6 +9,11 @@ local UI = require(Lib.UI)
 local Input = require(Lib.Input)
 local Sfx = require(Lib.Sfx)
 local Animator = require(Lib.SpriteAnimator)
+local Die = require(Lib.Die)
+local CardReveal = require(Lib.CardReveal)
+local HD = require(script.Parent.HD2D)
+local WorldCamera = require(script.Parent.WorldCamera)
+local Consequences = require(script.Parent.Consequences)
 local Net = require(RS.Shared.NetClient)
 local Story = require(RS.Shared.Configs.Story)
 local Text = require(RS.Shared.Configs.Text)
@@ -23,30 +28,79 @@ local dOpts: ScrollingFrame
 local dName: TextLabel
 local dFace: Frame
 local nar: TextLabel
-local dice: TextLabel
-local narToken = 0
+local dTitle: TextLabel
+local band: Frame
+local nTitle: TextLabel
 local curNpc = ""
 local faceNpc = ""
 -- quem está em cena: a peça do servidor manda na posição
 local npcs: { [string]: { spot: BasePart, view: Part, an: any, look: number, near: boolean, mark: TextLabel } } = {}
 local function L(pt: string, en: string): string return if Text.lang == "en" then en else pt end
 
-local function narrate(text: string)
-	narToken += 1
-	local my = narToken
-	nar.Text = text
-	nar.Visible = true
-	nar.TextTransparency = 1
-	UI.tween(nar, 0.25, { TextTransparency = 0 })
-	task.delay(math.max(4, 1.5 + #text * 0.045), function()
-		if my ~= narToken then return end
-		UI.tween(nar, 0.3, { TextTransparency = 1 })
-		task.wait(0.3)
-		if my == narToken then nar.Visible = false end
+-- Narrador: uma frase de cada vez, com o tempo de leitura dela; as outras esperam na fila.
+-- No meio da conversa ele também espera: a faixa taparia o rosto de quem fala.
+local lines: { { text: string, title: string? } } = {}
+local telling = false
+local rolling = false -- o dado está na tela
+local hush = 0
+-- o que ficou velho sai da fila e da tela
+local function quiet() table.clear(lines) hush += 1 end
+local function narrate(text: string, title: string?)
+	if #lines >= 4 then table.remove(lines, 1) end
+	table.insert(lines, { text = text, title = title })
+	if telling then return end
+	telling = true
+	lp:SetAttribute("Telling", true)
+	task.spawn(function()
+		while #lines > 0 do
+			while dlg.Visible or rolling or lp:GetAttribute("Cinema") ~= nil or lp:GetAttribute("Arena") ~= nil do task.wait(0.15) end
+			local l = table.remove(lines, 1) :: any
+			if not l then break end
+			local mine = hush
+			local top = if l.title then 18 else 0
+			nTitle.Text = l.title or ""
+			nar.Text = l.text
+			nar.Position = UDim2.new(0.5, -280, 0, 60 + top)
+			band.Size = UDim2.fromOffset(640, 56 + top)
+			nar.Visible, nTitle.Visible, band.Visible = true, l.title ~= nil, true
+			nar.TextTransparency, nTitle.TextTransparency, band.BackgroundTransparency = 1, 1, 1
+			UI.tween(band, 0.25, { BackgroundTransparency = 0.3 })
+			UI.tween(nTitle, 0.25, { TextTransparency = 0 })
+			UI.tween(nar, 0.35, { TextTransparency = 0 })
+			local t = os.clock() + math.max(2.6, 1.4 + (utf8.len(l.text) or #l.text) * 0.05)
+			while os.clock() < t and mine == hush and not dlg.Visible and lp:GetAttribute("Arena") == nil do task.wait(0.1) end
+			UI.tween(nar, 0.25, { TextTransparency = 1 })
+			UI.tween(nTitle, 0.25, { TextTransparency = 1 })
+			UI.tween(band, 0.25, { BackgroundTransparency = 1 })
+			task.wait(0.27)
+			nar.Visible, nTitle.Visible, band.Visible = false, false, false
+		end
+		telling = false
+		lp:SetAttribute("Telling", nil)
 	end)
 end
 
-local function closeDialog() dlg.Visible = false curNpc = "" lp:SetAttribute("Dialog", nil) end
+-- na conversa a câmera enquadra os dois acima do painel
+local function frameTalk(npc: string, height: number)
+	local root = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local e = npcs[npc]
+	local sc = gui:FindFirstChildOfClass("UIScale")
+	if not root or not e or (workspace.CurrentCamera.CameraType ~= Enum.CameraType.Custom and not WorldCamera.filming()) then return end
+	local free = 1 - (height + 8) * (if sc then sc.Scale else 1) / workspace.CurrentCamera.ViewportSize.Y
+	WorldCamera.talk(root, e.spot, math.clamp(free, 0.35, 0.8))
+	local rig = HD.rig(lp)
+	if rig then task.delay(0.45, function() rig.anim:setMirror((e.spot.Position - root.Position):Dot(workspace.CurrentCamera.CFrame.RightVector) < 0) end) end
+end
+-- hold: o painel some mas a câmera fica nos dois (o dado está rolando)
+local holding = 0
+local function closeDialog(hold: boolean?)
+	if dlg.Visible then
+		holding += 1
+		local my = holding
+		if hold then task.delay(7, function() if my == holding then WorldCamera.back() end end) else WorldCamera.back() end
+	end
+	dlg.Visible = false curNpc = "" lp:SetAttribute("Dialog", nil)
+end
 -- fala letra por letra, com uma voz para cada um; tocar no texto mostra tudo de uma vez
 local VOICE: { [string]: number } = { mara = 1.25, tito = 1.7, brasa = 0.8 }
 local typing = 0
@@ -75,6 +129,17 @@ local function showView(v: any)
 	dlg.Visible = true
 	dName.Text = v.name .. "   " .. string.rep("♥", v.friend) .. string.rep("♡", math.max(0, #Story.FriendLevels - v.friend))
 	lp:SetAttribute("Dialog", true)
+	-- nome do contrato em cima da fala; o painel tem a altura das opções
+	local top = if v.title then 26 else 0
+	dTitle.Visible = v.title ~= nil
+	dTitle.Text = (v.title or "") .. (if v.note then "   ·   " .. v.note else "")
+	dText.Position = UDim2.fromOffset(150, 10 + top)
+	local head = 10 + top + 46
+	local h = math.clamp(head + #v.options * 49 + 8, 190, 250)
+	if not fresh then h = math.max(h, dlg.Size.Y.Offset) end -- o painel não encolhe no meio da conversa: os botões ficam no lugar
+	dOpts.Position = UDim2.fromOffset(148, head)
+	dOpts.Size = UDim2.new(1, -154, 1, -head - 4)
+	dlg.Size = UDim2.fromOffset(580, h)
 	typeOut(v.text, v.npc)
 	-- rosto do NPC ao lado da fala
 	if faceNpc ~= v.npc then
@@ -91,7 +156,7 @@ local function showView(v: any)
 		local head, sub = string.match(o.label, "^(.-)\n(.*)$")
 		local b = UI.button(dOpts, if sub then "" else o.label, function()
 			if o.id == "close" then return closeDialog() end
-			if o.id:sub(1, 4) == "end_" then closeDialog() end
+			if o.id:sub(1, 4) == "end_" then closeDialog(o.id == "end_talk") end
 			Net.fire("StoryChoose", { npc = v.npc, opt = o.id })
 		end, { Size = UDim2.new(1, -8, 0, 44), TextSize = 14, LayoutOrder = i })
 		if sub then
@@ -100,9 +165,53 @@ local function showView(v: any)
 		end
 	end
 	if fresh then
-		dlg.Position = UDim2.new(0.5, -290, 1, -210)
-		UI.tween(dlg, 0.2, { Position = UDim2.new(0.5, -290, 1, -234) })
+		frameTalk(v.npc, h)
+		dlg.Position = UDim2.new(0.5, 0, 1, 16)
+		UI.tween(dlg, 0.2, { Position = UDim2.new(0.5, 0, 1, -8) })
 	end
+end
+
+-- o contrato acabou: a câmera vai até a marca que ele deixou no mapa enquanto o narrador conta o que mudou
+local function epilogue(d: any)
+	holding += 1
+	local t = os.clock()
+	while os.clock() - t < 45 and (lp:GetAttribute("Arena") ~= nil or lp:GetAttribute("InBattle") ~= nil or lp:GetAttribute("Cinema") ~= nil or lp:GetAttribute("MenuOpen") or dlg.Visible) do task.wait(0.2) end
+	while rolling do task.wait(0.1) end
+	quiet()
+	Sfx.play("good")
+	local spot = Consequences.spots[d.id]
+	local root = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if spot and root and (root.Position - spot[1]).Magnitude < 130 then
+		WorldCamera.show(spot[1], spot[2])
+		narrate(d.text, d.title)
+		task.wait(5.2)
+		if not dlg.Visible then WorldCamera.back() end
+	else narrate(d.text, d.title) end
+end
+
+-- carta de presente: espera a conversa, a luta e a cena de final acabarem, e abre uma de cada vez
+local gifts: { any } = {}
+local opening = false
+local function openGifts()
+	if opening then return end
+	opening = true
+	local function calm(): boolean
+		return dlg.Visible or rolling or telling or WorldCamera.filming() or lp:GetAttribute("Arena") ~= nil or lp:GetAttribute("InBattle") ~= nil or lp:GetAttribute("Cinema") ~= nil or lp:GetAttribute("MenuOpen") ~= nil
+	end
+	task.wait(1)
+	while #gifts > 0 do
+		while calm() do task.wait(0.2) end
+		local g = table.remove(gifts, 1) :: any
+		local s = Data.slot()
+		local open = true
+		lp:SetAttribute("Dialog", true)
+		local f = CardReveal.show(gui, { species = g.species, sync = g.sync, shiny = g.shiny, title = g.from, calm = s ~= nil and Data.settings ~= nil and Data.settings().reducedFlash, fresh = s ~= nil and (s.album.captured[g.species] or 1) <= 1 }, function() open = false end)
+		while open and f.Parent and lp:GetAttribute("InBattle") == nil do task.wait(0.1) end
+		f:Destroy()
+		lp:SetAttribute("Dialog", nil)
+		task.wait(0.3)
+	end
+	opening = false
 end
 
 local function attachNpc(spot: BasePart)
@@ -175,30 +284,36 @@ end
 function C.start()
 	gui = UI.gui("Story", 30)
 	UI.scaleToFit(gui, 820, 400)
-	dlg = UI.panel(gui, { Size = UDim2.fromOffset(580, 226), Position = UDim2.new(0.5, -290, 1, -234), Visible = false })
+	dlg = UI.panel(gui, { Size = UDim2.fromOffset(580, 226), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -8), Visible = false })
 	dFace = UI.frame(dlg, { Size = UDim2.fromOffset(132, 136), Position = UDim2.fromOffset(8, 8), BackgroundColor3 = T.bg })
 	UI.corner(dFace, 10)
 	dName = UI.label(dlg, "", { Size = UDim2.fromOffset(132, 40), Position = UDim2.fromOffset(8, 150), Font = T.fontBold, TextColor3 = T.accent, TextSize = 15, TextXAlignment = Enum.TextXAlignment.Center })
-	dText = UI.label(dlg, "", { Size = UDim2.new(1, -160, 0, 62), Position = UDim2.fromOffset(150, 8), TextSize = 14, TextYAlignment = Enum.TextYAlignment.Top })
+	dTitle = UI.label(dlg, "", { Size = UDim2.new(1, -160, 0, 20), Position = UDim2.fromOffset(150, 9), TextSize = 14, Font = T.fontBold, TextColor3 = T.accent, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
+	dText = UI.label(dlg, "", { Size = UDim2.new(1, -164, 0, 44), Position = UDim2.fromOffset(150, 10), TextSize = 15, TextYAlignment = Enum.TextYAlignment.Top })
 	dOpts = UI.new("ScrollingFrame", dlg, { Size = UDim2.new(1, -156, 1, -80), Position = UDim2.fromOffset(150, 74), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 5, ScrollBarImageColor3 = T.accent, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollingDirection = Enum.ScrollingDirection.Y })
 	UI.new("UIListLayout", dOpts, { Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder })
+	UI.new("UIPadding", dOpts, { PaddingLeft = UDim.new(0, 2), PaddingTop = UDim.new(0, 2), PaddingBottom = UDim.new(0, 2) }) -- senão a rolagem corta a borda dos botões
+	band = UI.frame(gui, { Size = UDim2.fromOffset(640, 56), Position = UDim2.new(0.5, -320, 0, 56), BackgroundColor3 = T.bg, Visible = false })
+	UI.new("UIGradient", band, { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, 0), NumberSequenceKeypoint.new(0.8, 0), NumberSequenceKeypoint.new(1, 1) }) })
 	nar = UI.label(gui, "", { Size = UDim2.fromOffset(560, 48), Position = UDim2.new(0.5, -280, 0, 60), Visible = false, Font = Enum.Font.Merriweather, TextSize = 16, TextColor3 = Color3.fromRGB(230, 220, 255), TextStrokeTransparency = 0.4, TextXAlignment = Enum.TextXAlignment.Center })
-	dice = UI.label(gui, "", { Size = UDim2.fromOffset(160, 90), Position = UDim2.new(0.5, -80, 0.5, -90), Visible = false, Font = T.fontBold, TextSize = 64, TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.2 })
+	nTitle = UI.label(gui, "", { Size = UDim2.fromOffset(560, 18), Position = UDim2.new(0.5, -280, 0, 62), Visible = false, Font = T.fontBold, TextSize = 13, TextColor3 = T.accent, TextStrokeTransparency = 0.5, TextXAlignment = Enum.TextXAlignment.Center })
 	Net.on("StoryView", showView)
 	Input.onPressed("Cancel", function() if dlg.Visible then closeDialog() end end)
 	Net.on("Narrator", function(d) narrate(d.text) end)
-	Net.on("ClueFound", function(d) Sfx.play("reveal") UI.toast(("%s %d/%d: %s"):format(L("Pista", "Clue"), d.n, d.total, d.text), T.accent, 6) end)
-	Net.on("StoryDone", function(d) Sfx.play("good") UI.toast(d.text, T.good, 6) end)
+	Net.on("ClueFound", function(d) Sfx.play("reveal") narrate(d.text, ("%s %d/%d"):format(L("Pista", "Clue"), d.n, d.total)) end)
+	Net.on("StoryDone", function(d) task.spawn(epilogue, d) end)
+	Net.on("CardGift", function(d) table.insert(gifts, d) task.spawn(openGifts) end)
 	Net.on("D20Roll", function(d)
-		dice.Visible = true dice.TextColor3 = T.text
-		local t0 = os.clock()
-		while os.clock() - t0 < 1.4 do dice.Text = tostring(math.random(1, 20)) Sfx.play("hover") task.wait(0.06 + (os.clock() - t0) * 0.08) end
-		dice.Text = tostring(d.roll)
-		dice.TextColor3 = if d.ok then T.good else T.bad
-		Sfx.play(if d.ok then "good" else "bad")
-		task.wait(1.2)
-		dice.Visible = false
-		UI.toast(L(("d20: %d (precisava %d). %s"):format(d.roll, d.need, if d.ok then "Deu certo!" else "Não deu."), ("d20: %d (needed %d). %s"):format(d.roll, d.need, if d.ok then "Success!" else "Failed.")), if d.ok then T.good else T.bad, 3)
+		quiet()
+		rolling = true
+		task.delay(5, function() rolling = false end)
+		Die.roll(gui, d.roll, d.need, d.ok, {
+			need = L("Precisa de %d ou mais", "Needs %d or more"):format(d.need),
+			good = L("%d! Deu certo!", "%d! It worked!"):format(d.roll),
+			bad = L("%d. Não foi desta vez.", "%d. Not this time."):format(d.roll),
+		})
+		rolling = false
+		if not d.ok then holding += 1 WorldCamera.back() end
 	end)
 	CollectionService:GetInstanceAddedSignal("NpcSpot"):Connect(function(i) if i:IsA("BasePart") then task.defer(attachNpc, i) end end)
 	for _, i in CollectionService:GetTagged("NpcSpot") do if i:IsA("BasePart") then attachNpc(i) end end

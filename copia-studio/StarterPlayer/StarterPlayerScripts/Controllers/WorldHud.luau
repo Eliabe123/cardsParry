@@ -40,7 +40,7 @@ function H.goal(s: any, from: Vector3): (string?, string?, Vector3?)
 			if st and (st.state == want or (want == "ready" and st.state == "rolling")) then
 				local title = Text.pick(ct.title)
 				if want == "hunt" then return title, L("Enfrente ", "Face ") .. Text.pick(Cards.Species[ct.target.species].name), ct.site end
-				if want == "ready" then return title, L("Volte e decida com ", "Go back and decide with ") .. Story.Npcs[ct.npc].name, W.Npcs[ct.npc].pos end
+				if want == "ready" then return title, L("Decida com ", "Decide with ") .. Story.Npcs[ct.npc].name, W.Npcs[ct.npc].pos end
 				local n, best, bd = 0, nil :: Vector3?, math.huge
 				for i, clue in ct.clues do
 					if st.clues[tostring(i)] then n += 1
@@ -168,7 +168,11 @@ function H.start()
 			task.wait(0.25)
 			local s, p = Data.slot(), rootPos()
 			local free = not Interact.blocked()
-			col.Visible = free and s ~= nil
+			-- no celular a faixa do narrador ocupa este canto: o painel dá a vez
+			local telling = lp:GetAttribute("Telling") ~= nil
+			local sc = gui:FindFirstChildOfClass("UIScale")
+			local tight = workspace.CurrentCamera.ViewportSize.X / (if sc then sc.Scale else 1) < 1060
+			col.Visible = free and s ~= nil and not (telling and tight)
 			if not free then zone.Visible = false end
 			if not s or not p then continue end
 			-- pistas
@@ -203,7 +207,7 @@ function H.start()
 			local zname, zsub = place(p)
 			if zname and zname ~= lastPlace then
 				placeAt += 0.25
-				if placeAt >= 0.75 then lastPlace = zname placeAt = 0 banner(zname, zsub or "") end
+				if placeAt >= 0.75 and not telling then lastPlace = zname placeAt = 0 banner(zname, zsub or "") end
 			else placeAt = 0 end
 		end
 	end)

@@ -884,7 +884,7 @@ local function grant(b: any, p: any, result: string)
 		slot.stats.bossWins[e.bossId] = (slot.stats.bossWins[e.bossId] or 0) + 1
 		if e.def.drop and not (function() for _, c in slot.cards do if c.species == e.def.drop then return true end end return false end)() then
 			local card = Data.newCard(e.def.drop, { origin = "boss" })
-			if Data.addCard(p.player, card, "boss", true) then info.drop = card.species end
+			if Data.addCard(p.player, card, "boss", true) then info.drop = card.species info.dropSync = card.sync end
 		end
 	end
 	slot.album.seen[e.species] = true
