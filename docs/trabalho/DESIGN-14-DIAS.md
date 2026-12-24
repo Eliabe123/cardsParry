@@ -23,3 +23,23 @@
 | 14 | Volta final: jogar do zero até o último Boss 3 vezes com os 3 robôs + 1 hora de robô + revisão geral | resultado de cada volta; LANCAMENTO preenchido com o que ficou simulado |
 
 Dias podem ser comprimidos quando o ritmo permitir, mas nenhum item pula a prova.
+
+## Andamento (23/12/2026, 23h40)
+Nenhuma linha tem nota: a nota é da outra IA. Aqui está só o que existe, como foi conferido e o que falta.
+
+| Dia | Existe e foi conferido | Falta |
+| :-- | :-- | :-- |
+| 1 | Faísca, pausa, empurrão de câmera, reação do inimigo e da carta: vistos em vídeo. Os sons carregam e têm volume, medido com `AudioAnalyzer` | Ouvido humano |
+| 2 | Break e Overdrive vistos em vídeo | Tremor e clarão do Overdrive; contar os flashes por segundo |
+| 3 | 13 poses, 8 rostos, 16 animações por código | Print de cada estado, lado a lado |
+| 4 | Todo efeito sorteia entre 4 variações sem repetir a última | Ouvido humano |
+| 5 | 4 partituras próprias com o mesmo tema. Afinação medida: erro médio de 4 centésimos de semitom, antes eram 50. Pico de 0,42, sem estouro. Na defesa a melodia para e o volume cai 21% | Ouvido humano |
+| 6 | Fumaça, folhas, água, bichos e moradores vistos em print. Vento, chuva, água, fogueira e grilo têm som, com volume medido em 3 climas | Ouvido humano |
+| 7 | 4 horários vistos | Tempestade no mapa novo; os 12 casos lado a lado |
+| 8 | Luta, menu, conversa e derrota vistos em PC e em iPhone 7 simulado | Tela de grupo no celular |
+| 9 | Menu abre, fecha e troca de aba em 0,16 a 0,18 s, com som. Medido em vídeo com `ferramentas/mudancas.py` | Resultado, cena, dado e prêmio |
+| 10 | Rotina de dia e de noite, conversa no lugar certo à noite (teste ligado) | — |
+| 11 | Fala, ritmo e arena por fase, nos 3 Chefes; a música sobe um tom por fase | — |
+| 12 | Todo texto nos 2 idiomas (teste automático) | Reler tudo de uma vez |
+| 13 | 3 ícones e 3 capas em `arte/divulgacao` | Rever a abertura e as cenas |
+| 14 | 1 hora de robô ligada às 23h32 | As 3 voltas completas |
