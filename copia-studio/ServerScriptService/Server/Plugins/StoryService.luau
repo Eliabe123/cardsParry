@@ -205,7 +205,7 @@ function S.start()
 	local function reg(name: string, validate: (Player, any) -> boolean, handler: (Player, any) -> ())
 		Router.register(name, { limit = { MaxRequests = 6, WindowSeconds = 1 }, validate = validate, handler = handler })
 	end
-	reg("StoryChoose", function(_, d) return type(d) == "table" and type(d.npc) == "string" and type(d.opt) == "string" end, function(pl, d)
+	local function choose(pl: Player, d: any)
 		local slot = Data.slot(pl)
 		local n = Story.Npcs[d.npc]
 		if not slot or not n or pl:GetAttribute("InBattle") then return end
@@ -258,7 +258,9 @@ function S.start()
 			return
 		end
 		view(pl, d.npc)
-	end)
+	end
+	S.choose = choose -- os cenários de teste usam a mesma porta que o jogador
+	reg("StoryChoose", function(_, d) return type(d) == "table" and type(d.npc) == "string" and type(d.opt) == "string" end, choose)
 	Router.declare("D20Roll")
 	reg("CutsceneSeen", function(_, d) return type(d) == "table" and type(d.id) == "string" and #d.id < 12 end, function(pl, d)
 		local slot = Data.slot(pl)

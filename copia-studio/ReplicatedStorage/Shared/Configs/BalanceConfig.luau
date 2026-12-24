@@ -10,7 +10,7 @@ local B = {
 		FailedDodgeDamageMultiplier = 0.6, QTEMultiplier = 1.25, BreakDamageMultiplier = 1.5,
 		DefenseConstant = 100, StatGrowthPerLevel = 0.04, IdleTurnSeconds = 60,
 		BreakTurns = 1, CounterPowerPerParry = 30, WeaknessPosture = 18, AimPosture = 10,
-		FlaskCharges = 2, FlaskHealFraction = 0.35, TrainerBaseHP = 220, TrainerBaseATK = 60, TrainerDEF = 20, CardATKScale = 3, CardHPScale = 2, CardDEFScale = 2, MarkDamage = 1.10, BoonDamage = 1.30, SupportStrike = 70, GritHP = 0.12, GritMax = 5, MendHeal = 0.20, WallShield = 0.16, VanguardShareOfHit = 0.5, ReactionMultiplier = 1.35, ReactionPosture = 15, QTEWindowMs = 220, QTEDurationMs = 1600, SwapAP = 0, TrapCost = 2, OverdrivePower = 2.4, PostureRegenFraction = 0.05, StyleXPBonus = 0.08,
+		FlaskCharges = 2, FlaskHealFraction = 0.35, TrainerBaseHP = 220, TrainerBaseATK = 60, TrainerDEF = 20, CardATKScale = 3, CardHPScale = 2, CardDEFScale = 2, MarkDamage = 1.10, BoonDamage = 1.30, SparkDamage = 1.10, SupportStrike = 70, GritHP = 0.12, GritMax = 5, MendHeal = 0.20, WallShield = 0.16, VanguardShareOfHit = 0.5, ReactionMultiplier = 1.35, ReactionPosture = 15, QTEWindowMs = 220, QTEDurationMs = 1600, SwapAP = 0, TrapCost = 2, OverdrivePower = 2.4, PostureRegenFraction = 0.05, StyleXPBonus = 0.08,
 	},
 	-- passivas de classe: valem para qualquer carta do deck, uma vez por classe [INICIAL]
 	Passives = { ThickSkin = 0.94, ParryStreakStep = 0.04, ParryStreakMax = 5, ElementalFocus = 1.10, WarmthHeal = 0.03 },

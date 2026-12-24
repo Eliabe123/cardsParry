@@ -101,6 +101,7 @@ local function closeDialog(hold: boolean?)
 		local my = holding
 		if hold then task.delay(7, function() if my == holding then WorldCamera.back() end end) else WorldCamera.back() end
 	end
+	if dlg.Visible then UI.leave(dlg, 24) Sfx.play("close") end
 	dlg.Visible = false curNpc = "" lp:SetAttribute("Dialog", nil)
 end
 -- fala letra por letra, com uma voz para cada um; tocar no texto mostra tudo de uma vez
@@ -172,6 +173,7 @@ local function showView(v: any)
 	if fresh then
 		frameTalk(v.npc, h)
 		dlg.Position = UDim2.new(0.5, 0, 1, 16)
+		Sfx.play("open")
 		UI.tween(dlg, 0.2, { Position = UDim2.new(0.5, 0, 1, -8) })
 	end
 end

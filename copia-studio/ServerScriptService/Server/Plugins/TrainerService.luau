@@ -184,7 +184,7 @@ function S.start()
 		Data.touch(pl) snapshot(pl)
 	end)
 
-	reg("Buy", function(pl, d)
+	local function buy(pl: Player, d: any)
 		local slot = Data.slot(pl)
 		if not slot or busy(pl) or type(d) ~= "table" or type(d.item) ~= "string" then return end
 		if not nearStall(pl) then return notice(pl, "far") end
@@ -212,7 +212,9 @@ function S.start()
 		else slot.flags["own_" .. item] = true end
 		Data.save(pl, false) snapshot(pl)
 		notice(pl, if item == "upgrade" then "upgraded" else "bought", item)
-	end)
+	end
+	S.buy = buy -- os cenários de teste compram pela mesma porta que o jogador
+	reg("Buy", buy)
 
 	-- Talentos: o servidor sorteia 3 opções; o jogador escolhe 1
 	reg("OfferTalents", function(pl, _)

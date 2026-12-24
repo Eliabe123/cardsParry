@@ -1,145 +1,140 @@
 --!strict
--- Música em camadas, tocada por um sequenciador sobre os sons nativos do Roblox (sem áudio de terceiros).
--- Humores: world (calmo), battle (tensão), boss (tensão forte), victory (vinheta). "low" soma coração + dissonância quando a vida cai.
+-- Música do jogo: as partituras estão em Lib/Songs e tocam sobre sons que já vêm com o Roblox, afinados nota por nota.
+-- Humores: world (calmo; de noite mais lento e ralo), battle, boss (sobe de tom e de peso a cada fase), victory (vinheta).
+-- Na hora de se defender a melodia para, para o aviso do golpe ficar limpo. Com pouca vida o som abafa e o coração bate.
 local SoundService = game:GetService("SoundService")
-local Sfx = require(script.Parent.Parent.Lib.Sfx)
+local RunService = game:GetService("RunService")
+local Lib = script.Parent.Parent.Lib
+local Sfx = require(Lib.Sfx)
+local Songs = require(Lib.Songs)
 
 local M = {}
-local out: AudioDeviceOutput? = nil
-local mood = "world"
-local low = false
-local stage = 1 -- fase do Boss: mais rápido e com mais camadas
-local running = false
-
--- Escala menor pentatônica (semitons a partir da tônica) e progressão Am - F - C - G (raízes em semitons)
-local PENTA = { 0, 3, 5, 7, 10, 12, 15, 17 }
-local ROOTS = { 0, -4, 3, -2 }
-local BASE = {
-	bass = { id = "rbxasset://sounds/bass.wav", vol = 0.55 },
-	lead = { id = "rbxasset://sounds/electronicpingshort.wav", vol = 0.22 },
-	hat = { id = "rbxasset://sounds/clickfast.wav", vol = 0.14 },
-	kick = { id = "rbxasset://sounds/button.wav", vol = 0.35 },
+-- hz: nota de verdade de cada gravação, medida com AudioAnalyzer. Sem isto o baixo e a melodia ficavam meio tom um do outro
+local INST: { [string]: { id: string, hz: number, vol: number, wet: boolean, voices: number } } = {
+	bass = { id = "rbxasset://sounds/bass.wav", hz = 66.4, vol = 0.42, wet = false, voices = 4 },
+	bell = { id = "rbxasset://sounds/electronicpingshort.wav", hz = 919, vol = 0.62, wet = true, voices = 8 },
+	pad = { id = "rbxasset://sounds/electronicpingshort.wav", hz = 919, vol = 0.34, wet = true, voices = 9 },
+	wood = { id = "rbxasset://sounds/button.wav", hz = 182, vol = 0.2, wet = true, voices = 6 },
+	kick = { id = "rbxasset://sounds/button.wav", hz = 182, vol = 0.5, wet = false, voices = 3 },
+	snare = { id = "rbxasset://sounds/snap.mp3", hz = 1046, vol = 0.2, wet = false, voices = 3 },
+	hat = { id = "rbxasset://sounds/switch.mp3", hz = 1139, vol = 0.3, wet = false, voices = 4 },
 }
--- tempo por humor (passos de colcheia por segundo)
-local STEP = { world = 0.42, battle = 0.27, boss = 0.22, victory = 0.2 }
-
-local function output(): AudioDeviceOutput
-	if out and out.Parent then return out end
-	local o = Instance.new("AudioDeviceOutput")
-	o.Name = "MusicOut"
-	o.Parent = SoundService
-	out = o
-	return o
-end
-
-local function note(kind: string, semis: number, vol: number)
-	if Sfx.muted or Sfx.music <= 0 then return end
-	local b = BASE[kind]
-	pcall(function()
-		local p = Instance.new("AudioPlayer")
-		p.Asset = b.id
-		p.Volume = b.vol * vol * Sfx.music
-		p.PlaybackSpeed = 2 ^ (semis / 12)
-		p.Parent = SoundService
-		local w = Instance.new("Wire")
-		w.SourceInstance = p
-		w.TargetInstance = output()
-		w.Parent = p
-		p.Ended:Once(function() p:Destroy() end)
-		task.delay(5, function() if p.Parent then p:Destroy() end end)
-		p:Play()
-	end)
-end
-
+local mood, low, stage, defending = "world", false, 1, false
+local at = 0 -- colcheia da partitura
+local running = false
+local bus: { fader: AudioFader, filter: AudioFilter, wet: AudioFader, dry: AudioFader }? = nil
+local pool: { [string]: { list: { AudioPlayer }, i: number } } = {}
 local rng = Random.new()
-local lastLead = 0
-local nextChirp = 0
 
--- Ambiente: pios curtos de passaro (dois a quatro trinados agudos), so no mundo calmo e de dia
-local function chirp()
-	local n = rng:NextInteger(2, 4)
-	local base = rng:NextInteger(30, 38)
-	task.spawn(function()
-		for k = 1, n do
-			note("lead", base + (if k % 2 == 0 then 3 else 0) + rng:NextInteger(-1, 1), 0.5)
-			task.wait(rng:NextNumber(0.07, 0.14))
+local function wire(a: Instance, b: Instance) local w = Instance.new("Wire") w.SourceInstance = a w.TargetInstance = b w.Parent = a end
+local function build()
+	local root = Instance.new("Folder") root.Name = "Music" root.Parent = SoundService
+	local function add(class: string, name: string): any local i = Instance.new(class) i.Name = name i.Parent = root return i end
+	local wet, dry = add("AudioFader", "Wet"), add("AudioFader", "Dry")
+	local reverb = add("AudioReverb", "Room") reverb.DecayTime = 2.2 reverb.WetLevel = -9 reverb.HighCutFrequency = 6000
+	local filter = add("AudioFilter", "Muffle") filter.FilterType = Enum.AudioFilterType.Lowpass12dB filter.Frequency = 20000
+	local fader = add("AudioFader", "Volume")
+	local limit = add("AudioLimiter", "Limit") limit.MaxLevel = -3
+	local out = add("AudioDeviceOutput", "MusicOut")
+	wire(wet, reverb) wire(reverb, filter) wire(dry, filter) wire(filter, fader) wire(fader, limit) wire(limit, out)
+	bus = { fader = fader, filter = filter, wet = wet, dry = dry }
+	for name, d in INST do
+		local list = {}
+		for _ = 1, d.voices do
+			local p = Instance.new("AudioPlayer") p.Name = name p.Asset = d.id p.Parent = root
+			wire(p, if d.wet then wet else dry)
+			table.insert(list, p)
 		end
-	end)
+		pool[name] = { list = list, i = 0 }
+	end
+end
+local function note(name: string, midi: number, vol: number)
+	local d, p = INST[name], pool[name]
+	p.i = p.i % #p.list + 1 -- as vozes se revezam: a mais antiga é a que some
+	local a = p.list[p.i]
+	a.PlaybackSpeed = 440 * 2 ^ ((midi - 69) / 12) / d.hz
+	a.Volume = d.vol * vol * rng:NextNumber(0.9, 1.06)
+	a.TimePosition = 0
+	a:Play()
+end
+local function isNight(): boolean local c = game.Lighting.ClockTime return c >= 19 or c < 5.5 end
+
+-- pio de pássaro: dois a quatro trinados agudos, só de dia e no mundo calmo
+local nextChirp = 0
+local function chirp()
+	local n, base = rng:NextInteger(2, 4), rng:NextInteger(94, 101)
+	task.spawn(function() for k = 1, n do note("bell", base + (if k % 2 == 0 then 3 else 0), 0.16) task.wait(rng:NextNumber(0.07, 0.14)) end end)
 end
 
-local function step(i: number)
-	local bar = math.floor((i - 1) / 16) % #ROOTS + 1
-	local root = ROOTS[bar]
-	local pos = (i - 1) % 16 -- 0..15 dentro do compasso
+local DRIVE = { 0, 0, 12, 0, 7, 0, 12, 7 } -- baixo da luta, uma nota por colcheia
+local function play(song: any, i: number)
+	local bar, pos = math.floor(i / 8) % song.bars + 1, i % 8
+	local chord, root = song.chords[bar], song.bass[bar]
+	local mel = song.melody[i % (song.bars * 8)]
 	if mood == "world" then
-		if os.clock() > nextChirp and game.Lighting.ClockTime > 6 and game.Lighting.ClockTime < 19 then
-			nextChirp = os.clock() + rng:NextNumber(7, 16)
-			chirp()
-		end
-		if pos == 0 then note("bass", root - 12, 1) end
-		if pos == 8 then note("bass", root - 5, 0.7) end
-		if pos % 4 == 2 and rng:NextNumber() < 0.55 then
-			local d = PENTA[rng:NextInteger(1, #PENTA)]
-			if d == lastLead then d = PENTA[(table.find(PENTA, d) :: number) % #PENTA + 1] end
-			lastLead = d
-			note("lead", root + d, rng:NextNumber(0.6, 1))
-		end
+		local night = isNight()
+		if pos == 0 then for _, n in chord do note("pad", n, if night then 0.75 else 0.9) end note("bass", root, 0.75) end
+		if pos == 4 and not night then note("bass", root + 7, 0.5) end
+		if mel then note("bell", mel.midi + (if night then 12 else 0), if night then 0.42 else 0.85) end
+		-- arpejo de madeira: some de noite e não disputa com a melodia
+		if not night and (pos % 2 == 1 or song.melody[(bar - 1) * 8] == nil) then note("wood", chord[(pos * 2 + bar) % 3 + 1] + 12, if mel then 0.35 else 0.6) end
+		if not night and os.clock() > nextChirp then nextChirp = os.clock() + rng:NextNumber(7, 16) chirp() end
 	elseif mood == "battle" or mood == "boss" then
-		local drop = if mood == "boss" then -12 else 0
-		if pos % 2 == 0 then note("bass", root - 12 + drop, if pos % 8 == 0 then 1 else 0.6) end
-		if pos % 2 == 1 then note("hat", 12, rng:NextNumber(0.6, 1)) end
-		if pos % 4 == 0 then note("kick", -10, 1) end
-		if mood == "boss" and stage >= 2 then
-			if pos % 4 == 3 then note("kick", -14, 0.8) end -- contratempo
-			if pos == 8 then note("bass", root - 24 + 7, 0.7) end
-		end
-		if mood == "boss" and stage >= 3 then
-			if pos % 8 == 4 then note("lead", root + 18, 0.8) end -- trítono agudo: perigo
-			if pos % 2 == 0 then note("hat", 5, 0.8) end
-		end
-		if pos % 2 == 0 and rng:NextNumber() < 0.7 then
-			local d = PENTA[rng:NextInteger(3, #PENTA)]
-			note("lead", root + d + (if mood == "boss" and pos % 8 == 6 then 1 else 0), rng:NextNumber(0.7, 1))
+		local boss = mood == "boss"
+		local up = if boss then (stage - 1) * 2 else 0 -- cada fase do Chefe sobe um tom
+		if pos == 0 then for _, n in chord do note("pad", n + up, 0.8) end end
+		local b = root + DRIVE[pos + 1] + up
+		if boss or not defending or pos % 2 == 0 then note("bass", b, if pos % 4 == 0 then 1 else 0.6) end
+		if pos == 0 or pos == 4 or (pos == 3 and not defending) or (boss and stage >= 2 and pos == 7) then note("kick", 42, 1) end
+		if pos == 2 or pos == 6 then note("snare", 78, if defending then 0.55 else 1) end
+		if (not defending and pos % 2 == 1) or (boss and stage >= 3) then note("hat", 92, rng:NextNumber(0.5, 0.9)) end
+		if mel and not defending then
+			note("bell", mel.midi + up, 0.95)
+			note("wood", mel.midi + up - (if boss then 12 else 0), 0.8)
 		end
 	elseif mood == "victory" then
-		local arp = { 0, 4, 7, 12, 16, 19, 24 }
-		if pos < #arp then note("lead", arp[pos + 1], 1) end
-		if pos == 0 then note("bass", -12, 1) end
+		if pos == 0 then for _, n in chord do note("pad", n, 1) end note("bass", root, 1) end
+		if mel then note("bell", mel.midi, 1.1) note("wood", mel.midi, 0.7) end
 	end
-	if low and mood ~= "victory" then
-		-- coração (duas batidas) e um trítono grave por baixo
-		if pos == 0 or pos == 2 then note("kick", -16, 1.3) end
-		if pos == 0 then note("bass", root - 18 + 6, 0.8) end
-	end
+	-- coração
+	if low and mood ~= "victory" and (pos == 0 or pos == 1) and bar % 2 == 1 then note("kick", 34, 1.5) end
 end
 
 function M.set(m: string)
 	if m == mood then return end
 	mood = m
-	if m == "victory" then
-		task.delay(3.2, function() if mood == "victory" then mood = "world" end end)
-	end
+	at = 0 -- cada humor começa do começo da frase
+	defending = false
 end
 function M.get(): string return mood end
 function M.setStage(n: number) stage = n end
-function M.setLife(frac: number)
-	low = frac < 0.3 and frac > 0
-end
+function M.setLife(frac: number) low = frac < 0.3 and frac > 0 end
+-- hora da defesa: só baixo e bateria
+function M.setDefense(on: boolean) defending = on end
 
 function M.start()
 	if running then return end
 	running = true
-	task.spawn(function()
-		local i = 0
-		while running do
-			i += 1
-			if mood == "victory" and i % 16 ~= 1 then
-				-- a vinheta começa sempre no início do compasso
-			end
-			step(i)
-			task.wait((STEP[mood] or 0.4) * (if mood == "boss" then 1 - 0.09 * (stage - 1) else 1))
-		end
+	local ok, err = pcall(build)
+	if not ok then warn("[Music] sem áudio: " .. tostring(err)) return end
+	local b = bus :: any
+	local due = os.clock() + 0.5
+	RunService.Heartbeat:Connect(function(dt: number)
+		-- volume e abafado mudam aos poucos, nunca de estalo
+		local k = math.min(1, dt * 5)
+		local vol = if Sfx.muted then 0 else Sfx.music
+		b.fader.Volume += (vol - b.fader.Volume) * k
+		local cut = if low and mood ~= "victory" then 1400 else 20000
+		b.filter.Frequency += (cut - b.filter.Frequency) * k
+		local t = os.clock()
+		if t < due then return end
+		local song = (Songs :: any)[mood]
+		local step = song.step
+		if mood == "boss" then step *= 1 - 0.06 * (stage - 1) elseif mood == "world" and isNight() then step *= 1.25 end
+		due = if t - due > 0.25 then t + step else due + step -- relógio absoluto: o ritmo não atrasa com a tela lenta
+		if mood == "victory" and at >= song.bars * 8 then mood = "world" at = 0 return end
+		if vol > 0 then play(song, at) end
+		at += 1
 	end)
 end
-
 return M

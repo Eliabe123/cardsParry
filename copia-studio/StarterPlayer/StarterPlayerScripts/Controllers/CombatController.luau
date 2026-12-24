@@ -79,12 +79,25 @@ local function freeLane(pos: Vector3): Vector3
 	table.insert(recent, { at = now, pos = pos, lane = lane })
 	return LANES[lane]
 end
+-- o texto inteiro fica dentro da tela e fora do quadro de Turno (o nome da técnica saía cortado pela borda esquerda)
+local function keepOnScreen(cam: Camera, pos: Vector3, text: string, big: boolean?): Vector3
+	local size = cam.ViewportSize
+	local at = cam:WorldToViewportPoint(pos)
+	if at.Z <= 1 or size.Y < 10 then return pos end
+	local k = size.Y / 400
+	local half = math.clamp(utf8.len(text) or #text, 1, 18) * (if big then 11 else 7.5) * k + 6
+	local x = math.clamp(at.X, half, math.max(half, size.X - half))
+	local studs = 2 * at.Z * math.tan(math.rad(cam.FieldOfView / 2)) / size.Y
+	-- conta também o quanto ele ainda vai subir (3,4 studs e mais 1 do próprio letreiro)
+	local y = math.max(at.Y, (if x - half < 110 * k then 90 * k else 24 * k) + 4.4 / studs)
+	return pos + cam.CFrame.RightVector * (x - at.X) * studs - cam.CFrame.UpVector * (y - at.Y) * studs
+end
 local function popup(worldPos: Vector3, text: string, color: Color3, big: boolean?)
 	worldPos += freeLane(worldPos)
 	local p = Instance.new("Part")
 	local cam = workspace.CurrentCamera
 	-- na frente dos sprites, na mesma linha do olhar: assim o número aparece em cima de quem levou, e não ao lado
-	if cam then worldPos += (cam.CFrame.Position - worldPos).Unit * 5 end
+	if cam then worldPos += (cam.CFrame.Position - worldPos).Unit * 2.5 worldPos = keepOnScreen(cam, worldPos, text, big) end
 	p.Anchored = true p.CanCollide = false p.CanQuery = false p.CanTouch = false p.Transparency = 1 p.Size = Vector3.one p.Position = worldPos
 	p.Parent = workspace
 	-- o tamanho acompanha a tela: no computador o número antigo ficava minúsculo
@@ -736,6 +749,7 @@ end
 local function onSeed(seed: any)
 	if not active or seed.battleId ~= battleId then return end
 	mode = "defense"
+	Music.setDefense(true)
 	menu = "none"
 	defense = { nonce = seed.nonce, turn = seed.turn, presses = {}, hits = seed.hits, start = os.clock(), windows = seed.windows, resolved = {}, duration = seed.durationMs, announced = {} }
 	pattern = seed
@@ -1022,6 +1036,7 @@ local function onState(s: any)
 	end
 	if s.phase == "player" and mode ~= "qte" then
 		mode = "player"
+		Music.setDefense(false)
 		if els.defense then els.defense.Visible = false end
 		if menu == "none" then menu = "main" end
 	elseif s.phase == "enemy" then

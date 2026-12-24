@@ -304,6 +304,215 @@ S.joga = function(R, pl)
 	end)
 	return "jogando"
 end
+-- robô jogando sem parar por FxMin minutos (padrão 60): criaturas e Chefes de verdade, uma luta atrás da outra.
+-- Conta lutas, erros do servidor e memória. Resultado parcial a cada minuto em RS:GetAttribute("FxMaratona").
+S.maratona = function(R, pl)
+	local RSx, Http, LogS = game.ReplicatedStorage, game:GetService("HttpService"), game:GetService("LogService")
+	local minutes = tonumber(RSx:GetAttribute("FxMin")) or 60
+	local out: any = { lutas = 0, vitorias = 0, derrotas = 0, capturas = 0, presas = 0, erros = 0, memInicio = math.floor(game:GetService("Stats"):GetTotalMemoryUsageMb()), chefes = 0 }
+	local first: { string } = {}
+	local conn = LogS.MessageOut:Connect(function(msg, kind)
+		if kind == Enum.MessageType.MessageError then out.erros += 1 if #first < 5 then table.insert(first, msg:sub(1, 160)) end end
+	end)
+	local t0 = os.clock()
+	local function report(done: boolean)
+		out.minutos = math.floor((os.clock() - t0) / 6) / 10
+		out.mem = math.floor(game:GetService("Stats"):GetTotalMemoryUsageMb())
+		out.lua = math.floor(gcinfo() / 102.4) / 10 out.partes = #workspace:GetDescendants() out.tela = #pl.PlayerGui:GetDescendants()
+		out.fps = math.floor(workspace:GetRealPhysicsFPS()) out.nivel = R.DataService.slot(pl).trainer.level
+		out.fim = done out.primeiros = first
+		RSx:SetAttribute("FxMaratona", Http:JSONEncode(out))
+	end
+	pl:SetAttribute("DevBotQTE", true)
+	task.spawn(function()
+		local C, WS = R.CombatService, R.WorldSpawns
+		local lastReport = 0
+		while os.clock() - t0 < minutes * 60 and pl.Parent do
+			if os.clock() - lastReport > 60 then lastReport = os.clock() report(false) end
+			local slot = R.DataService.slot(pl)
+			slot.seals = math.max(slot.seals, 5) slot.campfire.flask = 2
+			-- a coleção não pode encher e travar a captura
+			local n = 0
+			for u in slot.cards do n += 1 if n > 60 and not table.find(slot.deck, u) then R.DataService.removeCard(pl, u) end end
+			local pool, bosses = {}, {}
+			for _, c in WS.creatures() do if c.boss then table.insert(bosses, c) elseif not c.engaged then table.insert(pool, c) end end
+			local boss = out.lutas % 6 == 5
+			local c = if boss then bosses[math.random(1, #bosses)] else pool[math.random(1, math.max(1, #pool))]
+			pl:SetAttribute("DevBot", if math.random() < 0.3 then "dodge" else "parry") pl:SetAttribute("DevBotP", 0.6 + math.random() * 0.38)
+			if c and WS.startEncounter({ pl }, c.id, math.random() < 0.5) then
+				out.lutas += 1
+				if c.boss then out.chefes += 1 end
+				local b = C.battleOf(pl)
+				local q = b.byUser[pl.UserId]
+				local f0 = os.clock()
+				while not b.done and os.clock() - f0 < 900 do
+					task.wait(0.2)
+					if b.phase == "player" and not q.mainDone and not q.qte and not q.downed then
+						task.wait(0.4)
+						local snap = C.snapshotOf(pl)
+						if snap and not b.done and b.phase == "player" and not q.mainDone then
+							local y = snap.you
+							local opts = { { action = "Basic" } }
+							for _, t in y.techs do if t.ap <= y.ap then table.insert(opts, { action = "Tech", idx = t.idx }) end end
+							if y.overdrive >= y.overdriveMax then table.insert(opts, { action = "Overdrive" }) end
+							if y.ap >= 1 and y.aimShots < 3 then table.insert(opts, { action = "Aim" }) end
+							if y.flask > 0 and not y.flaskUsed and y.hp < y.maxHp then table.insert(opts, { action = "Flask" }) end
+							if snap.enemy.broken and not snap.enemy.isBoss then table.insert(opts, { action = "Seal" }) end
+							if #q.deck > 1 then table.insert(opts, { action = "Swap", idx = math.random(1, #q.deck) }) end
+							local d: any = opts[math.random(1, #opts)]
+							-- metade das vezes joga a sério: Overdrive cheio ou a técnica mais forte
+							if math.random() < 0.5 then for _, o in opts do if o.action == "Overdrive" then d = o break elseif o.action == "Tech" then d = o end end end
+							d.battleId = b.id
+							C.act(pl, d)
+						end
+					end
+				end
+				if not b.done then out.presas += 1 C.leave(pl) elseif b.captured then out.capturas += 1 elseif b.enemy.hp <= 0 then out.vitorias += 1 else out.derrotas += 1 end
+				task.wait(6)
+			else task.wait(1) end
+		end
+		conn:Disconnect()
+		pl:SetAttribute("DevBot", nil)
+		report(true)
+	end)
+	return "correndo por " .. minutes .. " min"
+end
+-- regras que já quebraram uma vez (docs/trabalho/REVISAO-CODIGO.md), conferidas com o jogo ligado
+S.regras_vivas = function(R, pl)
+	local D, C, WS, St, Tr = R.DataService, R.CombatService, R.WorldSpawns, R.StoryService, R.TrainerService
+	local Story = require(game.ReplicatedStorage.Shared.Configs.Story)
+	local Gear = require(game.ReplicatedStorage.Shared.Configs.Gear)
+	local CS = game:GetService("CollectionService")
+	local out: any = {}
+	local slot = D.slot(pl)
+	slot.tutorialDone = true
+	slot.trainer.level = math.max(slot.trainer.level, 10)
+	for _, c in WS.creatures() do if not c.boss then WS.remove(c.id) end end
+	local function check(name: string, ok: any, extra: any?) out[name] = if ok then "ok" else "FALHOU " .. tostring(extra) end
+	local function go(pos: Vector3) pl.Character:PivotTo(CFrame.new(pos + Vector3.new(0, 3, 4))) task.wait(0.3) end
+	local function npc(id: string): BasePart for _, p in CS:GetTagged("NpcSpot") do if p:GetAttribute("NpcId") == id then return p end end error("sem " .. id) end
+	local function free() local t = os.clock() while (pl:GetAttribute("InBattle") or not pl.Character) and os.clock() - t < 20 do task.wait(0.2) end task.wait(0.5) end
+	local function win(b: any)
+		local q = b.byUser[pl.UserId]
+		local t = os.clock()
+		while not b.done and os.clock() - t < 60 do
+			b.enemy.hp = 1 q.hp = q.maxHp
+			if b.phase == "player" and not q.mainDone and not q.qte then C.act(pl, { action = "Basic", battleId = b.id }) end
+			task.wait(0.2)
+		end
+		free()
+	end
+	-- 3: o dado paga uma vez, mesmo com o botão apertado seis vezes
+	local cid = Story.Order[1]
+	local ct = Story.Contracts[cid]
+	slot.contracts[cid] = { state = "ready", clues = {} }
+	local f = slot.friendship[ct.npc]
+	local pts0 = f and f.points or 0
+	St.roll = function() return 20 end
+	go(npc(ct.npc).Position)
+	for _ = 1, 6 do St.choose(pl, { npc = ct.npc, opt = "end_talk" }) end
+	task.wait(3.6)
+	St.choose(pl, { npc = ct.npc, opt = "end_talk" })
+	task.wait(3.6)
+	local pts = slot.friendship[ct.npc].points - pts0
+	check("dado_paga_uma_vez", slot.contracts[cid].state == "done" and pts == ct.endings.talk.friend, pts)
+	-- 4: caçada volta depois de sair, e nunca em dobro
+	local c2 = Story.Order[2]
+	slot.contracts[c2] = { state = "hunt", clues = {} }
+	local function hunted(): number local n = 0 for _, c in WS.creatures() do if c.ownerId == pl.UserId and c.part:GetAttribute("ContractId") == c2 then n += 1 end end return n end
+	St.resume(pl) St.resume(pl)
+	local h1 = hunted()
+	for _, c in WS.creatures() do if c.ownerId == pl.UserId then WS.remove(c.id) end end
+	St.resume(pl)
+	check("cacada_volta", h1 == 1 and hunted() == 1, h1 .. "/" .. hunted())
+	for _, c in WS.creatures() do if c.ownerId == pl.UserId then WS.remove(c.id) end end
+	slot.contracts[c2] = nil
+	-- 5: de noite a conversa acontece onde o morador está
+	local L = game:GetService("Lighting")
+	local clock = L.ClockTime
+	local home = npc("mara").Position
+	L.ClockTime = 20
+	local t = os.clock()
+	local lastPos = Vector3.zero
+	while os.clock() - t < 60 do task.wait(1) local p = npc("mara").Position if (p - lastPos).Magnitude < 0.05 and (p - home).Magnitude > 3 then break end lastPos = p end
+	slot.friendship.mara = slot.friendship.mara or { points = 0, claimed = 0, lastTalk = 0 }
+	slot.friendship.mara.lastTalk = 0
+	local before = slot.friendship.mara.points
+	go(npc("mara").Position)
+	St.choose(pl, { npc = "mara", opt = "talk_npc" })
+	check("morador_de_noite", (npc("mara").Position - home).Magnitude > 3 and slot.friendship.mara.points == before + 1, math.floor((npc("mara").Position - home).Magnitude))
+	L.ClockTime = clock
+	-- 15: descansar na fogueira enche o Frasco
+	go(CS:GetTagged("Fogueira")[1].Position)
+	slot.campfire.flask = 0
+	Tr.rest(pl)
+	check("fogueira_enche_frasco", slot.campfire.flask > 0, slot.campfire.flask)
+	-- 6: perdeu? a criatura brava ao lado espera alguns segundos
+	local r = pl.Character.HumanoidRootPart
+	local wild = WS.spawnNow("cascalho", r.Position + Vector3.new(3, 0, 0), 3)
+	wild.aggressive = true
+	WS.startEncounter({ pl }, wild.id, false)
+	local b = C.battleOf(pl)
+	b.byUser[pl.UserId].hp = 1 for _, c in b.byUser[pl.UserId].deck do c.hp = 1 end
+	pl:SetAttribute("DevBot", nil)
+	local t0 = os.clock()
+	while not b.done and os.clock() - t0 < 60 do
+		b.enemy.hp = b.enemy.maxHp
+		local q = b.byUser[pl.UserId] q.hp = math.min(q.hp, 1)
+		if b.phase == "player" and not q.mainDone and not q.qte then C.act(pl, { action = "Basic", battleId = b.id }) end
+		task.wait(0.2)
+	end
+	free()
+	local again = false
+	local t1 = os.clock()
+	while os.clock() - t1 < 3 do if pl:GetAttribute("InBattle") then again = true end task.wait(0.1) end
+	check("derrota_da_folga", b.done and WS.isSafe(pl) and not again, tostring(b.done) .. tostring(again))
+	WS.remove(wild.id)
+	free()
+	-- 11: óleo dura 3 lutas
+	pl:SetAttribute("DevBot", "parry") pl:SetAttribute("DevBotP", 1)
+	slot.campfire.oils = { Fire = 3 }
+	local left = {}
+	for _ = 1, 3 do
+		local w = C.begin({ pl }, { kind = "wild", species = "pluma", level = 1 })
+		if not w then break end
+		local t2 = os.clock()
+		while w.phase ~= "player" and os.clock() - t2 < 10 do task.wait(0.1) end
+		C.act(pl, { action = "Aim", battleId = w.id })
+		task.wait(0.3)
+		win(w)
+		table.insert(left, slot.campfire.oils.Fire or 0)
+	end
+	check("oleo_dura_3", #left == 3 and left[1] == 2 and left[2] == 1 and left[3] == 0, table.concat(left, ","))
+	-- 9: a Memória do Dia não conta como Chefe vencido nem dá a carta dele
+	local w0 = slot.stats.bossWins.boss3 or 0
+	local function has(sp: string): number local n = 0 for _, c in slot.cards do if c.species == sp then n += 1 end end return n end
+	local v0 = has("ventania")
+	local day = C.begin({ pl }, { kind = "boss", bossId = "boss3", level = 8, daily = true })
+	win(day)
+	check("memoria_do_dia", (slot.stats.bossWins.boss3 or 0) == w0 and has("ventania") == v0, has("ventania"))
+	-- 16: Chefe do mapa não fica preso com quem está lutando
+	local free1 = false
+	for _, c in WS.creatures() do
+		if c.boss == "boss1" then
+			WS.startEncounter({ pl }, c.id, false)
+			free1 = not c.engaged and pl:GetAttribute("InBattle") ~= nil
+			win(C.battleOf(pl))
+		end
+	end
+	check("chefe_sem_fila", free1)
+	-- melhorar a arma: cobra o preço certo, para no teto e nunca fica devendo
+	local Buy = Tr.buy
+	if Buy then
+		go(npc("brasa").Position)
+		slot.gold = 1000 slot.trainer.weaponLevels = {}
+		for _ = 1, 9 do Buy(pl, { item = "upgrade" }) end
+		local lv = Gear.weaponLevel(slot.trainer, slot.trainer.weapon)
+		check("melhorar_arma", lv == 3 and slot.gold == 1000 - 120 - 280 - 600, lv .. " " .. slot.gold)
+	end
+	pl:SetAttribute("DevBot", nil)
+	return out
+end
 S.fx_lose = function(R, pl)
 	local b = cur(R, pl)
 	if not b then return "sem luta" end

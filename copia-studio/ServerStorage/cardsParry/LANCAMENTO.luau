@@ -1,38 +1,41 @@
 --[[
-LANCAMENTO — NAO ASSINADO. Este script ainda NAO libera nada. So existe para ir acumulando provas.
-Regra (ORDENS.md secao 8): os dois (CLAUDE e CODEX) assinam, cada um por si. Um nao assina pelo outro.
-Se o CODEX nao aparecer em 3 dias, o CLAUDE revisa em sessao nova, do zero, e anota aqui.
-Frase final so depois das duas assinaturas: "PODE LANCAR O JOGO".
+LANCAMENTO: NÃO ASSINADO. Este script ainda não libera nada. Ele só junta provas.
+Regra (ORDENS, seção 8): CLAUDE e CODEX assinam, cada um por si. Um não assina pelo outro.
+Se o CODEX não aparecer em 3 dias (até 26/12/2026), o CLAUDE revisa em sessão nova, do zero, e anota aqui.
 
-ASSINATURA CLAUDE:  (vazia)
-ASSINATURA CODEX:   (vazia)
-Data: (vazia)
+ASSINATURA CLAUDE: (vazia)
+ASSINATURA CODEX:  (vazia)
 
-NOTAS POR LINHA DA REGUA (nota so vale se a OUTRA IA der, com prova; aqui so ficam as provas que eu tenho):
- 1 Animacoes de luta 6-12 quadros ............ nota: (sem nota)  prova: nenhuma desta rodada
- 2 Estados do personagem 12+ ................. nota: (sem nota)  prova: nenhuma
- 3 Parry (3 camadas de som, hit-stop, faisca, camera, reacao de carta) .. nota: (sem nota)  prova: faiscas e carta medidas em luta real; camadas de som criadas (3 AudioPlayer); nao ouvido
- 4 Sons repetidos com 4 variacoes ............ nota: (sem nota)  prova: 200 sorteios, 4 variantes, 0 repeticao seguida
- 5 Musica que muda com a luta ................ nota: (sem nota)  prova: contagem de sons por humor (vila 3/6 s, luta 33/6 s); nao ouvido; 'low' e 'boss' nao vistos em jogo
- 6 Cenario parado com 5 coisas se mexendo ..... nota: (sem nota)  prova: fumaca, folhas/poeira, lagoa, passaro, copas balancando (medidos/vistos em print)
- 7 Luz em 4 horarios e 3 climas ............... nota: (sem nota)  prova: prints de amanhecer, dia, entardecer, noite, tempestade (rodada anterior)
- 8 Interface entendida em 3 s ................. nota: (sem nota)  prova: nenhuma medicao de leitura em 3 s
- 9 Transicoes 0,15-0,35 s com som ............. nota: (sem nota)  prova: nenhuma
-10 NPC reage e tem rotina ..................... nota: (sem nota)  prova: nenhuma desta rodada
-11 Boss: fases mudam ritmo, musica e arena .... nota: (sem nota)  prova: ritmo diferente por Boss (teste unitario); musica/arena nao
-12 Texto curto com personalidade .............. nota: (sem nota)  prova: nenhuma
+LINHAS DA RÉGUA. Nota só vale se a OUTRA IA der, com prova. Nenhuma tem nota ainda. Abaixo, só o que existe e como foi conferido.
+  1 Animações 6 a 12 quadros ...... 16 animações por código; 174.451 conferências automáticas fora do Studio, 0 falhas; vistas em vídeo
+  2 Estados do personagem 12+ ..... 13 poses e 8 rostos; vistos em luta: parado, cansado, medo, tonto, caído, vitória, ataque, Parry
+  3 Parry ......................... faísca, pausa, empurrão de câmera, inimigo e carta reagem: visto em vídeo. Som em 3 camadas: conferido no código, NÃO ouvido
+  4 Sons com 4 variações .......... sorteio de 200 sem repetição seguida. NÃO ouvido
+  5 Música muda com a luta ........ 4 partituras próprias; afinação medida (erro de 4 centésimos; antes eram 50), sem estouro (pico 0,42). NÃO ouvida por gente
+  6 5 coisas se mexendo ........... fumaça, folhas, água, bichos, moradores, fogo: visto em print
+  7 4 horários x 3 climas ......... horários vistos; tempestade no mapa novo ainda NÃO vista
+  8 Interface em 3 s .............. vista em PC e iPhone 7 simulado. Nenhuma pessoa mediu os 3 s
+  9 Transições com som ............ menu e abas: 0,16 a 0,18 s com som, medidas em vídeo. Faltam as outras telas
+ 10 Morador reage e tem rotina .... visto em Play
+ 11 Fases do Chefe ................ fala, ritmo e arena mudam: visto em vídeo nos Chefes 1 e 3
+ 12 Texto curto com personalidade . todo texto tem os 2 idiomas: teste automático
 
-TESTES (resultado e o que ficou so simulado):
- Grupo 2-4 jogadores reais no Studio (StudioTestService) ........ PASSOU: convite_luta, parado_e_saida (saida simulada), queda_levantar, boss1_niveis, saida_real (Kick de verdade, 2 jogadores)
- Robos novato/medio/experiente, lutas comuns ....................... PASSOU como medicao (nao e aprovacao): ~25-34 lutas por perfil, NAO 100 (corte de 10 min do teste do Studio) -> parcial
- Robos nos Bosses (nivel do jogador = nivel do Boss, 1 carta, 6-10 lutas por celula, NAO 100) ... Boss1 novato 0/8, medio 4/8, experiente 6/6; Boss2 medio 3/8, experiente 6/6; Boss3 medio 1/6, experiente 3/6 (parcial)
- Variedade de builds (3 builds vencem o Boss 1) .................... PASSOU (simulado, robo)
- Celular (44 px) ................................................... PASSOU no simulador (iPhone 7 e Galaxy A06), so luta, submenu e menu da fogueira vistos; abas, defesa, QTE, resultado e vertical NAO vistos
- Loja (produto falso) .............................................. PASSOU (simulado); loja segue DESLIGADA; sem ID real
- Save .............................................................. PASSOU so no modo de teste local (DataStore real impossivel no Studio) -> simulado
- 1 hora de robo .................................................... PARCIAL: 9 min de 60, so servidor, 0 erros, 60 fps
- Volta final (jogar do zero ate o ultimo Boss, 3 vezes, 3 robos) .... NAO FEITA: so por partes (experiente: Boss 1-2 vindo do nivel 1; Boss 1-3 do nivel 13); medio parou no Boss 2
- 14 dias de design ................................................. NAO COMECOU
- Nota do CODEX em qualquer linha ................................... NENHUMA (CODEX nunca apareceu)
-
-SIMULADO / NAO VERIFICADO (lista honesta): ver HANDOFF.
+TESTES
+ Regras com o jogo ligado ........ 9 de 9 (cenário regras_vivas, 23/12)
+ Unidade ......................... 56 passaram, 0 falharam (no servidor, em Play, 23/12)
+ Grupo com clientes de verdade ... PASSARAM em 23/12: revanche_grupo (2), boss1_niveis nível 3 e 20 (2), saida_real (2), parado_e_saida (3), queda_levantar (4)
+ Tela de grupo ................... vista com 3 e 4 clientes: ninguém tapa ninguém, estado de cada um no canto
+ Relógio de verdade .............. Chefe 1, robô médio, só a carta inicial: 183 s e 18 turnos. O simulador dá 176 s e 19 turnos para o mesmo caso
+ Robôs, 100 lutas ou mais por conta ✅ (simulado, com o código de luta de verdade; vitória por perfil novato/iniciante/médio/experiente)
+     Criatura comum 100/100/100/100%, de 60 s a 21 s
+     Chefe 1: 3/90/100/100%    Chefe 2: 0/8/76/100%    Chefe 3: 0/2/40/100% (primeira tentativa; a Garra ajuda nas seguintes)
+     Chefe 3 em grupo: 2 médios 52%, 4 médios 77%, experiente com iniciante 99%
+     Jornada do médio: Chefe 1 em 0,65 h, Chefe 2 em 1,2 h, Chefe 3 em 2,4 h, nível 20 em 7 h
+     Esquivar sempre é o caminho mais seguro (90% no Chefe 3) e leva quase o dobro do tempo: aceito de propósito, ver DECISOES
+ Save ............................ grava, volta, falha 2 vezes e tenta de novo, recusa outra sessão: PASSOU no modo de teste. DataStore de verdade: ✅ (simulado)
+ Loja ............................ produto falso PASSOU (simulado). Continua DESLIGADA, sem produto de verdade
+ 1 hora de robô .................. ver HANDOFF (cenário "maratona")
+ Volta final, 3 vezes, 3 robôs ... NÃO FEITA
+ 14 dias de design ............... começou em 23/12/2026
+]]
+return false

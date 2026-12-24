@@ -8,6 +8,9 @@ ONDE ESTÁ TUDO
  Simulador de lutas (sem Studio): C:\cardsParry\ferramentas\simula, roda o CombatService de verdade com robôs.
  Provas que dá para repetir em Play: ServerScriptService.Server.Tests.Scenarios, pelo atributo DevRun do ReplicatedStorage.
    chefe (FxBoss) começa a luta como o jogador; joga (FxP, FxThink) joga até o fim em tempo real; fx_lose, fx_break, fx_od, fx_status, fx_hp, nivel (FxLevel), rich.
+   regras_vivas confere 9 regras com o jogo ligado; maratona (FxMin) deixa o robô jogando sozinho e escreve em FxMaratona.
+ Som: partituras em StarterPlayerScripts.Lib.Songs, tocadas por Controllers.Music (afinação medida com AudioAnalyzer); som do lugar em Controllers.Ambience.
+ Ícone e capas: C:\cardsParry\arte\divulgacao.
  Testes de unidade: rodar no SERVIDOR durante o Play. No modo Edit o require guarda módulo velho e dá resultado errado.
 
 COMEÇO DOS 14 DIAS DE DESIGN: 23/12/2026 (plano em docs/trabalho/DESIGN-14-DIAS.md).
@@ -18,7 +21,7 @@ PRONTO E VISTO EM PLAY
  português e inglês, controle, celular simulado. Garra e revanche na hora contra Chefe.
 
 FALTA (ordem)
- 1. Testes de unidade que ainda não existem e testes de grupo com as arenas e a câmera novas.
+ 1. Ler FxMaratona (1 hora de robô, ligada em 23/12 às 23h40) e rodar o cenário de grupo novo, primeiro_turno.
  2. Volta final 3 vezes, do zero ao último Chefe, com os 3 robôs. 1 hora de robô ligada.
  3. Fechar o plano de design linha por linha da RÉGUA, com prova.
  4. Nota da outra IA. O CODEX nunca apareceu; depois de 3 dias sem ele (26/12), o CLAUDE revisa em sessão nova e anota.

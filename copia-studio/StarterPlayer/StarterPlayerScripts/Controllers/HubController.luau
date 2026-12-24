@@ -6,6 +6,7 @@ local UserInputService = game:GetService("UserInputService")
 local Lib = script.Parent.Parent.Lib
 local UI = require(Lib.UI)
 local Input = require(Lib.Input)
+local Sfx = require(Lib.Sfx)
 local Animator = require(Lib.SpriteAnimator)
 local Icons = require(Lib.Icons)
 local Net = require(RS.Shared.NetClient)
@@ -508,7 +509,10 @@ end
 -- em luta, ou ainda olhando o resultado dela
 local function busy(): boolean return lp:GetAttribute("InBattle") ~= nil or lp:GetAttribute("Arena") ~= nil or lp:GetAttribute("Cinema") ~= nil end
 function H.toggle(v: boolean?)
+	local was = open
 	open = if v == nil then not open else v
+	if was ~= open then Sfx.play(if open then "open" else "close") end
+	if was and not open and not busy() then UI.leave(win, 16) end
 	win.Visible = open
 	lp:SetAttribute("MenuOpen", if open then true else nil)
 	if menuBtn then menuBtn.Visible = not open and not busy() end
@@ -545,10 +549,22 @@ end
 function H.start()
 	gui = UI.gui("Hub", 20)
 	UI.scaleToFit(gui, 820, 400)
+	-- o primeiro CanvasGroup da sessão demora uns quadros para aparecer: este, vazio, paga a conta antes da hora
+	task.delay(2, function() local w = UI.frame(gui, { Size = UDim2.fromOffset(4, 4), BackgroundTransparency = 0.99 }) UI.leave(w, 0, 0.3) w:Destroy() end)
 	win = UI.panel(gui, { Size = UDim2.fromOffset(WIN_W, WIN_H), Position = UDim2.new(0.5, -WIN_W / 2, 0.5, -WIN_H / 2), Visible = false })
 	for i, t in TABS do
 		local id = t[1]
-		tabBtns[id] = UI.button(win, t[2], function() tab = id pick = nil albumPick = nil render() end, { Size = UDim2.fromOffset(RAIL - 8, 44), Position = UDim2.fromOffset(6, 5 + (i - 1) * 46), TextSize = 12 })
+		tabBtns[id] = UI.button(win, t[2], function()
+			if tab == id then return end
+			local down = false
+			for _, k in TABS do if k[1] == tab then down = true elseif k[1] == id then break end end
+			tab = id pick = nil albumPick = nil
+			render()
+			Sfx.play("page")
+			-- a página nova chega do lado para onde o dedo foi
+			body.Position = UDim2.fromOffset(RAIL + 6, 54 + (if down then 14 else -14))
+			UI.tween(body, 0.16, { Position = UDim2.fromOffset(RAIL + 6, 54) })
+		end, { Size = UDim2.fromOffset(RAIL - 8, 44), Position = UDim2.fromOffset(6, 5 + (i - 1) * 46), TextSize = 12 })
 		UI.cap(tabBtns[id], id, "left", 20)
 	end
 	title = UI.label(win, "", { Size = UDim2.fromOffset(150, 44), Position = UDim2.fromOffset(RAIL + 10, 4), TextSize = 18, Font = T.fontPixel })

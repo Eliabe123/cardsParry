@@ -21,6 +21,9 @@ local lib: { [string]: { id: string, pitch: number, vol: number } } = {
 	bad = { id = "rbxasset://sounds/uuhhh.mp3", pitch = 1.0, vol = 0.6 },
 	seal = { id = "rbxasset://sounds/bass.wav", pitch = 1.4, vol = 0.8 },
 	reveal = { id = "rbxasset://sounds/electronicpingshort.wav", pitch = 1.0, vol = 1.0 },
+	open = { id = "rbxasset://sounds/swoosh.wav", pitch = 1.25, vol = 1.1 },
+	close = { id = "rbxasset://sounds/swoosh.wav", pitch = 0.85, vol = 0.8 },
+	page = { id = "rbxasset://sounds/snap.mp3", pitch = 1.7, vol = 0.14 },
 	talk = { id = "rbxasset://sounds/clickfast.wav", pitch = 1.0, vol = 0.32 },
 	step = { id = "rbxasset://sounds/action_footsteps_plastic.mp3", pitch = 1.0, vol = 0.2 },
 }

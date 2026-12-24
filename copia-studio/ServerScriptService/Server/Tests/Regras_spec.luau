@@ -154,6 +154,27 @@ T.mapa_regioes_e_trilhas = function()
 		for _, pt in p.pts do if World.pathGap(pt[1], pt[2]) > 0 then error("ponto da trilha fora dela") end end
 	end
 end
+T.partituras_em_compasso_e_no_tom = function()
+	local Songs = require(game:GetService("StarterPlayer").StarterPlayerScripts.Lib.Songs)
+	eq(Songs.midi("A4"), 69, "lá central")
+	for _, name in { "world", "battle", "boss", "victory" } do
+		local song = Songs[name]
+		eq(#song.chords, song.bars, name) eq(#song.bass, song.bars, name)
+		local notes = 0
+		for at, n in song.melody do
+			notes += 1
+			if n.midi < 60 or n.midi > 84 then error(name .. " nota fora da voz: " .. n.midi) end
+			if at % 8 + n.len > 8 then error(name .. " nota passa do compasso") end
+			-- na cabeça do compasso a melodia toca nota do acorde ou a um passo dela
+			if at % 8 == 0 then
+				local near = 12
+				for _, c in song.chords[math.floor(at / 8) + 1] do local d = math.abs(n.midi - c) % 12 near = math.min(near, d, 12 - d) end
+				if near > 2 then error(name .. " nota solta no compasso " .. math.floor(at / 8) + 1) end
+			end
+		end
+		if notes < song.bars * 2 then error(name .. " quase sem melodia") end
+	end
+end
 T.idioma_pela_conta = function()
 	eq(Text.of("pt-br"), "pt", "Brasil") eq(Text.of("PT-pt"), "pt", "Portugal") eq(Text.of("en-us"), "en", "EUA") eq(Text.of("es-es"), "en", "Espanha") eq(Text.of(nil), "en", "sem idioma")
 end

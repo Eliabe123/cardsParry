@@ -43,13 +43,15 @@ local function has(p: any, id: string): boolean return p.sources[id] == true end
 local function fx(b: any, ev: any) for _, p in b.participants do if p.player.Parent then Router.send("CombatJuiceFeedback", p.player, ev) end end end
 local function vanguard(p: any): any? return p.deck[p.vi] end
 
+-- preço de verdade da técnica: o mesmo número aparece no botão e é cobrado
+local function techCost(p: any, t: any): number return if has(p, "economia") and t.ap >= 3 then t.ap - 1 else t.ap end
 local function techList(p: any): { any }
 	local v = vanguard(p)
 	if not v or v.fallen then return {} end
 	local sp = Cards.Species[v.species]
 	local out = {}
 	for i, t in sp.techs do
-		out[i] = { idx = i, name = t.name, ap = t.ap, kind = t.kind, power = t.power, qte = t.qte, element = sp.element }
+		out[i] = { idx = i, name = t.name, ap = techCost(p, t), kind = t.kind, power = t.power, qte = t.qte, element = sp.element }
 	end
 	return out
 end
@@ -196,6 +198,7 @@ local function hitEnemy(b: any, p: any, ctx: any): number
 		if has(p, "brasa") and element == "Fire" then mult.extra *= 1.10 end
 	end
 	if p.markBonus > 0 and ctx.kind ~= "aim" then mult.extra *= (1 + p.markBonus) end
+	if e.status and has(p, "faisca") then mult.extra *= B.Combat.SparkDamage end
 	-- Marcado (a Mira sem óleo): todo golpe que não é tiro bate mais forte enquanto dura
 	if e.status and e.status.element == "Mark" and ctx.kind ~= "aim" then mult.extra *= B.Combat.MarkDamage end
 	if p.boon > 0 and ctx.kind ~= "aim" then mult.extra *= B.Combat.BoonDamage end -- Bênção do Suporte
@@ -544,8 +547,7 @@ local function startTech(b: any, p: any, techIdx: number)
 	local sp = Cards.Species[v.species]
 	local t = sp.techs[techIdx]
 	if not t then return end
-	local cost = t.ap
-	if has(p, "economia") and El.multiplier(sp.element, b.enemy.element) > 1 then cost = math.max(1, cost - 1) end
+	local cost = techCost(p, t)
 	if p.ap < cost then return end
 	addAP(p, -cost)
 	if not t.qte then resolveTech(b, p, techIdx, false, cost) return end

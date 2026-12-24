@@ -181,6 +181,16 @@ function UI.bar(parent: Instance, color: Color3, props: { [string]: any }?)
 	obj.fill = fill
 	return obj
 end
+-- a janela sai deslizando e sumindo: quem anda é uma cópia sem função, então o jogo já está livre
+function UI.leave(f: GuiObject, by: number, secs: number?)
+	local cg = Instance.new("CanvasGroup")
+	cg.Name = "Leaving" cg.BackgroundTransparency = 1 cg.Size = UDim2.fromScale(1, 1) cg.Interactable = false cg.ZIndex = f.ZIndex
+	local g = f:Clone() :: GuiObject
+	g.Visible = true
+	g.Parent = cg
+	cg.Parent = f.Parent
+	UI.tween(cg, secs or 0.18, { GroupTransparency = 1, Position = UDim2.fromOffset(0, by) }).Completed:Once(function() cg:Destroy() end)
+end
 function UI.tween(inst: Instance, t: number, props: { [string]: any }, style: Enum.EasingStyle?): Tween
 	local tw = TweenService:Create(inst, TweenInfo.new(t, style or Enum.EasingStyle.Quad, Enum.EasingDirection.Out), props)
 	tw:Play()

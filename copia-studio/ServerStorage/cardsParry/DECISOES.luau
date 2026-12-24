@@ -9,6 +9,8 @@ LUTA
  Tentar de novo: botão na tela de derrota do Chefe, com o Frasco como estava no começo. Em grupo, voltam juntos os que perderam juntos e estão livres.
  Estilo em degraus que crescem (40, 110, 210, 340, 500); golpe levado tira 30 pontos e mais 20% do total.
  Refletora nunca mata: deixa com 1 de vida. Break também estoura o escudo da Blindada. Elite tem +35% de vida, +25% de dano, +50% de XP.
+ Esquivar sempre é seguro e lento; Parry é rápido e arriscado. Fica assim: quem tem dificuldade também vence, só demora mais.
+ Em grupo, os dois primeiros ficam lado a lado e os outros dois no vão de trás. A câmera mexe menos para ninguém sair da tela.
  Chefe não tem fila. Ajudante em Chefe trancado ganha 1 Selo, sem carta. Sem dica de captura em Chefe.
 
 CRIATURAS E NÍVEL
@@ -19,6 +21,9 @@ CARTAS E TREINADOR
  Talentos e relíquias mais fortes, porque os antigos quase não mudavam a luta. Trocar talento custa 150 de ouro na fogueira. Um óleo por vez.
  Passado do personagem escolhe o atributo da primeira oferta. Fundir e soltar carta: ouro 8, 20, 45 por raridade.
  Carta de contrato vem em qualquer final. Memória do Dia repetida paga como criatura comum.
+
+ Melhorar a arma até +5 com a Dona Brasa (5% por nível): sobrava ouro demais no fim (10 mil; agora perto de 6 mil).
+ Cada conta nasce com cabelo, tinta e roupa próprios, e a pele segue o avatar do Roblox. Dá para trocar no Visual.
 
 MUNDO E TELA
  Mundo em blocos, câmera própria (campo de visão 48), fogo e ícones em pixel. Morador desvia de obstáculo. Tecla F examina pista.
