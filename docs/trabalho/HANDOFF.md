@@ -1,3 +1,12 @@
+# ONDE PAROU (24/12/2026, 16h55, CLAUDE)
+O limite de 5 horas acabou no meio; volta 20h50. O jogo aberto no Studio é a versão salva 208, inteira e sem mudança pela metade.
+1. **Cola do código novo:** um ajudante cola 73 partes na pasta de espera `ServerStorage.cardsParryNovo` (não roda nada). Ver até onde foi com `cola.py`; repetir uma parte não estraga. No fim, rodar `troca.luau` (confere tudo e troca de uma vez), comparar a soma geral com o commit `8fe77cd` de `.obra/fundacao`, copiar, testar, salvar.
+2. **Revisores R1 a R4** (`.obra/R1..R4`): parados com o que já consertaram gravado. Continuar de onde pararam, juntar na `fundacao`, rodar `confere.sh` e `bancada_toda.sh`.
+3. **Depois da cola:** a `fundacao` já está na frente (música por lugar, bolsa em risco, Ganhos 2x em contrato). Colar só a diferença.
+4. Ver tudo no Studio, no PC e no iPhone 7 simulado. Só depois: papéis do Studio, volta final com os 3 robôs, assinaturas.
+
+---
+
 # HANDOFF — O Bastão
 
 ## 24/12/2026, 11:20 — CLAUDE fecha a janela de 5 horas (97% usada, renova 15:50)

@@ -1,0 +1,59 @@
+--[[
+DECISOES: o que a IA escolheu no lugar do dono. Não gostou de algo, escreva em CORRECOES. (Notas antigas: git, commit ed0f2e0.)
+
+LUTA
+ Lutas mais longas: criatura comum perto de 1 minuto, Chefe de 3 a 8. Antes acabavam em segundos.
+ Chefe tem 3 fases (66% e 33% da vida), cada uma com fala, música e arena próprias.
+ Defesa da carta da frente protege o Treinador. Mira sem óleo marca (+10%); Bênção do Suporte dá +30%; o Mago detona a marca.
+ Garra: cada derrota para um Chefe dá +20% de vida contra ele, até 5 vezes. Some na vitória. Não vale na Memória do Dia. (Desligar: Combat.GritHP = 0)
+ Tentar de novo: botão na tela de derrota do Chefe, com o Frasco como estava no começo. Em grupo, voltam juntos os que perderam juntos e estão livres.
+ Estilo em degraus que crescem (40, 110, 210, 340, 500); golpe levado tira 30 pontos e mais 20% do total.
+ Refletora nunca mata: deixa com 1 de vida. Break também estoura o escudo da Blindada. Elite tem +35% de vida, +25% de dano, +50% de XP.
+ Esquivar sempre é seguro e lento; Parry é rápido e arriscado. Fica assim: quem tem dificuldade também vence, só demora mais.
+ Em grupo, os dois primeiros ficam lado a lado e os outros dois no vão de trás. A câmera mexe menos para ninguém sair da tela.
+ Chefe não tem fila. Ajudante em Chefe trancado ganha 1 Selo, sem carta. Sem dica de captura em Chefe.
+ Cada tipo de golpe tem forma, cor e som próprios: normal é roda, atrasado é quadrado, especial é losango roxo de quatro pontas (só Esquiva ou Armadilha).
+ Luta de Chefe que passa de 20 rodadas esquenta: a memória se rasga e o dano dele sobe 5% por rodada. Ninguém fica preso numa luta sem fim. (Desligar: Combat.HeatStep = 0)
+ Domínio (nível 4, 2 AP): a carta da frente muda a arena por 3 turnos, um efeito por elemento, para o grupo todo. (Números: BalanceConfig.Domain)
+ Sequência: cada vitória seguida no mapa, do nível 3 em diante, deixa as criaturas mais bravas e o prêmio maior; perder ou descansar zera. (Desligar: Streak.Hit = 0)
+ Quem cai em grupo tem o Último Fôlego: um toque por rodada dá 1 AP a quem tem menos. Quem está de fora pode pedir para entrar na 1ª rodada ou assistir.
+ Primeira luta com dois inimigos: o primeiro ensina a Esquiva, o segundo ensina Parry, técnica, Break e captura.
+
+CRIATURAS E NÍVEL
+ A criatura acompanha o nível de quem chega (1 abaixo) até o teto da área. Em grupo vale o nível mais baixo. Muito mais fraca, foge.
+ XP: 125 no primeiro nível, 22% a mais por nível. O 2º e o 3º Chefe chegam antes do que a tabela antiga dizia; a curva ficou e a tabela foi corrigida.
+ Área cheia abre mais vagas (até 11). A partir de 25 s a criatura vencida volta. À noite perto de metade das comuns dorme.
+ Memória do Dia tem força própria: com os números dos Chefes 2 e 3, iniciante perdia 100% das vezes em dois de cada três dias.
+
+CARTAS E TREINADOR
+ Talentos e relíquias mais fortes, porque os antigos quase não mudavam a luta. Trocar talento custa 150 de ouro na fogueira. Um óleo por vez.
+ Passado do personagem escolhe o atributo da primeira oferta. Fundir e soltar carta: ouro 8, 20, 45 por raridade.
+ Carta de contrato vem em qualquer final. Memória do Dia repetida paga como criatura comum.
+ Prêmio raro: carta da espécie 3% (Elite 8%), relíquia 5% em Elite e 10% em Chefe; Rank alto e Banquete aumentam; nunca passa de 50% nem de 3 vezes.
+ Materiais ficam na bolsa até descansar. Perder para o mapa deixa a bolsa em risco: vencer quem te derrotou salva; desistir perde metade.
+ Relíquia usada em 15 vitórias ensina a passiva a uma carta. No máximo 2 cartas com passiva aprendida.
+ Melhorar a arma até +5 com a Dona Brasa (5% por nível): sobrava ouro demais no fim.
+ Cada conta nasce com cabelo, tinta e roupa próprios, e a pele segue o avatar do Roblox. Dá para trocar no Visual.
+ O menu começa pequeno e cresce: cada parte aparece quando a pessoa descobre aquilo (Shared.Logic.Unlocks).
+
+HISTÓRIA
+ Em grupo: a escolha de quem fala com o morador já é o voto; 15 s; empate vai para o d20 na tela de todos; sem votos, nada é decidido.
+ O dado usa um atributo por contrato, até 4 Talentos, mais 2 do passado. O resultado fica gravado na hora. 20 natural dá 2 Selos.
+ Amizade sobe só por missão (9 missões, 9 cenas). A consequência tardia aparece uns 10 minutos depois, uma única vez.
+ Encontros na estrada: 8 pessoas, um por vez, sem repetir até acabar a lista; prêmio pequeno sempre mostrado no botão.
+
+MUNDO E TELA
+ Mundo em blocos, câmera própria (campo de visão 48), fogo e ícones em pixel. Morador desvia de obstáculo. Tecla F examina pista.
+ Moradores: trabalho das 6h às 18h30, fogueira até 23h, casa no resto.
+ Mochila, lista de jogadores e danças do Roblox ficam escondidas. Sem placa desenhada por cima de tudo: ela não aparece no Roblox.
+ Idioma: português para quem usa o Roblox em português, inglês para o resto, com opção de troca. Opções é a engrenagem ao lado do X.
+ Qualquer final da primeira luta conclui a primeira luta. Pular o filme não pula a aula: pergunta "Aprender a lutar" ou "Já sei jogar".
+ JOGAR mostra 3 aventuras. Nome recusado pelo filtro do Roblox não prende ninguém: o jogo segue e dá para trocar depois.
+
+SOM
+ Música e efeitos feitos por código com os sons do próprio Roblox. As faixas de terceiros da loja não foram usadas, por ordem do dono.
+
+NÃO FEITO DE PROPÓSITO
+ Publicar, gastar, ligar a loja (Flags.Shop = false, sem produto de verdade).
+]]
+return true
