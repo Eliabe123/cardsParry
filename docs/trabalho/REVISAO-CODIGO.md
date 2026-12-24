@@ -13,17 +13,19 @@ Pastas usadas abaixo: *Plugins* e *Core* = `ServerScriptService/Server/...`; *Co
 
 ---
 
-## Situação em 23/12/2026, 23h
+## Situação em 24/12/2026, 0h45
 Os 25 itens foram consertados. O texto de cada um, abaixo, conta como era **antes** e serve de memória. As linhas citadas mudaram.
 
 | Item | Como foi conferido |
 | :-- | :-- |
 | 1, 17 | Clientes de verdade: `parado_e_saida` (3), `saida_real` (2) e `queda_levantar` (4) passaram |
 | 2, 7 | Teste automático da escolha de save, e cenário `save_falha` no modo de teste. DataStore de verdade: só simulado |
-| 3, 4, 5, 11, 12, 13, 14, 15, 18, 21, 22 | Teste automático ou cenário em Play |
-| 6, 8, 9, 10, 16, 25 | Lido no código atual. Falta um teste só para isso |
+| 3, 4, 5, 6, 9, 11, 15, 16 | Cenário `regras_vivas` com o jogo ligado: 9 de 9 passaram |
+| 18, 22 | Teste de unidade |
+| 10 | Cenário de grupo `primeiro_turno` escrito, **ainda não rodado** |
+| 8, 12, 13, 14, 21, 25 | Só lido no código atual. **Falta teste** (a tabela anterior dizia que 12, 13, 14 e 21 tinham teste: estava errada) |
 | 19, 20 | Visto na tela, em PC e em iPhone 7 simulado |
-| 23, 24 | Lido no código atual; robô jogando sem parar mede a memória |
+| 23, 24 | Lido no código atual. 1 hora de robô (24/12): 78 lutas, partes e memória do Lua não cresceram; memória total sem prova, porque o Studio estava minimizado |
 
 ---
 
