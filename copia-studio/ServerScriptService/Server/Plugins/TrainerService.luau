@@ -50,26 +50,30 @@ local function registerHooks()
 	local T = Mods.register
 	-- Talentos
 	T("casca_grossa", "maxHP", function(_, v) return v * 1.15 end)
-	T("segundo_folego", "flaskHeal", function(_, v) return v * 1.3 end)
-	T("gatilho", "aimFirstShot", function(_, v) return v * 1.3 end)
+	T("segundo_folego", "flaskHeal", function(_, v) return v * 1.4 end)
+	T("gatilho", "aimFirstShot", function(_, v) return v * 1.6 end)
 	T("olho_clinico", "aimPosture", function(_, v) return v * 1.5 end)
 	T("faisca", "statusTurns", function(_, v) return v + 1 end)
-	T("detonar", "reactionMult", function(_, v) return v * 1.2 end)
-	T("contragolpe", "counterMult", function(_, v) return v * 1.2 end)
-	T("calma", "failedDodgeMult", function(_, v) return math.min(v, 0.5) end)
-	T("passo_leve", "perfectDodgePosture", function(_, v) return v * 2 end)
+	T("detonar", "reactionMult", function(_, v) return v * 1.25 end)
+	T("contragolpe", "counterMult", function(_, v) return v * 1.35 end)
+	T("calma", "failedDodgeMult", function(_, v) return math.min(v, 0.35) end)
+	T("passo_leve", "perfectDodgePosture", function(_, v) return v * 3 end)
 	-- (a Funda prolonga estados pelo statusBonus dela em Configs/Gear; aqui contaria duas vezes)
 	-- Passivas de classe das cartas do deck
 	T("ThickSkin", "damageTaken", function(_, v) return v * B.Passives.ThickSkin end)
 	T("ElementalFocus", "reactionMult", function(_, v) return v * B.Passives.ElementalFocus end)
 	-- Relíquias
-	T("perola", "flaskHeal", function(_, v) return v * 1.2 end)
+	T("perola", "flaskHeal", function(_, v) return v * 1.3 end)
 	T("selo", "damageTaken", function(_, v) return v * 0.9 end)
-	T("lente", "postureDealt", function(_, v) return v * 1.1 end)
+	T("lente", "postureDealt", function(_, v) return v * 1.15 end)
 	-- Refeições da fogueira
 	T("meal_stew", "maxHP", function(_, v) return v * 1.10 end)
 	T("meal_roast", "postureDealt", function(_, v) return v * 1.08 end)
 	T("meal_tea", "flaskHeal", function(_, v) return v * 1.2 end)
+	-- Banquete: a comida rende mais metade
+	T("feast_stew", "maxHP", function(_, v) return v * 1.05 end)
+	T("feast_roast", "postureDealt", function(_, v) return v * 1.04 end)
+	T("feast_tea", "flaskHeal", function(_, v) return v * 1.1 end)
 end
 
 local function snapshot(pl: Player) Data.push(pl) end

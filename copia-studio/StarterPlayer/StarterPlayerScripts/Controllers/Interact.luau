@@ -45,7 +45,8 @@ local function describe(p: ProximityPrompt): (string, string, Color3)
 	local species = part:GetAttribute("Species") :: string?
 	local sp = species and Cards.Species[species]
 	if sp then
-		local lv = part:GetAttribute("Level") or 1
+		local me = Data.slot()
+		local lv = Enemies.wildLevel((part:GetAttribute("Level") :: number?) or 1, part:GetAttribute("Top") :: number?, if me then me.trainer.level else 1)
 		local elite = part:GetAttribute("Elite") :: string?
 		local boss = part:GetAttribute("Boss") :: string?
 		if boss then

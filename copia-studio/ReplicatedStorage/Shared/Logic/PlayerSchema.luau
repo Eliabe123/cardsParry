@@ -16,7 +16,7 @@ export type SlotData = {
 	campfire: { flask: number, lastFire: string?, meal: { id: string, untilTime: number }?, oils: { [string]: number } },
 	contracts: { [string]: { state: string, choices: { [string]: string }, ending: string? } },
 	friendship: { [string]: number }, activeBattle: any?, pendingTrades: { any },
-	firstCaptureDone: boolean, tutorialDone: boolean, stats: { wins: number, bossWins: { [string]: number }, parries: number, playSeconds: number },
+	firstCaptureDone: boolean, tutorialDone: boolean, stats: { wins: number, bossWins: { [string]: number }, bossLosses: { [string]: number }, parries: number, playSeconds: number },
 	flags: { [string]: boolean }, daily: { lastClaim: string?, scores: { [string]: number } },
 }
 export type AccountData = {
@@ -41,7 +41,7 @@ function S.newSlot(id: string, name: string, now: number): SlotData
 		deck = {}, vanguard = nil, album = { seen = {}, weakness = {}, tracked = nil, captured = {} },
 		campfire = { flask = B.Combat.FlaskCharges, lastFire = nil, meal = nil, oils = {} },
 		contracts = {}, friendship = {}, activeBattle = nil, pendingTrades = {},
-		firstCaptureDone = false, tutorialDone = false, stats = { wins = 0, bossWins = {}, parries = 0, playSeconds = 0 },
+		firstCaptureDone = false, tutorialDone = false, stats = { wins = 0, bossWins = {}, bossLosses = {}, parries = 0, playSeconds = 0 },
 		flags = {}, daily = { lastClaim = nil, scores = {} },
 	}
 end

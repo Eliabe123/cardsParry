@@ -9,9 +9,11 @@ local UI = require(Lib.UI)
 local Animator = require(Lib.SpriteAnimator)
 local Text = require(RS.Shared.Configs.Text)
 local Cards = require(RS.Shared.Configs.Cards)
+local Enemies = require(RS.Shared.Configs.Enemies)
 local Net = require(RS.Shared.NetClient)
+local Data = require(script.Parent.DataController)
 local W = {}
-local views: { [BasePart]: { part: Part, an: any, bb: BillboardGui, last: Vector3, label: TextLabel?, tint: Color3, hidden: boolean, extra: { Instance } } } = {}
+local views: { [BasePart]: { part: Part, an: any, bb: BillboardGui, last: Vector3, label: TextLabel?, tint: Color3, hidden: boolean, extra: { Instance }, tagFor: () -> string } } = {}
 local ALERT = Color3.fromRGB(255, 90, 90)
 local folder: Folder
 
@@ -31,9 +33,15 @@ local function attach(src: BasePart)
 	bb.Parent = view
 	local extra: { Instance } = {}
 	local label
-	local tag = Text.pick(sp.name) .. " Nv" .. tostring(src:GetAttribute("Level") or 1)
-	if src:GetAttribute("Boss") then tag = "★ " .. tag end
-	if elite then tag = Text.get("elite") .. " " .. Text.get(elite :: string) .. "\n" .. tag end
+	-- o nível acompanha o jogador até o teto da área, então o nome é refeito quando ele sobe
+	local function tagFor(): string
+		local me = Data.slot()
+		local tag = Text.pick(sp.name) .. "  " .. Text.get("lv") .. " " .. Enemies.wildLevel((src:GetAttribute("Level") :: number?) or 1, src:GetAttribute("Top") :: number?, if me then me.trainer.level else 1)
+		if src:GetAttribute("Boss") then tag = "★ " .. tag end
+		if elite then tag = Text.get("elite") .. " " .. Text.get(elite :: string) .. "\n" .. tag end
+		return tag
+	end
+	local tag = tagFor()
 	label = UI.label(an.holder, tag, { Size = UDim2.new(1.6, 0, 0.2, 0), Position = UDim2.new(-0.3, 0, -0.26, 0), TextXAlignment = Enum.TextXAlignment.Center, TextScaled = true, Font = UI.T.fontBold, TextColor3 = if elite then Color3.fromRGB(255, 110, 110) else UI.T.text, TextStrokeTransparency = 0.3 })
 	if elite then
 		local l = Instance.new("PointLight") l.Color = Color3.fromRGB(255, 70, 70) l.Range = 22 l.Brightness = 2.5 l.Parent = view
@@ -42,7 +50,7 @@ local function attach(src: BasePart)
 		ring.CFrame = CFrame.new(src.Position.X, 0.7, src.Position.Z) * CFrame.Angles(0, 0, math.rad(90)) ring.Parent = view
 		table.insert(extra, ring)
 	end
-	views[src] = { part = view, an = an, bb = bb, last = src.Position, label = label, tint = label.TextColor3, hidden = false, extra = extra }
+	views[src] = { part = view, an = an, bb = bb, last = src.Position, label = label, tint = label.TextColor3, hidden = false, extra = extra, tagFor = tagFor }
 end
 local function detach(src: BasePart)
 	local v = views[src]
@@ -55,6 +63,19 @@ function W.start()
 	CollectionService:GetInstanceRemovedSignal("Creature"):Connect(function(i) if i:IsA("BasePart") then detach(i) end end)
 	for _, i in CollectionService:GetTagged("Creature") do if i:IsA("BasePart") then attach(i) end end
 	local lp = Players.LocalPlayer
+	-- subiu de nível: as criaturas do mapa acompanham, e o nome delas também
+	local lastLevel = 0
+	task.spawn(function()
+		while true do
+			task.wait(1)
+			local me = Data.slot()
+			local lv = if me then me.trainer.level else 1
+			if lv ~= lastLevel then
+				lastLevel = lv
+				for _, v in views do if v.label then v.label.Text = v.tagFor() end end
+			end
+		end
+	end)
 	RunService.RenderStepped:Connect(function(dt)
 		local cam = workspace.CurrentCamera
 		local film = lp:GetAttribute("Cinema") ~= nil

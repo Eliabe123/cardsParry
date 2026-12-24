@@ -66,6 +66,17 @@ local function destroyCreature(id: string)
 	creatures[id] = nil
 end
 
+local function levelOf(pl: Player): number
+	local slot = Data.slot(pl)
+	return if slot then slot.trainer.level else 1
+end
+-- em grupo vale o nível mais baixo: ninguém é atropelado por andar com um amigo forte
+local function levelFor(c: any, players: { Player }): number
+	local low = math.huge
+	for _, pl in players do low = math.min(low, levelOf(pl)) end
+	return Enemies.wildLevel(c.level, c.top, low)
+end
+
 local startEncounter: (players: { Player }, c: any, first: boolean) -> boolean
 
 -- forced: criatura de contrato ou de teste. Não entra na conta de Elites do mapa nem persegue ninguém.
@@ -92,6 +103,8 @@ local function makeCreature(zone: any, speciesId: string, boss: string?, forced:
 	p:SetAttribute("Id", id)
 	p:SetAttribute("Species", speciesId)
 	p:SetAttribute("Level", lv)
+	local topLv: number? = if zone and not boss and not forced then zone.top else nil
+	if topLv then p:SetAttribute("Top", topLv) end
 	if elite then p:SetAttribute("Elite", elite) end
 	if boss then p:SetAttribute("Boss", boss) end
 	p:SetAttribute("Size", if boss then scale * 5.6 else scale * 2.4)
@@ -105,7 +118,7 @@ local function makeCreature(zone: any, speciesId: string, boss: string?, forced:
 	pp.Parent = p
 	CollectionService:AddTag(p, "Creature")
 	p.Parent = root
-	local c = { id = id, part = p, species = speciesId, level = lv, elite = elite, zone = zone and zone.id, boss = boss, state = "wander", target = pos, waitUntil = 0, home = pos, aggro = (not boss) and not forced and rng:NextNumber() < 0.3, forced = forced ~= nil, engaged = false, prompt = pp }
+	local c = { id = id, part = p, species = speciesId, level = lv, top = topLv, elite = elite, zone = zone and zone.id, boss = boss, state = "wander", target = pos, waitUntil = 0, home = pos, aggro = (not boss) and not forced and rng:NextNumber() < 0.3, forced = forced ~= nil, engaged = false, prompt = pp }
 	creatures[id] = c
 	if zone then zoneCount[zone.id] = (zoneCount[zone.id] or 0) + 1 end
 	pp.Triggered:Connect(function(pl)
@@ -150,7 +163,7 @@ startEncounter = function(players: { Player }, c: any, first: boolean): boolean
 	if not Combat or c.engaged then return false end
 	local spec
 	if c.boss then spec = { kind = "boss", bossId = c.boss, level = c.level }
-	else spec = { kind = "mob", species = c.species, level = c.level, elite = c.elite, firstStrike = first } end
+	else spec = { kind = "mob", species = c.species, level = levelFor(c, players), elite = c.elite, firstStrike = first } end
 	-- Boss é de cada jogador ou grupo, sem fila: ele continua no mapa para os outros. Criatura comum fica reservada.
 	if not c.boss then
 		c.engaged = true
@@ -266,6 +279,19 @@ function S.start()
 				local pl, dist = nearestPlayer(pos)
 				if c.state == "chase" and (not pl or dist > AGGRO_RANGE * 2) then c.state = "wander" part:SetAttribute("Alert", nil) end
 				if not pl or dist > SIM_RANGE then continue end
+				-- fraca demais para quem chegou perto: foge (Elite e criatura de contrato não têm medo)
+				if dist < AGGRO_RANGE and not c.elite and not c.forced and Enemies.isWeak(levelFor(c, { pl }), levelOf(pl)) then
+					local r = (pl.Character :: Model):FindFirstChild("HumanoidRootPart") :: BasePart
+					local away = Vector3.new(pos.X - r.Position.X, 0, pos.Z - r.Position.Z)
+					if c.state == "chase" then c.state = "wander" part:SetAttribute("Alert", nil) end
+					if away.Magnitude > 0.1 then
+						local to, way = Ground.step(pos - LIFT, away.Unit, 7 * dt)
+						if to then part.Position = to + LIFT end
+						part:SetAttribute("Dir", way)
+					end
+					c.waitUntil = 0
+					continue
+				end
 				if c.aggro and dist < AGGRO_RANGE and c.state ~= "chase" then c.state = "chase" part:SetAttribute("Alert", true) end
 				if c.state == "chase" then
 					do

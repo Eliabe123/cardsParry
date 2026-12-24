@@ -16,13 +16,13 @@ W.Npcs = {
 	tito = { pos = Vector3.new(52, 0, 46), name = "Tito", role = { pt = "Menino do Vento", en = "Wind Boy" } },
 	brasa = { pos = Vector3.new(24, 0, -8), name = "Dona Brasa", role = { pt = "Ferreira e Comerciante", en = "Smith & Merchant" } },
 }
--- Zonas de criaturas. Elemento do habitat bate com as criaturas de cada zona.
+-- Zonas de criaturas. Elemento do habitat bate com as criaturas de cada zona. "top" = até que nível a área acompanha o jogador.
 W.Zones = {
-	{ id = "ruins_fire", name = { pt = "Ruínas da Forja", en = "Forge Ruins" }, center = Vector3.new(-30, 0, -115), radius = 70, level = { 2, 4 }, cap = 4, species = { brasinha = 5, fagulha = 2, forjao = 3 } },
-	{ id = "pond", name = { pt = "Lagoa do Eco", en = "Echo Pond" }, center = Vector3.new(-60, 0, 60), radius = 55, level = { 1, 3 }, cap = 4, species = { gotinha = 5, maresia = 3, bolha = 2 } },
-	{ id = "hill", name = { pt = "Morro do Vento", en = "Windy Hill" }, center = Vector3.new(70, 0, 20), radius = 55, level = { 2, 4 }, cap = 4, species = { zunido = 2, pedraio = 4, pilha = 2 } },
-	{ id = "meadow", name = { pt = "Campina Clara", en = "Bright Meadow" }, center = Vector3.new(30, 0, 120), radius = 70, level = { 1, 3 }, cap = 3, species = { pluma = 6 } },
-	{ id = "forest", name = { pt = "Mata Funda", en = "Deepwood" }, center = Vector3.new(170, 0, 20), radius = 90, level = { 3, 6 }, cap = 5, species = { cascalho = 4, raiz = 2, geodo = 2 } },
+	{ id = "ruins_fire", name = { pt = "Ruínas da Forja", en = "Forge Ruins" }, center = Vector3.new(-30, 0, -115), radius = 70, level = { 2, 4 }, top = 14, cap = 4, species = { brasinha = 5, fagulha = 2, forjao = 3 } },
+	{ id = "pond", name = { pt = "Lagoa do Eco", en = "Echo Pond" }, center = Vector3.new(-60, 0, 60), radius = 55, level = { 1, 3 }, top = 10, cap = 4, species = { gotinha = 5, maresia = 3, bolha = 2 } },
+	{ id = "hill", name = { pt = "Morro do Vento", en = "Windy Hill" }, center = Vector3.new(70, 0, 20), radius = 55, level = { 2, 4 }, top = 14, cap = 4, species = { zunido = 2, pedraio = 4, pilha = 2 } },
+	{ id = "meadow", name = { pt = "Campina Clara", en = "Bright Meadow" }, center = Vector3.new(30, 0, 120), radius = 70, level = { 1, 3 }, top = 10, cap = 3, species = { pluma = 6 } },
+	{ id = "forest", name = { pt = "Mata Funda", en = "Deepwood" }, center = Vector3.new(170, 0, 20), radius = 90, level = { 3, 6 }, top = 20, cap = 5, species = { cascalho = 4, raiz = 2, geodo = 2 } },
 }
 W.Village = { center = Vector3.new(0, 0, 8), radius = 46, name = { pt = "Vila do Lume", en = "Ember Village" } }
 W.Region = { min = Vector3.new(-340, 0, -320), max = Vector3.new(400, 0, 260) }

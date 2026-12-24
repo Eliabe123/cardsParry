@@ -63,6 +63,26 @@ T.bosses_tem_ritmos_diferentes = function()
 	local c, d = range(Enemies.Bosses.boss2) eq(c, 3) eq(d, 5)
 	local e, f = range(Enemies.Bosses.boss3) eq(e, 4) eq(f, 6)
 end
+T.chefes_tem_tres_fases_e_usam_todos_os_combos = function()
+	for id, b in Enemies.Bosses do
+		eq(#b.phases, 3, id)
+		local used = {}
+		local last = 2
+		for i, ph in b.phases do
+			eq(ph.below < last, true, id .. " fases em ordem") last = ph.below
+			for _, c in ph.combos do eq(b.combos[c] ~= nil, true, id .. " combo existe") used[c] = true end
+			if i > 1 then eq(ph.line ~= nil and #ph.line.pt > 0 and #ph.line.en > 0, true, id .. " fala da fase") end
+		end
+		for i in b.combos do eq(used[i], true, id .. " combo sem uso") end
+	end
+end
+T.criatura_acompanha_o_nivel_ate_o_teto = function()
+	eq(Enemies.wildLevel(3, 10, 1), 3, "nunca abaixo do nível dela")
+	eq(Enemies.wildLevel(2, 10, 7), 6, "um abaixo do jogador")
+	eq(Enemies.wildLevel(2, 10, 20), 10, "para no teto da área")
+	eq(Enemies.wildLevel(4, nil, 20), 4, "contrato tem nível fixo")
+	eq(Enemies.isWeak(10, 20), true) eq(Enemies.isWeak(10, 14), false)
+end
 T.relatorio_valido_e_ataques_recusados = function()
 	local seed = Pat.build({ { gap = 800, kind = "Normal" }, { gap = 800, kind = "Normal" } })
 	local last = seed.hits[2].ImpactMs
