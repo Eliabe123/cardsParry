@@ -4,7 +4,7 @@ O modo é escolhido ao criar o slot. Todos dividem o **mesmo mundo e os mesmos s
 
 | Modo | Carta cai | Treinador cai | Recompensa |
 | :--- | :--- | :--- | :--- |
-| **Jornada** | Volta na fogueira | Perde parte do loot não guardado. **Nunca há wipe** | Jogo completo |
+| **Jornada** | Volta na fogueira | Perde metade dos materiais que estão na bolsa. **Nunca há wipe** | Jogo completo |
 | **Alma Fraturada** | 1ª queda: **Estilhaçada**, até o ritual. Volta **Rachada** e, se cair assim, vira Pó de Eco para sempre | Perde o loot não guardado | Mais XP, drop, Shiny e Sync mínimo maior |
 | **Abismo** | Fora até a fogueira | Perde 1 de 3 vidas (abaixo) | Muito mais Ecos, selo e graduação |
 

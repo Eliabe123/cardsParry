@@ -10,7 +10,7 @@ Números ficam em `src/shared/Configs/BalanceConfig.luau`. Se o texto e a config
 * **Parado por 60 s** no próprio turno (20 s em grupo): o jogo usa o ataque básico.
 * **Derrota:** o Treinador chega a 0 de vida. Se a Vanguarda cai, outra carta entra sem gastar o turno.
 * **Tentar de novo:** perdeu para um Boss na Jornada, a revanche é na hora, num botão da própria tela de derrota, com o Frasco como estava no começo da luta. A perda de loot só acontece se desistir.
-* **Garra:** cada derrota para um Boss dá `+12%` de vida contra **aquele** Boss, até 5 vezes. Some quando ele cai. É o que deixa qualquer pessoa vencer um dia, sem facilitar para quem vence de primeira. Não vale na Memória do Dia.
+* **Garra:** cada derrota para um Boss dá `+20%` de vida contra **aquele** Boss, até 5 vezes. Some quando ele cai. É o que deixa qualquer pessoa vencer um dia, sem facilitar para quem vence de primeira. Não vale na Memória do Dia.
 
 ## Turno do jogador
 Começa com `+1 AP`. O jogador faz **ações livres** e termina com **uma ação principal**.
@@ -22,14 +22,36 @@ Começa com `+1 AP`. O jogador faz **ações livres** e termina com **uma ação
 | **Frasco da Fogueira** | 1 das 2 cargas | Não. 1 por turno |
 | **Ataque básico** | Nenhum | Sim. Treinador e carta batem juntos e geram 2 AP |
 | **Técnica** | AP da técnica | Sim. Tem QTE: acertar aumenta dano e enche o Overdrive |
-| **Domínio** | AP da carta | Sim. Muda a arena por alguns turnos |
+| **Domínio** | 2 AP | Sim. A arena vira a casa da carta da frente por 3 turnos |
 | **Overdrive** | Barra cheia | Sim |
 | **Troca Tática** | Nenhum | Sim, salvo sinergia que diga o contrário |
 
 **No celular, 4 botões:** Atacar, Cartas, Mirar e Tática. Tática abre troca, armadilha, domínio e, quando existir, posição.
 
+## Domínio
+A carta da frente lembra de casa, e a arena vira aquele lugar: chão, ar, luz e coisas que brotam. Abre no nível 4.
+* A abertura já acerta o inimigo com o elemento da carta (força 110). O efeito vale para o **grupo todo** por 3 turnos, sem contar o turno em que abriu.
+* Só existe 1 Domínio por vez. Um novo apaga o antigo, e o mesmo não reabre enquanto tiver mais de 1 turno.
+
+| Elemento | Domínio | Efeito |
+| :--- | :--- | :--- |
+| Fogo | **Forja Acesa** | Golpes do grupo `+20%` |
+| Água | **Maré Mansa** | Cura 4% da vida por turno |
+| Raio | **Céu Carregado** | Cada golpe defendido faz cair um raio (força 18) |
+| Vento | **Vento a Favor** | `+25 ms` nas janelas de Parry e Esquiva |
+| Terra | **Chão Firme** | Golpes do inimigo `-30%` |
+
 ## Turno do inimigo
 Cada golpe tem animação de preparo, flash e som. O aviso anuncia o golpe, mas não entrega o tempo exato.
+
+**Cada tipo de golpe tem forma e som próprios, e dá para se defender de olhos fechados:**
+
+| Golpe | Na tela | No som |
+| :--- | :--- | :--- |
+| Comum | Anel que fecha | Um estalo no preparo, um metal na hora |
+| Atrasado | Quadro que segura antes de fechar | Uma lâmina saindo devagar, e o mesmo metal na hora |
+| Finta | O anel some no meio | Um clique seco, e nada na hora. O golpe de verdade avisa de novo |
+| Especial | Chama roxa e **GOLPE ESPECIAL!** | Dois sinos desafinados, e um sopro grave na hora |
 
 | Resposta | Janela antes do impacto | Acertou | Errou |
 | :--- | :--- | :--- | :--- |
@@ -40,7 +62,7 @@ Cada golpe tem animação de preparo, flash e som. O aviso anuncia o golpe, mas 
 
 * **Sem teto de AP por turno.** O limite é o máximo de 9.
 * **Contra-Ataque Sincronizado:** responder o combo **inteiro** com Parry ou Armadilha. Quanto mais golpes, mais forte. Uma Esquiva cancela o contra-ataque, mas o AP fica.
-* **Ritmo:** cada inimigo tem pausas, golpes atrasados e fintas próprias. Toda finta precisa ser legível na animação.
+* **Ritmo:** cada **classe** de criatura tem o seu jeito de bater, e cada Boss tem combos próprios. Quem aprende o ritmo de uma, reconhece as outras da mesma classe. Criatura até o nível 3 ainda não finge nem atrasa. Toda finta precisa ser legível na animação.
 * **1 tentativa por golpe.** Apertar cedo demais perde aquele golpe, e só ele. Por isso a finta funciona e apertar sem parar não. No tempo assistido são 2 tentativas.
 * **Golpe especial (roxo/dourado):** Parry não funciona, Esquiva funciona, Armadilha é a resposta forte.
 * **Tempo assistido:** janelas maiores, só na Jornada. Fora dela, vale o padrão.
@@ -67,6 +89,8 @@ De `D` a `SS`, e cada degrau pede mais que o anterior. Sobe com Parry, reação 
 
 ## Tipos de luta
 * **Mob comum:** cerca de 1 minuto, com combos de 1 a 3 golpes. Atacar primeiro no mapa dá `+2 AP`. A criatura acompanha o nível de quem chega perto (1 abaixo), até o teto da área: 10 na Lagoa e na Campina, 14 nas Ruínas e no Morro, 20 na Mata Funda. Em grupo vale o nível mais baixo. Inimigo 5 níveis ou mais abaixo foge.
+* **Sequência:** do nível 3 em diante, cada vitória seguida contra criaturas deixa a próxima 12% mais forte de golpe (até 20) e rende `+2%` de Gold e `+1%` de XP. Perder ou descansar zera. É o que mantém a luta comum viva para quem já aprendeu.
+* **A memória se rasga:** luta de Boss que passa do turno 20 esquenta. Cada turno a mais deixa os golpes **dos dois lados** 5% mais fortes, até o dobro. Ninguém fica preso numa luta sem fim.
 * **Boss:** 3 a 8 minutos (até 10 em grupo), com 3 fases que mudam o ritmo, a música e a arena (aos 66% e aos 33% da vida, marcados na barra). Quem usa Parry termina mais rápido.
 
 | Boss do lançamento | Combo | Meta: jogador médio, primeira tentativa |
@@ -83,7 +107,7 @@ De `D` a `SS`, e cada degrau pede mais que o anterior. Sobe com Parry, reação 
 | **Blindada** | Começa com escudo que a Mira Livre quebra. O Break também estoura |
 | **Veloz** | 1 golpe a mais por combo |
 | **Sedenta** | Recupera 4% da vida quando acerta |
-| **Refletora** | Devolve parte do dano do próprio elemento |
+| **Refletora** | Devolve parte do dano do próprio elemento. O reflexo machuca, mas nunca derruba |
 | **Furiosa** | Bate 15% mais forte a cada rodada, até 5 vezes |
 | **Traiçoeira** | Mais golpes atrasados e fintas |
 

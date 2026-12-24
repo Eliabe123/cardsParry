@@ -14,7 +14,7 @@
 | **Contra-Ataque em Grupo** | 2 ou mais pessoas respondem o combo inteiro. Cada uma além da primeira soma 15% de força. Quem errou não cancela o dos outros |
 | **Reação em Dupla** | Uma pessoa aplica o estado, e outra detona com a carta. A reação é a mesma, só muda quem participa |
 | **Levantar** | Ação principal. O amigo volta com 40% da vida. Cada pessoa pode ser levantada 1 vez por luta |
-| **Último Fôlego** | Quem caiu não fica só olhando: acerta 1 QTE por rodada e dá `+1 AP` a quem tem menos |
+| **Último Fôlego** | Quem caiu não fica só olhando: acerta 1 toque por rodada e dá `+1 AP` a quem tem menos. Continua vendo os golpes, sem botões |
 | **Avisos rápidos** | 6 frases prontas: "Vou no Parry", "Quebra agora", "Espera", "Me levanta", "Vou capturar", "Boa!" |
 
 ## Dificuldade justa
@@ -33,7 +33,7 @@
 ## Formar o grupo
 1. Chegar perto e tocar em **Chamar**, ou convidar um amigo pela lista do Roblox.
 2. O convidado aparece na fogueira do líder. Só entra quem foi convidado ou aceito.
-3. Lutas no mapa mostram **Pedir para entrar**. O dono da luta aceita ou recusa.
+3. Lutas no mapa mostram **Pedir para entrar**. O dono da luta aceita ou recusa num cartão de 12 s. Depois da 1ª rodada, o mesmo botão vira **Assistir**.
 
 **Amigo que nunca jogou:** faz a primeira luta e a primeira captura sozinho, cerca de 5 minutos e com opção de pular, e já surge ao lado de quem convidou.
 
