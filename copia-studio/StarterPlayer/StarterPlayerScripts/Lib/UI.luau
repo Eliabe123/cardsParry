@@ -8,7 +8,8 @@ UI.T = {
 	accent = Color3.fromRGB(240, 190, 90), text = Color3.fromRGB(242, 236, 224), dim = Color3.fromRGB(170, 164, 190),
 	good = Color3.fromRGB(110, 220, 140), bad = Color3.fromRGB(235, 90, 90), parry = Color3.fromRGB(110, 220, 255),
 	dodge = Color3.fromRGB(255, 205, 100), trap = Color3.fromRGB(190, 120, 255), break_ = Color3.fromRGB(255, 150, 60),
-	font = Enum.Font.GothamMedium, fontBold = Enum.Font.GothamBold,
+	edge = Color3.fromRGB(112, 102, 158), line = Color3.fromRGB(62, 56, 90), ink = Color3.fromRGB(12, 9, 20),
+	font = Enum.Font.GothamMedium, fontBold = Enum.Font.GothamBold, fontPixel = Enum.Font.Arcade,
 }
 local T = UI.T
 
@@ -21,6 +22,36 @@ end
 local function corner(p: Instance, r: number?) UI.new("UICorner", p, { CornerRadius = UDim.new(0, r or 8) }) end
 local function stroke(p: Instance, color: Color3, th: number?) return UI.new("UIStroke", p, { Color = color, Thickness = th or 1.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }) end
 UI.corner, UI.stroke = corner, stroke
+
+-- ===== Moldura em pixel =====
+local function bit(p: Instance, name: string, size: UDim2, pos: UDim2, color: Color3, tr: number, z: number): Frame
+	local f = Instance.new("Frame")
+	f.Name = name f.BorderSizePixel = 0 f.Size = size f.Position = pos f.BackgroundColor3 = color f.BackgroundTransparency = tr f.ZIndex = z f.Parent = p
+	return f
+end
+-- quatro lados e quatro cantos em degrau, por dentro do quadro. O canto arredondado do Roblox fica escondido atrás deles.
+function UI.px(p: Instance, color: Color3, u: number?, z: number?)
+	local a, k = u or 2, z or 0
+	local c = p:FindFirstChildOfClass("UICorner") or UI.new("UICorner", p)
+	c.CornerRadius = UDim.new(0, a * 4)
+	for _, d in {
+		{ UDim2.new(1, -4 * a, 0, a), UDim2.fromOffset(2 * a, 0) }, { UDim2.new(1, -4 * a, 0, a), UDim2.new(0, 2 * a, 1, -a) },
+		{ UDim2.new(0, a, 1, -4 * a), UDim2.fromOffset(0, 2 * a) }, { UDim2.new(0, a, 1, -4 * a), UDim2.new(1, -a, 0, 2 * a) },
+		{ UDim2.fromOffset(a, a), UDim2.fromOffset(a, a) }, { UDim2.fromOffset(a, a), UDim2.new(1, -2 * a, 0, a) },
+		{ UDim2.fromOffset(a, a), UDim2.new(0, a, 1, -2 * a) }, { UDim2.fromOffset(a, a), UDim2.new(1, -2 * a, 1, -2 * a) },
+	} do bit(p, "Px", d[1], d[2], color, 0, k) end
+end
+-- troca a cor da moldura (com t, aos poucos)
+function UI.tint(p: Instance, color: Color3, t: number?)
+	for _, f in p:GetChildren() do
+		if f.Name == "Px" then if t then UI.tween(f, t, { BackgroundColor3 = color }) else (f :: Frame).BackgroundColor3 = color end end
+	end
+end
+-- luz em cima e sombra embaixo: dá corpo ao botão
+local function bevel(p: Instance, lip: number)
+	bit(p, "Hi", UDim2.new(1, -8, 0, 2), UDim2.fromOffset(4, 2), Color3.new(1, 1, 1), 0.84, 0)
+	bit(p, "Lo", UDim2.new(1, -8, 0, lip), UDim2.new(0, 4, 1, -2 - lip), Color3.new(0, 0, 0), 0.68, 0)
+end
 
 function UI.gui(name: string, order: number?): ScreenGui
 	local pg = Players.LocalPlayer:WaitForChild("PlayerGui")
@@ -36,7 +67,9 @@ function UI.frame(parent: Instance, props: { [string]: any }?): Frame
 end
 function UI.panel(parent: Instance, props: { [string]: any }?): Frame
 	local f = UI.frame(parent, props)
-	corner(f, 10) stroke(f, T.panel2, 1.5)
+	UI.px(f, T.edge)
+	bit(f, "Hi", UDim2.new(1, -8, 0, 2), UDim2.fromOffset(4, 2), Color3.new(1, 1, 1), 0.92, 0)
+	stroke(f, T.ink, 2).Transparency = 0.35
 	return f
 end
 function UI.label(parent: Instance, text: string, props: { [string]: any }?): TextLabel
@@ -47,29 +80,101 @@ end
 function UI.button(parent: Instance, text: string, onClick: (() -> ())?, props: { [string]: any }?): TextButton
 	local b = UI.new("TextButton", parent, { Text = text, TextColor3 = T.text, Font = T.fontBold, TextSize = 16, BackgroundColor3 = T.panel2, AutoButtonColor = true, Size = UDim2.new(0, 120, 0, 44), BorderSizePixel = 0 })
 	if props then for k, v in props do (b :: any)[k] = v end end
-	corner(b, 8) stroke(b, T.accent, 1.5)
+	-- a moldura é um tom acima do botão; dourada só no que está escolhido, em destaque ou embaixo do dedo
+	local over = false
+	local function edge(): Color3 return if b:GetAttribute("Edge") then b:GetAttribute("Edge") elseif over or b:GetAttribute("Gold") then T.accent else (b.BackgroundColor3 :: Color3):Lerp(Color3.new(1, 1, 1), 0.3) end
+	UI.px(b, edge())
+	bevel(b, 4)
+	b:GetPropertyChangedSignal("BackgroundColor3"):Connect(function() UI.tint(b, edge()) end)
+	b:GetAttributeChangedSignal("Gold"):Connect(function() UI.tint(b, edge()) end)
+	b:GetAttributeChangedSignal("Edge"):Connect(function() UI.tint(b, edge()) end)
+	local function press(down: boolean)
+		local hi, lo = b:FindFirstChild("Hi") :: Frame?, b:FindFirstChild("Lo") :: Frame?
+		if hi and lo then hi.BackgroundColor3 = if down then Color3.new() else Color3.new(1, 1, 1) hi.BackgroundTransparency = if down then 0.55 else 0.84 lo.Visible = not down end
+	end
+	b.MouseButton1Down:Connect(function() if b.Active then press(true) end end)
+	b.MouseButton1Up:Connect(function() press(false) end)
+	b.MouseEnter:Connect(function() over = b.Active UI.tint(b, edge()) end)
+	b.MouseLeave:Connect(function() over = false press(false) UI.tint(b, edge()) end)
 	-- sons de interface (Régua: transição com som); Sfx é carregado sob demanda para a UI não depender dele no boot
 	local function sfx(name: string)
 		local ok, S = pcall(function() return require(script.Parent.Sfx) end)
 		if ok then S.play(name, 0.05) end
 	end
-	b.MouseEnter:Connect(function() sfx("hover") end)
+	b.MouseEnter:Connect(function() if b.Active then sfx("hover") end end)
 	b.Activated:Connect(function() sfx("click") end)
 	if onClick then b.Activated:Connect(onClick) end
 	return b
+end
+-- destaque dourado: escolhido ou recomendado
+function UI.gold(b: Instance, on: boolean) b:SetAttribute("Gold", if on then true else nil) end
+-- desligado: um véu escuro por cima de tudo (texto, ícone e moldura)
+function UI.off(b: TextButton, off: boolean)
+	b.Active = not off
+	b.AutoButtonColor = not off
+	local v = b:FindFirstChild("Veil") :: Frame?
+	if off and not v then
+		v = bit(b, "Veil", UDim2.fromScale(1, 1), UDim2.new(), T.ink, 0.38, 20)
+		corner(v :: Frame, 8)
+	end
+	if v then v.Visible = off end
+end
+-- ícone + palavra no botão. side: "top" (ícone em cima), "left" (na ponta) ou "mid" (os dois juntos no meio). A palavra acompanha b.Text.
+function UI.cap(b: TextButton, icon: string, side: string, size: number): TextLabel
+	local Icons = require(script.Parent.Icons)
+	b.TextTransparency = 1
+	local ts = b.TextSize
+	local l: TextLabel
+	if side == "top" then
+		Icons.put(b, icon, size, UDim2.new(0.5, -size / 2, 0, 5), 2)
+		l = UI.label(b, b.Text, { Size = UDim2.new(1, -4, 0, ts + 4), Position = UDim2.new(0, 2, 1, -ts - 12), TextXAlignment = Enum.TextXAlignment.Center, Font = b.Font, TextSize = ts, TextWrapped = false, ZIndex = 3 })
+	elseif side == "mid" then
+		local h = Icons.put(b, icon, size, UDim2.new(), 2)
+		l = UI.label(b, b.Text, { Font = b.Font, TextSize = ts, TextWrapped = false, ZIndex = 3 })
+		local function fit()
+			local w = game:GetService("TextService"):GetTextSize(b.Text, ts, b.Font, Vector2.new(1000, 100)).X
+			h.Position = UDim2.new(0.5, -(w + size + 6) / 2, 0.5, -size / 2 - 2)
+			l.Size = UDim2.new(0, w + 4, 1, -4) l.Position = UDim2.new(0.5, -(w + size + 6) / 2 + size + 6, 0, 0)
+		end
+		fit()
+		b:GetPropertyChangedSignal("Text"):Connect(fit)
+	else
+		Icons.put(b, icon, size, UDim2.new(0, 9, 0.5, -size / 2 - 1), 2)
+		l = UI.label(b, b.Text, { Size = UDim2.new(1, -size - 18, 1, -4), Position = UDim2.fromOffset(size + 14, 0), Font = b.Font, TextSize = ts, ZIndex = 3 })
+	end
+	b:GetPropertyChangedSignal("Text"):Connect(function() l.Text = b.Text end)
+	b:GetPropertyChangedSignal("TextColor3"):Connect(function() l.TextColor3 = b.TextColor3 end)
+	return l
 end
 -- Barra com :set(fração) e :text(string)
 function UI.bar(parent: Instance, color: Color3, props: { [string]: any }?)
 	local bg = UI.frame(parent, { BackgroundColor3 = Color3.fromRGB(12, 11, 18), Size = UDim2.new(1, 0, 0, 14) })
 	if props then for k, v in props do (bg :: any)[k] = v end end
-	corner(bg, 7) stroke(bg, T.panel2, 1)
-	local fill = UI.frame(bg, { BackgroundColor3 = color, Size = UDim2.fromScale(1, 1) })
-	corner(fill, 7)
-	local lab = UI.label(bg, "", { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, TextSize = 11, Font = T.fontBold, ZIndex = 3 })
+	-- moldura fina nas barras baixas; o que se perde fica um instante em claro atrás do que sobrou
+	local u = if bg.Size.Y.Offset > 0 and bg.Size.Y.Offset < 12 then 1 else 2
+	UI.px(bg, T.line, u, 4)
+	local inn = UI.frame(bg, { BackgroundTransparency = 1, Size = UDim2.new(1, -2 * u, 1, -2 * u), Position = UDim2.fromOffset(u, u) })
+	local lag = UI.frame(inn, { BackgroundColor3 = Color3.fromRGB(255, 240, 214), Size = UDim2.fromScale(0, 1), ZIndex = 1 })
+	local fill = UI.frame(inn, { BackgroundColor3 = color, Size = UDim2.fromScale(1, 1), ZIndex = 2 })
+	UI.frame(fill, { BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.68, Size = UDim2.fromScale(1, 0.34) })
+	UI.frame(fill, { BackgroundColor3 = Color3.new(), BackgroundTransparency = 0.78, Size = UDim2.fromScale(1, 0.26), Position = UDim2.fromScale(0, 0.74) })
+	if u == 2 then for i = 1, 3 do UI.frame(inn, { BackgroundColor3 = T.ink, BackgroundTransparency = 0.62, Size = UDim2.new(0, 2, 1, 0), Position = UDim2.new(i / 4, -1, 0, 0), ZIndex = 3 }) end end
+	local lab = UI.label(bg, "", { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, TextSize = 11, Font = T.fontBold, TextStrokeTransparency = 0.55, TextStrokeColor3 = T.ink, ZIndex = 5 })
 	local obj = {}
+	local now, turn = 0, 0 -- na primeira vez nada se perdeu: não há rastro
 	function obj.set(frac: number, animate: boolean?)
 		frac = math.clamp(frac, 0, 1)
-		if animate == false then fill.Size = UDim2.fromScale(frac, 1) else TweenService:Create(fill, TweenInfo.new(0.25, Enum.EasingStyle.Quad), { Size = UDim2.fromScale(frac, 1) }):Play() end
+		turn += 1
+		local mine = turn
+		if animate == false then fill.Size = UDim2.fromScale(frac, 1) lag.Size = UDim2.fromScale(0, 1)
+		else
+			TweenService:Create(fill, TweenInfo.new(0.18, Enum.EasingStyle.Quad), { Size = UDim2.fromScale(frac, 1) }):Play()
+			if frac < now - 0.001 then
+				if lag.Size.X.Scale < now then lag.Size = UDim2.fromScale(now, 1) end
+				task.delay(0.35, function() if mine == turn and lag.Parent then TweenService:Create(lag, TweenInfo.new(0.35, Enum.EasingStyle.Quad), { Size = UDim2.fromScale(frac, 1) }):Play() end end)
+			end
+		end
+		now = frac
 	end
 	function obj.text(s: string) lab.Text = s end
 	obj.frame = bg
@@ -116,7 +221,7 @@ function UI.toast(text: string, color: Color3?, secs: number?)
 	for _, l in string.split(text, "\n") do lines += math.max(1, math.ceil((utf8.len(l) or #l) / 38)) end
 	local h = 18 + lines * 18
 	local f = UI.panel(g, { Size = UDim2.fromOffset(320, h), Position = UDim2.new(0.5, -160 + toastShift(), 0, -h - 20), BackgroundColor3 = T.panel })
-	stroke(f, color or T.accent, 2)
+	UI.tint(f, color or T.accent)
 	UI.label(f, text, { Size = UDim2.new(1, -16, 1, 0), Position = UDim2.fromOffset(8, 0), TextXAlignment = Enum.TextXAlignment.Center, Font = T.fontBold, TextSize = 15 })
 	local t = { f = f, h = h, text = text }
 	table.insert(toasts, t)

@@ -12,6 +12,8 @@ local Music = require(script.Parent.Music)
 local Animator = require(Lib.SpriteAnimator)
 local Scene = require(Lib.ArenaScene)
 local Fx = require(Lib.PixelFx)
+local Icons = require(Lib.Icons)
+local El = require(RS.Shared.Logic.Elements)
 local CardReveal = require(Lib.CardReveal)
 local Enemies = require(RS.Shared.Configs.Enemies)
 local Net = require(RS.Shared.NetClient)
@@ -111,6 +113,7 @@ local function cardView(userId: number, species: string, pos: Vector3)
 	bb.MaxDistance = math.huge -- a arena fica longe do mapa
 	bb.Parent = part
 	view["card_" .. userId] = part
+	view["home_" .. userId] = pos
 	view["cardAn_" .. userId] = an
 	an:play("appear")
 	an:warm({ "idle", "attack" }, true)
@@ -162,7 +165,8 @@ end
 local function cardPush(userId: number)
 	local part = view["card_" .. userId] :: Part?
 	if not part or not part.Parent then return end
-	local home = part.Position
+	local home = view["home_" .. userId] or part.Position
+	view.dash = (view.dash or 0) + 1
 	local TS = game:GetService("TweenService")
 	local fwd = TS:Create(part, TweenInfo.new(0.07, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = home + Vector3.new(2.2, 0.5, 0) })
 	local back = TS:Create(part, TweenInfo.new(0.16, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = home })
@@ -172,6 +176,50 @@ local function cardPush(userId: number)
 	fwd.Completed:Once(function() if part.Parent then back:Play() end end)
 end
 
+-- ===== Câmera da luta =====
+-- Ela acompanha a ação: pende para quem ataca, desce e chega perto na defesa. (para o lado, para cima, mais perto)
+local FOCUS = {
+	idle = Vector3.new(2, 0, 0), qte = Vector3.new(4, 0, 2.5), defense = Vector3.new(0.4, -0.9, 2.2),
+	hit = Vector3.new(5, 0, 3.6), tech = Vector3.new(4.6, 0.2, 4.4), big = Vector3.new(6.2, 0.4, 6),
+}
+local function arenaShot(f: Vector3): CFrame
+	local v = workspace.CurrentCamera.ViewportSize
+	-- a distância é a que mostra todos: depende da largura da tela e de quantos lutam
+	local many = state ~= nil and #state.others > 0
+	local d = math.clamp((if many then 23 else 18.5) / (0.4877 * v.X / math.max(1, v.Y)), if many then 26 else 22.5, 40)
+	if view.enemyBoss and v.Y < 500 then d *= 1.12 end -- tela baixa: a cabeça do Chefe não some atrás do painel
+	d = if view.dist then view.dist + (d - view.dist) * 0.08 else d -- entrou mais gente: afasta aos poucos
+	view.dist = d
+	local c = view.center :: Vector3
+	local sway = if settings().reducedShake then 0 else math.sin(os.clock() * 0.5) * 0.35
+	return CFrame.lookAt(c + Vector3.new(f.X * 0.9 + sway, 5 + d * 0.15 + f.Y, d - f.Z), c + Vector3.new(f.X, 5 + f.Y * 0.4, 0))
+end
+-- a câmera olha para um golpe por um instante e volta sozinha
+local function lookFor(name: string, secs: number) view.hot = (FOCUS :: any)[name] view.hotUntil = os.clock() + secs end
+-- a carta corre até o inimigo, bate e volta de um salto
+local function cardDash(userId: number)
+	local part, home = view["card_" .. userId] :: Part?, view["home_" .. userId] :: Vector3?
+	local e = view.enemyPart :: BasePart?
+	if not part or not part.Parent or not home or not e then return end
+	local turn = (view.dash or 0) + 1
+	view.dash = turn
+	local TS = game:GetService("TweenService")
+	local near = Vector3.new(e.Position.X - (view.enemySize or 5) * 0.42 - 2, home.Y, e.Position.Z + (home.Z - e.Position.Z) * 0.3 + 0.8)
+	Fx.dust(home - Vector3.new(0.8, 2.2, 0), -1, 5)
+	local go = TS:Create(part, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = near })
+	go:Play()
+	task.delay(0.3, function()
+		if not part.Parent or view.dash ~= turn then return end
+		local t0 = os.clock()
+		while part.Parent and view.dash == turn do
+			local a = math.clamp((os.clock() - t0) / 0.26, 0, 1)
+			part.Position = near:Lerp(home, a) + Vector3.new(0, math.sin(a * math.pi) * 2.2, 0)
+			if a >= 1 then break end
+			RunService.RenderStepped:Wait()
+		end
+	end)
+end
+
 local function setupScene(info: any, enemyInfo: any)
 	clearView()
 	local cam = workspace.CurrentCamera
@@ -179,9 +227,10 @@ local function setupScene(info: any, enemyInfo: any)
 	cam.CameraType = Enum.CameraType.Scriptable
 	cam.FieldOfView = 52
 	local c = info.center :: Vector3
-	view.baseCF = CFrame.lookAt(c + Vector3.new(0, 9.5, 31), c + Vector3.new(0, 5, 0))
-	cam.CFrame = view.baseCF
 	view.center = c
+	view.focus = FOCUS.idle
+	view.baseCF = arenaShot(FOCUS.idle)
+	cam.CFrame = view.baseCF
 	Scene.build(c, enemyInfo.element or "Wind", enemyInfo.isBoss == true, battleId, if enemyInfo.isBoss then enemyInfo.species else nil, settings().reducedFlash == true)
 	-- inimigo
 	local part = Instance.new("Part")
@@ -228,8 +277,9 @@ local function buildGui()
 	-- topo: inimigo
 	local top = UI.panel(root, { Size = UDim2.fromOffset(330, 70), Position = UDim2.new(0.5, -165, 0, 6), BackgroundTransparency = 0.12 })
 	els.top = top
-	els.enemyName = UI.label(top, "", { Size = UDim2.new(1, -12, 0, 20), Position = UDim2.fromOffset(8, 3), Font = T.fontBold, TextSize = 17 })
-	els.enemyTag = UI.label(top, "", { Size = UDim2.new(1, -12, 0, 16), Position = UDim2.fromOffset(8, 3), TextXAlignment = Enum.TextXAlignment.Right, TextSize = 12, TextColor3 = T.dim })
+	els.enemyName = UI.label(top, "", { Size = UDim2.new(1, -12, 0, 20), Position = UDim2.fromOffset(30, 5), Font = T.fontPixel, TextSize = 13, TextWrapped = false })
+	els.enemyEl = UI.frame(top, { Size = UDim2.fromOffset(18, 18), Position = UDim2.fromOffset(8, 5), BackgroundTransparency = 1 })
+	els.enemyTag = UI.label(top, "", { Size = UDim2.new(1, -12, 0, 16), Position = UDim2.fromOffset(4, 6), TextXAlignment = Enum.TextXAlignment.Right, TextSize = 12, TextColor3 = T.dim })
 	els.hpE = UI.bar(top, T.bad, { Position = UDim2.fromOffset(8, 28), Size = UDim2.new(1, -16, 0, 14) })
 	els.postE = UI.bar(top, T.break_, { Position = UDim2.fromOffset(8, 46), Size = UDim2.new(1, -16, 0, 12) })
 	els.shield = UI.label(top, "", { Size = UDim2.fromOffset(100, 12), Position = UDim2.new(0, 8, 1, -2), TextSize = 11, TextColor3 = Color3.fromRGB(160, 200, 255) })
@@ -249,7 +299,7 @@ local function buildGui()
 	local dockConn = workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(function() task.defer(dock) end)
 	g.Destroying:Once(function() dockConn:Disconnect() end)
 	els.turn = UI.label(tl, "", { Size = UDim2.new(1, -8, 0, 18), Position = UDim2.fromOffset(6, 2), TextSize = 13 })
-	els.rank = UI.label(tl, "D", { Size = UDim2.fromOffset(40, 32), Position = UDim2.fromOffset(6, 18), Font = T.fontBold, TextSize = 28, TextXAlignment = Enum.TextXAlignment.Center })
+	els.rank = UI.label(tl, "D", { Size = UDim2.fromOffset(40, 32), Position = UDim2.fromOffset(6, 18), Font = T.fontPixel, TextSize = 36, TextXAlignment = Enum.TextXAlignment.Center })
 	els.rankLabel = UI.label(tl, L("rank"), { Size = UDim2.fromOffset(60, 14), Position = UDim2.fromOffset(48, 22), TextSize = 11, TextColor3 = T.dim })
 	els.rankBar = UI.bar(tl, T.accent, { Position = UDim2.fromOffset(48, 38), Size = UDim2.fromOffset(56, 8) })
 	-- topo direito: grupo
@@ -258,20 +308,32 @@ local function buildGui()
 	-- base esquerda: o jogador
 	local bl = UI.panel(root, { Size = UDim2.fromOffset(244, 104), Position = UDim2.new(0, 6, 1, -110), BackgroundTransparency = 0.12 })
 	els.you = bl
-	els.hpY = UI.bar(bl, T.good, { Position = UDim2.fromOffset(8, 8), Size = UDim2.new(1, -16, 0, 16) })
-	els.pips = UI.frame(bl, { Size = UDim2.new(1, -16, 0, 14), Position = UDim2.fromOffset(8, 30), BackgroundTransparency = 1 })
+	-- um símbolo na frente de cada linha: vida, AP, Overdrive e o elemento da carta
+	Icons.put(bl, "heart", 16, UDim2.fromOffset(8, 8), 2)
+	UI.label(bl, "AP", { Size = UDim2.fromOffset(20, 14), Position = UDim2.fromOffset(8, 30), TextSize = 11, Font = T.fontBold, TextColor3 = T.accent })
+	Icons.put(bl, "overdrive", 16, UDim2.fromOffset(8, 48), 2)
+	els.cardEl = UI.frame(bl, { Size = UDim2.fromOffset(18, 18), Position = UDim2.fromOffset(7, 74), BackgroundTransparency = 1 })
+	els.hpY = UI.bar(bl, T.good, { Position = UDim2.fromOffset(30, 8), Size = UDim2.new(1, -38, 0, 16) })
+	els.pips = UI.frame(bl, { Size = UDim2.new(1, -38, 0, 14), Position = UDim2.fromOffset(30, 30), BackgroundTransparency = 1 })
 	UI.new("UIListLayout", els.pips, { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 3) })
 	els.pipList = {}
 	for i = 1, 9 do
-		local pip = UI.frame(els.pips, { Size = UDim2.fromOffset(22, 14), BackgroundColor3 = Color3.fromRGB(40, 36, 60) })
-		UI.corner(pip, 4)
+		local pip = UI.frame(els.pips, { Size = UDim2.fromOffset(20, 14), BackgroundColor3 = Color3.fromRGB(40, 36, 60) })
+		UI.corner(pip, 2)
+		UI.frame(pip, { Name = "Hi", Size = UDim2.new(1, 0, 0, 4), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.6, Visible = false })
 		els.pipList[i] = pip
 	end
-	els.od = UI.bar(bl, T.accent, { Position = UDim2.fromOffset(8, 50), Size = UDim2.new(1, -16, 0, 11) })
-	els.cardName = UI.label(bl, "", { Size = UDim2.new(1, -16, 0, 16), Position = UDim2.fromOffset(8, 64), TextSize = 12 })
-	els.hpC = UI.bar(bl, Color3.fromRGB(120, 190, 255), { Position = UDim2.fromOffset(8, 82), Size = UDim2.new(1, -16, 0, 10) })
+	els.od = UI.bar(bl, T.accent, { Position = UDim2.fromOffset(30, 50), Size = UDim2.new(1, -38, 0, 12) })
+	els.cardName = UI.label(bl, "", { Size = UDim2.new(1, -38, 0, 16), Position = UDim2.fromOffset(30, 66), TextSize = 12 })
+	els.hpC = UI.bar(bl, Color3.fromRGB(120, 190, 255), { Position = UDim2.fromOffset(30, 83), Size = UDim2.new(1, -38, 0, 10) })
 	-- mensagem central
-	els.banner = UI.label(root, "", { Size = UDim2.new(1, 0, 0, 44), Position = UDim2.new(0, 0, 0.17, 0), TextXAlignment = Enum.TextXAlignment.Center, Font = T.fontBold, TextSize = 30, TextStrokeTransparency = 0.3, ZIndex = 5 })
+	els.banner = UI.label(root, "", { Size = UDim2.new(1, 0, 0, 44), Position = UDim2.new(0, 0, 0.17, 0), TextXAlignment = Enum.TextXAlignment.Center, Font = T.fontPixel, TextSize = 24, TextStrokeTransparency = 0.1, TextStrokeColor3 = T.ink, ZIndex = 5 })
+	-- faixa escura atrás da mensagem: no céu claro o texto sumia
+	local band = UI.frame(root, { Size = UDim2.new(0, 420, 0, 40), Position = UDim2.new(0.5, -210, 0.17, 2), BackgroundColor3 = T.ink, BackgroundTransparency = 0.45, ZIndex = 4, Visible = false })
+	UI.new("UIGradient", band, { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, 0), NumberSequenceKeypoint.new(0.75, 0), NumberSequenceKeypoint.new(1, 1) }) })
+	local function bandOn() band.Visible = els.banner.Visible and els.banner.Text ~= "" end
+	els.banner:GetPropertyChangedSignal("Text"):Connect(bandOn)
+	els.banner:GetPropertyChangedSignal("Visible"):Connect(bandOn)
 	els.hint = UI.label(root, "", { Size = UDim2.new(1, 0, 0, 20), Position = UDim2.new(0, 0, 0.17, 42), TextXAlignment = Enum.TextXAlignment.Center, TextSize = 14, TextColor3 = T.dim, ZIndex = 5 })
 	-- faixa da base direita: ações, submenu, defesa e QTE ocupam o MESMO lugar (a largura útil de projeto é 620). Nada disso cobre quem está lutando,
 	-- nem num celular de 667 x 375 (antes os botões tapavam o inimigo).
@@ -280,10 +342,12 @@ local function buildGui()
 	local small = { { "flask", "Flask" }, { "seal", "Seal" }, { "overdrive", "Overdrive" } }
 	for i, s in small do
 		local b = UI.button(els.actions, L(s[1]), function() fire(s[2]) end, { Size = UDim2.fromOffset(116, 48), Position = UDim2.fromOffset((i - 1) * 119, 0), TextSize = 13 })
+		UI.cap(b, s[1], "left", 24)
 		els["b_" .. s[1] ] = b
 	end
 	local function ab(name: string, i: number, color: Color3, cb: () -> ())
-		els["b_" .. name] = UI.button(els.actions, L(name), cb, { Size = UDim2.fromOffset(86, 52), Position = UDim2.fromOffset((i - 1) * 89.3, 52), BackgroundColor3 = color, TextSize = 17 })
+		els["b_" .. name] = UI.button(els.actions, L(name), cb, { Size = UDim2.fromOffset(86, 52), Position = UDim2.fromOffset((i - 1) * 89.3, 52), BackgroundColor3 = color, TextSize = 14 })
+		UI.cap(els["b_" .. name], name, "top", 24)
 	end
 	ab("attack", 1, Color3.fromRGB(110, 50, 60), function() fire("Basic") end)
 	els.b_attack:SetAttribute("PadFirst", true)
@@ -292,9 +356,12 @@ local function buildGui()
 	ab("tactic", 4, Color3.fromRGB(90, 70, 120), function() menu = "tactic" C.refresh() end)
 	-- defesa: dois alvos grandes para o polegar
 	els.defense = UI.frame(root, { Size = STRIP.size, Position = STRIP.pos, BackgroundTransparency = 1, Visible = false })
-	els.parryBtn = UI.button(els.defense, L("parry"), nil, { Size = UDim2.fromOffset(175, 104), Position = UDim2.fromOffset(0, 0), BackgroundColor3 = Color3.fromRGB(26, 90, 120), TextSize = 28 })
-	els.dodgeBtn = UI.button(els.defense, L("dodge"), nil, { Size = UDim2.fromOffset(175, 104), Position = UDim2.fromOffset(179, 0), BackgroundColor3 = Color3.fromRGB(110, 90, 30), TextSize = 28 })
-	els.trapBtn = UI.button(els.defense, L("trap"), nil, { Size = UDim2.fromOffset(150, 46), Position = UDim2.fromOffset(-250, -52), BackgroundColor3 = Color3.fromRGB(90, 50, 130), TextSize = 15, Visible = false })
+	els.parryBtn = UI.button(els.defense, L("parry"), nil, { Size = UDim2.fromOffset(175, 104), Position = UDim2.fromOffset(0, 0), BackgroundColor3 = Color3.fromRGB(26, 90, 120), Font = T.fontPixel, TextSize = 20 })
+	UI.cap(els.parryBtn, "parry", "top", 52)
+	els.dodgeBtn = UI.button(els.defense, L("dodge"), nil, { Size = UDim2.fromOffset(175, 104), Position = UDim2.fromOffset(179, 0), BackgroundColor3 = Color3.fromRGB(110, 90, 30), Font = T.fontPixel, TextSize = 20 })
+	UI.cap(els.dodgeBtn, "dodge", "top", 52)
+	els.trapBtn = UI.button(els.defense, L("trap"), nil, { Size = UDim2.fromOffset(150, 46), Position = UDim2.fromOffset(-250, -52), BackgroundColor3 = Color3.fromRGB(90, 50, 130), TextSize = 14, Visible = false })
+	UI.cap(els.trapBtn, "trap", "left", 26)
 	-- no controle, defesa é direto no botão: nada fica selecionado
 	for _, b in { els.parryBtn, els.dodgeBtn, els.trapBtn } do b.Selectable = false end
 	bound[#bound + 1] = Input.bindButton("Parry", els.parryBtn)
@@ -303,10 +370,10 @@ local function buildGui()
 	-- QTE: a faixa em cima, o botão embaixo
 	els.qte = UI.panel(root, { Size = UDim2.fromOffset(354, 46), Position = STRIP.pos, Visible = false, ZIndex = 8 })
 	els.qteTrack = UI.frame(els.qte, { Size = UDim2.new(1, -20, 0, 24), Position = UDim2.fromOffset(10, 11), BackgroundColor3 = Color3.fromRGB(14, 12, 22), ZIndex = 9 })
-	UI.corner(els.qteTrack, 6)
+	UI.px(els.qteTrack, T.edge, 2, 12)
 	els.qteZone = UI.frame(els.qteTrack, { Size = UDim2.fromScale(0.1, 1), BackgroundColor3 = T.good, BackgroundTransparency = 0.25, ZIndex = 10 })
 	els.qteMark = UI.frame(els.qteTrack, { Size = UDim2.new(0, 6, 1.4, 0), Position = UDim2.new(0, 0, -0.2, 0), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 11 })
-	els.qteBtn = UI.button(root, L("nowQTE"), nil, { Size = UDim2.fromOffset(354, 54), Position = UDim2.new(1, -360, 1, -60), BackgroundColor3 = Color3.fromRGB(30, 110, 70), TextSize = 26, Visible = false, ZIndex = 8 })
+	els.qteBtn = UI.button(root, L("nowQTE"), nil, { Size = UDim2.fromOffset(354, 54), Position = UDim2.new(1, -360, 1, -60), BackgroundColor3 = Color3.fromRGB(30, 110, 70), Font = T.fontPixel, TextSize = 20, Visible = false, ZIndex = 8 })
 	els.qteBtn.Selectable = false
 	bound[#bound + 1] = Input.bindButton("Confirm", els.qteBtn)
 	-- submenu: troca de lugar com os botões; com mais de 6 opções, rola
@@ -413,6 +480,28 @@ end
 function C.peek(): any return { active = active, mode = mode, menu = menu, els = els, state = state, defense = defense } end
 
 -- ===== Render =====
+-- o elemento em desenho; só refaz quando muda
+local function elIcon(slot: Frame, el: string?)
+	if slot:GetAttribute("El") == el then return end
+	slot:SetAttribute("El", el)
+	slot:ClearAllChildren()
+	if el then Icons.put(slot, el, slot.Size.X.Offset, UDim2.new(), 2) end
+end
+-- a técnica como carta: custo em pontos de AP, desenho do elemento, nome, força e se é forte contra este inimigo
+local KIND: { [string]: string } = { heal = "heart", buff = "star", shield = "parry" }
+local function techFace(b: TextButton, t: any, foe: string)
+	for i = 1, t.ap do
+		local d = UI.frame(b, { Size = UDim2.fromOffset(9, 9), Position = UDim2.fromOffset(8 + (i - 1) * 12, 9), BackgroundColor3 = T.accent, ZIndex = 3 })
+		UI.stroke(d, T.ink, 1.5)
+	end
+	Icons.put(b, KIND[t.kind] or t.element, 34, UDim2.new(0.5, -17, 0, 21), 2)
+	UI.label(b, Text.pick(t.name), { Size = UDim2.new(1, -8, 0, 26), Position = UDim2.fromOffset(4, 56), Font = T.fontBold, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 3 })
+	UI.label(b, if t.power > 0 then two("Força ", "Power ") .. t.power elseif t.kind == "heal" then two("Cura", "Heals") else two("Apoio", "Support"), { Size = UDim2.new(1, -8, 0, 13), Position = UDim2.fromOffset(4, 83), TextSize = 11, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = Color3.fromRGB(214, 208, 232), ZIndex = 3 })
+	local m = if t.power > 0 then El.multiplier(t.element, foe) else 1
+	if m ~= 1 then
+		UI.label(b, if m > 1 then two("▲ FORTE", "▲ STRONG") else two("▼ FRACA", "▼ WEAK"), { Size = UDim2.new(1, -10, 0, 12), Position = UDim2.fromOffset(4, 8), Font = T.fontBold, TextSize = 10, TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = if m > 1 then T.good else T.bad, TextStrokeTransparency = 0.4, ZIndex = 3 })
+	end
+end
 function C.refresh()
 	if not active or not state or not gui then return end
 	local s = state
@@ -431,13 +520,15 @@ function C.refresh()
 	els.rank.TextColor3 = ({ T.dim, T.text, T.good, T.parry, T.accent, T.trap })[s.style.idx] or T.text
 	els.rankBar.set((s.style.pts % 40) / 40)
 	Music.setLife(y.hp / y.maxHp) els.hpY.set(y.hp / y.maxHp) els.hpY.text(("%d / %d"):format(y.hp, y.maxHp))
-	for i, pip in els.pipList do pip.BackgroundColor3 = if i <= y.ap then T.accent else Color3.fromRGB(40, 36, 60) end
+	for i, pip in els.pipList do pip.BackgroundColor3 = if i <= y.ap then T.accent else Color3.fromRGB(40, 36, 60) pip.Hi.Visible = i <= y.ap end
+	elIcon(els.enemyEl, e.element)
 	els.od.set(y.overdrive / y.overdriveMax) els.od.text("Overdrive")
 	local front
 	for _, c in y.deck do if c.front then front = c end end
 	if front then
 		els.cardName.Text = Text.pick(Cards.Species[front.species].name) .. (if y.trap then L("trapTag") else "")
 		els.hpC.set(front.hp / front.maxHp)
+		elIcon(els.cardEl, Cards.Species[front.species].element)
 	else els.cardName.Text = "-" els.hpC.set(0) end
 	-- grupo
 	for _, c in els.party:GetChildren() do if c:IsA("Frame") then c:Destroy() end end
@@ -450,7 +541,7 @@ function C.refresh()
 	-- botões conforme o modo
 	local canAct = mode == "player" and not y.mainDone and not y.downed and not y.qte
 	els.actions.Visible = (mode == "player" or mode == "wait") and menu ~= "none"
-	local function dis(b: TextButton, off: boolean) b.Active = not off b.AutoButtonColor = not off b.TextTransparency = if off then 0.6 else 0 b.BackgroundTransparency = if off then 0.5 else 0 end
+	local dis = UI.off
 	dis(els.b_attack, not canAct) dis(els.b_cards, not canAct) dis(els.b_tactic, not canAct)
 	dis(els.b_aim, not canAct or y.ap < 1 or y.aimShots >= y.aimMax)
 	dis(els.b_flask, not canAct or y.flaskUsed or y.flask <= 0 or y.hp >= y.maxHp)
@@ -458,44 +549,46 @@ function C.refresh()
 	dis(els.b_seal, not canAct or e.isBoss or y.seals <= 0)
 	els.b_seal.Text = if e.isBoss then L("seal") else (L("seal") .. " " .. math.floor(s.captureChance * 100 + 0.5) .. "% (" .. y.seals .. ")")
 	dis(els.b_overdrive, not canAct or y.overdrive < y.overdriveMax)
-	els.b_overdrive.BackgroundColor3 = if y.overdrive >= y.overdriveMax then T.accent else T.panel2
+	els.b_overdrive.BackgroundColor3 = if y.overdrive >= y.overdriveMax then Color3.fromRGB(196, 118, 30) else T.panel2
+	UI.gold(els.b_overdrive, y.overdrive >= y.overdriveMax)
 	-- submenu
 	for _, c in els.sub:GetChildren() do if c:IsA("TextButton") then c:Destroy() end end
 	els.sub.Visible = false
 	local order = 0
-	local function opt(text: string, cb: () -> (), color: Color3?): TextButton
+	local function opt(text: string, cb: () -> (), color: Color3?, icon: string?): TextButton
 		order += 1
-		return UI.button(els.sub, text, cb, { TextSize = 14, TextWrapped = true, LineHeight = 1.05, LayoutOrder = order, BackgroundColor3 = color or T.panel2 })
+		local b = UI.button(els.sub, text, cb, { TextSize = if icon then 12 else 14, TextWrapped = true, LineHeight = 1.05, LayoutOrder = order, BackgroundColor3 = color or T.panel2 })
+		if icon then UI.cap(b, icon, "left", 22) end
+		return b
 	end
-	local function backBtn() opt(L("back"), function() menu = "main" C.refresh() end) end
+	local function backBtn() opt(L("back"), function() menu = "main" C.refresh() end, nil, "back") end
 	if canAct and menu == "cards" then
 		els.sub.Visible = true
 		-- poucas opções: ocupam a altura toda
 		els.subGrid.CellSize = UDim2.fromOffset(112, 104)
 		for _, t in y.techs do
 			local can = t.ap <= y.ap
-			local b = opt(("%s\n%d AP%s"):format(Text.pick(t.name), t.ap, if t.power > 0 then two("   força ", "   power ") .. t.power else ""), function() menu = "main" fire("Tech", { idx = t.idx }) end, if can then Color3.fromRGB(46, 60, 100) else nil)
-			b.Active = can
-			b.AutoButtonColor = can
-			b.TextTransparency = if can then 0 else 0.6
+			local b = opt("", function() menu = "main" fire("Tech", { idx = t.idx }) end, (Cards.Elements[t.element] :: Color3):Lerp(T.bg, 0.62))
+			techFace(b, t, e.element)
+			UI.off(b, not can)
 		end
 		backBtn()
 	elseif canAct and menu == "tactic" then
 		els.sub.Visible = true
 		els.subGrid.CellSize = UDim2.fromOffset(112, 49)
-		opt(L("wait"), function() menu = "main" fire("Wait") end)
+		opt(L("wait"), function() menu = "main" fire("Wait") end, nil, "wait")
 		for i, c in y.deck do
 			if not c.front and not c.fallen then
-				opt(L("swap") .. "\n" .. Text.pick(Cards.Species[c.species].name), function() menu = "main" fire("Swap", { idx = i }) end)
+				opt(L("swap") .. "\n" .. Text.pick(Cards.Species[c.species].name), function() menu = "main" fire("Swap", { idx = i }) end, nil, "swap")
 			end
 			-- só aparece quando este inimigo tem golpe especial, que é o que a armadilha responde
 			if s.trapUseful and Cards.Species[c.species].trap and not c.fallen and not c.trap then
 				local cost = B.Combat.TrapCost - (if Cards.Species[c.species].class == "Trapper" then 1 else 0)
-				opt(("%s  %d AP\n%s"):format(L("armTrap"), cost, Text.pick(Cards.Species[c.species].name)), function() menu = "main" fire("Trap", { idx = i }) end, Color3.fromRGB(74, 48, 110))
+				opt(("%s  %d AP\n%s"):format(L("armTrap"), cost, Text.pick(Cards.Species[c.species].name)), function() menu = "main" fire("Trap", { idx = i }) end, Color3.fromRGB(74, 48, 110), "trap")
 			end
 		end
 		for _, o in s.others do
-			if o.downed then opt(L("revive") .. "\n" .. o.name, function() menu = "main" fire("Revive", { target = o.userId }) end, Color3.fromRGB(40, 90, 64)) end
+			if o.downed then opt(L("revive") .. "\n" .. o.name, function() menu = "main" fire("Revive", { target = o.userId }) end, Color3.fromRGB(40, 90, 64), "heart") end
 		end
 		backBtn()
 	end
@@ -754,6 +847,7 @@ onFx = function(ev: any)
 	elseif ty == "away" then
 		if ev.userId == lp.UserId then UI.toast(two("Você ficou parado: estamos atacando por você. Aja para voltar.", "You went idle: we attack for you. Act to come back."), T.bad, 5) end
 	elseif ty == "break" then
+		lookFor("big", 1.1)
 		callout(L("broken"), T.accent, 1.8) Sfx.play("break_") flashScreen(Color3.new(1, 1, 1), 0.7) sparks(Color3.fromRGB(255, 230, 120), 12, enemySparkPos()) hitstop(140) shake(2) punch(6)
 		do local at = enemySparkPos() if at then Fx.ring(at, T.accent, 20) Fx.burst(at, T.accent, 30, 18, { life = 0.9 }) end end
 		if view.enemyAn then view.enemyAn:flash(0.4) end
@@ -766,6 +860,8 @@ onFx = function(ev: any)
 		if r then r.anim:play(if hits then "attack" else "cast") end
 		local ca = view["cardAn_" .. ev.userId]
 		if ca then ca:play(if hits then "attack" else "cast") end
+		if hits then lookFor(if ev.kind == "tech" then "tech" else "hit", if ev.kind == "tech" then 0.75 else 0.5) end
+		if hits and ev.kind ~= "tech" then cardDash(ev.userId) end
 		-- técnica de dano: o projétil do elemento sai da carta e chega com o dano
 		if ev.kind == "tech" and hits then
 			local sp = shown[ev.userId]
@@ -786,7 +882,7 @@ onFx = function(ev: any)
 		local to = enemySparkPos()
 		if r and r.root and to then Fx.bolt(r.root.Position + Vector3.new(2, 0.4, 0.5), to, "Aim", T.accent, 0.13) end
 	elseif ty == "reaction" then say(L("reaction"), T.accent) popup(enemyPos + Vector3.new(0, 3, 0), L("reaction"), T.accent, true) Sfx.play("perfect") flashScreen(T.accent, 0.35)
-	elseif ty == "counter" then say(if ev.group then L("groupCounter") else L("counter"), T.parry) Sfx.play("break_") flashScreen(T.parry, 0.5)
+	elseif ty == "counter" then lookFor("big", 0.8) say(if ev.group then L("groupCounter") else L("counter"), T.parry) Sfx.play("break_") flashScreen(T.parry, 0.5)
 	elseif ty == "overdrive" then
 		sparks(T.accent, 20, enemySparkPos())
 		-- faixa só do lado do jogador (até ~62% da largura): a defesa começa logo depois e o inimigo (à direita) precisa ficar à vista.
@@ -1003,18 +1099,31 @@ local function onEnded(r: any)
 		local at = view["spot_" .. lp.UserId]
 		if at then for i = 0, 2 do task.delay(0.25 + i * 0.28, function() if active and battleId == mine then Fx.burst(at + Vector3.new(i * 2 - 2, 3.5, 0.5), ({ T.accent, T.parry, T.good })[i + 1], 16, 12, { life = 1 }) end end) end end
 	else Sfx.play("bad") end
+	-- criatura vencida: cai e se desfaz em pixels da cor dela
+	if win and lag == 0 and view.enemyPart then
+		task.delay(0.95, function()
+			local part = view.enemyPart :: BasePart?
+			local bb = part and part:FindFirstChildOfClass("BillboardGui")
+			if not active or battleId ~= mine or not part or not bb then return end
+			local col = elColor(state and state.enemy.element)
+			local at = part.Position + Vector3.new(0, 0.4, 0)
+			Fx.burst(at, col, 22, 9, { up = true, life = 1 }) Fx.burst(at, T.text, 8, 7, { up = true, life = 0.8 })
+			UI.tween(bb, 0.22, { Size = UDim2.fromScale(bb.Size.X.Scale * 0.2, bb.Size.Y.Scale * 1.2) }).Completed:Once(function() bb.Enabled = false end)
+		end)
+	end
 	-- a câmera vai até quem luta; o painel fica do outro lado, sem tapar ninguém
 	task.delay(0.75 + lag, function()
 		if not active or battleId ~= mine then return end
 		if els.root then els.root.Visible = false end
 		local at = view["spot_" .. lp.UserId]
-		if at then dolly({ cf = CFrame.lookAt(at + Vector3.new(9.5, 2.6, 17.5), at + Vector3.new(8, 0.4, 0)), k = 0 }, 1, 0.7) end
+		local low = workspace.CurrentCamera.ViewportSize.Y < 500 -- no celular o painel toma meia tela
+		if at then dolly({ cf = if low then CFrame.lookAt(at + Vector3.new(11.4, 2.8, 20), at + Vector3.new(10.4, 0.2, 0)) else CFrame.lookAt(at + Vector3.new(9.5, 2.6, 17.5), at + Vector3.new(8, 0.4, 0)), k = 0 }, 1, 0.7) end
 	end)
 	local function summary()
 		local rw = r.rewards or {}
 		local f = UI.panel(gui :: ScreenGui, { Size = UDim2.fromOffset(310, 250), AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(1, 20, 0.5, 0), ZIndex = 50 })
 		UI.tween(f, 0.3, { Position = UDim2.new(1, -330, 0.5, 0) }, Enum.EasingStyle.Back)
-		UI.label(f, if r.result == "Captured" then L("captured") elseif win then L("victory") else L("defeat"), { Size = UDim2.new(1, 0, 0, 40), Position = UDim2.fromOffset(0, 8), TextXAlignment = Enum.TextXAlignment.Center, Font = T.fontBold, TextSize = 30, TextColor3 = if win then T.accent else T.bad, ZIndex = 51 })
+		UI.label(f, if r.result == "Captured" then L("captured") elseif win then L("victory") else L("defeat"), { Size = UDim2.new(1, 0, 0, 40), Position = UDim2.fromOffset(0, 8), TextXAlignment = Enum.TextXAlignment.Center, Font = T.fontPixel, TextSize = 24, TextColor3 = if win then T.accent else T.bad, TextStrokeTransparency = 0, TextStrokeColor3 = T.ink, ZIndex = 51 })
 		-- os prêmios entram um por um, cada um com seu estalo
 		local step = 0
 		local function enter(o: any)
@@ -1034,12 +1143,14 @@ local function onEnded(r: any)
 		elseif win and rw.xp then
 			local rank = rw.rank or r.rank or "D"
 			local box = UI.frame(f, { Size = UDim2.fromOffset(70, 70), Position = UDim2.fromOffset(16, 54), BackgroundColor3 = Color3.fromRGB(14, 12, 22), ZIndex = 51 })
-			UI.corner(box, 10)
-			UI.label(box, rank, { Size = UDim2.fromScale(1, 0.78), TextXAlignment = Enum.TextXAlignment.Center, Font = T.fontBold, TextSize = if #rank > 1 then 34 else 44, TextColor3 = ({ D = T.dim, C = T.text, B = T.good, A = T.parry, S = T.accent, SS = T.trap })[rank] or T.text, ZIndex = 52 })
+			UI.px(box, T.edge)
+			UI.label(box, rank, { Size = UDim2.fromScale(1, 0.78), TextXAlignment = Enum.TextXAlignment.Center, Font = T.fontPixel, TextSize = if #rank > 1 then 34 else 56, TextColor3 = ({ D = T.dim, C = T.text, B = T.good, A = T.parry, S = T.accent, SS = T.trap })[rank] or T.text, ZIndex = 52 })
 			UI.label(box, L("rank"), { Size = UDim2.new(1, 0, 0, 14), Position = UDim2.new(0, 0, 1, -18), TextXAlignment = Enum.TextXAlignment.Center, TextSize = 11, TextColor3 = T.dim, ZIndex = 52 })
 			enter(box)
-			enter(UI.label(f, ("%s  +%d"):format(L("xp"), rw.xp), { Size = UDim2.fromOffset(190, 30), Position = UDim2.fromOffset(104, 56), Font = T.fontBold, TextSize = 21, TextColor3 = T.parry, ZIndex = 51 }))
-			enter(UI.label(f, ("%s  +%d"):format(L("gold"), rw.gold), { Size = UDim2.fromOffset(190, 30), Position = UDim2.fromOffset(104, 90), Font = T.fontBold, TextSize = 21, TextColor3 = T.accent, ZIndex = 51 }))
+			enter(Icons.put(f, "star", 24, UDim2.fromOffset(102, 59), 51))
+			enter(Icons.put(f, "coin", 24, UDim2.fromOffset(102, 93), 51))
+			enter(UI.label(f, ("%s  +%d"):format(L("xp"), rw.xp), { Size = UDim2.fromOffset(164, 30), Position = UDim2.fromOffset(134, 56), Font = T.fontBold, TextSize = 21, TextColor3 = T.parry, ZIndex = 51 }))
+			enter(UI.label(f, ("%s  +%d"):format(L("gold"), rw.gold), { Size = UDim2.fromOffset(164, 30), Position = UDim2.fromOffset(134, 90), Font = T.fontBold, TextSize = 21, TextColor3 = T.accent, ZIndex = 51 }))
 			-- barra de nível: enche do que era até o que ficou
 			local sl = Data.slot()
 			local tr = sl and sl.trainer
@@ -1064,7 +1175,7 @@ local function onEnded(r: any)
 			UI.label(f, two("A fogueira ainda está acesa.", "The campfire is still burning."), { Size = UDim2.new(1, -24, 0, 26), Position = UDim2.fromOffset(12, 62), TextXAlignment = Enum.TextXAlignment.Center, TextSize = 17, ZIndex = 51 })
 			enter(UI.label(f, two(tip[1], tip[2]), { Size = UDim2.new(1, -40, 0, 60), Position = UDim2.fromOffset(20, 104), TextXAlignment = Enum.TextXAlignment.Center, TextSize = 16, TextWrapped = true, TextColor3 = T.parry, ZIndex = 51 }))
 		end
-		UI.button(f, L("continue"), function() closeAll() end, { Size = UDim2.fromOffset(180, 46), Position = UDim2.new(0.5, -90, 1, -56), ZIndex = 52 })
+		UI.gold(UI.button(f, L("continue"), function() closeAll() end, { Size = UDim2.fromOffset(180, 46), Position = UDim2.new(0.5, -90, 1, -56), ZIndex = 52, BackgroundColor3 = Color3.fromRGB(104, 78, 30) }), true)
 	end
 	task.delay(1.3 + lag, function()
 		if not active or battleId ~= mine then return end -- outra luta já começou: não abre o resultado velho por cima
@@ -1099,6 +1210,10 @@ local function onStarted(info: any)
 			local off = Vector3.zero
 			if shakeAmt > 0.01 then off = Vector3.new((math.random() - 0.5) * shakeAmt, (math.random() - 0.5) * shakeAmt, 0) shakeAmt *= math.exp(-9.75 * dt) end
 			punchAmt = if punchAmt > 0.02 then punchAmt * math.exp(-9 * dt) else 0
+			local goal = if os.clock() < (view.hotUntil or 0) then view.hot elseif defense or mode == "defense" then FOCUS.defense elseif mode == "qte" then FOCUS.qte else FOCUS.idle
+			if settings().reducedShake then goal = FOCUS.idle:Lerp(goal, 0.3) end
+			view.focus = (view.focus :: Vector3):Lerp(goal, 1 - math.exp(-(if goal == view.hot then 11 else 4.5) * dt))
+			view.baseCF = arenaShot(view.focus)
 			local shot = view.shot :: { cf: CFrame, k: number }? -- plano de cinema do Boss, que volta sozinho para o plano da luta
 			cam.CFrame = (if shot then (view.baseCF :: CFrame):Lerp(shot.cf, shot.k) else view.baseCF :: CFrame) * CFrame.new(off)
 			cam.FieldOfView = 52 - punchAmt

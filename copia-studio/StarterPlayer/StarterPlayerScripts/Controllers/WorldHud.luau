@@ -11,6 +11,7 @@ local Lib = script.Parent.Parent.Lib
 local UI = require(Lib.UI)
 local Sfx = require(Lib.Sfx)
 local Fx = require(Lib.PixelFx)
+local Icons = require(Lib.Icons)
 local Text = require(RS.Shared.Configs.Text)
 local Story = require(RS.Shared.Configs.Story)
 local W = require(RS.Shared.Configs.World)
@@ -94,21 +95,24 @@ function H.start()
 	-- nível, XP e bolsa
 	local st = UI.panel(col, { Size = UDim2.fromOffset(170, 44), BackgroundTransparency = 0.15 })
 	local badge = UI.frame(st, { Size = UDim2.fromOffset(34, 34), Position = UDim2.fromOffset(5, 5), BackgroundColor3 = T.accent })
-	UI.corner(badge, 8)
-	local lv = UI.label(badge, "1", { Size = UDim2.fromScale(1, 1), Font = T.fontBold, TextSize = 18, TextColor3 = T.bg, TextXAlignment = Enum.TextXAlignment.Center })
-	local bag = UI.label(st, "", { Size = UDim2.fromOffset(122, 18), Position = UDim2.fromOffset(46, 5), Font = T.fontBold, TextSize = 12, TextWrapped = false })
+	UI.px(badge, Color3.fromRGB(255, 232, 168))
+	local lv = UI.label(badge, "1", { Size = UDim2.fromScale(1, 1), Font = T.fontPixel, TextSize = 13, TextColor3 = T.bg, TextXAlignment = Enum.TextXAlignment.Center })
+	Icons.put(st, "coin", 15, UDim2.fromOffset(46, 6), 2)
+	local bag = UI.label(st, "", { Size = UDim2.fromOffset(50, 18), Position = UDim2.fromOffset(65, 5), Font = T.fontBold, TextSize = 13, TextWrapped = false })
+	Icons.put(st, "seal", 15, UDim2.fromOffset(118, 6), 2)
+	local sealsL = UI.label(st, "", { Size = UDim2.fromOffset(30, 18), Position = UDim2.fromOffset(137, 5), Font = T.fontBold, TextSize = 13, TextWrapped = false })
 	local xp = UI.bar(st, T.parry, { Position = UDim2.fromOffset(46, 26), Size = UDim2.fromOffset(116, 11) })
 	-- objetivo
 	local ob = UI.panel(col, { Size = UDim2.fromOffset(196, 44), Position = UDim2.fromOffset(0, 50), BackgroundTransparency = 0.15, Visible = false })
 	local arrow = UI.frame(ob, { Size = UDim2.fromOffset(28, 28), Position = UDim2.fromOffset(6, 8), BackgroundTransparency = 1 })
-	-- seta em pixels: aponta para cima quando a rotação é zero
-	for _, r in { { 12, 0, 4, 28 }, { 8, 4, 12, 4 }, { 4, 8, 20, 4 }, { 0, 12, 28, 4 } } do UI.frame(arrow, { Position = UDim2.fromOffset(r[1], r[2]), Size = UDim2.fromOffset(r[3], r[4]), BackgroundColor3 = T.accent }) end
+	-- seta em pixel, em oito direções: dois desenhos (reta e na diagonal) girados de 90 em 90 graus
+	local straight, diagonal = Icons.put(arrow, "north", 28, UDim2.new()), Icons.put(arrow, "northeast", 28, UDim2.new())
 	local ot = UI.label(ob, "", { Size = UDim2.fromOffset(152, 18), Position = UDim2.fromOffset(42, 4), Font = T.fontBold, TextSize = 13, TextColor3 = T.accent, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
 	local os_ = UI.label(ob, "", { Size = UDim2.fromOffset(152, 16), Position = UDim2.fromOffset(42, 22), TextSize = 12, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
 	-- nome do lugar
 	local zone = UI.frame(gui, { Size = UDim2.fromOffset(420, 64), Position = UDim2.new(0.5, -210, 0.17, 0), BackgroundTransparency = 0.35, BackgroundColor3 = T.bg, Visible = false })
 	UI.new("UIGradient", zone, { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0), NumberSequenceKeypoint.new(0.7, 0), NumberSequenceKeypoint.new(1, 1) }) })
-	local zn = UI.label(zone, "", { Size = UDim2.new(1, 0, 0, 36), Font = T.fontBold, TextSize = 30, TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.5 })
+	local zn = UI.label(zone, "", { Size = UDim2.new(1, 0, 0, 36), Font = T.fontPixel, TextSize = 24, TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.5 })
 	local line = UI.frame(zone, { Size = UDim2.fromOffset(0, 2), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 39), BackgroundColor3 = T.accent })
 	local zs = UI.label(zone, "", { Size = UDim2.new(1, 0, 0, 18), Position = UDim2.fromOffset(0, 44), TextSize = 14, TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.6 })
 	local zoneToken = 0
@@ -141,7 +145,7 @@ function H.start()
 		if not s then return end
 		local tr = s.trainer
 		lv.Text = tostring(tr.level)
-		bag.Text = ("%d %s   %d %s"):format(s.gold, L("ouro", "gold"), s.seals, if s.seals == 1 then L("Selo", "Seal") else L("Selos", "Seals"))
+		bag.Text = tostring(s.gold) sealsL.Text = tostring(s.seals)
 		if tr.level >= B.Progression.MaxLevel then xp.set(1) else xp.set(tr.xp / CM.xpForLevel(tr.level)) end
 		if lastGold and s.gold > lastGold then bag.TextColor3 = T.accent UI.tween(bag, 1.2, { TextColor3 = T.text }) end
 		lastGold = s.gold
@@ -197,8 +201,7 @@ function H.start()
 			local key = (a or "") .. (b or "")
 			if key ~= lastGoal then
 				if lastGoal ~= "" and ob.Visible then
-					local stk = ob:FindFirstChildOfClass("UIStroke")
-					if stk then stk.Color = T.accent UI.tween(stk, 1.5, { Color = T.panel2 }) end
+					UI.tint(ob, T.accent) UI.tint(ob, T.edge, 1.5)
 					Sfx.play("reveal", 0.02, 0.4)
 				end
 				lastGoal = key
@@ -220,7 +223,11 @@ function H.start()
 				local to = goalPos - p
 				local look, right = cam.CFrame.LookVector, cam.CFrame.RightVector
 				local fx = Vector3.new(look.X, 0, look.Z)
-				if fx.Magnitude > 0.01 then arrow.Rotation = math.deg(math.atan2(to:Dot(right), to:Dot(fx.Unit))) end
+				if fx.Magnitude > 0.01 then
+					local step = math.floor(math.deg(math.atan2(to:Dot(right), to:Dot(fx.Unit))) / 45 + 0.5) % 8
+					straight.Visible, diagonal.Visible = step % 2 == 0, step % 2 == 1
+					arrow.Rotation = math.floor(step / 2) * 90
+				end
 			end
 		end
 		for c, m in marks do

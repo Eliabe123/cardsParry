@@ -7,6 +7,7 @@ local Lib = script.Parent.Parent.Lib
 local UI = require(Lib.UI)
 local Input = require(Lib.Input)
 local Animator = require(Lib.SpriteAnimator)
+local Icons = require(Lib.Icons)
 local Net = require(RS.Shared.NetClient)
 local B = require(RS.Shared.Configs.BalanceConfig)
 local Text = require(RS.Shared.Configs.Text)
@@ -25,12 +26,12 @@ local T = UI.T
 local lp = Players.LocalPlayer
 local H = {}
 
-local WIN_W, WIN_H, RAIL = 606, 330, 100
+local WIN_W, WIN_H, RAIL = 614, 330, 108
 local gui: ScreenGui
 local win: Frame
 local body: Frame
 local title: TextLabel
-local chips: TextLabel
+local chips: { TextLabel } = {}
 local tabBtns: { [string]: TextButton } = {}
 local menuBtn: TextButton? = nil -- some enquanto a janela está aberta (em celular estreito cobria o X)
 local tab = "camp"
@@ -90,21 +91,27 @@ local function list(key: string, x: number, y: number, w: number, h: number): Sc
 	UI.new("UIListLayout", f, { Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder })
 	return f
 end
-local function off(b: TextButton) b.Active = false b.AutoButtonColor = false b.TextTransparency = 0.55 b.BackgroundTransparency = 0.5 end
+local function off(b: TextButton) UI.off(b, true) end
 local order = 0
 -- linha com título, explicação e um botão à direita
 local function row(parent: Instance, head: string, sub: string?, btn: string?, cb: (() -> ())?, opts: any?): Frame
 	order += 1
 	local o = opts or {}
 	local r = UI.frame(parent, { Size = UDim2.new(1, -8, 0, 52), BackgroundColor3 = if o.on then Color3.fromRGB(66, 56, 44) else T.panel2, LayoutOrder = order })
-	UI.corner(r, 8)
-	if o.on or o.mark then UI.stroke(r, T.accent, 1.5) end
+	UI.px(r, if o.on or o.mark then T.accent else T.line)
 	local right = if btn then 118 else 0
-	UI.label(r, head, { Size = UDim2.new(1, -16 - right, 0, if sub then 20 else 52), Position = UDim2.fromOffset(10, if sub then 5 else 0), TextSize = 14, Font = T.fontBold, TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = sub == nil })
-	if sub then UI.label(r, sub, { Size = UDim2.new(1, -16 - right, 0, 25), Position = UDim2.fromOffset(10, 24), TextSize = 12, TextColor3 = T.dim, TextYAlignment = Enum.TextYAlignment.Top }) end
+	-- desenho na ponta: um ícone ou a própria criatura
+	local x = 12
+	if o.icon then Icons.put(r, o.icon, 32, UDim2.fromOffset(12, 9), 2, o.tone) x = 54
+	elseif o.species then Animator.new(UI.frame(r, { Size = UDim2.fromOffset(46, 46), Position = UDim2.fromOffset(8, 2), BackgroundTransparency = 1 }), { kind = "creature", species = o.species }) x = 62 end
+	right += x - 10
+	UI.label(r, head, { Size = UDim2.new(1, -16 - right, 0, if sub then 20 else 52), Position = UDim2.fromOffset(x, if sub then 5 else 0), TextSize = 14, Font = T.fontBold, TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = sub == nil })
+	if sub then UI.label(r, sub, { Size = UDim2.new(1, -16 - right, 0, 25), Position = UDim2.fromOffset(x, 25), TextSize = 12, TextColor3 = T.dim, TextYAlignment = Enum.TextYAlignment.Top }) end
 	if btn then
 		local b = UI.button(r, btn, cb, { Size = UDim2.fromOffset(110, 44), Position = UDim2.new(1, -114, 0.5, -22), TextSize = 13 })
+		if o.coin then UI.cap(b, "coin", "mid", 18) end
 		if o.off then off(b) end
+		if o.mark and not o.off then UI.gold(b, true) end
 	end
 	return r
 end
@@ -129,10 +136,11 @@ local function tile(parent: Instance, c: any, cb: () -> (), lead: boolean?): Tex
 	local sp = Cards.Species[c.species]
 	local b = UI.button(parent, "", cb, { Size = UDim2.fromOffset(74, 80), BackgroundColor3 = sp.color:Lerp(T.bg, 0.78) })
 	local s = Ops.sync(c)
-	UI.label(b, nm(sp.name), { Size = UDim2.new(1, -4, 0, 14), Position = UDim2.new(0, 2, 1, -29), TextSize = 11, TextXAlignment = Enum.TextXAlignment.Center, TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = false })
-	UI.label(b, "Sync " .. s, { Size = UDim2.new(1, -4, 0, 13), Position = UDim2.new(0, 2, 1, -15), TextSize = 11, Font = T.fontBold, TextColor3 = syncColor(s), TextXAlignment = Enum.TextXAlignment.Center })
-	UI.label(b, tostring(sp.cost), { Size = UDim2.fromOffset(16, 16), Position = UDim2.fromOffset(4, 2), TextSize = 12, Font = T.fontBold, TextColor3 = T.accent })
-	if lead then UI.label(b, "★", { Size = UDim2.fromOffset(16, 16), Position = UDim2.new(1, -18, 0, 1), TextSize = 14, TextColor3 = T.accent, TextXAlignment = Enum.TextXAlignment.Right }) end
+	UI.label(b, nm(sp.name), { Size = UDim2.new(1, -4, 0, 14), Position = UDim2.new(0, 2, 1, -32), TextSize = 11, TextXAlignment = Enum.TextXAlignment.Center, TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = false })
+	UI.label(b, "Sync " .. s, { Size = UDim2.new(1, -4, 0, 13), Position = UDim2.new(0, 2, 1, -19), TextSize = 11, Font = T.fontBold, TextColor3 = syncColor(s), TextXAlignment = Enum.TextXAlignment.Center })
+	UI.label(b, tostring(sp.cost), { Size = UDim2.fromOffset(16, 16), Position = UDim2.fromOffset(6, 4), TextSize = 12, Font = T.fontBold, TextColor3 = T.accent, ZIndex = 3 })
+	Icons.put(b, sp.element, 14, UDim2.new(1, -19, 0, 5), 3)
+	if lead then Icons.put(b, "star", 14, UDim2.new(1, -19, 0, 21), 3) UI.gold(b, true) end
 	return b
 end
 
@@ -144,7 +152,7 @@ local MEALS = {
 }
 local function campTab(s: any)
 	local l = list("", 0, 0, 490, 268)
-	row(l, L("Descansar", "Rest") .. ("   %s %s"):format(L("Frasco", "Flask"), string.rep("●", s.campfire.flask) .. string.rep("○", math.max(0, B.Combat.FlaskCharges - s.campfire.flask))), L("Enche o Frasco e cura as cartas. É de graça.", "Refills the Flask and heals the cards. Free."), L("Descansar", "Rest"), function() Net.fire("CampRest", true) end, { mark = true })
+	row(l, L("Descansar", "Rest") .. ("   %s %s"):format(L("Frasco", "Flask"), string.rep("●", s.campfire.flask) .. string.rep("○", math.max(0, B.Combat.FlaskCharges - s.campfire.flask))), L("Enche o Frasco e cura as cartas. É de graça.", "Refills the Flask and heals the cards. Free."), L("Descansar", "Rest"), function() Net.fire("CampRest", true) end, { mark = true, icon = "camp" })
 	order += 1
 	local mr = UI.frame(l, { Size = UDim2.new(1, -8, 0, 92), BackgroundTransparency = 1, LayoutOrder = order })
 	local meal = s.campfire.meal
@@ -152,20 +160,21 @@ local function campTab(s: any)
 	for i, d in MEALS do
 		local on = left > 0 and meal.id == d[1]
 		local f = UI.frame(mr, { Size = UDim2.new(1 / 3, -4, 1, 0), Position = UDim2.new((i - 1) / 3, if i == 1 then 0 else 2 * (i - 1), 0, 0), BackgroundColor3 = if on then Color3.fromRGB(66, 56, 44) else T.panel2 })
-		UI.corner(f, 8)
-		if on then UI.stroke(f, T.accent, 1.5) end
+		UI.px(f, if on then T.accent else T.line)
 		UI.label(f, L(d[2] :: string, d[3] :: string), { Size = UDim2.new(1, -16, 0, 18), Position = UDim2.fromOffset(8, 4), TextSize = 14, Font = T.fontBold })
 		UI.label(f, L(d[4] :: string, d[5] :: string), { Size = UDim2.new(1, -16, 0, 16), Position = UDim2.fromOffset(8, 22), TextSize = 12, TextColor3 = T.dim })
-		local b = UI.button(f, if on then L(("mais %d min"):format(left), ("%d min left"):format(left)) else L(("Cozinhar  %d"):format(d[6] :: number), ("Cook  %d"):format(d[6] :: number)), function() Net.fire("Cook", { id = d[1] }) end, { Size = UDim2.new(1, -12, 0, 44), Position = UDim2.new(0, 6, 1, -48), TextSize = 13 })
+		Icons.put(f, d[1] :: string, 30, UDim2.new(1, -40, 0, 8), 2)
+		local b = UI.button(f, if on then L(("mais %d min"):format(left), ("%d min left"):format(left)) else L(("Cozinhar  %d"):format(d[6] :: number), ("Cook  %d"):format(d[6] :: number)), function() Net.fire("Cook", { id = d[1] }) end, { Size = UDim2.new(1, -12, 0, 44), Position = UDim2.new(0, 6, 1, -49), TextSize = 13 })
+		if not on then UI.cap(b, "coin", "mid", 18) end
 		if s.gold < (d[6] :: number) then off(b) end
 	end
 	for el, n in s.campfire.oils or {} do
-		if n > 0 and Gear.Oils[el] then row(l, L("Óleo de ", "Oil: ") .. Text.pick(Gear.Oils[el]), L(("Seus ataques levam %s por mais %d luta(s)."):format(Text.get(el), n), ("Your attacks carry %s for %d more fight(s)."):format(Text.get(el), n))) end
+		if n > 0 and Gear.Oils[el] then row(l, L("Óleo de ", "Oil: ") .. Text.pick(Gear.Oils[el]), L(("Seus ataques levam %s por mais %d luta(s)."):format(Text.get(el), n), ("Your attacks carry %s for %d more fight(s)."):format(Text.get(el), n)), nil, nil, { icon = "oil", tone = Cards.Elements[el] }) end
 	end
 	if os.clock() - dailyAsked > 5 then dailyAsked = os.clock() Net.fire("DailyStart", { info = true }) end
 	section(l, L("MEMÓRIA DO DIA", "MEMORY OF THE DAY"))
 	if daily then
-		row(l, ("%s   " .. Text.get("lv") .. " %d"):format(nm(daily.boss), daily.level), if daily.claimed then L("Prêmio de hoje já é seu. Lutar de novo vale pelo placar.", "Today's prize is yours. Fight again for the board.") else L("1ª vitória do dia: 300 de ouro e 3 Selos.", "First win of the day: 300 gold and 3 Seals."), L("Lutar", "Fight"), function() H.toggle(false) Net.fire("DailyStart", true) end)
+		row(l, ("%s   " .. Text.get("lv") .. " %d"):format(nm(daily.boss), daily.level), if daily.claimed then L("Prêmio de hoje já é seu. Lutar de novo vale pelo placar.", "Today's prize is yours. Fight again for the board.") else L("1ª vitória do dia: 300 de ouro e 3 Selos.", "First win of the day: 300 gold and 3 Seals."), L("Lutar", "Fight"), function() H.toggle(false) Net.fire("DailyStart", true) end, { species = daily.species })
 		for j, e in daily.board do row(l, ("%dº  %s"):format(j, e.name), L(("%d turnos"):format(e.turns), ("%d turns"):format(e.turns))) end
 	else
 		row(l, L("Buscando a memória de hoje...", "Looking for today's memory..."))
@@ -185,7 +194,7 @@ local function cardDetail(s: any, u: string)
 	local sync = Ops.sync(c)
 	local inDeck = Ops.inDeck(s, u)
 	local side = UI.frame(body, { Size = UDim2.fromOffset(152, 268), BackgroundColor3 = sp.color:Lerp(T.bg, 0.8) })
-	UI.corner(side, 10)
+	UI.px(side, T.line)
 	sprite(side, { kind = "creature", species = c.species, shiny = c.shiny }, 116, UDim2.new(0.5, 0, 0, 8), true)
 	UI.label(side, nm(sp.name) .. (if c.shiny then " ✦" else ""), { Size = UDim2.new(1, 0, 0, 22), Position = UDim2.fromOffset(0, 128), TextSize = 18, Font = T.fontBold, TextXAlignment = Enum.TextXAlignment.Center })
 	UI.label(side, ("%s · %s\n%s · %s %d"):format(Text.get(sp.element), Text.get(sp.class), Text.get(sp.rarity), L("custo", "cost"), sp.cost), { Size = UDim2.new(1, 0, 0, 30), Position = UDim2.fromOffset(0, 150), TextSize = 12, TextColor3 = T.dim, TextXAlignment = Enum.TextXAlignment.Center })
@@ -261,7 +270,7 @@ local function cardsTab(s: any)
 			sprite(b, { kind = "creature", species = s.cards[u].species, shiny = s.cards[u].shiny }, 48, UDim2.new(0.5, 0, 0, 3), true)
 		else
 			local f = UI.frame(body, { Size = UDim2.fromOffset(74, 80), Position = UDim2.fromOffset(x, 0), BackgroundColor3 = T.bg })
-			UI.corner(f, 8) UI.stroke(f, T.panel2, 1.5)
+			UI.px(f, T.line)
 			UI.label(f, "+", { Size = UDim2.fromScale(1, 1), TextSize = 26, TextColor3 = T.panel2, TextXAlignment = Enum.TextXAlignment.Center })
 		end
 	end
@@ -303,7 +312,7 @@ end
 local function trainerTab(s: any)
 	local tr = s.trainer
 	local side = UI.frame(body, { Size = UDim2.fromOffset(152, 268), BackgroundColor3 = T.bg })
-	UI.corner(side, 10)
+	UI.px(side, T.line)
 	sprite(side, { kind = "trainer", appearance = tr.appearance }, 124, UDim2.new(0.5, 0, 0, 6), true)
 	local w = Gear.Weapons[tr.weapon]
 	UI.label(side, if w then nm(w.name) else "", { Size = UDim2.new(1, 0, 0, 16), Position = UDim2.fromOffset(0, 132), TextSize = 12, TextColor3 = T.dim, TextXAlignment = Enum.TextXAlignment.Center })
@@ -341,7 +350,7 @@ local function trainerTab(s: any)
 	for _, id in Gear.WeaponOrder do
 		local g = Gear.Weapons[id]
 		local owned = id == "crossbow" or s.flags["own_" .. id]
-		if owned then row(l, nm(g.name), nm(g.desc), if tr.weapon ~= id then L("Equipar", "Equip") else nil, function() Net.fire("EquipWeapon", { id = id }) end, { on = tr.weapon == id }) end
+		if owned then row(l, nm(g.name), nm(g.desc), if tr.weapon ~= id then L("Equipar", "Equip") else nil, function() Net.fire("EquipWeapon", { id = id }) end, { on = tr.weapon == id, icon = id }) end
 	end
 	section(l, L(("RELÍQUIAS %d/2"):format(#tr.relics), ("RELICS %d/2"):format(#tr.relics)))
 	local any = false
@@ -352,7 +361,7 @@ local function trainerTab(s: any)
 			local on = table.find(tr.relics, id)
 			row(l, nm(r.name), nm(r.desc), if on then L("Tirar", "Remove") else L("Equipar", "Equip"), function()
 				if on then Net.fire("EquipRelic", { id = "", idx = on }) else Net.fire("EquipRelic", { id = id, idx = if #tr.relics >= 2 then 2 else #tr.relics + 1 }) end
-			end, { on = on ~= nil })
+			end, { on = on ~= nil, icon = id })
 		end
 	end
 	if not any then row(l, L("Nenhuma ainda.", "None yet."), L("Contratos, amizades e a Dona Brasa têm algumas.", "Contracts, friendships and Dona Brasa have some.")) end
@@ -365,14 +374,14 @@ end
 -- ===== Loja =====
 local function shopTab(s: any)
 	local l = list("", 0, 0, 490, 268)
-	local function item(head: string, sub: string, price: number, data: any, owned: boolean?)
-		row(l, head, sub, if owned then L("Já é seu", "Owned") else ("%d ●"):format(price), function() if not owned then Net.fire("Buy", data) end end, { off = owned or s.gold < price })
+	local function item(head: string, sub: string, price: number, data: any, owned: boolean?, icon: string?, tone: Color3?)
+		row(l, head, sub, if owned then L("Já é seu", "Owned") else tostring(price), function() if not owned then Net.fire("Buy", data) end end, { off = owned or s.gold < price, coin = not owned, icon = icon, tone = tone })
 	end
-	row(l, L("Banca da Dona Brasa", "Dona Brasa's stall"), L("Compre perto dela. De noite ela atende na fogueira.", "Buy next to her. At night she serves by the campfire."))
-	item(L("Carta de Selo", "Seal Card"), L("Prende uma criatura enfraquecida.", "Binds a weakened creature."), 40, { item = "seal" })
-	for _, el in ELS do item(L("Óleo de ", "Oil: ") .. Text.pick(Gear.Oils[el]), L(("Ataques com %s por 3 lutas. Só um óleo por vez."):format(Text.get(el)), ("Attacks with %s for 3 fights. One oil at a time."):format(Text.get(el))), 60, { item = "oil", element = el }) end
-	for _, id in { "sling", "bow" } do item(nm(Gear.Weapons[id].name), nm(Gear.Weapons[id].desc), 250, { item = id }, s.flags["own_" .. id] == true) end
-	for _, id in Gear.RelicOrder do item(nm(Gear.Relics[id].name), nm(Gear.Relics[id].desc), 180, { item = id }, s.flags["relic_" .. id] == true) end
+	row(l, L("Banca da Dona Brasa", "Dona Brasa's stall"), L("Compre perto dela. De noite ela atende na fogueira.", "Buy next to her. At night she serves by the campfire."), nil, nil, { icon = "shop" })
+	item(L("Carta de Selo", "Seal Card"), L("Prende uma criatura enfraquecida.", "Binds a weakened creature."), 40, { item = "seal" }, false, "seal")
+	for _, el in ELS do item(L("Óleo de ", "Oil: ") .. Text.pick(Gear.Oils[el]), L(("Ataques com %s por 3 lutas. Só um óleo por vez."):format(Text.get(el)), ("Attacks with %s for 3 fights. One oil at a time."):format(Text.get(el))), 60, { item = "oil", element = el }, false, "oil", Cards.Elements[el]) end
+	for _, id in { "sling", "bow" } do item(nm(Gear.Weapons[id].name), nm(Gear.Weapons[id].desc), 250, { item = id }, s.flags["own_" .. id] == true, id) end
+	for _, id in Gear.RelicOrder do item(nm(Gear.Relics[id].name), nm(Gear.Relics[id].desc), 180, { item = id }, s.flags["relic_" .. id] == true, id) end
 end
 
 -- ===== Álbum =====
@@ -397,7 +406,7 @@ local function albumTab(s: any)
 		UI.label(b, if seen then nm(sp.name) else "???", { Size = UDim2.new(1, -4, 0, 14), Position = UDim2.new(0, 2, 1, -17), TextSize = 11, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = if got then T.text else T.dim, TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = false })
 	end
 	local side = UI.frame(body, { Size = UDim2.fromOffset(170, 268), Position = UDim2.fromOffset(320, 0), BackgroundColor3 = T.panel2 })
-	UI.corner(side, 10)
+	UI.px(side, T.line)
 	local id = albumPick
 	if not id then
 		UI.label(side, L(("%d de %d\ncapturadas"):format(cap, #Cards.Order), ("%d of %d\ncaptured"):format(cap, #Cards.Order)), { Size = UDim2.new(1, -16, 0, 70), Position = UDim2.fromOffset(8, 60), TextSize = 22, Font = T.fontBold, TextXAlignment = Enum.TextXAlignment.Center })
@@ -471,11 +480,12 @@ render = function()
 	for _, t in TABS do
 		tabBtns[t[1]].Text = L(t[2], t[3])
 		tabBtns[t[1]].BackgroundColor3 = if t[1] == tab then Color3.fromRGB(104, 78, 30) else T.panel2
+		UI.gold(tabBtns[t[1]], t[1] == tab)
 		if t[1] == tab then title.Text = L(t[2], t[3]) end
 	end
 	-- Talento esperando: a aba avisa
 	if #s.trainer.talentRolls > 0 or #s.trainer.talents < math.min(20, math.floor(s.trainer.level / 2)) then tabBtns.trainer.Text ..= " ●" end
-	chips.Text = (Text.get("lv") .. " %d     ● %d     ◆ %d"):format(s.trainer.level, s.gold, s.seals)
+	chips[1].Text, chips[2].Text, chips[3].Text = Text.get("lv") .. " " .. s.trainer.level, tostring(s.gold), tostring(s.seals)
 	DRAW[tab](s)
 end
 
@@ -522,10 +532,18 @@ function H.start()
 	win = UI.panel(gui, { Size = UDim2.fromOffset(WIN_W, WIN_H), Position = UDim2.new(0.5, -WIN_W / 2, 0.5, -WIN_H / 2), Visible = false })
 	for i, t in TABS do
 		local id = t[1]
-		tabBtns[id] = UI.button(win, t[2], function() tab = id pick = nil albumPick = nil render() end, { Size = UDim2.fromOffset(RAIL - 8, 44), Position = UDim2.fromOffset(6, 5 + (i - 1) * 46), TextSize = 13 })
+		tabBtns[id] = UI.button(win, t[2], function() tab = id pick = nil albumPick = nil render() end, { Size = UDim2.fromOffset(RAIL - 8, 44), Position = UDim2.fromOffset(6, 5 + (i - 1) * 46), TextSize = 12 })
+		UI.cap(tabBtns[id], id, "left", 20)
 	end
-	title = UI.label(win, "", { Size = UDim2.fromOffset(150, 44), Position = UDim2.fromOffset(RAIL + 10, 4), TextSize = 20, Font = T.fontBold })
-	chips = UI.label(win, "", { Size = UDim2.fromOffset(250, 44), Position = UDim2.new(1, -304, 0, 4), TextSize = 14, Font = T.fontBold, TextColor3 = T.accent, TextXAlignment = Enum.TextXAlignment.Right })
+	title = UI.label(win, "", { Size = UDim2.fromOffset(150, 44), Position = UDim2.fromOffset(RAIL + 10, 4), TextSize = 18, Font = T.fontPixel })
+	-- nível, ouro e Selos, encostados no X
+	local cr = UI.frame(win, { Size = UDim2.fromOffset(250, 44), Position = UDim2.new(1, -306, 0, 4), BackgroundTransparency = 1 })
+	UI.new("UIListLayout", cr, { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder })
+	for i, k in { "star", "coin", "seal" } do
+		Icons.put(cr, k, 18, UDim2.new()).LayoutOrder = i * 2 - 1
+		chips[i] = UI.label(cr, "", { Size = UDim2.fromOffset(0, 20), AutomaticSize = Enum.AutomaticSize.X, TextSize = 14, Font = T.fontBold, TextWrapped = false, LayoutOrder = i * 2 })
+		if i < 3 then UI.new("UIPadding", chips[i], { PaddingRight = UDim.new(0, 8) }) end
+	end
 	UI.button(win, "X", function() H.toggle(false) end, { Size = UDim2.fromOffset(44, 44), Position = UDim2.new(1, -48, 0, 4), TextSize = 16 })
 	body = UI.frame(win, { Size = UDim2.fromOffset(WIN_W - RAIL - 14, WIN_H - 58), Position = UDim2.fromOffset(RAIL + 6, 54), BackgroundTransparency = 1 })
 	local function toggleIfFree() if not busy() then H.toggle() end end

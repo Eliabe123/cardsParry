@@ -69,7 +69,7 @@ function R.show(gui: Instance, info: Info, done: () -> ()): Frame
 		for _, q in rays do UI.tween(q, 0.4, { BackgroundTransparency = 0.88 }) end
 		if info.fresh then
 			local tag = UI.label(slot, two("NOVA!", "NEW!"), { Size = UDim2.fromOffset(70, 26), Position = UDim2.new(1, -44, 0, -12), Rotation = 12, BackgroundTransparency = 0, BackgroundColor3 = T.accent, TextColor3 = T.bg, Font = T.fontBold, TextSize = 15, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 70 })
-			UI.corner(tag, 6)
+			UI.corner(tag, 2)
 		end
 		local target = info.sync
 		for v = 0, target, math.max(1, math.floor(target / 24)) do

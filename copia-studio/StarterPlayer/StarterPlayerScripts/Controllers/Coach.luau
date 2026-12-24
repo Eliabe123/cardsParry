@@ -30,8 +30,7 @@ function M.start()
 		gui = g
 		UI.scaleToFit(g, 820, 400)
 		local box = UI.panel(g, { Size = UDim2.fromOffset(W, H), Visible = false, BackgroundColor3 = Color3.fromRGB(255, 244, 214), ZIndex = 20 })
-		local st = box:FindFirstChildOfClass("UIStroke")
-		if st then st.Color = T.accent st.Thickness = 3 end
+		UI.tint(box, T.accent)
 		local txt = UI.label(box, "", { Size = UDim2.new(1, -20, 1, -8), Position = UDim2.fromOffset(10, 4), TextSize = 15, Font = T.fontBold, TextColor3 = Color3.fromRGB(44, 30, 60), TextXAlignment = Enum.TextXAlignment.Center, TextYAlignment = Enum.TextYAlignment.Center, ZIndex = 21 })
 		-- seta em degraus, apontando para baixo
 		local arrow = UI.frame(g, { Size = UDim2.fromOffset(28, 16), BackgroundTransparency = 1, Visible = false, ZIndex = 20 })
@@ -40,8 +39,7 @@ function M.start()
 		for i = 0, 3 do UI.frame(arrow, { Size = UDim2.fromOffset(28 - i * 8, 4), Position = UDim2.fromOffset(i * 4, i * 4), BackgroundColor3 = T.accent, ZIndex = 20 }) end
 		-- moldura do tempo
 		local ring = UI.frame(g, { BackgroundTransparency = 1, Visible = false, ZIndex = 18 })
-		UI.corner(ring, 10)
-		local rs = UI.new("UIStroke", ring, { Thickness = 5, Color = Color3.new(1, 1, 1) }) :: UIStroke
+		local rs = UI.new("UIStroke", ring, { Thickness = 5, Color = Color3.new(1, 1, 1), LineJoinMode = Enum.LineJoinMode.Miter }) :: UIStroke
 		local sc = g:FindFirstChildOfClass("UIScale") :: UIScale
 		local zero = UI.frame(g, { Size = UDim2.fromOffset(1, 1), BackgroundTransparency = 1 }) -- o canto da nossa tela (a barra do Roblox desloca as posições)
 		local parries, tried, lastText = 0, 0, ""

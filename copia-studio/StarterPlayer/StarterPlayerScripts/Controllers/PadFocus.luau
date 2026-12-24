@@ -37,9 +37,8 @@ function P.start()
 	local pg = Players.LocalPlayer:WaitForChild("PlayerGui") :: PlayerGui
 	pcall(function() GuiService.AutoSelectGuiEnabled = false end) -- o botão View abre o nosso Menu
 	local ring = Instance.new("Frame")
-	ring.BackgroundTransparency = 1 ring.Size = UDim2.new(1, 6, 1, 6) ring.Position = UDim2.fromOffset(-3, -3)
-	UI.corner(ring, 10)
-	local st = Instance.new("UIStroke") st.Color = Color3.fromRGB(255, 226, 120) st.Thickness = 4 st.Parent = ring
+	ring.BackgroundTransparency = 1 ring.Size = UDim2.new(1, 8, 1, 8) ring.Position = UDim2.fromOffset(-4, -4)
+	UI.px(ring, Color3.fromRGB(255, 226, 120), 4)
 	pg.SelectionImageObject = ring
 	local lastGui: Instance? = nil
 	local last: Vector2? = nil

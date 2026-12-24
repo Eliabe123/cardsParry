@@ -10,6 +10,7 @@ local Input = require(Lib.Input)
 local Sfx = require(Lib.Sfx)
 local Animator = require(Lib.SpriteAnimator)
 local Die = require(Lib.Die)
+local Icons = require(Lib.Icons)
 local CardReveal = require(Lib.CardReveal)
 local HD = require(script.Parent.HD2D)
 local WorldCamera = require(script.Parent.WorldCamera)
@@ -27,6 +28,7 @@ local dText: TextLabel
 local dOpts: ScrollingFrame
 local dName: TextLabel
 local dFace: Frame
+local dHearts: Frame
 local nar: TextLabel
 local dTitle: TextLabel
 local band: Frame
@@ -127,7 +129,10 @@ local function showView(v: any)
 	local fresh = not dlg.Visible or curNpc ~= v.npc
 	curNpc = v.npc
 	dlg.Visible = true
-	dName.Text = v.name .. "   " .. string.rep("♥", v.friend) .. string.rep("♡", math.max(0, #Story.FriendLevels - v.friend))
+	dName.Text = v.name
+	dHearts:ClearAllChildren()
+	local n = math.max(#Story.FriendLevels, v.friend)
+	for i = 1, n do Icons.put(dHearts, if i <= v.friend then "heart" else "heartoff", 18, UDim2.new(0.5, (i - 1 - n / 2) * 22 + 2, 0, 0), 2) end
 	lp:SetAttribute("Dialog", true)
 	-- nome do contrato em cima da fala; o painel tem a altura das opções
 	local top = if v.title then 26 else 0
@@ -145,7 +150,7 @@ local function showView(v: any)
 	if faceNpc ~= v.npc then
 		faceNpc = v.npc
 		dFace:ClearAllChildren()
-		UI.corner(dFace, 10)
+		UI.px(dFace, T.line)
 		local h = UI.frame(dFace, { Size = UDim2.fromOffset(124, 124), Position = UDim2.new(0.5, -62, 0, 6), BackgroundTransparency = 1 })
 		C.face = Animator.new(h, { kind = "trainer", appearance = Story.Npcs[v.npc].app }):track()
 	end
@@ -286,8 +291,9 @@ function C.start()
 	UI.scaleToFit(gui, 820, 400)
 	dlg = UI.panel(gui, { Size = UDim2.fromOffset(580, 226), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -8), Visible = false })
 	dFace = UI.frame(dlg, { Size = UDim2.fromOffset(132, 136), Position = UDim2.fromOffset(8, 8), BackgroundColor3 = T.bg })
-	UI.corner(dFace, 10)
-	dName = UI.label(dlg, "", { Size = UDim2.fromOffset(132, 40), Position = UDim2.fromOffset(8, 150), Font = T.fontBold, TextColor3 = T.accent, TextSize = 15, TextXAlignment = Enum.TextXAlignment.Center })
+	UI.px(dFace, T.line)
+	dName = UI.label(dlg, "", { Size = UDim2.fromOffset(132, 20), Position = UDim2.fromOffset(8, 148), Font = T.fontPixel, TextColor3 = T.accent, TextSize = 13, TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Center })
+	dHearts = UI.frame(dlg, { Size = UDim2.fromOffset(132, 18), Position = UDim2.fromOffset(8, 169), BackgroundTransparency = 1 })
 	dTitle = UI.label(dlg, "", { Size = UDim2.new(1, -160, 0, 20), Position = UDim2.fromOffset(150, 9), TextSize = 14, Font = T.fontBold, TextColor3 = T.accent, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
 	dText = UI.label(dlg, "", { Size = UDim2.new(1, -164, 0, 44), Position = UDim2.fromOffset(150, 10), TextSize = 15, TextYAlignment = Enum.TextYAlignment.Top })
 	dOpts = UI.new("ScrollingFrame", dlg, { Size = UDim2.new(1, -156, 1, -80), Position = UDim2.fromOffset(150, 74), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 5, ScrollBarImageColor3 = T.accent, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollingDirection = Enum.ScrollingDirection.Y })

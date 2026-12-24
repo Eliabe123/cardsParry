@@ -281,7 +281,7 @@ function C.start()
 		local shade = UI.frame(gui, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = T.bg, BackgroundTransparency = 1 })
 		UI.tween(shade, 0.25, { BackgroundTransparency = 0.35 })
 		UI.label(shade, L("Quem você era antes?", "Who were you before?"), { Size = UDim2.new(1, 0, 0, 34), Position = UDim2.new(0, 0, 0.5, -166), TextSize = 26, Font = T.fontBold, TextXAlignment = Enum.TextXAlignment.Center })
-		UI.label(shade, L("Você acordou sem memória. Só isto ficou.", "You woke up with no memory. Only this remained."), { Size = UDim2.new(1, 0, 0, 20), Position = UDim2.new(0, 0, 0.5, -132), TextSize = 15, TextColor3 = T.sub, TextXAlignment = Enum.TextXAlignment.Center })
+		UI.label(shade, L("Você acordou sem memória. Só isto ficou.", "You woke up with no memory. Only this remained."), { Size = UDim2.new(1, 0, 0, 20), Position = UDim2.new(0, 0, 0.5, -132), TextSize = 15, TextColor3 = T.dim, TextXAlignment = Enum.TextXAlignment.Center })
 		local cw, gap = 186, 12
 		for i, id in Story.PastOrder do
 			local p = Story.Past[id]

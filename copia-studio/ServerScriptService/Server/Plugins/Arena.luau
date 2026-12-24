@@ -8,6 +8,8 @@ local A = {}
 local PER_ROW, ROWS, ROW_GAP, READY = 8, 8, 480, 2
 local SLOTS = PER_ROW * ROWS
 local used: { [number]: any } = {}
+-- o primeiro fica na frente, no eixo do inimigo; os outros em volta, com a coluna trocada para a carta de um não tapar o outro
+local SPOTS = { Vector3.new(-12, 3.8, 0), Vector3.new(-14.8, 3.8, -5.6), Vector3.new(-14.8, 3.8, 5.2), Vector3.new(-20.4, 3.8, -0.4) }
 local LIFT = Vector3.new(0, 0.6, 0) -- com isto o pé do desenho encosta no piso (o corpo 3D fica escondido)
 local root: Folder? = nil
 
@@ -27,10 +29,10 @@ local function build(i: number, center: Vector3): Model
 	m.Name = "Arena_" .. i
 	local floor = part(m, { Name = "Floor", Shape = Enum.PartType.Cylinder, Size = Vector3.new(2, 76, 76), CFrame = CFrame.new(center) * CFrame.Angles(0, 0, math.rad(90)), Transparency = 1, CastShadow = false })
 	-- o resto do cenário é desenhado no cliente (Lib/ArenaScene)
-	-- o inimigo fica no lado -Z; os jogadores no lado +Z
-	local anchor = part(m, { Name = "EnemyAnchor", Size = Vector3.new(1, 1, 1), Position = center + Vector3.new(15, 4.5, 0), Transparency = 1, CanCollide = false })
+	-- o inimigo fica à direita (+X); os jogadores à esquerda
+	local anchor = part(m, { Name = "EnemyAnchor", Size = Vector3.new(1, 1, 1), Position = center + Vector3.new(12.5, 4.5, 0), Transparency = 1, CanCollide = false })
 	for k = 1, 4 do
-		part(m, { Name = "Spot" .. k, Size = Vector3.new(1, 1, 1), Position = center + Vector3.new(-15 - ((k - 1) % 2) * 4, 3.8, -7 + (k - 1) * 4.6), Transparency = 1, CanCollide = false })
+		part(m, { Name = "Spot" .. k, Size = Vector3.new(1, 1, 1), Position = center + SPOTS[k], Transparency = 1, CanCollide = false })
 	end
 	m.PrimaryPart = floor
 	CollectionService:AddTag(m, "Arena")

@@ -31,7 +31,7 @@ function S.start()
 		local t = S.today()
 		local key = tostring(dayKey())
 		local lists = board[key .. "_" .. (if Registry.PartyService then Registry.PartyService.sizeOf(pl) else 1)] or {}
-		Router.send("DailyInfo", pl, { boss = Cards.Species[Enemies.Bosses[t.boss].species].name, level = t.level, claimed = slot.daily.lastClaim == dayKey(), best = slot.daily.scores[key], board = lists })
+		Router.send("DailyInfo", pl, { boss = Cards.Species[Enemies.Bosses[t.boss].species].name, species = Enemies.Bosses[t.boss].species, level = t.level, claimed = slot.daily.lastClaim == dayKey(), best = slot.daily.scores[key], board = lists })
 	end
 	Router.register("DailyStart", { limit = { MaxRequests = 2, WindowSeconds = 2 }, validate = function(_, d) return d == true or type(d) == "table" end, handler = function(pl, d)
 		if type(d) == "table" and d.info then return info(pl) end

@@ -87,15 +87,14 @@ local function show(p: ProximityPrompt)
 	local key = keyText(p)
 	local w = math.clamp((if key then 48 else 12) + math.max(wide(verb, 17, T.fontBold), wide(what, 12, T.font)) + 18, 130, 270)
 	local btn = UI.button(gui, "", nil, { Size = UDim2.fromOffset(w, HEIGHT), AnchorPoint = Vector2.new(0.5, 0), BackgroundColor3 = T.bg, BackgroundTransparency = 0.08, ClipsDescendants = false, Position = UDim2.fromOffset(-500, 0) })
-	local st = btn:FindFirstChildOfClass("UIStroke")
-	if st then st.Color = color st.Thickness = 2 end
+	btn:SetAttribute("Edge", color)
 	local pop = UI.new("UIScale", btn, { Scale = 0.6 }) :: UIScale
 	local fill = UI.frame(btn, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = color, BackgroundTransparency = 0.55 })
 	UI.corner(fill, 8)
 	local x = 12
 	if key then
 		local cap = UI.frame(btn, { Size = UDim2.fromOffset(32, 32), Position = UDim2.fromOffset(8, 8), BackgroundColor3 = color, ZIndex = 2 })
-		UI.corner(cap, 6)
+		UI.corner(cap, 3)
 		local img = if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then Input.padImage(p.GamepadKeyCode) else ""
 		if img ~= "" then
 			cap.BackgroundTransparency = 1
