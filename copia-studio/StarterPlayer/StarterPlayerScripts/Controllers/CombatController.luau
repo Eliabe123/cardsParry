@@ -182,7 +182,7 @@ local function setupScene(info: any, enemyInfo: any)
 	view.baseCF = CFrame.lookAt(c + Vector3.new(0, 9.5, 31), c + Vector3.new(0, 5, 0))
 	cam.CFrame = view.baseCF
 	view.center = c
-	Scene.build(c, enemyInfo.element or "Wind", enemyInfo.isBoss == true, battleId)
+	Scene.build(c, enemyInfo.element or "Wind", enemyInfo.isBoss == true, battleId, if enemyInfo.isBoss then enemyInfo.species else nil, settings().reducedFlash == true)
 	-- inimigo
 	local part = Instance.new("Part")
 	part.Anchored = true part.CanCollide = false part.Transparency = 1 part.Size = Vector3.one
@@ -456,7 +456,7 @@ function C.refresh()
 	dis(els.b_flask, not canAct or y.flaskUsed or y.flask <= 0 or y.hp >= y.maxHp)
 	els.b_flask.Text = L("flask") .. " " .. y.flask
 	dis(els.b_seal, not canAct or e.isBoss or y.seals <= 0)
-	els.b_seal.Text = if e.isBoss then "-" else (L("seal") .. " " .. math.floor(s.captureChance * 100 + 0.5) .. "% (" .. y.seals .. ")")
+	els.b_seal.Text = if e.isBoss then L("seal") else (L("seal") .. " " .. math.floor(s.captureChance * 100 + 0.5) .. "% (" .. y.seals .. ")")
 	dis(els.b_overdrive, not canAct or y.overdrive < y.overdriveMax)
 	els.b_overdrive.BackgroundColor3 = if y.overdrive >= y.overdriveMax then T.accent else T.panel2
 	-- submenu
@@ -899,9 +899,68 @@ local TIPS = {
 	{ "Golpe roxo não aceita Parry. Esquive.", "Purple hits can't be parried. Dodge." },
 	{ "Mirar gasta pouco e quebra a Postura.", "Aim is cheap and breaks Posture." },
 }
+-- A queda do Chefe: ele treme e racha em luz, depois vira uma coluna de pixels que sobe. Só então vem a comemoração.
+local FALL_SECS = 2.75
+local function bossFall(mine: string)
+	local part = view.enemyPart :: BasePart
+	local home = view.enemyHome :: Vector3
+	local size: number = view.enemySize or 10
+	local body = home + Vector3.new(0, size * 0.28, 0)
+	local info = state and state.enemy
+	local col: Color3 = (info and Cards.Elements[info.element]) or T.accent
+	local calm = settings().reducedFlash == true
+	local function on(): boolean return active and battleId == mine and part.Parent ~= nil end
+	local bb = part:FindFirstChildOfClass("BillboardGui")
+	local an = view.enemyAn
+	if els.root then els.root.Visible = false end
+	dolly({ cf = CFrame.lookAt(body + Vector3.new(-size * 0.45, 0.8, size * 1.75), body), k = 0 }, 1, 0.55)
+	task.spawn(function()
+		-- cinco rachaduras, cada vez mais fortes (0,36 s entre clarões: abaixo de 3 por segundo)
+		for i = 1, 5 do
+			if not on() then return end
+			if an then an:play("hurt") if not calm then an:flash(0.1) end end
+			Sfx.play("hit", 0.04, 0.5 + i * 0.12, 0.7 + i * 0.1)
+			shake(0.35 + i * 0.16)
+			Fx.burst(body + Vector3.new((math.random() - 0.5) * size * 0.5, (math.random() - 0.5) * size * 0.5, 1), if i % 2 == 0 then T.text else col, 8 + i * 4, 9 + i * 2, { life = 0.6 })
+			local t0 = os.clock()
+			while os.clock() - t0 < 0.36 do
+				if not on() then return end
+				view.enemyHome = home + Vector3.new(math.sin(os.clock() * 62) * 0.07 * i, 0, 0)
+				RunService.RenderStepped:Wait()
+			end
+		end
+		view.enemyHome = home
+		if not on() then return end
+		-- vira luz: estica para cima, afina e some
+		Sfx.play("break_", 0.02, 1.1, 0.8) Sfx.play("perfect", 0, 1, 0.7)
+		flashScreen(col:Lerp(Color3.new(1, 1, 1), 0.5), 0.5) shake(1.8) punch(4)
+		Fx.ring(body, col, size * 2.2) Fx.ring(body, T.text, size * 1.5)
+		Fx.burst(body, col, 34, size * 2.4, { life = 1.1 })
+		if bb then
+			if an and not calm then an:flash(0.4) end
+			UI.tween(bb, 0.3, { Size = UDim2.fromScale(bb.Size.X.Scale * 0.12, bb.Size.Y.Scale * 1.7) })
+			task.delay(0.3, function() if bb.Parent then bb.Enabled = false end end)
+		end
+		if gui and info then
+			local who = Text.pick(info.name)
+			local name = UI.label(gui, two(who .. " descansa", who .. " rests"), { Size = UDim2.new(1, 0, 0, 50), AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 0, 0.8, 8), Font = Enum.Font.Arcade, TextSize = 30, TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.2, TextTransparency = 1, ZIndex = 40 })
+			UI.tween(name, 0.25, { TextTransparency = 0, Position = UDim2.fromScale(0, 0.8) })
+			task.delay(1.15, function() if name.Parent then UI.tween(name, 0.25, { TextTransparency = 1, TextStrokeTransparency = 1 }) task.delay(0.3, function() name:Destroy() end) end end)
+		end
+		for i = 1, 9 do
+			if not on() then return end
+			Fx.burst(home + Vector3.new((math.random() - 0.5) * size * 0.4, 1 + i * 0.9, 0.6), if i % 3 == 0 then T.text else col, 12, 15, { up = true, life = 1.2 })
+			task.wait(0.13)
+		end
+	end)
+end
 local function onEnded(r: any)
 	if not active or r.battleId ~= battleId then return end
 	mode = "result"
+	if r.win and view.enemyBoss and view.enemyPart then
+		view.sealUntil = os.clock() + FALL_SECS -- o resto espera a cena, como já espera a do Selo
+		bossFall(battleId)
+	end
 	say("", T.text)
 	if r.win and r.result ~= "Captured" and state and els.hpE then els.hpE.set(0) els.hpE.text("0 / " .. state.enemy.maxHp) end
 	if els.defense then els.defense.Visible = false end
@@ -1038,7 +1097,7 @@ local function onStarted(info: any)
 		local cam = workspace.CurrentCamera
 		if view.baseCF then
 			local off = Vector3.zero
-			if shakeAmt > 0.01 then off = Vector3.new((math.random() - 0.5) * shakeAmt, (math.random() - 0.5) * shakeAmt, 0) shakeAmt *= 0.85 end
+			if shakeAmt > 0.01 then off = Vector3.new((math.random() - 0.5) * shakeAmt, (math.random() - 0.5) * shakeAmt, 0) shakeAmt *= math.exp(-9.75 * dt) end
 			punchAmt = if punchAmt > 0.02 then punchAmt * math.exp(-9 * dt) else 0
 			local shot = view.shot :: { cf: CFrame, k: number }? -- plano de cinema do Boss, que volta sozinho para o plano da luta
 			cam.CFrame = (if shot then (view.baseCF :: CFrame):Lerp(shot.cf, shot.k) else view.baseCF :: CFrame) * CFrame.new(off)
@@ -1126,20 +1185,25 @@ dolly = function(shot: any, to: number, secs: number)
 		if view.shot == shot and to == 0 then view.shot = nil end
 	end)
 end
+function C.thump(n: number) if active then shake(n) punch(n * 2) end end
 -- apresentação do Boss: some o HUD, a câmera começa no rosto dele e volta devagar
 function C.cinema(on: boolean)
 	if not active then return end
 	if gui then gui.Enabled = not on end
 	if on and view.enemyPart then
 		local p = (enemySparkPos() or Vector3.zero) + Vector3.new(0, -0.5, 0)
-		local shot = { cf = CFrame.lookAt(p + Vector3.new(-6, -1.5, 17), p), k = 1 }
+		-- longe o bastante para o Chefe inteiro caber entre as faixas pretas
+		local size = view.enemySize or 6
+		local far, near = math.max(17, size * 2.35), math.max(14, size * 1.95)
+		p -= Vector3.new(0, size * 0.1, 0)
+		local shot = { cf = CFrame.lookAt(p + Vector3.new(-6, -1.5, far), p), k = 1 }
 		view.shot = shot
 		local t0 = os.clock()
 		-- a câmera chega perto bem devagar enquanto a legenda passa
 		task.spawn(function()
 			while view.shot == shot and shot.k >= 1 and os.clock() - t0 < 9 do
 				local a = (os.clock() - t0) / 9
-				shot.cf = CFrame.lookAt(p + Vector3.new(-6 + 4 * a, -1.5 + a, 17 - 4 * a), p)
+				shot.cf = CFrame.lookAt(p + Vector3.new(-6 + 4 * a, -1.5 + a, far + (near - far) * a), p)
 				RunService.RenderStepped:Wait()
 			end
 		end)

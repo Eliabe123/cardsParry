@@ -4,6 +4,7 @@
 local RunService = game:GetService("RunService")
 local Lighting = game:GetService("Lighting")
 local TweenService = game:GetService("TweenService")
+local Boss = require(script.Parent.BossArena)
 local S = {}
 
 type Theme = { ground: Color3, patch: Color3, stone: Color3, stone2: Color3, rune: Color3, far: Color3, mid: Color3, tint: Color3, prop: string, air: string }
@@ -136,8 +137,8 @@ function PROPS.cave(rng, pos, s)
 	local c = rng:NextNumber(0.8, 1.4) * s
 	local at = pos + Vector3.new(4.2 * s, 0, 1.8 * s)
 	part("Block", Vector3.new(0.7, 1.8, 0.7) * c, CFrame.new(at + Vector3.new(0, 0.9 * c, 0)), rgb(236, 224, 204))
-	part("Block", Vector3.new(2.6, 0.9, 2.6) * c, CFrame.new(at + Vector3.new(0, 2 * c, 0)), rgb(240, 140, 30), { Material = Enum.Material.Neon })
-	part("Block", Vector3.new(1.5, 0.5, 1.5) * c, CFrame.new(at + Vector3.new(0, 2.7 * c, 0)), rgb(250, 170, 60), { Material = Enum.Material.Neon })
+	part("Block", Vector3.new(2.6, 0.9, 2.6) * c, CFrame.new(at + Vector3.new(0, 2 * c, 0)), rgb(190, 92, 18), { Material = Enum.Material.Neon })
+	part("Block", Vector3.new(1.5, 0.5, 1.5) * c, CFrame.new(at + Vector3.new(0, 2.7 * c, 0)), rgb(214, 132, 44), { Material = Enum.Material.Neon })
 end
 
 -- ===== fogo em pixel: colunas que sobem e descem em degraus, no mesmo traço dos personagens =====
@@ -190,11 +191,19 @@ local AIR: { [string]: (BasePart) -> () } = {
 		emitter(p, { Texture = SPARK, Color = ColorSequence.new(rgb(210, 246, 255)), Size = NumberSequence.new(0.4), Transparency = FADE, Lifetime = NumberRange.new(2, 3), Speed = NumberRange.new(0, 0.6), LightEmission = 0.8 }, 10)
 	end,
 	spark = function(p) emitter(p, { Texture = SPARK, Color = ColorSequence.new(rgb(255, 244, 150), rgb(170, 220, 255)), Size = NumberSequence.new(0.7, 0.1), Transparency = FADE, Lifetime = NumberRange.new(0.4, 1.2), Speed = NumberRange.new(3, 9), SpreadAngle = Vector2.new(60, 60), LightEmission = 1 }, 12) end,
+	gale = function(p) emitter(p, { Texture = SPARK, Color = ColorSequence.new(rgb(240, 252, 255), rgb(170, 250, 224)), Size = NumberSequence.new(0.45), Transparency = FADE, Lifetime = NumberRange.new(2, 4), Speed = NumberRange.new(2, 5), Acceleration = Vector3.new(16, 0.4, 0), LightEmission = 0.6 }, 16) end,
 	leaf = function(p) emitter(p, { Texture = SPARK, Color = ColorSequence.new(rgb(196, 226, 124), rgb(240, 214, 120)), Size = NumberSequence.new(0.5), Transparency = FADE, Lifetime = NumberRange.new(5, 8), Speed = NumberRange.new(1, 3), Acceleration = Vector3.new(5, -0.3, 0), RotSpeed = NumberRange.new(-140, 140), Rotation = NumberRange.new(0, 360) }, 12) end,
 	dust = function(p) emitter(p, { Texture = SPARK, Color = ColorSequence.new(rgb(255, 224, 170)), Size = NumberSequence.new(0.35), Transparency = FADE, Lifetime = NumberRange.new(5, 8), Speed = NumberRange.new(0.2, 1), Acceleration = Vector3.new(0.3, -0.15, 0), LightEmission = 0.6 }, 12) end,
 }
 
+-- o covil tem fundo próprio (abismo, lava): o chão geral do mapa some só nesta tela enquanto a luta dura
+local function hideBase(on: boolean)
+	local b = workspace:FindFirstChild("Baseplate")
+	if b and b:IsA("BasePart") then b.LocalTransparencyModifier = if on then 1 else 0 end
+end
+
 function S.destroy()
+	hideBase(false)
 	if conn then conn:Disconnect() conn = nil end
 	if folder then folder:Destroy() folder = nil end
 	if tint then tint:Destroy() tint = nil end
@@ -202,9 +211,11 @@ function S.destroy()
 	stage = 1 lift = 0
 end
 
-function S.build(center: Vector3, element: string, isBoss: boolean, seedText: string)
+-- lair: espécie do Chefe, quando ele tem covil próprio
+function S.build(center: Vector3, element: string, isBoss: boolean, seedText: string, lair: string?, calm: boolean?)
 	S.destroy()
-	theme = THEMES[element] or THEMES.Wind
+	local own = lair ~= nil and Boss.has(lair)
+	theme = if own then Boss.THEMES[lair :: string] else THEMES[element] or THEMES.Wind
 	origin = center
 	local seed = 7
 	for i = 1, #seedText do seed = (seed * 31 + seedText:byte(i)) % 2147483 end
@@ -213,6 +224,11 @@ function S.build(center: Vector3, element: string, isBoss: boolean, seedText: st
 	folder = f
 	local at = function(x: number, y: number, z: number): Vector3 return center + Vector3.new(x, y, z) end
 
+	local tick: ((number, number, number) -> ())? = nil
+	if own then
+		hideBase(true)
+		tick = Boss.build(lair :: string, { part = part, paint = paint, shade = shade, vary = vary, swing = swing, at = at, rng = rng, emitter = emitter, SMOKE = SMOKE, SPARK = SPARK, calm = calm })
+	else
 	-- chão do ambiente em manchas de pixel
 	part("Block", Vector3.new(460, 1, 300), CFrame.new(at(0, -0.44, -60)), theme.ground, { Material = Enum.Material.Plaster })
 	local n0 = rng:NextNumber(0, 60)
@@ -222,6 +238,7 @@ function S.build(center: Vector3, element: string, isBoss: boolean, seedText: st
 		local n = math.noise(x * 0.05 + n0, z * 0.06, 3) + math.noise(x * 0.16, z * 0.16, n0) * 0.5
 		return if n > 0.26 then pa elseif n < -0.3 then pb else nil
 	end)
+	end
 	-- plataforma de lajotas, com a borda em degrau
 	local slab, slab2, rim = theme.stone, shade(theme.stone, 0.07), shade(theme.stone2, -0.08)
 	paint(center, -30, -30, 30, 30, 2, 0.72, 0.9, function(x, z) return if x * x + z * z < 29.4 * 29.4 then rim else nil end)
@@ -244,6 +261,7 @@ function S.build(center: Vector3, element: string, isBoss: boolean, seedText: st
 		return if math.abs(math.abs(x) / 9 + math.abs(z) / 12 - 1) < 0.06 and math.abs(x) > 0.8 and math.abs(z) > 0.8 then theme.rune else nil
 	end, { Material = Enum.Material.Neon }, rune)
 
+	if not own then
 	-- camada 1: peças grandes logo atrás e nas pontas
 	local make = PROPS[theme.prop]
 	for i = 0, 8 do
@@ -273,6 +291,7 @@ function S.build(center: Vector3, element: string, isBoss: boolean, seedText: st
 		end
 	end
 
+	end
 	-- braseiros dos dois lados: luz viva no rosto de quem luta
 	for _, x in { -27, 27 } do
 		local top = at(x, 5.2, -10)
@@ -306,6 +325,7 @@ function S.build(center: Vector3, element: string, isBoss: boolean, seedText: st
 		local k = 0.5 + 0.5 * math.sin(now * (1.2 + stage * 0.9))
 		local col = theme.rune:Lerp(theme.stone2, 0.55 - 0.35 * k)
 		if now - lastRune > 0.07 then lastRune = now for _, p in runes do p.Color = col end end
+		if tick then tick(now, dt, stage) end
 		if now - lastFlame > 0.09 then lastFlame = now drawFlames(now) end
 		for _, l in lights do l.Brightness = 1.4 + 0.35 * math.sin(now * 7 + l.Range) * math.sin(now * 3.1) end
 		if #debris > 0 then

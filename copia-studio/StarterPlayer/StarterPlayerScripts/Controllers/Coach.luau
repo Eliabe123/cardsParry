@@ -57,7 +57,7 @@ function M.start()
 				local s = p.state
 				if p.mode == "player" and not s.you.mainDone then
 					local en = s.enemy
-					local weak = en.broken or en.hp < en.maxHp * 0.6 or s.turn >= 4
+					local weak = not en.isBoss and (en.broken or en.hp < en.maxHp * 0.6 or s.turn >= 4) -- Chefe não se captura
 					if p.menu == "cards" then
 						target = e.sub
 						text = L("Escolha uma técnica. Ela gasta AP.", "Pick a technique. It spends AP.")

@@ -991,7 +991,7 @@ function C.begin(players: { Player }, spec: any): any?
 	if arena and arena.enter then pcall(arena.enter, b, spec) end
 	if emitStarted then for _, p in b.participants do emitStarted(p.player, b.id, b.enemy.species) end end
 	for _, p in b.participants do
-		Router.send("CombatStarted", p.player, { battleId = b.id, arena = b.arenaInfo, enemy = { name = b.enemy.name, species = b.enemy.species, isBoss = b.enemy.isBoss, element = b.enemy.element, elite = b.enemy.elite, scale = b.enemy.scale } })
+		Router.send("CombatStarted", p.player, { battleId = b.id, arena = b.arenaInfo, enemy = { name = b.enemy.name, species = b.enemy.species, isBoss = b.enemy.isBoss, element = b.enemy.element, elite = b.enemy.elite, scale = b.enemy.scale, level = b.enemy.level } })
 	end
 	task.delay(1.2, function() if not b.done then beginPlayerPhase(b) end end)
 	return b
@@ -1010,7 +1010,7 @@ function C.join(player: Player, b: any): boolean
 	local e = b.enemy
 	local arena = Registry.Arena
 	if arena and arena.join then pcall(arena.join, b, player) end
-	Router.send("CombatStarted", player, { battleId = b.id, arena = b.arenaInfo, enemy = { name = e.name, species = e.species, isBoss = e.isBoss, element = e.element, elite = e.elite, scale = e.scale } })
+	Router.send("CombatStarted", player, { battleId = b.id, arena = b.arenaInfo, enemy = { name = e.name, species = e.species, isBoss = e.isBoss, element = e.element, elite = e.elite, scale = e.scale, level = e.level } })
 	push(b)
 	return true
 end

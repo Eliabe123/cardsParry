@@ -83,8 +83,10 @@ S.rich = function(R, pl)
 	local slot = D.slot(pl)
 	slot.tutorialDone = true slot.gold = 4200 slot.seals = 14
 	slot.trainer.level = 14 slot.trainer.xp = 60
+	slot.stats.bossWins.boss1, slot.stats.bossWins.boss2 = 1, 1
 	local n = 0
 	for _, id in { "gotinha", "pluma", "cascalho", "maresia", "fagulha", "zunido", "chispa", "ventania", "tocaia", "raiz", "gotinha", "gotinha", "lume" } do
+		if id == game:GetService("ReplicatedStorage"):GetAttribute("FxSkip") then continue end -- para ver o prêmio de Boss chegando
 		local c = D.newCard(id, { origin = "capture" })
 		c.focusPoints = 3 c.affinity = n * 9 c.shiny = n == 5
 		D.addCard(pl, c, "teste") n += 1
