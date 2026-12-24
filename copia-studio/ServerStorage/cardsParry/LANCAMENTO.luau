@@ -21,6 +21,7 @@ LINHAS DA RÉGUA. Nota só vale se a OUTRA IA der, com prova. Nenhuma tem nota a
  12 Texto curto com personalidade . todo texto tem os 2 idiomas: teste automático
 
 TESTES
+ 1 hora de robô ................. 78 lutas, 0 erros, 0 presas, 60 fps (24/12). Memória SEM PROVA: o Studio estava minimizado e acumula telas sozinho; falta repetir
  Regras com o jogo ligado ........ 9 de 9 (cenário regras_vivas, 23/12)
  Unidade ......................... 56 passaram, 0 falharam (no servidor, em Play, 23/12)
  Grupo com clientes de verdade ... PASSARAM em 23/12: revanche_grupo (2), boss1_niveis nível 3 e 20 (2), saida_real (2), parado_e_saida (3), queda_levantar (4)

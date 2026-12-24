@@ -309,7 +309,7 @@ end
 S.maratona = function(R, pl)
 	local RSx, Http, LogS = game.ReplicatedStorage, game:GetService("HttpService"), game:GetService("LogService")
 	local minutes = tonumber(RSx:GetAttribute("FxMin")) or 60
-	local out: any = { lutas = 0, vitorias = 0, derrotas = 0, capturas = 0, presas = 0, erros = 0, memInicio = math.floor(game:GetService("Stats"):GetTotalMemoryUsageMb()), chefes = 0 }
+	local out: any = { lutas = 0, vitorias = 0, derrotas = 0, capturas = 0, presas = 0, erros = 0, memInicio = math.floor(game:GetService("Stats"):GetMemoryUsageMbForTag(Enum.DeveloperMemoryTag.Internal)), chefes = 0 }
 	local first: { string } = {}
 	local conn = LogS.MessageOut:Connect(function(msg, kind)
 		if kind == Enum.MessageType.MessageError then out.erros += 1 if #first < 5 then table.insert(first, msg:sub(1, 160)) end end
@@ -317,7 +317,7 @@ S.maratona = function(R, pl)
 	local t0 = os.clock()
 	local function report(done: boolean)
 		out.minutos = math.floor((os.clock() - t0) / 6) / 10
-		out.mem = math.floor(game:GetService("Stats"):GetTotalMemoryUsageMb())
+		out.mem = math.floor(game:GetService("Stats"):GetMemoryUsageMbForTag(Enum.DeveloperMemoryTag.Internal))
 		out.lua = math.floor(gcinfo() / 102.4) / 10 out.partes = #workspace:GetDescendants() out.tela = #pl.PlayerGui:GetDescendants()
 		out.fps = math.floor(workspace:GetRealPhysicsFPS()) out.nivel = R.DataService.slot(pl).trainer.level
 		out.fim = done out.primeiros = first
@@ -512,6 +512,170 @@ S.regras_vivas = function(R, pl)
 	end
 	pl:SetAttribute("DevBot", nil)
 	return out
+end
+-- volta inteira: do perfil zerado até vencer o último Chefe, em tempo real, com cada robô de FxVoltaRobos.
+-- Usa as portas do jogo: criaturas do mapa, contratos, banca, fogueira. Só o caminho andado é teleporte. Resultado em RS:GetAttribute("FxVolta").
+local ROBOS = {
+	novato = { style = "parry", p = 0.25, qte = 0.45, think = 3 }, iniciante = { style = "dodge", p = 0.70, qte = 0.65, think = 2.6 },
+	medio = { style = "parry", p = 0.80, qte = 0.85, think = 2.2 }, experiente = { style = "parry", p = 0.95, qte = 0.97, think = 1.6 },
+}
+S.volta = function(R, pl)
+	local RSx, Http, CS = game.ReplicatedStorage, game:GetService("HttpService"), game:GetService("CollectionService")
+	local D, C, WS, St, Tr = R.DataService, R.CombatService, R.WorldSpawns, R.StoryService, R.TrainerService
+	local Sh = RSx.Shared
+	local Cards, Enemies, Story, Gear, Talents = require(Sh.Configs.Cards), require(Sh.Configs.Enemies), require(Sh.Configs.Story), require(Sh.Configs.Gear), require(Sh.Configs.Talents)
+	local DV, CM = require(Sh.Logic.DeckValidator), require(Sh.Logic.CombatMath)
+	local names = string.split(RSx:GetAttribute("FxVoltaRobos") or "iniciante,medio,experiente", ",")
+	local cap = (tonumber(RSx:GetAttribute("FxVoltaMin")) or 150) * 60
+	local rng = Random.new()
+	local all: any = { erros = 0, robos = {} }
+	local conn = game:GetService("LogService").MessageOut:Connect(function(msg, kind) if kind == Enum.MessageType.MessageError then all.erros += 1 all.ultimoErro = msg:sub(1, 160) end end)
+	local function save() RSx:SetAttribute("FxVolta", Http:JSONEncode(all)) end
+	local function go(pos: Vector3) if pl.Character then pl.Character:PivotTo(CFrame.new(pos + Vector3.new(0, 4, 4))) end task.wait(0.4) end
+	local function npc(id: string): Vector3 for _, p in CS:GetTagged("NpcSpot") do if p:GetAttribute("NpcId") == id then return p.Position end end return Vector3.zero end
+	local function one(name: string)
+		local me = ROBOS[name]
+		D.restoreTestProfile(pl) task.wait(1)
+		local slot = D.slot(pl)
+		slot.tutorialDone = true
+		local t0 = os.clock()
+		local out: any = { robo = name, lutas = 0, capturas = 0, derrotas = 0, chefes = {}, contratos = 0 }
+		table.insert(all.robos, out)
+		pl:SetAttribute("DevBot", me.style) pl:SetAttribute("DevBotP", me.p)
+		local function fight(want: boolean): boolean
+			local b = C.battleOf(pl)
+			if not b then return false end
+			local q = b.byUser[pl.UserId]
+			local f0 = os.clock()
+			out.lutas += 1
+			while not b.done and os.clock() - f0 < 900 do
+				task.wait(0.15)
+				if b.phase == "player" and not q.mainDone and not q.qte and not q.downed then
+					task.wait(me.think * rng:NextNumber(0.6, 1.4))
+					local s = C.snapshotOf(pl)
+					if b.done or b.phase ~= "player" or q.mainDone or not s then continue end
+					pl:SetAttribute("DevBotQTE", rng:NextNumber() < me.qte)
+					local y, best = s.you, nil
+					for _, t in y.techs do if t.ap <= y.ap and (not best or t.power > best.power) then best = t end end
+					local d: any
+					if want and s.enemy.broken and y.seals > 0 then d = { action = "Seal" }
+					elseif y.hp / y.maxHp < 0.5 and y.flask > 0 and not y.flaskUsed then d = { action = "Flask" }
+					elseif y.overdrive >= y.overdriveMax then d = { action = "Overdrive" }
+					elseif not s.enemy.status and y.aimShots < 1 and y.ap >= 3 then d = { action = "Aim" }
+					elseif best then d = { action = "Tech", idx = best.idx } else d = { action = "Basic" } end
+					d.battleId = b.id
+					C.act(pl, d)
+					task.wait(0.4)
+				end
+			end
+			if not b.done then out.presas = (out.presas or 0) + 1 C.leave(pl) end
+			if b.captured then out.capturas += 1 end
+			local win = b.done and (b.enemy.hp <= 0 or b.captured ~= nil)
+			if not win then out.derrotas += 1 end
+			task.wait(5)
+			out.minutos, out.nivel, out.ouro = math.floor((os.clock() - t0) / 6) / 10, slot.trainer.level, slot.gold
+			save()
+			return win
+		end
+		-- fogueira e banca: descansa, escolhe Talento, monta o deck, compra
+		local function camp(enemyEl: string?)
+			local tr = slot.trainer
+			go(CS:GetTagged("Fogueira")[1].Position) Tr.rest(pl)
+			while #tr.talents < Tr.allowedTalents(tr.level) do
+				local r = Talents.roll(rng, tr.talents, nil, 3)
+				if #r == 0 then break end
+				table.insert(tr.talents, r[rng:NextInteger(1, #r)])
+			end
+			local lim, list, bestU = CM.deckCostLimit(tr.level), {}, {}
+			for u, c in slot.cards do local o = bestU[c.species] if not o or c.sync > slot.cards[o].sync then bestU[c.species] = u end end
+			for _, u in bestU do table.insert(list, u) end
+			local bs, bd, bv = -1, nil, nil
+			for _ = 1, 40 do
+				local bag, d, cost = table.clone(list), {}, 0
+				while #bag > 0 and #d < 6 do local u = table.remove(bag, rng:NextInteger(1, #bag)) :: string local sp = Cards.Species[slot.cards[u].species] if cost + sp.cost <= lim then table.insert(d, u) cost += sp.cost end end
+				local r = DV.validate(d, slot.cards, tr.level)
+				local van, vs = d[1], -1
+				for _, u in d do
+					local sp = Cards.Species[slot.cards[u].species]
+					local v = sp.atk * (if enemyEl then require(Sh.Logic.Elements).multiplier(sp.element, enemyEl) else 1) * (if sp.class == "Support" then 0.6 else 1)
+					if v > vs then vs, van = v, u end
+				end
+				local score = (r.atkBonus or 0) * 100 + #d * 6 + vs * 0.6
+				if r.ok and score > bs then bs, bd, bv = score, d, van end
+			end
+			if bd then slot.deck, slot.vanguard = bd, bv end
+			go(npc("brasa"))
+			while slot.seals < 5 and slot.gold >= 80 do Tr.buy(pl, { item = "seal" }) end
+			if slot.gold >= 320 and not slot.flags.own_bow then Tr.buy(pl, { item = "bow" }) if slot.flags.own_bow then tr.weapon = "bow" end end
+			while true do local c = Gear.UpgradeCosts[Gear.weaponLevel(tr, tr.weapon) + 1] if tr.weapon == "crossbow" or not c or slot.gold < c + 150 then break end Tr.buy(pl, { item = "upgrade" }) end
+			D.push(pl)
+		end
+		local nextBoss, cool, lastLv, tries = 1, 0, 0, {}
+		while Enemies.BossOrder[nextBoss] and os.clock() - t0 < cap and pl.Parent do
+			local lv = slot.trainer.level
+			if lv ~= lastLv or slot.campfire.flask < 1 then lastLv = lv camp() end
+			-- contrato: aceita, acha as pistas e escolhe um final
+			local did = false
+			for _, cid in Story.Order do
+				local ct = Story.Contracts[cid]
+				local st = slot.contracts[cid]
+				if lv >= ct.level and (not st or st.state ~= "done") then
+					did = true
+					go(npc(ct.npc)) St.choose(pl, { npc = ct.npc, opt = "accept" })
+					for i = 1, #ct.clues do St.investigate(pl, cid, i) end
+					go(npc(ct.npc)) St.choose(pl, { npc = ct.npc, opt = if rng:NextNumber() < 0.5 then "end_talk" else "end_fight" })
+					task.wait(4)
+					for _ = 1, 4 do
+						if slot.contracts[cid].state ~= "hunt" then break end
+						St.resume(pl)
+						for _, c in WS.creatures() do if c.ownerId == pl.UserId and WS.startEncounter({ pl }, c.id, true) then fight(false) camp() break end end
+					end
+					if slot.contracts[cid].state == "done" then out.contratos += 1 else out.preso = cid .. " " .. slot.contracts[cid].state end
+					break
+				end
+			end
+			if did and not out.preso then continue end
+			local id = Enemies.BossOrder[nextBoss]
+			local def = Enemies.Bosses[id]
+			if lv >= math.max(def.needLevel, def.level - 1) and cool <= 0 then
+				camp(def.element)
+				for _, c in WS.creatures() do
+					if c.boss == id and WS.startEncounter({ pl }, c.id, false) then
+						tries[id] = (tries[id] or 0) + 1
+						local f0 = os.clock()
+						if fight(false) then
+							out.chefes[id] = { tentativas = tries[id], segundos = math.floor(os.clock() - f0), aosMinutos = math.floor((os.clock() - t0) / 6) / 10, nivel = lv }
+							nextBoss += 1
+						else cool = if tries[id] % 2 == 1 then 0 else 4 end
+						break
+					end
+				end
+			else
+				cool -= 1
+				local pool = {}
+				for _, c in WS.creatures() do if not c.boss and not c.engaged and not c.ownerId then table.insert(pool, c) end end
+				local c = pool[rng:NextInteger(1, math.max(1, #pool))]
+				if not c then task.wait(3) continue end
+				go(c.part.Position)
+				task.wait(8) -- o tempo de andar até ela
+				if not pl:GetAttribute("InBattle") then WS.startEncounter({ pl }, c.id, rng:NextNumber() < 0.5) end
+				local known = false
+				for _, k in slot.cards do if k.species == c.species then known = true end end
+				fight(not known)
+			end
+		end
+		out.fim = if Enemies.BossOrder[nextBoss] then "parou no " .. Enemies.BossOrder[nextBoss] else "venceu os 3 Chefes"
+		out.minutos = math.floor((os.clock() - t0) / 6) / 10
+		save()
+	end
+	task.spawn(function()
+		for _, n in names do if ROBOS[n] then local ok, err = pcall(one, n) if not ok then all.erros += 1 all.ultimoErro = tostring(err):sub(1, 200) end end end
+		all.acabou = true
+		save()
+		conn:Disconnect()
+		pl:SetAttribute("DevBot", nil)
+	end)
+	return "dando a volta com " .. table.concat(names, ", ")
 end
 S.fx_lose = function(R, pl)
 	local b = cur(R, pl)

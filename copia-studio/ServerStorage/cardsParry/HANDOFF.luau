@@ -21,7 +21,10 @@ PRONTO E VISTO EM PLAY
  português e inglês, controle, celular simulado. Garra e revanche na hora contra Chefe.
 
 FALTA (ordem)
- 1. Ler FxMaratona (1 hora de robô, ligada em 23/12 às 23h40) e rodar o cenário de grupo novo, primeiro_turno.
+ 0. NÃO DEIXAR O STUDIO MINIMIZADO em teste longo. Minimizado, ele monta as telas, não mostra e guarda tudo: 1 hora de robô (24/12, 0h34) levou a memória a 33 GB.
+    Não é o jogo: no modo Edit, 120 quadros vazios fazem o mesmo (+154 MB/min). Ao abrir a janela caiu para 7 GB na hora. Atrás das outras janelas pode; minimizado não.
+ 1. Repetir a 1 hora de robô (maratona, FxMin 62) com a janela aberta, medindo Stats:GetMemoryUsageMbForTag(Internal). A primeira deu 78 lutas, 0 erros, 0 presas, 60 fps.
+ 1b. Rodar o cenário de grupo primeiro_turno e o cenário volta (robô do perfil zerado ao último Chefe; escrito, nunca rodado).
  2. Volta final 3 vezes, do zero ao último Chefe, com os 3 robôs. 1 hora de robô ligada.
  3. Fechar o plano de design linha por linha da RÉGUA, com prova.
  4. Nota da outra IA. O CODEX nunca apareceu; depois de 3 dias sem ele (26/12), o CLAUDE revisa em sessão nova e anota.

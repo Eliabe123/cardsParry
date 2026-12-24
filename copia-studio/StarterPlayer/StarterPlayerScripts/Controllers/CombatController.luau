@@ -1371,7 +1371,7 @@ local function onStarted(info: any)
 					if not defense.botted then defense.botted = {} end
 					if not defense.botted[i] and ms >= h.ImpactMs - 70 then
 						defense.botted[i] = true
-						local pBot = lp:GetAttribute("DevBotP") if bot == "parry" and pBot and math.random() > pBot then -- robô errou de propósito (perfil novato/médio)
+						local pBot = lp:GetAttribute("DevBotP") if pBot and math.random() > pBot then -- robô errou de propósito (perfil novato/médio)
 						elseif bot == "parry" then judgeNow(if h.Telegraph == "SpecialTrap" then "Dodge" else "Parry", defense.start + (h.ImpactMs - 70) / 1000)
 						elseif bot == "dodge" then judgeNow("Dodge", defense.start + (h.ImpactMs - 70) / 1000) end
 					end
