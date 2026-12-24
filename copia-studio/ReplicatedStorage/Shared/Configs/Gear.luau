@@ -6,6 +6,14 @@ G.Weapons = {
 	sling = { id = "sling", name = { pt = "Funda Veloz", en = "Swift Sling" }, aimPower = 70, aimPosture = 14, basicMult = 0.9, statusBonus = 1, desc = { pt = "Tiros leves que quebram a Postura e prolongam estados.", en = "Light shots that break Posture and prolong statuses." } },
 	bow = { id = "bow", name = { pt = "Arco Curto", en = "Short Bow" }, aimPower = 85, aimPosture = 12, basicMult = 1.1, statusBonus = 0, desc = { pt = "Equilibrado, com ataque básico forte.", en = "Balanced, with a strong basic attack." } },
 }
+-- Melhorar a arma com a Dona Brasa: é para onde vai o ouro de quem joga muito. Cada arma tem o seu nível.
+G.UpgradeCosts = { 120, 280, 600, 1100, 1800 }
+G.UpgradeStep = 0.05 -- por nível: dano do Treinador e Postura dos tiros
+function G.weaponLevel(trainer: any, id: string): number
+	local n = type(trainer.weaponLevels) == "table" and trainer.weaponLevels[id] or 0
+	return math.clamp(n, 0, #G.UpgradeCosts)
+end
+function G.weaponMult(level: number): number return 1 + G.UpgradeStep * level end
 G.WeaponOrder = { "crossbow", "sling", "bow" }
 G.Relics = {
 	brasa = { id = "brasa", name = { pt = "Brasa de Bolso", en = "Pocket Ember" }, desc = { pt = "+10% de dano de Fogo.", en = "+10% Fire damage." } },

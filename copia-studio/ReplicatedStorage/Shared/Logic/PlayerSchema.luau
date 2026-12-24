@@ -10,7 +10,7 @@ export type CardInstance = {
 }
 export type SlotData = {
 	id: string, name: string, createdAt: number, mode: string,
-	trainer: { level: number, xp: number, talents: { string }, talentRolls: { string }, talentOffers: { [string]: { string } }, weapon: string, relics: { string }, appearance: { body: number, hair: number, outfit: number, skin: number, hairColor: number }, past: string, attrs: { [string]: number } },
+	trainer: { level: number, xp: number, talents: { string }, talentRolls: { string }, talentOffers: { [string]: { string } }, weapon: string, weaponLevels: { [string]: number }, relics: { string }, appearance: { body: number, hair: number, outfit: number, skin: number, hairColor: number }, past: string, attrs: { [string]: number } },
 	gold: number, seals: number, materials: { [string]: number }, cards: { [string]: CardInstance },
 	deck: { string }, vanguard: string?, album: { seen: { [string]: boolean }, weakness: { [string]: boolean }, tracked: string?, captured: { [string]: number } },
 	campfire: { flask: number, lastFire: string?, meal: { id: string, untilTime: number }?, oils: { [string]: number } },
@@ -36,7 +36,7 @@ end
 function S.newSlot(id: string, name: string, now: number): SlotData
 	return {
 		id = id, name = name, createdAt = now, mode = "Journey",
-		trainer = { level = 1, xp = 0, talents = {}, talentRolls = {}, talentOffers = {}, weapon = "crossbow", relics = {}, appearance = { body = 1, hair = 1, outfit = 1, skin = 1, hairColor = 1 }, past = "", attrs = {} },
+		trainer = { level = 1, xp = 0, talents = {}, talentRolls = {}, talentOffers = {}, weapon = "crossbow", weaponLevels = {}, relics = {}, appearance = { body = 1, hair = 1, outfit = 1, skin = 1, hairColor = 1 }, past = "", attrs = {} },
 		gold = B.Economy.StartingGold, seals = B.Capture.StartingSeals, materials = {}, cards = {},
 		deck = {}, vanguard = nil, album = { seen = {}, weakness = {}, tracked = nil, captured = {} },
 		campfire = { flask = B.Combat.FlaskCharges, lastFire = nil, meal = nil, oils = {} },

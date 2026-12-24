@@ -194,6 +194,9 @@ function S.start()
 		elseif item == "oil" then price = PRICES.oil
 		elseif item == "sling" or item == "bow" then price = PRICES[item]
 		elseif Gear.Relics[item] then price = RELIC_PRICE
+		elseif item == "upgrade" then
+			price = Gear.UpgradeCosts[Gear.weaponLevel(slot.trainer, slot.trainer.weapon) + 1]
+			if not price then return notice(pl, "maxweapon") end
 		else return end
 		if slot.gold < price then return notice(pl, "poor") end
 		if (item == "sling" or item == "bow") and slot.flags["own_" .. item] then return notice(pl, "owned") end
@@ -205,9 +208,10 @@ function S.start()
 			if type(el) ~= "string" or not Gear.Oils[el] then slot.gold += price return end
 			slot.campfire.oils = { [el] = 3 } -- um óleo por vez: o novo troca o antigo
 		elseif Gear.Relics[item] then slot.flags["relic_" .. item] = true
+		elseif item == "upgrade" then slot.trainer.weaponLevels[slot.trainer.weapon] = Gear.weaponLevel(slot.trainer, slot.trainer.weapon) + 1
 		else slot.flags["own_" .. item] = true end
 		Data.save(pl, false) snapshot(pl)
-		notice(pl, "bought", item)
+		notice(pl, if item == "upgrade" then "upgraded" else "bought", item)
 	end)
 
 	-- Talentos: o servidor sorteia 3 opções; o jogador escolhe 1

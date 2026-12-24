@@ -66,10 +66,25 @@ local function clearView()
 	end
 	view = {}
 end
+-- números que saem juntos no mesmo lugar abrem em leque, em vez de virar um borrão (4 amigos batendo ao mesmo tempo)
+local recent: { { at: number, pos: Vector3, lane: number } } = {}
+local LANES = { Vector3.new(0, 0, 0), Vector3.new(3.4, -1.2, 0), Vector3.new(-3.4, -1.2, 0), Vector3.new(1.7, -2.8, 0), Vector3.new(-1.7, -2.8, 0), Vector3.new(5.2, -3.2, 0), Vector3.new(-5.2, -3.2, 0) }
+local function freeLane(pos: Vector3): Vector3
+	local now = os.clock()
+	for i = #recent, 1, -1 do if now - recent[i].at > 0.8 then table.remove(recent, i) end end
+	local taken: { [number]: boolean } = {}
+	for _, r in recent do if (r.pos - pos).Magnitude < 6 then taken[r.lane] = true end end
+	local lane = 1
+	while taken[lane] and lane < #LANES do lane += 1 end
+	table.insert(recent, { at = now, pos = pos, lane = lane })
+	return LANES[lane]
+end
 local function popup(worldPos: Vector3, text: string, color: Color3, big: boolean?)
+	worldPos += freeLane(worldPos)
 	local p = Instance.new("Part")
 	local cam = workspace.CurrentCamera
-	if cam then worldPos -= cam.CFrame.LookVector * 5 end -- na frente dos sprites
+	-- na frente dos sprites, na mesma linha do olhar: assim o número aparece em cima de quem levou, e não ao lado
+	if cam then worldPos += (cam.CFrame.Position - worldPos).Unit * 5 end
 	p.Anchored = true p.CanCollide = false p.CanQuery = false p.CanTouch = false p.Transparency = 1 p.Size = Vector3.one p.Position = worldPos
 	p.Parent = workspace
 	-- o tamanho acompanha a tela: no computador o número antigo ficava minúsculo
@@ -128,7 +143,9 @@ local function syncCards(s: any)
 	for id, sp in want do
 		if shown[id] ~= sp then
 			local r = userRig(id)
-			if r and r.root then cardView(id, sp, r.root.Position + CARD_SPOT) end
+			-- na fila de trás a carta fica um pouco mais longe, para cair no vão entre os da frente
+			local back = r and r.root and view.center and r.root.Position.Z - view.center.Z < -3
+			if r and r.root then cardView(id, sp, r.root.Position + (if back then CARD_SPOT + Vector3.new(1.25, 0, 0) else CARD_SPOT)) end
 		end
 	end
 end
@@ -185,14 +202,16 @@ local FOCUS = {
 local function arenaShot(f: Vector3): CFrame
 	local v = workspace.CurrentCamera.ViewportSize
 	-- a distância é a que mostra todos: depende da largura da tela e de quantos lutam
-	local many = state ~= nil and #state.others > 0
-	local d = math.clamp((if many then 23 else 18.5) / (0.4877 * v.X / math.max(1, v.Y)), if many then 26 else 22.5, 40)
+	local n = if state then #state.others + 1 else 1
+	local many = n > 1
+	local d = math.clamp((if many then 24.5 else 18.5) / (0.4877 * v.X / math.max(1, v.Y)), if many then 26 else 22.5, 42)
 	if view.enemyBoss and v.Y < 500 then d *= 1.12 end -- tela baixa: a cabeça do Chefe não some atrás do painel
 	d = if view.dist then view.dist + (d - view.dist) * 0.08 else d -- entrou mais gente: afasta aos poucos
 	view.dist = d
 	local c = view.center :: Vector3
 	local sway = if settings().reducedShake then 0 else math.sin(os.clock() * 0.5) * 0.35
-	return CFrame.lookAt(c + Vector3.new(f.X * 0.9 + sway, 5 + d * 0.15 + f.Y, d - f.Z), c + Vector3.new(f.X, 5 + f.Y * 0.4, 0))
+	-- com a fila de trás ocupada, a câmera sobe para as cabeças de trás aparecerem
+	return CFrame.lookAt(c + Vector3.new(f.X * 0.9 + sway, 5 + d * (if n > 2 then 0.3 else 0.15) + f.Y, d - f.Z), c + Vector3.new(f.X, 5 + f.Y * 0.4, 0))
 end
 -- a câmera olha para um golpe por um instante e volta sozinha
 local function lookFor(name: string, secs: number) view.hot = (FOCUS :: any)[name] view.hotUntil = os.clock() + secs end
@@ -341,7 +360,7 @@ local function buildGui()
 	local function bandOn() band.Visible = els.banner.Visible and els.banner.Text ~= "" end
 	els.banner:GetPropertyChangedSignal("Text"):Connect(bandOn)
 	els.banner:GetPropertyChangedSignal("Visible"):Connect(bandOn)
-	els.hint = UI.label(root, "", { Size = UDim2.new(1, 0, 0, 20), Position = UDim2.new(0, 0, 0.17, 42), TextXAlignment = Enum.TextXAlignment.Center, TextSize = 14, TextColor3 = T.dim, ZIndex = 5 })
+	els.hint = UI.label(root, "", { Size = UDim2.new(1, 0, 0, 20), Position = UDim2.new(0, 0, 0.17, 42), TextXAlignment = Enum.TextXAlignment.Center, TextSize = 14, TextColor3 = T.text, TextStrokeTransparency = 0.2, TextStrokeColor3 = T.ink, ZIndex = 5 })
 	-- faixa da base direita: ações, submenu, defesa e QTE ocupam o MESMO lugar (a largura útil de projeto é 620). Nada disso cobre quem está lutando,
 	-- nem num celular de 667 x 375 (antes os botões tapavam o inimigo).
 	local STRIP = { size = UDim2.fromOffset(354, 104), pos = UDim2.new(1, -360, 1, -110) }
@@ -579,6 +598,7 @@ function C.refresh()
 	chips(els.chipsY, list)
 	els.turn.Text = L("turn") .. " " .. s.turn
 	els.rank.Text = s.style.rank
+	els.rank.TextSize = if #s.style.rank > 1 then 24 else 36 -- "SS" passava por cima da palavra Estilo
 	els.rank.TextColor3 = ({ T.dim, T.text, T.good, T.parry, T.accent, T.trap })[s.style.idx] or T.text
 	els.rankBar.set(s.style.frac or 0)
 	Music.setLife(y.hp / y.maxHp) els.hpY.set(y.hp / y.maxHp) els.hpY.text(("%d / %d"):format(y.hp, y.maxHp))
@@ -595,9 +615,17 @@ function C.refresh()
 	-- grupo
 	for _, c in els.party:GetChildren() do if c:IsA("Frame") then c:Destroy() end end
 	for _, o in s.others do
-		local f = UI.panel(els.party, { Size = UDim2.new(1, 0, 0, 44), BackgroundTransparency = 0.2 })
-		UI.label(f, o.name .. (if o.downed then "  (" .. L("down") .. ")" elseif o.acted then "  ok" else ""), { Size = UDim2.new(1, -6, 0, 13), Position = UDim2.fromOffset(4, 1), TextSize = 11 })
-		local hb = UI.bar(f, if o.downed then T.dim else T.good, { Position = UDim2.fromOffset(4, 16), Size = UDim2.new(1, -8, 0, 7) })
+		local f = UI.panel(els.party, { Size = UDim2.new(1, 0, 0, 34), BackgroundTransparency = 0.12 })
+		-- quem é, como está e o que falta fazer, sem precisar perguntar
+		local what, color = "", T.dim
+		if o.downed then what, color = (if mode == "player" and not y.downed and not y.mainDone then two("levante!", "revive!") else L("down")), T.bad
+		elseif o.away then what = two("ausente", "away")
+		elseif mode == "player" or mode == "wait" then
+			if o.acted then what, color = two("pronto", "ready"), T.good else what = two("escolhendo", "choosing") end
+		end
+		UI.label(f, o.name, { Size = UDim2.new(1, -76, 0, 15), Position = UDim2.fromOffset(7, 3), TextSize = 12, Font = T.fontBold, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
+		UI.label(f, what, { Size = UDim2.fromOffset(66, 15), Position = UDim2.new(1, -73, 0, 3), TextSize = 11, TextColor3 = color, TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false })
+		local hb = UI.bar(f, if o.downed then T.dim elseif o.hp / o.maxHp < 0.3 then T.bad else T.good, { Position = UDim2.fromOffset(6, 20), Size = UDim2.new(1, -12, 0, 8) })
 		hb.set(o.hp / o.maxHp)
 	end
 	-- botões conforme o modo
@@ -605,6 +633,10 @@ function C.refresh()
 	els.actions.Visible = (mode == "player" or mode == "wait") and menu ~= "none"
 	local dis = UI.off
 	dis(els.b_attack, not canAct) dis(els.b_cards, not canAct) dis(els.b_tactic, not canAct)
+	-- alguém caiu: a Tática, onde fica o Levantar, acende
+	local fallen = false
+	for _, o in s.others do if o.downed then fallen = true end end
+	UI.gold(els.b_tactic, canAct and fallen)
 	dis(els.b_aim, not canAct or y.ap < 1 or y.aimShots >= y.aimMax)
 	dis(els.b_flask, not canAct or y.flaskUsed or y.flask <= 0 or y.hp >= y.maxHp)
 	els.b_flask.Text = L("flask") .. " " .. y.flask
@@ -657,7 +689,7 @@ function C.refresh()
 	if els.sub.Visible then els.actions.Visible = false end
 	els.trapBtn.Visible = y.trap and mode == "defense"
 	if mode == "player" then
-		if y.mainDone then say(if #s.others > 0 then L("waiting") else "", T.dim) elseif y.downed then say(L("down"), T.bad) else say(L("yourTurn"), T.text) end
+		if y.mainDone then say(if #s.others > 0 then L("waiting") else "", T.dim) elseif y.downed then say(L("down"), T.bad, two("Um amigo pode te levantar.", "A friend can revive you.")) else say(L("yourTurn"), T.text) end
 	end
 end
 
@@ -874,7 +906,7 @@ onFx = function(ev: any)
 			if ev.blocked then popup(enemyPos, L("blocked"), T.dim) Sfx.play("fake")
 			elseif ev.amount > 0 then
 				local col = if ev.advantage then T.accent else T.text
-				popup(enemyPos + Vector3.new(math.random(-2, 2), 0, 0), tostring(ev.amount), col, ev.qte or ev.kind == "counter")
+				popup(enemyPos, tostring(ev.amount), col, ev.qte or ev.kind == "counter")
 				Sfx.play("hit", 0.08)
 				if view.enemyAn then view.enemyAn:flash(0.18) view.enemyAn:play("hurt") end
 				local at = enemySparkPos() or enemyPos
@@ -966,7 +998,7 @@ onFx = function(ev: any)
 	elseif ty == "cardFell" then
 		local ca = view["cardAn_" .. ev.target]
 		if ca then ca:play("down") end
-		Sfx.play("bad") popup(worldPosOfUser(ev.target), "💤", T.dim)
+		Sfx.play("bad") popup(worldPosOfUser(ev.target), "Zzz", T.dim)
 	elseif ty == "down" then
 		Sfx.play("bad")
 		if ev.target == lp.UserId then say(L("down"), T.bad) end
@@ -1307,7 +1339,8 @@ local function onStarted(info: any)
 			if shakeAmt > 0.01 then off = Vector3.new((math.random() - 0.5) * shakeAmt, (math.random() - 0.5) * shakeAmt, 0) shakeAmt *= math.exp(-9.75 * dt) end
 			punchAmt = if punchAmt > 0.02 then punchAmt * math.exp(-9 * dt) else 0
 			local goal = if os.clock() < (view.hotUntil or 0) then view.hot elseif defense or mode == "defense" then FOCUS.defense elseif mode == "qte" then FOCUS.qte else FOCUS.idle
-			if settings().reducedShake then goal = FOCUS.idle:Lerp(goal, 0.3) end
+			if settings().reducedShake then goal = FOCUS.idle:Lerp(goal, 0.3)
+			elseif state and #state.others > 0 then goal = FOCUS.idle:Lerp(goal, 0.35) end -- em grupo a câmera mexe pouco: ninguém some da tela
 			view.focus = (view.focus :: Vector3):Lerp(goal, 1 - math.exp(-(if goal == view.hot then 11 else 4.5) * dt))
 			view.baseCF = arenaShot(view.focus)
 			local shot = view.shot :: { cf: CFrame, k: number }? -- plano de cinema do Boss, que volta sozinho para o plano da luta

@@ -237,18 +237,19 @@ function S.init()
 	Router.register("BossRetry", {
 		limit = { MaxRequests = 2, WindowSeconds = 1 },
 		validate = function(_, d) return d == true end,
-		handler = function(pl)
-			local l = lost[pl]
-			if not l or os.clock() - l.at > RETRY_SECONDS or pl:GetAttribute("InBattle") then return end
-			local team = {}
-			for _, o in if Registry.PartyService then Registry.PartyService.group(pl) else { pl } do
-				local ol = lost[o]
-				if o == pl or ol and ol.c == l.c and not o:GetAttribute("InBattle") then table.insert(team, o) end
-			end
-			for _, o in team do lost[o] = nil end
-			startEncounter(team, l.c, false)
-		end,
+		handler = function(pl) S.retry(pl) end,
 	})
+end
+function S.retry(pl: Player): boolean
+	local l = lost[pl]
+	if not l or os.clock() - l.at > RETRY_SECONDS or pl:GetAttribute("InBattle") then return false end
+	local team = {}
+	for _, o in if Registry.PartyService then Registry.PartyService.group(pl) else { pl } do
+		local ol = lost[o]
+		if o == pl or ol and ol.c == l.c and not o:GetAttribute("InBattle") then table.insert(team, o) end
+	end
+	for _, o in team do lost[o] = nil end
+	return startEncounter(team, l.c, false) == true
 end
 
 function S.start()

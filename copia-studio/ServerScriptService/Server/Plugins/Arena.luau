@@ -8,8 +8,10 @@ local A = {}
 local PER_ROW, ROWS, ROW_GAP, READY = 8, 8, 480, 2
 local SLOTS = PER_ROW * ROWS
 local used: { [number]: any } = {}
--- o primeiro fica na frente, no eixo do inimigo; os outros em volta, com a coluna trocada para a carta de um não tapar o outro
-local SPOTS = { Vector3.new(-12, 3.8, 0), Vector3.new(-14.8, 3.8, -5.6), Vector3.new(-14.8, 3.8, 5.2), Vector3.new(-20.4, 3.8, -0.4) }
+-- sozinho, o Treinador fica na frente do inimigo
+local SPOTS = { Vector3.new(-12, 3.8, 0) }
+-- em grupo: os 2 primeiros lado a lado; o 3º e o 4º atrás, no vão entre os da frente. Ninguém tapa ninguém (a carta de cada um vai à frente dele)
+local GROUP = { Vector3.new(-8.5, 3.8, 0), Vector3.new(-19.2, 3.8, 0), Vector3.new(-7.7, 3.8, -7.5), Vector3.new(-21.2, 3.8, -7.5) }
 local LIFT = Vector3.new(0, 0.6, 0) -- com isto o pé do desenho encosta no piso (o corpo 3D fica escondido)
 local root: Folder? = nil
 
@@ -31,9 +33,8 @@ local function build(i: number, center: Vector3): Model
 	-- o resto do cenário é desenhado no cliente (Lib/ArenaScene)
 	-- o inimigo fica à direita (+X); os jogadores à esquerda
 	local anchor = part(m, { Name = "EnemyAnchor", Size = Vector3.new(1, 1, 1), Position = center + Vector3.new(12.5, 4.5, 0), Transparency = 1, CanCollide = false })
-	for k = 1, 4 do
-		part(m, { Name = "Spot" .. k, Size = Vector3.new(1, 1, 1), Position = center + SPOTS[k], Transparency = 1, CanCollide = false })
-	end
+	part(m, { Name = "Spot1", Size = Vector3.new(1, 1, 1), Position = center + SPOTS[1], Transparency = 1, CanCollide = false })
+	for k = 1, 4 do part(m, { Name = "Group" .. k, Size = Vector3.new(1, 1, 1), Position = center + GROUP[k], Transparency = 1, CanCollide = false }) end
 	m.PrimaryPart = floor
 	CollectionService:AddTag(m, "Arena")
 	m.Parent = root
@@ -66,7 +67,9 @@ function A.enter(b: any, spec: any)
 	b.arena = m
 	b.arenaSlot = slot
 	local spots = {}
-	for k = 1, 4 do table.insert(spots, (m:FindFirstChild("Spot" .. k) :: Part).Position) end
+	if #b.participants > 1 then
+		for k = 1, 4 do table.insert(spots, (m:FindFirstChild("Group" .. k) :: Part).Position) end
+	else table.insert(spots, (m:FindFirstChild("Spot1") :: Part).Position) end
 	local anchor = (m:FindFirstChild("EnemyAnchor") :: Part).Position
 	b.arenaInfo = { slot = slot, enemyPos = anchor, spots = spots, center = (m.PrimaryPart :: Part).Position }
 	b.returns = {}
@@ -87,7 +90,7 @@ function A.join(b: any, player: Player)
 	local rootPart = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if not m or not rootPart then return end
 	local i = #b.participants
-	local spot = (m:FindFirstChild("Spot" .. i) :: Part).Position
+	local spot = (m:FindFirstChild("Group" .. i) :: Part).Position
 	b.returns[player.UserId] = rootPart.CFrame
 	rootPart.CFrame = CFrame.lookAt(spot + LIFT, b.arenaInfo.enemyPos)
 	rootPart.Anchored = true

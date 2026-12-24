@@ -76,6 +76,28 @@ T.visual_so_aceita_o_que_existe = function()
 	end
 	eq(Looks.clean("prop", 1), nil, "chave que não existe")
 end
+T.visual_de_nascenca_varia_e_se_repete = function()
+	local seen: { [string]: boolean } = {}
+	local kinds = 0
+	for id = 1, 60 do
+		local a, b = Looks.first(id), Looks.first(id)
+		local k = a.hair .. "/" .. a.hairColor .. "/" .. a.outfit
+		eq(b.hair .. "/" .. b.hairColor .. "/" .. b.outfit, k, "mesma conta, mesmo visual")
+		for _, key in Looks.Order do if Looks.clean(key, a[key]) == nil then error("visual fora da faixa: " .. key) end end
+		if not seen[k] then seen[k] = true kinds += 1 end
+	end
+	if kinds < 30 then error("só " .. kinds .. " visuais em 60 contas") end
+	for i, t in Looks.Tones do eq(Looks.skinFor(t), i, "tom " .. i) end
+	eq(Looks.skinFor(Color3.fromRGB(0, 255, 0)), 1, "avatar verde")
+end
+T.melhorar_arma_sobe_ate_o_teto = function()
+	local Gear = require(Configs.Gear)
+	eq(Gear.weaponLevel({}, "bow"), 0, "save antigo, sem níveis")
+	eq(Gear.weaponLevel({ weaponLevels = { bow = 99 } }, "bow"), #Gear.UpgradeCosts, "nunca passa do teto")
+	eq(Gear.weaponMult(0), 1, "sem melhoria não muda nada")
+	local last = 0
+	for _, c in Gear.UpgradeCosts do if c <= last then error("o preço tem de subir") end last = c end
+end
 T.trocar_talento_devolve_as_mesmas_opcoes = function()
 	local o = Talents.Order
 	local got = Talents.reoffer(Random.new(3), { o[4], o[5] }, o[1], { o[1], o[2], o[3] }, nil, 3)

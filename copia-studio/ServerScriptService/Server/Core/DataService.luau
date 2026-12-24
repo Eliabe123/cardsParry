@@ -9,6 +9,7 @@ local Schema = require(RS.Shared.Logic.PlayerSchema)
 local Sync = require(RS.Shared.Logic.SyncRate)
 local Cards = require(RS.Shared.Configs.Cards)
 local B = require(RS.Shared.Configs.BalanceConfig)
+local Looks = require(RS.Shared.Configs.Looks)
 local Bus = require(script.Parent.EventBus)
 local Router = require(script.Parent.NetworkRouter)
 
@@ -201,6 +202,7 @@ function D.createSlot(player: Player, slotId: string, name: string): Schema.Slot
 	local p = profiles[player]
 	if not p or p.account.slots[slotId] then return nil end
 	local slot = Schema.newSlot(slotId, name, os.time())
+	slot.trainer.appearance = Looks.first(player.UserId) :: any
 	p.account.slots[slotId] = slot
 	p.slotId = slotId
 	p.account.lastSlot = slotId
@@ -251,6 +253,15 @@ local function loadProfile(player: Player)
 	profiles[player] = prof
 	if not account.slots[prof.slotId] then
 		D.createSlot(player, "slot1", player.DisplayName)
+		-- a pele segue o avatar da pessoa; se o Roblox não responder, fica o tom padrão, e dá para mudar no Visual
+		task.spawn(function()
+			local ok, desc = pcall(function() return Players:GetHumanoidDescriptionFromUserId(player.UserId) end)
+			local s = D.slot(player)
+			if ok and desc and s and s.trainer.appearance.skin == 1 then
+				s.trainer.appearance.skin = Looks.skinFor(desc.HeadColor)
+				D.push(player)
+			end
+		end)
 	end
 	player:SetAttribute("DataReady", true)
 	D.push(player)

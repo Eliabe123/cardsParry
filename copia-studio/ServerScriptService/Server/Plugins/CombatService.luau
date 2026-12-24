@@ -119,7 +119,7 @@ local function buildParticipant(player: Player, group: number): any?
 	local vi = 1
 	for i, c in deck do if c.uuid == slot.vanguard then vi = i end end
 	local p: any = {
-		player = player, userId = player.UserId, level = tr.level, sources = sources, weapon = tr.weapon, deck = deck, vi = vi,
+		player = player, userId = player.UserId, level = tr.level, sources = sources, weapon = tr.weapon, weaponMult = Gear.weaponMult(Gear.weaponLevel(tr, tr.weapon)), deck = deck, vi = vi,
 		atkBase = B.Combat.TrainerBaseATK * sc, def = B.Combat.TrainerDEF, ap = B.Combat.StartingAP, overdrive = 0,
 		flask = slot.campfire.flask, flaskStart = slot.campfire.flask, flaskUsed = false, aimShots = 0, mainDone = false, actedTurns = 0, missed = 0, away = false, downed = false,
 		revivesLeft = B.Coop.RevivesPerPlayer, style = 0, trapIdx = nil, swapUsed = false, reactionUsed = false, parryUsed = false, perfectDodges = 0,
@@ -138,7 +138,7 @@ end
 
 local function trainerAtk(p: any): number
 	local w = Gear.Weapons[p.weapon]
-	return p.atkBase * w.basicMult
+	return p.atkBase * w.basicMult * p.weaponMult
 end
 local function cardAtk(p: any): number local v = vanguard(p) return if v and not v.fallen then v.atk else 0 end
 local function totalAtk(p: any): number return trainerAtk(p) + cardAtk(p) end
@@ -426,7 +426,7 @@ local function doAim(b: any, p: any)
 	local posture = w.aimPosture
 	posture = Mods.apply("aimPosture", p.sources, { weak = true }, posture)
 	p.aimShots += 1
-	hitEnemy(b, p, { kind = "aim", atk = p.atkBase, power = power, element = nil, posture = posture * (B.Combat.FreeAimRepeatMultiplier ^ n) })
+	hitEnemy(b, p, { kind = "aim", atk = p.atkBase * p.weaponMult, power = power, element = nil, posture = posture * p.weaponMult * (B.Combat.FreeAimRepeatMultiplier ^ n) })
 	-- aplica estado elemental (óleo da fogueira) ou "Marcado"
 	local slot = Data.slot(p.player)
 	local oil: string? = p.oilUsed

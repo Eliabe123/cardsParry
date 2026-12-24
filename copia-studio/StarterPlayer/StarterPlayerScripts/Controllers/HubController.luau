@@ -59,6 +59,8 @@ local NOTICE: { [string]: { any } } = {
 	cooked = { "Refeição pronta! Dura 30 minutos.", "Meal ready! Lasts 30 minutes." },
 	owned = { "Você já tem isso.", "You already have that.", true },
 	bought = { "Comprado!", "Bought!" },
+	upgraded = { "Tlim! A arma ficou mais forte.", "Clang! Your weapon is stronger." },
+	maxweapon = { "Esta arma já está no máximo.", "This weapon is already maxed.", true },
 	notalent = { "Sem Talento novo por enquanto. Suba de nível.", "No new Talent yet. Level up.", true },
 	talent = { "Talento aprendido!", "Talent learned!" },
 	pending = { "Primeiro escolha o Talento que já está na mesa.", "First pick the Talent already on the table.", true },
@@ -309,13 +311,18 @@ local function cardsTab(s: any)
 end
 
 -- ===== Treinador =====
+-- "Arco Curto +2"
+local function weaponName(tr: any, id: string): string
+	local lv = Gear.weaponLevel(tr, id)
+	return nm(Gear.Weapons[id].name) .. (if lv > 0 then " +" .. lv else "")
+end
 local function trainerTab(s: any)
 	local tr = s.trainer
 	local side = UI.frame(body, { Size = UDim2.fromOffset(152, 268), BackgroundColor3 = T.bg })
 	UI.px(side, T.line)
 	sprite(side, { kind = "trainer", appearance = tr.appearance }, 124, UDim2.new(0.5, 0, 0, 6), true)
 	local w = Gear.Weapons[tr.weapon]
-	UI.label(side, if w then nm(w.name) else "", { Size = UDim2.new(1, 0, 0, 16), Position = UDim2.fromOffset(0, 132), TextSize = 12, TextColor3 = T.dim, TextXAlignment = Enum.TextXAlignment.Center })
+	UI.label(side, if w then weaponName(tr, tr.weapon) else "", { Size = UDim2.new(1, 0, 0, 16), Position = UDim2.fromOffset(0, 132), TextSize = 12, TextColor3 = T.dim, TextXAlignment = Enum.TextXAlignment.Center })
 	for i, k in Looks.Order do
 		local cur = math.clamp(tr.appearance[k] or 1, 1, Looks.Max[k])
 		UI.button(side, ("%s\n%d/%d"):format(nm(Looks.Names[k]), cur, Looks.Max[k]), function()
@@ -350,7 +357,7 @@ local function trainerTab(s: any)
 	for _, id in Gear.WeaponOrder do
 		local g = Gear.Weapons[id]
 		local owned = id == "crossbow" or s.flags["own_" .. id]
-		if owned then row(l, nm(g.name), nm(g.desc), if tr.weapon ~= id then L("Equipar", "Equip") else nil, function() Net.fire("EquipWeapon", { id = id }) end, { on = tr.weapon == id, icon = id }) end
+		if owned then row(l, weaponName(tr, id), nm(g.desc), if tr.weapon ~= id then L("Equipar", "Equip") else nil, function() Net.fire("EquipWeapon", { id = id }) end, { on = tr.weapon == id, icon = id }) end
 	end
 	section(l, L(("RELÍQUIAS %d/2"):format(#tr.relics), ("RELICS %d/2"):format(#tr.relics)))
 	local any = false
@@ -379,6 +386,15 @@ local function shopTab(s: any)
 	end
 	row(l, L("Banca da Dona Brasa", "Dona Brasa's stall"), L("Compre perto dela. De noite ela atende na fogueira.", "Buy next to her. At night she serves by the campfire."), nil, nil, { icon = "shop" })
 	item(L("Carta de Selo", "Seal Card"), L("Prende uma criatura enfraquecida.", "Binds a weakened creature."), 40, { item = "seal" }, false, "seal")
+	local tr = s.trainer
+	local lv = Gear.weaponLevel(tr, tr.weapon)
+	local cost = Gear.UpgradeCosts[lv + 1]
+	if cost then
+		local pct = math.floor(Gear.UpgradeStep * 100 * (lv + 1) + 0.5)
+		item(L("Melhorar: ", "Upgrade: ") .. nm(Gear.Weapons[tr.weapon].name) .. " +" .. (lv + 1), L(("+%d%% no seu dano e na Postura dos tiros."):format(pct), ("+%d%% to your damage and shot Posture."):format(pct)), cost, { item = "upgrade" }, false, tr.weapon)
+	else
+		row(l, weaponName(tr, tr.weapon), L("No máximo. A Dona Brasa não acha mais onde bater.", "Maxed out. Dona Brasa can't find a spot left to hammer."), nil, nil, { icon = tr.weapon })
+	end
 	for _, el in ELS do item(L("Óleo de ", "Oil: ") .. Text.pick(Gear.Oils[el]), L(("Ataques com %s por 3 lutas. Só um óleo por vez."):format(Text.get(el)), ("Attacks with %s for 3 fights. One oil at a time."):format(Text.get(el))), 60, { item = "oil", element = el }, false, "oil", Cards.Elements[el]) end
 	for _, id in { "sling", "bow" } do item(nm(Gear.Weapons[id].name), nm(Gear.Weapons[id].desc), 250, { item = id }, s.flags["own_" .. id] == true, id) end
 	for _, id in Gear.RelicOrder do item(nm(Gear.Relics[id].name), nm(Gear.Relics[id].desc), 180, { item = id }, s.flags["relic_" .. id] == true, id) end

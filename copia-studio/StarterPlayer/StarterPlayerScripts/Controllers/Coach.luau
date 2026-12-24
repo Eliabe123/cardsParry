@@ -53,7 +53,7 @@ function M.start()
 			ring.Visible = false
 			if p.active and p.state and e and e.root and e.root.Parent then
 				local s = p.state
-				if p.mode == "player" and not s.you.mainDone then
+				if p.mode == "player" and not s.you.mainDone and not s.you.downed then
 					local en = s.enemy
 					local weak = not en.isBoss and (en.broken or en.hp < en.maxHp * 0.6 or s.turn >= 4) -- Chefe não se captura
 					if p.menu == "cards" then
@@ -127,7 +127,10 @@ function M.start()
 				local bottom = view.Y - 4
 				local wide = left - W - 26 > 262
 				-- na tela estreita ele fica no alto à esquerda, em cima do painel de Estilo: ali não tapa o Treinador
-				local w, h = if wide then W else 224, if wide then H else 62
+				-- e nunca passa por cima da vida do inimigo: em tela quase quadrada ele fica mais fino e mais alto
+				local free = (e.top.AbsolutePosition.X - zero.AbsolutePosition.X) / sc.Scale - 16
+				local w = if wide then W else math.clamp(free, 150, 224)
+				local h = if wide then H elseif w < 200 then 84 else 62
 				local top = if wide then math.min(o.Y + z.Y / 2 - h / 2, bottom - h) else (e.tl.AbsolutePosition.Y - zero.AbsolutePosition.Y) / sc.Scale
 				box.Size = UDim2.fromOffset(w, h)
 				txt.TextSize = if wide then 15 else 14
