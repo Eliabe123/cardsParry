@@ -26,7 +26,7 @@ function D.start()
 				slot.trainer.level = math.clamp(d.level, 1, 20) slot.trainer.xp = 0 Data.touch(pl)
 			elseif d.cmd == "give" and type(d.species) == "string" and Cards.Species[d.species] then
 				Data.addCard(pl, Data.newCard(d.species, { origin = "dev" }), "dev")
-			elseif d.cmd == "gold" then slot.gold += 500 slot.seals += 10 Data.touch(pl)
+			elseif d.cmd == "gold" then slot.seals += 10 Data.gold(pl, 500, "teste")
 			elseif d.cmd == "reset" then Data.restoreTestProfile(pl)
 			elseif d.cmd == "fillDeck" then
 				for _, id in { "gotinha", "pluma", "cascalho", "fagulha" } do

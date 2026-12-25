@@ -4,7 +4,7 @@ local RunService = game:GetService("RunService")
 local M = {}
 local SHAPE = { 0.22, 0.5, 0.78, 1, 0.86, 0.55, 0.26 }
 local N = #SHAPE
-type Fire = { bb: BillboardGui, part: BasePart, cols: { { Frame } }, seed: number }
+type Fire = { bb: Instance, part: BasePart?, cols: { { Frame } }, seed: number }
 local list: { Fire } = {}
 local running = false
 
@@ -17,24 +17,18 @@ local function draw(f: Fire, now: number)
 		end
 	end
 end
--- w e h em studs; colors = de fora para dentro
-function M.attach(part: BasePart, w: number, h: number, lift: number, colors: { Color3 }): BillboardGui
-	local bb = Instance.new("BillboardGui")
-	bb.Name = "PixelFlame"
-	bb.Size = UDim2.fromScale(w, h) bb.StudsOffsetWorldSpace = Vector3.new(0, h / 2 + lift, 0) bb.LightInfluence = 0 bb.Brightness = 1.3 bb.MaxDistance = 260
-	bb.Adornee = part
+local function light(bb: Instance, part: BasePart?, colors: { Color3 }, z: number?)
 	local cols = {}
 	for i = 1, N do
 		local layers = {}
 		for k, c in colors do
 			local q = Instance.new("Frame")
-			q.BorderSizePixel = 0 q.BackgroundColor3 = c q.AnchorPoint = Vector2.new(0, 1) q.ZIndex = k q.Position = UDim2.fromScale((i - 1) / N, 1) q.Parent = bb
+			q.BorderSizePixel = 0 q.BackgroundColor3 = c q.AnchorPoint = Vector2.new(0, 1) q.ZIndex = (z or 0) + k q.Position = UDim2.fromScale((i - 1) / N, 1) q.Parent = bb
 			layers[k] = q
 		end
 		cols[i] = layers
 	end
-	bb.Parent = part
-	local f = { bb = bb, part = part, cols = cols, seed = math.random() * 10 }
+	local f: Fire = { bb = bb, part = part, cols = cols, seed = math.random() * 10 }
 	draw(f, os.clock())
 	table.insert(list, f)
 	if not running then
@@ -48,12 +42,31 @@ function M.attach(part: BasePart, w: number, h: number, lift: number, colors: { 
 			local now = os.clock()
 			for i = #list, 1, -1 do
 				local e = list[i]
-				if not e.part:IsDescendantOf(workspace) then e.bb:Destroy() table.remove(list, i)
-				elseif cam and (cam.CFrame.Position - e.part.Position).Magnitude < 170 then draw(e, now) end
+				local p = e.part
+				if not e.bb:IsDescendantOf(game) or (p and not p:IsDescendantOf(workspace)) then e.bb:Destroy() table.remove(list, i)
+				elseif not p or (cam and (cam.CFrame.Position - p.Position).Magnitude < 170) then draw(e, now) end
 			end
 		end)
 	end
+end
+-- no mundo: w e h em studs; colors = de fora para dentro
+function M.attach(part: BasePart, w: number, h: number, lift: number, colors: { Color3 }): BillboardGui
+	local bb = Instance.new("BillboardGui")
+	bb.Name = "PixelFlame"
+	bb.Size = UDim2.fromScale(w, h) bb.StudsOffsetWorldSpace = Vector3.new(0, h / 2 + lift, 0) bb.LightInfluence = 0 bb.Brightness = 1.3 bb.MaxDistance = 260
+	bb.Adornee = part
+	bb.Parent = part
+	light(bb, part, colors)
 	return bb
 end
+-- na tela: atrás de uma letra ou de um ícone (some junto com o quadro)
+function M.ui(parent: Instance, size: UDim2, pos: UDim2, colors: { Color3 }, z: number?): Frame
+	local f = Instance.new("Frame")
+	f.Name = "PixelFlame" f.BackgroundTransparency = 1 f.BorderSizePixel = 0 f.Size = size f.Position = pos f.ZIndex = z or 1
+	f.Parent = parent
+	light(f, nil, colors, z)
+	return f
+end
+M.VIOLET = { Color3.fromRGB(122, 44, 214), Color3.fromRGB(206, 110, 255), Color3.fromRGB(255, 226, 255) }
 M.WARM = { Color3.fromRGB(226, 74, 34), Color3.fromRGB(255, 154, 48), Color3.fromRGB(255, 236, 150) }
 return M

@@ -84,16 +84,21 @@ function A.enter(b: any, spec: any)
 		end
 	end
 end
+-- Entrou mais alguém: todos vão para os lugares de grupo (sozinha, a primeira pessoa estava no meio do caminho)
 function A.join(b: any, player: Player)
 	local m = b.arena
-	local char = player.Character
-	local rootPart = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if not m or not rootPart then return end
-	local i = #b.participants
-	local spot = (m:FindFirstChild("Group" .. i) :: Part).Position
-	b.returns[player.UserId] = rootPart.CFrame
-	rootPart.CFrame = CFrame.lookAt(spot + LIFT, b.arenaInfo.enemyPos)
-	rootPart.Anchored = true
+	if not m then return end
+	for i, p in b.participants do
+		local char = p.player.Character
+		local rootPart = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if p.gone or not rootPart then continue end
+		if p.player == player then
+			b.returns[p.userId] = rootPart.CFrame
+			rootPart.AssemblyLinearVelocity = Vector3.zero
+		end
+		rootPart.CFrame = CFrame.lookAt((m:FindFirstChild("Group" .. i) :: Part).Position + LIFT, b.arenaInfo.enemyPos)
+		rootPart.Anchored = true
+	end
 end
 function A.exit(b: any)
 	if b.arenaSlot and used[b.arenaSlot] == b.id then used[b.arenaSlot] = nil end

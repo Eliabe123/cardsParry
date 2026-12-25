@@ -10,7 +10,7 @@ local B = {
 		FailedDodgeDamageMultiplier = 0.6, QTEMultiplier = 1.25, BreakDamageMultiplier = 1.5,
 		DefenseConstant = 100, StatGrowthPerLevel = 0.04, IdleTurnSeconds = 60,
 		BreakTurns = 1, CounterPowerPerParry = 30, WeaknessPosture = 18, AimPosture = 10,
-		TutorialHP = 0.64, HeatFrom = 20, HeatStep = 0.05, HeatMax = 1, FlaskCharges = 2, FlaskHealFraction = 0.35, TrainerBaseHP = 220, TrainerBaseATK = 60, TrainerDEF = 20, CardATKScale = 3, CardHPScale = 2, CardDEFScale = 2, MarkDamage = 1.10, BoonDamage = 1.30, SparkDamage = 1.10, SupportStrike = 70, GritHP = 0.20, GritMax = 5, MendHeal = 0.20, WallShield = 0.16, VanguardShareOfHit = 0.5, ReactionMultiplier = 1.35, ReactionPosture = 15, QTEWindowMs = 220, QTEDurationMs = 1600, SwapAP = 0, TrapCost = 2, OverdrivePower = 2.4, PostureRegenFraction = 0.05, StyleXPBonus = 0.08,
+		TutorialHP = 0.64, CalmUntil = 3, HeatFrom = 20, HeatStep = 0.05, HeatMax = 1, FlaskCharges = 2, FlaskHealFraction = 0.35, TrainerBaseHP = 220, TrainerBaseATK = 60, TrainerDEF = 20, CardATKScale = 3, CardHPScale = 2, CardDEFScale = 2, MarkDamage = 1.10, BoonDamage = 1.30, SparkDamage = 1.10, SupportStrike = 70, GritHP = 0.20, GritMax = 5, MendHeal = 0.20, WallShield = 0.16, VanguardShareOfHit = 0.5, ReactionMultiplier = 1.35, ReactionPosture = 15, QTEWindowMs = 220, QTEDurationMs = 1600, SwapAP = 0, TrapCost = 2, OverdrivePower = 2.4, PostureRegenFraction = 0.05, StyleXPBonus = 0.08,
 	},
 	-- passivas de classe: valem para qualquer carta do deck, uma vez por classe [INICIAL]
 	Passives = { ThickSkin = 0.94, ParryStreakStep = 0.04, ParryStreakMax = 5, ElementalFocus = 1.10, WarmthHeal = 0.03 },
@@ -22,7 +22,10 @@ local B = {
 		LateGraceMs = 30, MinTelegraphMs = 500, MinHitSpacingMs = 500,
 		NetworkGraceMs = 400, PatternLeadMs = 600, FutureToleranceMs = 50,
 	},
+	-- Domínio: muda a arena por algumas rodadas. Fogo: dano do grupo; Água: vida por turno; Raio: força do raio por golpe defendido; Vento: ms a mais de janela; Terra: dano sofrido
+	Domain = { AP = 2, Turns = 3, Power = 110, Posture = 10, Fire = 1.20, Water = 0.04, Lightning = 18, Wind = 25, Earth = 0.70 },
 	Enemies = {
+		Memory = { HP = 10000, Posture = 160, HitDamage = 20 }, -- Chefe da Memória do Dia
 		CommonMob = { HP = 1650, Posture = 90, HitDamage = 30, MinHits = 1, MaxHits = 3, Feint = 0, GrowHP = 0.045, GrowHit = 0.07 },
 		Boss1 = { HP = 10500, Posture = 300, HitDamage = 18, MinHits = 2, MaxHits = 4, Feint = 0 },
 		Boss2 = { HP = 11500, Posture = 300, HitDamage = 48, MinHits = 3, MaxHits = 5, Feint = 0.10 },
@@ -39,12 +42,29 @@ local B = {
 		MissedTurnsToAway = 2, JoinUntilTurn = 1, RevivesPerPlayer = 1, ReviveHPFraction = 0.4,
 		GroupCounterBonusPerExtra = 0.15, LastBreathAP = 1,
 		BondBonus = { [1] = 0, [2] = 0.10, [3] = 0.15, [4] = 0.20 },
-		MinActedFraction = 0.5, QuickMessageCooldownSeconds = 2, ReferralSeals = 5,
+		MinActedFraction = 0.5, QuickMessageCooldownSeconds = 2, IntroSeconds = 9, ReferralSeals = 5,
 	},
 	-- Sequência: cada vitória seguida no mapa deixa as criaturas mais bravas e o prêmio maior. Perder ou descansar na fogueira zera
 	Streak = { FromLevel = 3, Hit = 0.12, XP = 0.01, Gold = 0.02, Max = 20 },
-	Elite = { SpawnChance = 1 / 8, GoldMultiplier = 2, BonusSeals = 1, HP = 1.35, Hit = 1.25, XP = 1.5, FuryStep = 0.15, ThirstHeal = 0.04 },
+	Elite = { SpawnChance = 1 / 8, GoldMultiplier = 2, BonusSeals = 1, HP = 1.35, Hit = 1.25, XP = 1.5 }, -- o que cada Elite muda fica em Configs/Enemies (Elites)
 	Deck = { Size = 6, StartingCost = 12, MaxCost = 24, StrongBond = 1.5 },
+	-- Prêmio raro de vitória (docs/jogo/7-economia.md): a tela mostra estas mesmas chances. Rank alto ajuda; passe e Banquete dobram; juntos nunca passam de MaxMult nem de MaxChance
+	Drops = {
+		mob = { card = 0.03 }, elite = { card = 0.08, relic = 0.05 }, boss = { relic = 0.10 },
+		RankMult = { 1, 1.1, 1.2, 1.3, 1.4, 1.5 }, MaxMult = 3, MaxChance = 0.5, RepeatGold = 90,
+	},
+	-- Materiais: caem sempre (nada de sorte) do elemento do inimigo; ficam na bolsa e só descansar guarda
+	Materials = { mob = 1, elite = 2, boss = 5, OilCost = 3 },
+	Feast = { Minutes = 60 }, -- Banquete do Caçador: 1 vez por dia, grátis, dobra a chance do prêmio raro
+	Album = { Goals = { { n = 5, seals = 5 }, { n = 10, title = "colecionador" }, { n = 15, cosmetic = "manto" }, { n = 20, frame = "dourada" } } },
+	Referral = { Seals = 5, Max = 10, Emote = "danca" },
+	-- Primeira luta: o 1º inimigo ensina a Esquiva (um golpe por vez) e cai em 3 ataques; o 2º ensina Parry, técnica, Break e captura
+	Lesson = { First = "pluma", FirstHP = 0.26, FirstHit = 0.6, SecondPosture = 0.6, WaitTurns = 5, FallSeconds = 1.1, EnterSeconds = 1.2 },
+	Pouch = { Loss = 0.5 }, -- parte da bolsa que se perde ao desistir depois de uma derrota
+	-- efeitos dos galhos de Focus (Logic/Focus conta os mesmos números no texto)
+	Focus = { EnterHeal = 0.10, FirstTechPosture = 10, InstinctDamage = 1.25, WallShield = 0.25, FurySecondHit = 0.5 },
+	Relics = { LearnWins = 15, MaxLearned = 2 }, -- vitórias com a relíquia equipada até a passiva poder ir para uma carta
+	Field = { Speed = 1.10, Gather = 1.10 }, -- cartas do deck que ajudam no mapa
 	ParryAudit = { MinSamples = 60, SuspiciousStdDevMs = 6 },
 	HonorDuel = { Enabled = false }, LootDeck = { Enabled = false },
 	SyncRate = {
@@ -65,5 +85,11 @@ local B = {
 	Inventory = { MaxCards = 120, MaxMaterials = 99 },
 	World = { MaxElites = 3, MobRespawnSeconds = 25, DayLengthSeconds = 600, NpcActiveRadius = 160 },
 	Monetization = { PaidSummonEnabled = false, DoubleDrop = { Enabled = false, ChanceMultiplier = 2, MaxChance = 0.5 }, DoubleGains = { Enabled = false, Multiplier = 2 } },
+	-- ===== Obra C: save, loja e operação =====
+	Daily = { Gold = 300, Seals = 3, BoardSize = 5, RefreshSeconds = 60 }, -- Memória do Dia: prêmio da 1ª vitória; linhas do placar; de quanto em quanto tempo ele é lido
+	Passes = { BackpackCards = 80, GainsMultiplier = 2 }, -- Mochila+: cartas a mais na coleção; Ganhos 2x
+	-- Mapa vivo (obra B2). CrowdFrom = daí em diante, cada pessoa na área abre mais CrowdStep de vaga, até CrowdMax.
+	-- SwapDistance = a esta distância de todo mundo uma criatura pode ser trocada sem ninguém ver.
+	Map = { CrowdFrom = 2, CrowdStep = 0.6, CrowdMax = 11, SwapDistance = 75, SleepChance = 0.45, RadarRange = 220 },
 }
 return table.freeze(B)

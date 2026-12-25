@@ -1,10 +1,10 @@
 --!strict
 -- Plugin de exemplo: dono do evento NetworkTest. Só existe no Studio.
-local RS = game:GetService("ReplicatedStorage")
 local Router = require(script.Parent.Parent.Core.NetworkRouter)
 local Bus = require(script.Parent.Parent.Core.EventBus)
-local M = { Flag = nil }
+local M = {}
 function M.start()
+	if not game:GetService("RunService"):IsStudio() then return end -- ferramenta de teste: no jogo publicado este Remote não existe
 	local emit = Bus.claim("NetworkTest")
 	Router.register("NetworkTest", {
 		limit = { MaxRequests = 2, WindowSeconds = 1 },

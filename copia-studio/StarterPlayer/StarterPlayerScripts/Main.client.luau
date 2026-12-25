@@ -6,8 +6,11 @@ local loaded: { [string]: any } = {}
 _G.CPC = loaded
 local list = folder:GetChildren()
 table.sort(list, function(a, b) return a.Name < b.Name end)
+-- ferramentas de teste não chegam nem a carregar no jogo publicado
+local DEV: { [string]: boolean } = { TestPanel = true, SpriteGallery = true, ParryLab = true, Z_Boot = true }
+local studio = game:GetService("RunService"):IsStudio()
 for _, m in list do
-	if m:IsA("ModuleScript") then
+	if m:IsA("ModuleScript") and (studio or not DEV[m.Name]) then
 		local ok, mod = pcall(require, m)
 		if ok then
 			loaded[m.Name] = mod

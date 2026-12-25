@@ -6,4 +6,9 @@ return table.freeze({
 	PerfectParryLanded = "PerfectParryLanded", FocusNodeUnlocked = "FocusNodeUnlocked",
 	TalentChosen = "TalentChosen", PartyChanged = "PartyChanged", ContractFinished = "ContractFinished",
 	LevelUp = "LevelUp", NetworkTest = "NetworkTest", DayChanged = "DayChanged",
+	GoldFlow = "GoldFlow", -- (player, delta, source) dono: DataService
+	SlotChanged = "SlotChanged", -- (player, slotId) dono: DataService. Trocou de aventura
+	PastChosen = "PastChosen", -- (player, past) dono: StoryService
+	RareDrop = "RareDrop", -- (player, kind, id, paidOrigin) dono: CombatService
+	FriendLevel = "FriendLevel", -- (player, npc, level) dono: StoryService
 })

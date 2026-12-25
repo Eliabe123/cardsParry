@@ -1,5 +1,6 @@
 --!strict
--- Painel do mundo: nível, XP e bolsa; o objetivo da vez com seta e distância; o nome do lugar ao entrar nele;
+-- Painel do mundo: nível, XP e bolsa; o objetivo da vez com seta e distância; o Faro (carta que aponta pista, Elite ou espécie seguida);
+-- o nome do lugar ao entrar nele;
 -- e as marcas no mundo ("!" em quem tem contrato, brilho nas pistas).
 local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
@@ -12,12 +13,15 @@ local UI = require(Lib.UI)
 local Sfx = require(Lib.Sfx)
 local Fx = require(Lib.PixelFx)
 local Icons = require(Lib.Icons)
+local Sense = require(Lib.WorldSense)
 local Text = require(RS.Shared.Configs.Text)
 local Story = require(RS.Shared.Configs.Story)
 local W = require(RS.Shared.Configs.World)
 local Enemies = require(RS.Shared.Configs.Enemies)
 local Cards = require(RS.Shared.Configs.Cards)
 local CM = require(RS.Shared.Logic.CombatMath)
+local Rules = require(RS.Shared.Logic.WorldRules)
+local Friend = require(RS.Shared.Logic.FriendRules)
 local B = require(RS.Shared.Configs.BalanceConfig)
 local Data = require(script.Parent.DataController)
 local Interact = require(script.Parent.Interact)
@@ -34,6 +38,16 @@ end
 local function flat(a: Vector3, b: Vector3): number return (Vector3.new(a.X, 0, a.Z) - Vector3.new(b.X, 0, b.Z)).Magnitude end
 
 -- o que fazer agora: (título, linha de baixo, ponto no mapa)
+-- pedido de amizade aceito. done = só os que já dá para contar a quem pediu
+local function favor(s: any, done: boolean): (string?, string?, Vector3?)
+	for npc, n in Story.Npcs do
+		local f = s.friendship[npc]
+		local q = if type(f) == "table" and f.quest and not Friend.blocked(s, npc) then (Friend.next(s, npc)) else nil
+		if q and Friend.ready(s, npc, os.time()) then return Text.pick(q.title), L("Conte para ", "Go tell ") .. n.name, Sense.npc(npc) end
+		if q and not done then return L("Pedido: ", "Request: ") .. n.name, Text.pick(q.task), q.need.pos end
+	end
+	return nil, nil, nil
+end
 function H.goal(s: any, from: Vector3): (string?, string?, Vector3?)
 	for _, want in { "hunt", "ready", "active" } do
 		for _, cid in Story.Order do
@@ -41,7 +55,7 @@ function H.goal(s: any, from: Vector3): (string?, string?, Vector3?)
 			if st and (st.state == want or (want == "ready" and st.state == "rolling")) then
 				local title = Text.pick(ct.title)
 				if want == "hunt" then return title, L("Enfrente ", "Face ") .. Text.pick(Cards.Species[ct.target.species].name), ct.site end
-				if want == "ready" then return title, L("Decida com ", "Decide with ") .. Story.Npcs[ct.npc].name, W.Npcs[ct.npc].pos end
+				if want == "ready" then return title, L("Decida com ", "Decide with ") .. Story.Npcs[ct.npc].name, Sense.npc(ct.npc) end
 				local n, best, bd = 0, nil :: Vector3?, math.huge
 				for i, clue in ct.clues do
 					if st.clues[tostring(i)] then n += 1
@@ -51,9 +65,11 @@ function H.goal(s: any, from: Vector3): (string?, string?, Vector3?)
 			end
 		end
 	end
+	local ft, fs, fp = favor(s, true)
+	if ft then return ft, fs, fp end
 	for _, cid in Story.Order do
 		local ct, st = Story.Contracts[cid], s.contracts[cid]
-		if (not st or st.state == "none") and s.trainer.level >= ct.level then return L("Alguém precisa de você", "Someone needs you"), L("Fale com ", "Talk to ") .. Story.Npcs[ct.npc].name, W.Npcs[ct.npc].pos end
+		if (not st or st.state == "none") and s.trainer.level >= ct.level then return L("Alguém precisa de você", "Someone needs you"), L("Fale com ", "Talk to ") .. Story.Npcs[ct.npc].name, Sense.npc(ct.npc) end
 	end
 	for _, b in BOSSES do
 		if (s.stats.bossWins[b] or 0) < 1 then
@@ -61,19 +77,51 @@ function H.goal(s: any, from: Vector3): (string?, string?, Vector3?)
 			local nm = Text.pick((def :: any).name or Cards.Species[def.species].name)
 			local ok = Enemies.canFace(b, s.trainer.level, s.stats.bossWins)
 			if ok then return nm, L("Desafie o chefe", "Challenge the boss"), W.Bosses[b].pos end
-			return L("Fique mais forte", "Grow stronger"), ("%s  %d/%d"):format(L("Nível para ", "Level for ") .. nm, s.trainer.level, def.needLevel), nil
+			ft, fs, fp = favor(s, false) -- o pedido de um amigo ocupa a espera até o próximo Chefe
+			if ft then return ft, fs, fp end
+			return L("Fique mais forte", "Grow stronger"), ("%s %d/%d  %s"):format(L("Nível", "Level"), s.trainer.level, def.needLevel, nm), nil
 		end
 	end
+	ft, fs, fp = favor(s, false)
+	if ft then return ft, fs, fp end
 	return L("Memória do Dia", "Memory of the Day"), L("Veja na fogueira", "Check the campfire"), W.Fires.village.pos
 end
 
-local function place(p: Vector3): (string?, string?)
+-- o lugar e o que esperar dele: os níveis que a pessoa vai encontrar de verdade (a área acompanha quem chega) e a hora que muda as espécies
+function H.place(p: Vector3, level: number): (string?, string?)
 	for id, b in W.Bosses do if flat(p, b.pos) < 38 then return Text.pick(b.name), L("Território de chefe", "Boss territory") end end
 	if flat(p, W.Village.center) < W.Village.radius then return Text.pick(W.Village.name), L("Aqui ninguém ataca você", "Nobody attacks you here") end
 	local best, bk = nil :: any, 1
 	for _, z in W.Zones do local k = flat(p, z.center) / z.radius if k < bk then best, bk = z, k end end
-	if best then return Text.pick(best.name), L("Criaturas nível ", "Creatures level ") .. best.level[1] .. " a " .. best.level[2] end
-	return nil, nil
+	if not best then return nil, nil end
+	local lo, hi = Rules.zoneLevel(best, Enemies.wildLevel, level)
+	local when = Rules.moment(RS:GetAttribute("Night") == true, RS:GetAttribute("Weather") == "Storm")
+	return Text.pick(best.name), (if lo == hi then L("Criaturas nível ", "Creatures level ") .. lo else L(("Criaturas nível %d a %d"):format(lo, hi), ("Creatures level %d to %d"):format(lo, hi)))
+		.. (if when == "night" then L("  ·  noite", "  ·  night") elseif when == "storm" then L("  ·  tempestade", "  ·  storm") else "")
+end
+
+-- Faro: o que está mais perto entre pista aberta, Elite e espécie seguida. Devolve o nome e onde está.
+-- skip = pista que a seta do objetivo já mostra
+function H.sniff(s: any, from: Vector3, skip: Vector3?): (string?, Vector3?)
+	local pings: { Rules.Ping } = {}
+	for _, c in CollectionService:GetTagged("Clue") do
+		if not c:IsA("BasePart") then continue end
+		local cs = s.contracts[c:GetAttribute("ContractId") :: string]
+		if not cs or cs.state ~= "active" or cs.clues[tostring(c:GetAttribute("ClueIndex"))] then continue end
+		if skip and flat(c.Position, skip) < 3 then continue end
+		table.insert(pings, { kind = "clue", dist = flat(c.Position, from), id = c })
+	end
+	local tracked = s.album.tracked
+	for _, c in CollectionService:GetTagged("Creature") do
+		if not c:IsA("BasePart") or c:GetAttribute("Boss") or c:GetAttribute("Engaged") or c:GetAttribute("Leaving") or Sense.foreign(c) then continue end
+		local wanted = tracked ~= nil and c:GetAttribute("Species") == tracked
+		if wanted or c:GetAttribute("Elite") then table.insert(pings, { kind = if wanted then "tracked" else "elite", dist = flat(c.Position, from), id = c }) end
+	end
+	local best = Rules.radar(pings, B.Map.RadarRange)
+	if not best then return nil, nil end
+	local at = best.id :: BasePart
+	local name = if best.kind == "clue" then L("Pista", "Clue") elseif best.kind == "elite" then Sense.eliteName(at:GetAttribute("Elite") :: string) else Text.pick(Cards.Species[tracked].name)
+	return name, at.Position
 end
 
 function H.start()
@@ -87,7 +135,7 @@ function H.start()
 	end)
 	local gui = UI.gui("WorldHud", 5)
 	UI.scaleToFit(gui, 820, 400)
-	local col = UI.frame(gui, { Size = UDim2.fromOffset(196, 100), BackgroundTransparency = 1 })
+	local col = UI.frame(gui, { Size = UDim2.fromOffset(196, 134), BackgroundTransparency = 1 })
 	local function dock() local _, h = UI.topbar(gui) col.Position = UDim2.fromOffset(8, math.max(8, h + 2)) end
 	dock()
 	pcall(function() GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(dock) end)
@@ -104,11 +152,28 @@ function H.start()
 	local xp = UI.bar(st, T.parry, { Position = UDim2.fromOffset(46, 26), Size = UDim2.fromOffset(116, 11) })
 	-- objetivo
 	local ob = UI.panel(col, { Size = UDim2.fromOffset(196, 44), Position = UDim2.fromOffset(0, 50), BackgroundTransparency = 0.15, Visible = false })
-	local arrow = UI.frame(ob, { Size = UDim2.fromOffset(28, 28), Position = UDim2.fromOffset(6, 8), BackgroundTransparency = 1 })
 	-- seta em pixel, em oito direções: dois desenhos (reta e na diagonal) girados de 90 em 90 graus
-	local straight, diagonal = Icons.put(arrow, "north", 28, UDim2.new()), Icons.put(arrow, "northeast", 28, UDim2.new())
+	local function newArrow(parent: Instance, size: number, pos: UDim2): (Frame, (Vector3, Vector3) -> ())
+		local f = UI.frame(parent, { Size = UDim2.fromOffset(size, size), Position = pos, BackgroundTransparency = 1 })
+		local straight, diagonal = Icons.put(f, "north", size, UDim2.new()), Icons.put(f, "northeast", size, UDim2.new())
+		return f, function(from: Vector3, target: Vector3)
+			local cf = workspace.CurrentCamera.CFrame
+			local to = target - from
+			local ahead = Vector3.new(cf.LookVector.X, 0, cf.LookVector.Z)
+			if ahead.Magnitude < 0.01 then return end
+			local step = math.floor(math.deg(math.atan2(to:Dot(cf.RightVector), to:Dot(ahead.Unit))) / 45 + 0.5) % 8
+			straight.Visible, diagonal.Visible = step % 2 == 0, step % 2 == 1
+			f.Rotation = math.floor(step / 2) * 90
+		end
+	end
+	local arrow, aim = newArrow(ob, 28, UDim2.fromOffset(6, 8))
 	local ot = UI.label(ob, "", { Size = UDim2.fromOffset(152, 18), Position = UDim2.fromOffset(42, 4), Font = T.fontBold, TextSize = 13, TextColor3 = T.accent, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
 	local os_ = UI.label(ob, "", { Size = UDim2.fromOffset(152, 16), Position = UDim2.fromOffset(42, 22), TextSize = 12, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
+	-- Faro: só aparece com a carta certa no deck e com algo por perto
+	local rd = UI.panel(col, { Size = UDim2.fromOffset(196, 30), Position = UDim2.fromOffset(0, 100), BackgroundTransparency = 0.15, Visible = false })
+	UI.tint(rd, T.trap)
+	local _, sniff = newArrow(rd, 20, UDim2.fromOffset(10, 5))
+	local rt = UI.label(rd, "", { Size = UDim2.fromOffset(152, 20), Position = UDim2.fromOffset(42, 5), TextSize = 12, Font = T.fontBold, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
 	-- nome do lugar
 	local zone = UI.frame(gui, { Size = UDim2.fromOffset(420, 64), Position = UDim2.new(0.5, -210, 0.17, 0), BackgroundTransparency = 0.35, BackgroundColor3 = T.bg, Visible = false })
 	UI.new("UIGradient", zone, { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0), NumberSequenceKeypoint.new(0.7, 0), NumberSequenceKeypoint.new(1, 1) }) })
@@ -138,6 +203,8 @@ function H.start()
 	end
 
 	local goalPos: Vector3? = nil
+	local radarPos: Vector3? = nil
+	local radarName = ""
 	local lastGoal = ""
 	local lastGold = nil :: number?
 	local function refresh()
@@ -206,8 +273,19 @@ function H.start()
 				end
 				lastGoal = key
 			end
+			-- Faro
+			local rn, rp: Vector3? = nil, nil
+			if s.tutorialDone == true and Sense.carries("radar") then rn, rp = H.sniff(s, p, if a then g else nil) end
+			radarPos = rp
+			rd.Visible = rp ~= nil
+			rd.Position = UDim2.fromOffset(0, if ob.Visible then 100 else 50)
+			if rn and rp then
+				rt.Text = rn .. ("   %d m"):format(math.floor(flat(p, rp) * 0.28 + 0.5))
+				if rn ~= radarName then UI.tint(rd, T.accent) UI.tint(rd, T.trap, 1.2) Sfx.play("hover", 0.02, 1.2) end
+			end
+			radarName = rn or ""
 			-- lugar: precisa ficar um instante nele para o nome aparecer
-			local zname, zsub = place(p)
+			local zname, zsub = H.place(p, s.trainer.level)
 			if zname and zname ~= lastPlace then
 				placeAt += 0.25
 				if placeAt >= 0.75 and not telling then lastPlace = zname placeAt = 0 banner(zname, zsub or "") end
@@ -216,20 +294,9 @@ function H.start()
 	end)
 	RunService.RenderStepped:Connect(function()
 		local t = os.clock()
-		if ob.Visible and goalPos then
-			local p = rootPos()
-			local cam = workspace.CurrentCamera
-			if p then
-				local to = goalPos - p
-				local look, right = cam.CFrame.LookVector, cam.CFrame.RightVector
-				local fx = Vector3.new(look.X, 0, look.Z)
-				if fx.Magnitude > 0.01 then
-					local step = math.floor(math.deg(math.atan2(to:Dot(right), to:Dot(fx.Unit))) / 45 + 0.5) % 8
-					straight.Visible, diagonal.Visible = step % 2 == 0, step % 2 == 1
-					arrow.Rotation = math.floor(step / 2) * 90
-				end
-			end
-		end
+		local here = if ob.Visible or rd.Visible then rootPos() else nil
+		if here and ob.Visible and goalPos then aim(here, goalPos) end
+		if here and rd.Visible and radarPos then sniff(here, radarPos) end
 		for c, m in marks do
 			m.part.Position = (c :: BasePart).Position + Vector3.new(0, 2 + math.sin(t * 2.4) * 0.35, 0)
 			m.dot.Rotation = 45 + math.sin(t * 1.2) * 20

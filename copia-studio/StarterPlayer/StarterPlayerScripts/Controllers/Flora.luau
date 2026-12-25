@@ -6,6 +6,7 @@ local UserInputService = game:GetService("UserInputService")
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local W = require(RS.Shared.Configs.World)
+local Sense = require(script.Parent.Parent.Lib.WorldSense)
 local F = {}
 local rgb = Color3.fromRGB
 local CELL = 4
@@ -79,8 +80,20 @@ function F.start()
 	folder.Name = "Flora"
 	folder.Parent = workspace
 	local lp = Players.LocalPlayer
-	local radius = if UserInputService.PreferredInput == Enum.PreferredInput.Touch then 30 else 50
+	local full = if UserInputService.PreferredInput == Enum.PreferredInput.Touch then 30 else 50
+	local radius, slack = full, 8 -- slack: folga antes de recolher uma planta que ficou para trás
 	local lastX, lastZ = math.huge, math.huge
+	-- "Menos efeitos": metade da área plantada, na hora. O que sobra é apagado, não só escondido
+	Sense.onLess(function(less)
+		radius, slack = if less then math.floor(full * 0.7) else full, if less then 1 else 8
+		lastX, lastZ = math.huge, math.huge
+		if less then
+			task.delay(0.5, function()
+				if not Sense.less() then return end
+				for i = #free, 1, -1 do for _, q in free[i].parts do q:Destroy() end free[i] = nil end
+			end)
+		end
+	end)
 	local acc = 0
 	RunService.Heartbeat:Connect(function(dt)
 		acc += dt
@@ -92,7 +105,7 @@ function F.start()
 		if math.abs(p.X - lastX) + math.abs(p.Z - lastZ) > CELL then
 			lastX, lastZ = p.X, p.Z
 			for key, c in live do
-				if (c.pos.X - p.X) ^ 2 + (c.pos.Z - p.Z) ^ 2 > (radius + 8) ^ 2 then
+				if (c.pos.X - p.X) ^ 2 + (c.pos.Z - p.Z) ^ 2 > (radius + slack) ^ 2 then
 					live[key] = nil
 					for _, q in c.parts do q.CFrame = AWAY end
 					table.insert(free, c)

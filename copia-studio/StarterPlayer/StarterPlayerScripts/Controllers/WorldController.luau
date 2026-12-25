@@ -1,114 +1,215 @@
 --!strict
 -- Desenha as criaturas do mapa como sprites. Interpola o movimento do servidor para ficar liso.
+-- A Elite tem cor própria na luz, no anel e no nome; quem dorme ou bebe água mostra; a caçada dos outros nem aparece.
 local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
 local RS = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 local Lib = script.Parent.Parent.Lib
 local UI = require(Lib.UI)
+local Fx = require(Lib.PixelFx)
 local Animator = require(Lib.SpriteAnimator)
+local Sense = require(Lib.WorldSense)
+require(Lib.WorldPoses)
 local Text = require(RS.Shared.Configs.Text)
 local Cards = require(RS.Shared.Configs.Cards)
 local Enemies = require(RS.Shared.Configs.Enemies)
+local World = require(RS.Shared.Configs.World)
 local Net = require(RS.Shared.NetClient)
 local Data = require(script.Parent.DataController)
 local W = {}
-local views: { [BasePart]: { part: Part, an: any, bb: BillboardGui, last: Vector3, label: TextLabel?, tint: Color3, hidden: boolean, extra: { Instance }, tagFor: () -> string } } = {}
+type View = {
+	part: Part, an: any, bb: BillboardGui, label: TextLabel, tip: TextLabel?, zzz: TextLabel?, tint: Color3, elite: any?, light: PointLight?, ring: Part?,
+	hidden: boolean, foreign: boolean, engaged: boolean, leaving: boolean, alert: boolean, asleep: boolean, drinking: boolean, nextFx: number, tagFor: () -> string,
+}
+local views: { [BasePart]: View } = {}
 local ALERT = Color3.fromRGB(255, 90, 90)
+local NEAR_NAME, NEAR_TIP, NEAR_FX = 60, 26, 70 -- passos: nome, dica da Elite, brilho em volta
 local folder: Folder
+local lp = Players.LocalPlayer
+local FLAT = CFrame.Angles(0, 0, math.rad(90)) -- cilindro deitado no chão
 
-local function attach(src: BasePart)
-	if views[src] then return end
+local function myLevel(): number
+	local me = Data.slot()
+	return if me then me.trainer.level else 1
+end
+
+local function attach(src: BasePart, born: boolean)
+	if views[src] or not src.Parent then return end
 	local species = src:GetAttribute("Species")
-	if type(species) ~= "string" then return end
+	if type(species) ~= "string" or not Cards.Species[species] then return end
 	local sp = Cards.Species[species]
 	local view = Instance.new("Part")
 	view.Name = "CreatureView"
-	view.Anchored = true view.CanCollide = false view.Transparency = 1 view.Size = Vector3.one
+	view.Anchored = true view.CanCollide = false view.CanQuery = false view.CanTouch = false view.Transparency = 1 view.Size = Vector3.one
 	view.Position = src.Position
 	view.Parent = folder
 	local size = (src:GetAttribute("Size") :: number?) or 6
-	local elite = src:GetAttribute("Elite")
+	local kind = src:GetAttribute("Elite") :: string?
+	local elite = kind and Enemies.Elites[kind]
 	local bb, an = Animator.billboard(view, { kind = "creature", species = species }, size, size * 0.3, true)
 	bb.Parent = view
-	local extra: { Instance } = {}
-	local label
 	-- o nível acompanha o jogador até o teto da área, então o nome é refeito quando ele sobe
 	local function tagFor(): string
-		local me = Data.slot()
-		local tag = Text.pick(sp.name) .. "  " .. Text.get("lv") .. " " .. Enemies.wildLevel((src:GetAttribute("Level") :: number?) or 1, src:GetAttribute("Top") :: number?, if me then me.trainer.level else 1)
+		local tag = Text.pick(sp.name) .. "  " .. Text.get("lv") .. " " .. Enemies.wildLevel((src:GetAttribute("Level") :: number?) or 1, src:GetAttribute("Top") :: number?, myLevel())
 		if src:GetAttribute("Boss") then tag = "★ " .. tag end
-		if elite then tag = Text.get("elite") .. " " .. Text.get(elite :: string) .. "\n" .. tag end
+		if kind then tag = Sense.eliteName(kind) .. "\n" .. tag end
 		return tag
 	end
-	local tag = tagFor()
-	label = UI.label(an.holder, tag, { Size = UDim2.new(1.6, 0, 0.2, 0), Position = UDim2.new(-0.3, 0, -0.26, 0), TextXAlignment = Enum.TextXAlignment.Center, TextScaled = true, Font = UI.T.fontBold, TextColor3 = if elite then Color3.fromRGB(255, 110, 110) else UI.T.text, TextStrokeTransparency = 0.3 })
+	local tint = if elite then elite.color else UI.T.text
+	local label = UI.label(an.holder, tagFor(), {
+		Size = UDim2.new(1.6, 0, if elite then 0.26 else 0.2, 0), Position = UDim2.new(-0.3, 0, if elite then -0.38 else -0.26, 0),
+		TextXAlignment = Enum.TextXAlignment.Center, TextScaled = true, Font = UI.T.fontBold, TextColor3 = tint, TextStrokeTransparency = 0.3, Visible = false,
+	})
+	local v: View = {
+		part = view, an = an, bb = bb, label = label, tint = tint, elite = elite, hidden = false, foreign = Sense.foreign(src),
+		engaged = src:GetAttribute("Engaged") == true, leaving = src:GetAttribute("Leaving") == true, alert = src:GetAttribute("Alert") == true,
+		asleep = src:GetAttribute("Asleep") == true, drinking = src:GetAttribute("Drinking") == true, nextFx = 0, tagFor = tagFor,
+	}
 	if elite then
-		local l = Instance.new("PointLight") l.Color = Color3.fromRGB(255, 70, 70) l.Range = 22 l.Brightness = 2.5 l.Parent = view
-		table.insert(extra, l)
-		local ring = Instance.new("Part") ring.Anchored = true ring.CanCollide = false ring.Shape = Enum.PartType.Cylinder ring.Size = Vector3.new(0.2, size * 0.9, size * 0.9) ring.Color = Color3.fromRGB(255, 60, 60) ring.Material = Enum.Material.Neon ring.Transparency = 0.5
-		ring.CFrame = CFrame.new(src.Position.X, 0.7, src.Position.Z) * CFrame.Angles(0, 0, math.rad(90)) ring.Parent = view
-		table.insert(extra, ring)
+		-- de perto, a dica diz o que esperar dela antes de a luta começar
+		v.tip = UI.label(an.holder, Text.pick(elite.tip), { Size = UDim2.new(2.2, 0, 0.1, 0), Position = UDim2.new(-0.6, 0, -0.11, 0), TextXAlignment = Enum.TextXAlignment.Center, TextScaled = true, TextStrokeTransparency = 0.3, Visible = false })
+		local l = Instance.new("PointLight") l.Color = elite.color l.Range = 22 l.Brightness = 2.5 l.Enabled = not Sense.less() l.Parent = view
+		local ring = Instance.new("Part") ring.Name = "Aura" ring.Anchored = true ring.CanCollide = false ring.CanQuery = false ring.CanTouch = false ring.CastShadow = false
+		ring.Shape = Enum.PartType.Cylinder ring.Size = Vector3.new(0.2, size * 0.9, size * 0.9) ring.Color = elite.color ring.Material = Enum.Material.Neon ring.Transparency = 0.5
+		ring.CFrame = CFrame.new(src.Position.X, 0.7, src.Position.Z) * FLAT ring.Parent = view
+		v.light, v.ring = l, ring
 	end
-	views[src] = { part = view, an = an, bb = bb, last = src.Position, label = label, tint = label.TextColor3, hidden = false, extra = extra, tagFor = tagFor }
+	views[src] = v
+	local function rest() an:setBase(if v.asleep then "sleep" elseif v.drinking then "drink" else "idle") end
+	rest()
+	-- a peça some junto com as ligações dela, então não precisa desligar uma por uma
+	local function on(name: string, fn: (boolean) -> ()) src:GetAttributeChangedSignal(name):Connect(function() fn(src:GetAttribute(name) == true) end) end
+	on("Engaged", function(x) v.engaged = x end)
+	on("Alert", function(x) v.alert = x end)
+	on("Asleep", function(x)
+		v.asleep = x
+		rest()
+		if not x and not v.hidden then an:play("look") end -- acordou: susto e uma olhada em volta
+	end)
+	on("Drinking", function(x) v.drinking = x rest() end)
+	on("Leaving", function(x)
+		if not x then return end
+		v.leaving = true
+		UI.tween(bb, 1, { Size = UDim2.fromScale(0, 0) }, Enum.EasingStyle.Quad)
+		if v.ring then UI.tween(v.ring, 0.8, { Transparency = 1 }) end
+		if v.light then v.light.Enabled = false end
+	end)
+	src:GetAttributeChangedSignal("Owner"):Connect(function() v.foreign = Sense.foreign(src) end)
+	if born and not v.engaged and not v.foreign then an:play("appear") end
 end
 local function detach(src: BasePart)
 	local v = views[src]
 	if v then v.an:untrack() v.part:Destroy() views[src] = nil end
 end
 
+-- a caçada de outra pessoa: sem desenho e sem botão nesta tela (o Roblox mostra um botão por vez, e o dela tomaria o lugar do meu)
+local function owners()
+	for src, v in views do
+		if src:GetAttribute("Owner") == nil then continue end
+		v.foreign = Sense.foreign(src)
+		local pp = src:FindFirstChildOfClass("ProximityPrompt")
+		if not pp then continue end
+		local want = not v.foreign and not v.engaged and not v.leaving
+		if pp.Enabled ~= want then pp.Enabled = want end
+	end
+end
+
 function W.start()
 	folder = Instance.new("Folder") folder.Name = "CreatureViews" folder.Parent = workspace
-	CollectionService:GetInstanceAddedSignal("Creature"):Connect(function(i) if i:IsA("BasePart") then task.defer(attach, i) end end)
+	CollectionService:GetInstanceAddedSignal("Creature"):Connect(function(i) if i:IsA("BasePart") then task.defer(attach, i, true) end end)
 	CollectionService:GetInstanceRemovedSignal("Creature"):Connect(function(i) if i:IsA("BasePart") then detach(i) end end)
-	for _, i in CollectionService:GetTagged("Creature") do if i:IsA("BasePart") then attach(i) end end
-	local lp = Players.LocalPlayer
-	-- subiu de nível: as criaturas do mapa acompanham, e o nome delas também
-	local lastLevel = 0
+	for _, i in CollectionService:GetTagged("Creature") do if i:IsA("BasePart") then attach(i, false) end end
+	Sense.onLess(function(less)
+		Fx.less = less or Data.settings().reducedFlash == true
+		for _, v in views do if v.light then v.light.Enabled = not less and not v.hidden and not v.leaving end end
+	end)
+	-- subiu de nível ou trocou de idioma: o nome das criaturas acompanha
+	local lastKey = ""
 	task.spawn(function()
 		while true do
-			task.wait(1)
-			local me = Data.slot()
-			local lv = if me then me.trainer.level else 1
-			if lv ~= lastLevel then
-				lastLevel = lv
-				for _, v in views do if v.label then v.label.Text = v.tagFor() end end
+			task.wait(0.3)
+			owners()
+			local key = myLevel() .. Text.lang
+			if key ~= lastKey then
+				lastKey = key
+				for _, v in views do
+					v.label.Text = v.tagFor()
+					if v.tip and v.elite then v.tip.Text = Text.pick(v.elite.tip) end
+				end
 			end
 		end
 	end)
 	RunService.RenderStepped:Connect(function(dt)
 		local cam = workspace.CurrentCamera
+		if not cam then return end
+		local now = os.clock()
 		local film = lp:GetAttribute("Cinema") ~= nil
 		local me = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local here = if me then me.Position else nil
+		local ease = 1 - math.exp(-12 * dt)
+		local right = cam.CFrame.RightVector
 		for src, v in views do
 			if not src.Parent then detach(src) continue end
-			local target = src.Position
-			local cur = v.part.Position
-			local nxt = cur:Lerp(target, 1 - math.exp(-12 * dt))
-			v.part.Position = nxt
+			local hide = v.engaged or v.foreign
+			if hide ~= v.hidden then
+				-- some o desenho, não a peça: tirar a peça do mapa apagava a sombra para sempre
+				v.hidden = hide
+				v.bb.Enabled = not hide
+				if v.light then v.light.Enabled = not hide and not Sense.less() end
+				if v.ring then v.ring.Transparency = if hide then 1 else 0.5 end
+			end
+			local target, cur = src.Position, v.part.Position
+			local nxt = cur
+			if (target - cur).Magnitude > 0.01 then
+				nxt = cur:Lerp(target, ease)
+				v.part.Position = nxt
+				if v.ring then v.ring.CFrame = CFrame.new(nxt.X, 0.7, nxt.Z) * FLAT end
+			end
+			if hide then continue end
 			local vel = (nxt - cur) / math.max(dt, 1e-3)
 			local flat = Vector3.new(vel.X, 0, vel.Z)
 			if flat.Magnitude > 0.5 then
-				local d = flat.Unit:Dot(cam.CFrame.RightVector)
+				local d = flat.Unit:Dot(right)
 				if math.abs(d) > 0.2 then v.an:setMirror(d < 0) end -- a arte olha para a direita
 				v.an.rate = math.clamp(flat.Magnitude / 7, 0.6, 1.6)
 				v.an:play("walk")
-			else
-				if v.an.pose == "walk" then v.an:play("idle") end
-			end
-			local engaged = src:GetAttribute("Engaged") == true
-			if engaged ~= v.hidden then
-				-- some o desenho, não a peça: tirar a peça do mapa apagava a sombra para sempre
-				v.hidden = engaged
-				v.bb.Enabled = not engaged
-				for _, e in v.extra do if e:IsA("PointLight") then e.Enabled = not engaged else (e :: BasePart).Transparency = if engaged then 1 else 0.5 end end
-			end
-			if not engaged and v.extra[2] then (v.extra[2] :: BasePart).CFrame = CFrame.new(nxt.X, 0.7, nxt.Z) * CFrame.Angles(0, 0, math.rad(90)) end
+			elseif v.an.pose == "walk" then v.an:play("idle") end
+			local dist = if here then (here - nxt).Magnitude else math.huge
 			-- nome só de perto: de longe vira poluição
-			if v.label then v.label.Visible = not film and me ~= nil and (me.Position - nxt).Magnitude < 60 end
-			if v.label then v.label.TextColor3 = if src:GetAttribute("Alert") then ALERT else v.tint end
+			local named = not film and not v.leaving and dist < NEAR_NAME
+			if v.label.Visible ~= named then v.label.Visible = named end
+			if named then
+				local color = if v.alert then ALERT else v.tint
+				if v.label.TextColor3 ~= color then v.label.TextColor3 = color end
+			end
+			if v.tip then
+				local show = named and dist < NEAR_TIP
+				if v.tip.Visible ~= show then v.tip.Visible = show end
+			end
+			-- dormindo: "z z z" que cresce e recomeça
+			local snore = v.asleep and named
+			if snore and not v.zzz then v.zzz = UI.label(v.an.holder, "z", { Size = UDim2.new(0.5, 0, 0.16, 0), Position = UDim2.new(0.66, 0, 0.02, 0), TextScaled = true, Font = UI.T.fontBold, TextStrokeTransparency = 0.4, TextColor3 = Color3.fromRGB(186, 206, 255) }) end
+			if v.zzz then
+				v.zzz.Visible = snore
+				if snore then v.zzz.Text = ({ "z", "z z", "z z z" })[math.floor(now / 0.7) % 3 + 1] end
+			end
+			if v.drinking then
+				local d = (World.Pond.center - nxt):Dot(right)
+				if math.abs(d) > 2 then v.an:setMirror(d < 0) end -- de frente para a água
+			end
+			if now >= v.nextFx and dist < NEAR_FX and not film then
+				if v.elite then
+					v.nextFx = now + (if Sense.less() then 2.4 else 1.1)
+					Fx.burst(nxt, v.elite.color, 5, 7, { up = true, life = 0.9 })
+				elseif v.drinking then
+					v.nextFx = now + 1.7
+					local to = Vector3.new(World.Pond.center.X - nxt.X, 0, World.Pond.center.Z - nxt.Z)
+					if to.Magnitude > 1 then Fx.burst(Vector3.new(nxt.X, 1, nxt.Z) + to.Unit * 2.4, Color3.fromRGB(150, 214, 250), 4, 4, { up = true, life = 0.5 }) end
+				end
+			end
 		end
 	end)
-	Net.on("WorldNotice", function(d) UI.toast(if type(d.text) == "table" then require(game:GetService("ReplicatedStorage").Shared.Configs.Text).pick(d.text) else d.text, UI.T.accent, 3) end)
+	Net.on("WorldNotice", function(d) UI.toast(if type(d.text) == "table" then Text.pick(d.text) else d.text, UI.T.accent, 3) end)
 end
 return W

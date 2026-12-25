@@ -455,7 +455,7 @@ function A.palette(id: string, shiny: boolean?): { [string]: { number } }
 end
 -- ============ Treinador e NPCs: 28x28, cabeça grande, braço que muda por pose ============
 -- materiais: 1 pele, 2 cabelo, 3 roupa, 4 calça, 5 couro/arma
-export type Look = { skin: { number }, hair: { number }, outfit: { number }, style: number, prop: string? }
+export type Look = { skin: { number }, hair: { number }, outfit: { number }, style: number, prop: string?, leaves: boolean? }
 local TN = 28
 local function leg(c: Ctx, x: number, lift: number, fwd: number)
 	line(c, x, 21, x + fwd * 0.5, 24 - lift, 4, 2, 2)
@@ -474,7 +474,10 @@ function A.trainerGrid(look: Look, v: string, e: string, ph: number): { string }
 	local s = if ph == 2 then 1 else 0
 	local bob = if v == "kneel" then 3 elseif v == "crouch" then 2 else 0
 	-- capa curta atrás (balança com ph)
-	poly(c, { 9, 15 + bob, 5 - s, 23 + bob - s, 8, 24 + bob, 12, 22 + bob }, 3, false, 4)
+	if look.leaves then
+		-- Manto de Folhas: a capa termina em pontas, como folhas penduradas
+		poly(c, { 9, 15 + bob, 3 - s, 20 + bob, 5 - s, 21 + bob, 3 - s, 24 + bob - s, 6, 23.6 + bob, 6.4, 26 + bob, 9, 23.6 + bob, 12, 24 + bob }, 3, false, 4)
+	else poly(c, { 9, 15 + bob, 5 - s, 23 + bob - s, 8, 24 + bob, 12, 22 + bob }, 3, false, 4) end
 	-- braço de trás
 	if v == "cheer" then line(c, 9, 17, 5, 11, 3, 3, 2) ell(c, 5.4, 9.8, 1.2, 1.2, 1)
 	elseif v ~= "aim" and v ~= "fire" then line(c, 9, 17 + bob, 7, 20 + bob, 3, 3, 2) ell(c, 7.4, 21 + bob, 1.2, 1.1, 1) end
@@ -487,9 +490,16 @@ function A.trainerGrid(look: Look, v: string, e: string, ph: number): { string }
 	elseif v == "kneel" then line(c, 10, 25, 6, 26, 4, 3, 2) line(c, 10, 26, 6, 27, 4, 3, 2) poly(c, { 3, 27.6, 3, 24.4, 6, 24.4, 6, 27.6 }, 5) leg(c, 16, 0, 2)
 	else leg(c, 10, 0, 0) leg(c, 14, 0, 0) end
 	-- tronco: casaco, cinto, fivela
-	poly(c, { 8.6, 23 + bob, 9.4, 15 + bob, 18, 15 + bob, 18.8, 23 + bob }, 3, true)
-	line(c, 9, 21 + bob, 18, 21 + bob, 5, 3) sp(c, 14, 21 + bob, "Y") sp(c, 13, 21 + bob, "Y")
-	line(c, 14, 17 + bob, 14, 20 + bob, 3, 4)
+	poly(c, { 8.6, 23 + bob, 9.4, 15 + bob, 18, 15 + bob, 18.8, 23 + bob }, if look.leaves then 5 else 3, true)
+	line(c, 9, 21 + bob, 18, 21 + bob, 5, if look.leaves then 4 else 3) sp(c, 14, 21 + bob, "Y") sp(c, 13, 21 + bob, "Y")
+	if look.leaves then
+		-- duas fileiras de folhas nos ombros, com a nervura clara
+		poly(c, { 7.4, 15 + bob, 20, 15 + bob, 20.4, 19 + bob, 18.6, 18 + bob, 17.4, 20.4 + bob, 15.6, 18 + bob, 14, 20.4 + bob, 12.4, 18 + bob, 10.6, 20.4 + bob, 9, 18 + bob, 7, 19.4 + bob }, 3, true)
+		for i, x in { 8, 11, 15, 18 } do
+			line(c, x, 16 + bob, x + (if i < 3 then -1 else 1), 19 + bob, 3, 1)
+			line(c, x + 1, 17 + bob, x + 1, 18 + bob, 3, 4)
+		end
+	else line(c, 14, 17 + bob, 14, 20 + bob, 3, 4) end
 	if look.prop == "apron" then poly(c, { 10, 24 + bob, 10, 17 + bob, 17.4, 17 + bob, 17.4, 24 + bob }, 5, true)
 		for y = 17 + bob, 23 + bob do for x = 10, 17 do sp(c, x, y, if x >= 16 or y >= 23 + bob then "M" else "N") end end
 		sp(c, 12, 20 + bob, "M") sp(c, 13, 20 + bob, "M") sp(c, 14, 20 + bob, "M")

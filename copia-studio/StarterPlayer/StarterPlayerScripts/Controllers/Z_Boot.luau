@@ -1,8 +1,9 @@
 --!strict
--- Liga os botões de teste de cada Controller. Roda por último (nome começa com Z).
+-- Liga os botões de teste de cada Controller. Roda por último (nome começa com Z). Só no Studio.
 local C = script.Parent
 local M = {}
 function M.start()
+	if not game:GetService("RunService"):IsStudio() then return end
 	task.wait(0.3)
 	local ok, Panel = pcall(require, C.TestPanel)
 	if not ok then return end

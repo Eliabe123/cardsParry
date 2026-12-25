@@ -19,6 +19,7 @@ end
 C.subject = Vector3.zero -- o que a cena está mostrando (o Cutaway abre caminho até aqui)
 local home: CFrame? = nil -- de onde o jogador estava olhando, em relação a ele
 local turn = 0
+local held = false -- uma cena daqui está com a câmera (luta, arena, filme e tela de título têm a delas)
 local function rootPart(): BasePart? local c = Players.LocalPlayer.Character return c and c:FindFirstChild("HumanoidRootPart") :: BasePart? end
 -- luta, arena e filme mandam mais: a cena larga a câmera na hora
 local function busy(): boolean
@@ -33,11 +34,13 @@ local function film(secs: number, at: (number) -> CFrame, done: (() -> ())?)
 	turn += 1
 	local my, from, t0 = turn, cam.CFrame, os.clock()
 	cam.CameraType = Enum.CameraType.Scriptable
+	held = true
 	task.spawn(function()
 		while my == turn do
 			local dt = RunService.RenderStepped:Wait()
 			if my ~= turn then return end
-			if busy() then home = nil return end
+			-- luta ou filme tomou a câmera; sem corpo (renascendo), quem devolve é framed
+			if busy() then home = nil held = rootPart() == nil return end
 			local k = math.min(1, (os.clock() - t0) / secs)
 			cam.CFrame = from:Lerp(at(dt), 1 - (1 - k) ^ 3)
 			if k >= 1 and done then done() return end
@@ -80,6 +83,7 @@ function C.back()
 	if not h or not C.filming() then return end
 	film(0.4, function() local r = rootPart() if r then C.subject = r.Position end return if r then h + r.Position else workspace.CurrentCamera.CFrame end, function()
 		home = nil
+		held = false
 		if not busy() then workspace.CurrentCamera.CameraType = Enum.CameraType.Custom end
 	end)
 end
@@ -91,6 +95,15 @@ function C.start()
 	local function framed(char: Model)
 		local root = char:WaitForChild("HumanoidRootPart", 10) :: BasePart?
 		if not root then return end
+		-- renasceu no meio de uma conversa ou cena curta: o corpo dela não existe mais, a câmera volta para o novo
+		if held and lp:GetAttribute("InBattle") == nil and lp:GetAttribute("Arena") == nil and lp:GetAttribute("Cinema") == nil then
+			held = false
+			turn += 1
+			home = nil
+			local view = workspace.CurrentCamera
+			view.CameraType = Enum.CameraType.Custom
+			view.CameraSubject = char:FindFirstChildOfClass("Humanoid")
+		end
 		C.settle(root)
 	end
 	if lp.Character then task.spawn(framed, lp.Character) end

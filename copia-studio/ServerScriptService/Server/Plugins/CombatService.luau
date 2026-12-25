@@ -16,12 +16,16 @@ local Enemies = require(Shared.Configs.Enemies)
 local Gear = require(Shared.Configs.Gear)
 local DV = require(Shared.Logic.DeckValidator)
 local Ops = require(Shared.Logic.CardOps)
+local Focus = require(Shared.Logic.Focus)
+local Drops = require(Shared.Logic.Drops)
+local Pouch = require(Shared.Logic.Pouch)
+local Unlocks = require(Shared.Logic.Unlocks)
+local Flags = require(Shared.Configs.Flags)
 local Core = script.Parent.Parent.Core
 local Router = require(Core.NetworkRouter)
 local Bus = require(Core.EventBus)
 local Data = require(Core.DataService)
 local Mods = require(Core.ModifierRegistry)
-local Focus = require(game:GetService("ReplicatedStorage").Shared.Logic.Focus)
 local Registry = require(Core.Registry)
 
 local C = { Flag = "Combat" }
@@ -30,21 +34,45 @@ local byPlayer: { [Player]: any } = {}
 local rng = Random.new()
 -- precisão do Parry somada por jogador na sessão inteira: numa luta só nunca dá as 60 amostras
 local audit: { [Player]: { n: number, sum: number, sq: number } } = {}
+local riskOf: { [Player]: string } = {} -- quem derrotou a pessoa: enquanto ela não desiste da revanche, a bolsa espera
+local watching: { [Player]: any } = {} -- quem está assistindo, e a luta
 local emitStarted = Bus.claim("CombatStarted")
 local emitEnded = Bus.claim("CombatEnded")
 local emitBoss = Bus.claim("BossDefeated")
 local emitParry = Bus.claim("PerfectParryLanded")
 local emitCaptured = Bus.claim("CardCaptured")
+local emitLevel = Bus.claim("LevelUp")
+local emitDrop = Bus.claim("RareDrop")
+
+local OIL_ORDER = { "Fire", "Water", "Lightning", "Wind", "Earth" }
 
 local function now(): number return os.clock() end
 local function has(p: any, id: string): boolean return p.sources[id] == true end
 
 -- ===== Envio ao cliente =====
-local function fx(b: any, ev: any) for _, p in b.participants do if p.player.Parent then Router.send("CombatJuiceFeedback", p.player, ev) end end end
+local function fx(b: any, ev: any)
+	for _, p in b.participants do if p.player.Parent then Router.send("CombatJuiceFeedback", p.player, ev) end end
+	for w in b.watchers do Router.send("CombatJuiceFeedback", w, ev) end
+end
 local function vanguard(p: any): any? return p.deck[p.vi] end
+-- marca no mapa, pedido para entrar e quem assiste (Plugins/BattleSocial). A luta funciona igual sem ele
+local function social(what: string, b: any)
+	local s = Registry.BattleSocial
+	if s and s[what] then
+		local ok, err = pcall(s[what], b)
+		if not ok then warn("[Combat] BattleSocial." .. what .. ": " .. tostring(err)) end
+	end
+end
+-- luta que não vale prêmio nem risco: a primeira aula, a aula de novo e a Memória do Dia
+local function noRisk(spec: any): boolean return spec.tutorial == true or spec.lesson == true or spec.daily == true end
 
 -- preço de verdade da técnica: o mesmo número aparece no botão e é cobrado
-local function techCost(p: any, t: any): number return if has(p, "economia") and t.ap >= 3 then t.ap - 1 else t.ap end
+local function techCost(p: any, t: any): number
+	local v = vanguard(p)
+	local cost = if has(p, "economia") and t.ap >= 3 then t.ap - 1 else t.ap
+	if v and v.nodes.golpe and not v.golpeUsed then cost -= 1 end -- Golpe Forte: a 1ª técnica desta carta na luta
+	return math.max(1, cost)
+end
 local function techList(p: any): { any }
 	local v = vanguard(p)
 	if not v or v.fallen then return {} end
@@ -70,11 +98,11 @@ local function snapshot(b: any, p: any): any
 	for _, o in b.participants do
 		if o ~= p and not o.gone then
 			local v = vanguard(o)
-			table.insert(others, { name = o.player.DisplayName, userId = o.userId, hp = o.hp, maxHp = o.maxHp, downed = o.downed, away = o.away, acted = o.mainDone, canRevive = o.downed and o.revivesLeft > 0, card = if v and not v.fallen then v.species else nil })
+			table.insert(others, { name = o.player.DisplayName, userId = o.userId, hp = o.hp, maxHp = o.maxHp, downed = o.downed, away = o.away, acted = o.mainDone, canRevive = o.downed and o.revivesLeft > 0, card = if v and not v.fallen then v.species else nil, shiny = v and v.shiny, gold = v and v.gold })
 		end
 	end
 	local deck = {}
-	for i, c in p.deck do table.insert(deck, { uuid = c.uuid, species = c.species, hp = c.hp, maxHp = c.maxHp, fallen = c.fallen, front = i == p.vi, trap = p.trapIdx == i }) end
+	for i, c in p.deck do table.insert(deck, { uuid = c.uuid, species = c.species, hp = c.hp, maxHp = c.maxHp, fallen = c.fallen, front = i == p.vi, trap = p.trapIdx == i, shiny = c.shiny, gold = c.gold }) end
 	local slot = Data.slot(p.player)
 	local first = slot and not slot.firstCaptureDone
 	local chance = 0
@@ -82,19 +110,32 @@ local function snapshot(b: any, p: any): any
 		chance = CM.captureChance(Cards.Species[e.species].rarity, e.broken, first == true)
 		chance = math.min(1, chance + (if has(p, "trevo") then 0.10 else 0))
 	end
+	local front = vanguard(p)
 	return {
 		id = b.id, turn = b.turn, phase = b.phase, timeLeft = math.max(0, (b.deadlineAt or 0) - now()),
 		enemy = { name = e.name, species = e.species, element = e.element, hp = e.hp, maxHp = e.maxHp, posture = e.posture, maxPosture = e.maxPosture, broken = e.broken, shield = e.shield, shieldMax = e.shieldMax, elite = e.elite, isBoss = e.isBoss, level = e.level, status = e.status and e.status.element, statusTurns = e.status and e.status.turns, weakKnown = p.weakKnown, weak = if p.weakKnown then e.weak else nil, scale = e.scale, stage = stageOf(e), bossId = e.bossId },
-		you = { hp = p.hp, maxHp = p.maxHp, ap = p.ap, overdrive = p.overdrive, overdriveMax = B.Combat.OverdriveMax, flask = p.flask, flaskUsed = p.flaskUsed, shield = p.shield, boon = p.boon, grit = p.grit, aimShots = p.aimShots, aimMax = B.Combat.FreeAimMaxShots, mainDone = p.mainDone, downed = p.downed, seals = slot and slot.seals or 0, techs = techList(p), deck = deck, trap = p.trapIdx ~= nil, weapon = p.weapon, qte = p.qte ~= nil, revives = p.revivesLeft, weaponName = Gear.Weapons[p.weapon].name },
-		streak = b.streak, away = p.away, trapUseful = e.hasSpecial == true, daily = b.spec.daily == true,
+		you = { hp = p.hp, maxHp = p.maxHp, ap = p.ap, overdrive = p.overdrive, overdriveMax = B.Combat.OverdriveMax, flask = p.flask, flaskUsed = p.flaskUsed, shield = p.shield, boon = p.boon, grit = p.grit, aimShots = p.aimShots, aimMax = B.Combat.FreeAimMaxShots, mainDone = p.mainDone, downed = p.downed, seals = if b.spec.lesson then 1 else slot and slot.seals or 0, techs = techList(p), deck = deck, trap = p.trapIdx ~= nil, weapon = p.weapon, qte = p.qte ~= nil, revives = p.revivesLeft, domain = p.canDomain and b.wave == nil, weaponName = Gear.Weapons[p.weapon].name, instinct = front ~= nil and front.instinct == true, apex = front ~= nil and front.apex ~= nil },
+		wave = b.wave, streak = b.streak, away = p.away, trapUseful = e.hasSpecial == true, daily = b.spec.daily == true, rule = b.rule and b.rule.id, me = p.userId,
 		others = others, style = { rank = CM.rankOf(p.style), pts = p.style, frac = CM.rankFrac(p.style), idx = CM.rankIndex(p.style) },
-		captureChance = chance, group = #b.participants,
+		captureChance = chance, group = #b.participants, domain = if b.domain then { element = b.domain.element, turns = b.domain.turns } else nil,
 	}
 end
-local function push(b: any) for _, p in b.participants do if p.player.Parent then Router.send("CombatStateUpdated", p.player, snapshot(b, p)) end end end
+-- por quem a luta é vista de fora: a primeira pessoa que ainda está nela
+local function eyes(b: any): any
+	for _, p in b.participants do if not p.gone then return p end end
+	return b.participants[1]
+end
+local function push(b: any)
+	for _, p in b.participants do if p.player.Parent then Router.send("CombatStateUpdated", p.player, snapshot(b, p)) end end
+	if next(b.watchers) then
+		local view = snapshot(b, eyes(b))
+		for w in b.watchers do Router.send("CombatStateUpdated", w, view) end
+	end
+	social("changed", b)
+end
 
 -- ===== Participantes =====
-local function buildParticipant(player: Player, group: number): any?
+local function buildParticipant(player: Player, rule: any?): any?
 	local slot = Data.slot(player)
 	if not slot then return nil end
 	local tr = slot.trainer
@@ -113,9 +154,10 @@ local function buildParticipant(player: Player, group: number): any?
 			local sp = Cards.Species[c.species]
 			local fa, fh = Focus.bonus(c.focus)
 			local hp = math.floor(sp.hp * B.Combat.CardHPScale * sc * (1 + dv.hpBonus + fh))
-			table.insert(deck, { uuid = uuid, species = c.species, hp = hp, maxHp = hp, atk = sp.atk * B.Combat.CardATKScale * sc * (1 + dv.atkBonus + fa), def = sp.def * B.Combat.CardDEFScale, fallen = false, sync = Ops.sync(c), apex = Ops.sync(c) >= B.SyncRate.Apex })
+			table.insert(deck, { uuid = uuid, species = c.species, hp = hp, maxHp = hp, atk = sp.atk * B.Combat.CardATKScale * sc * (1 + dv.atkBonus + fa), def = sp.def * B.Combat.CardDEFScale, fallen = false,
+				shiny = c.shiny == true, gold = Ops.sync(c) >= B.SyncRate.Max, nodes = Focus.nodes(c.focus), apex = if type(c.focus) == "table" then c.focus.apex else nil })
 			if sp.passive then sources[sp.passive] = true end
-			for _, n in c.focusNodes do sources["focus_" .. n] = true end
+			if c.relic and Gear.Relics[c.relic] then sources[c.relic] = true end -- passiva de relíquia que a pessoa aprendeu e prendeu nesta carta
 		end
 	end
 	local vi = 1
@@ -123,9 +165,10 @@ local function buildParticipant(player: Player, group: number): any?
 	local p: any = {
 		player = player, userId = player.UserId, level = tr.level, sources = sources, weapon = tr.weapon, weaponMult = Gear.weaponMult(Gear.weaponLevel(tr, tr.weapon)), deck = deck, vi = vi,
 		atkBase = B.Combat.TrainerBaseATK * sc, def = B.Combat.TrainerDEF, ap = B.Combat.StartingAP, overdrive = 0,
-		flask = slot.campfire.flask, flaskStart = slot.campfire.flask, flaskUsed = false, aimShots = 0, mainDone = false, actedTurns = 0, missed = 0, away = false, downed = false,
+		flask = if rule and rule.noFlask then 0 else slot.campfire.flask, flaskStart = slot.campfire.flask, flaskUsed = false, aimShots = 0, mainDone = false, actedTurns = 0, missed = 0, away = false, downed = false,
 		revivesLeft = B.Coop.RevivesPerPlayer, style = 0, trapIdx = nil, swapUsed = false, reactionUsed = false, parryUsed = false, perfectDodges = 0,
-		qte = nil, weakKnown = slot.album.weakness ~= nil, stats = { parries = 0, perfect = 0, hitsTaken = 0, counters = 0 }, markBonus = 0, shield = 0, muralha = 0, hurtNext = false,
+		qte = nil, weakKnown = slot.album.weakness ~= nil, stats = { parries = 0, perfect = 0, hitsTaken = 0, counters = 0 }, markBonus = 0, shield = 0, muralha = 0,
+		canDomain = Unlocks.has(slot, "domain"),
 		assisted = false, synergy = dv, techUsedAdvantage = false, boon = 0, streak = 0, damageDealt = 0,
 	}
 	local acc = Data.account(player)
@@ -151,13 +194,14 @@ local function weakKnownFor(b: any, p: any)
 end
 
 -- ===== Inimigo =====
-local function buildEnemy(spec: any, group: number): any
+local function buildEnemy(spec: any, group: number, rule: any?): any
 	local sc = CM.levelScale(spec.level)
 	local gs = CM.groupScale(group)
 	local e: any
 	if spec.kind == "boss" then
 		local def = Enemies.Bosses[spec.bossId]
-		local tier = (B.Enemies :: any)[def.tier]
+		-- Memória do Dia: é só a lembrança do Chefe. Os golpes são os dele, a força é igual nos três dias
+		local tier = (B.Enemies :: any)[if spec.daily then "Memory" else def.tier]
 		e = { name = def.name, species = def.species, element = def.element, level = spec.level, isBoss = true, bossId = def.id, tier = tier, def = def, scale = def.scale,
 			maxHp = math.floor(tier.HP * sc * gs), maxPosture = math.floor(tier.Posture * (1 + (group - 1) * B.Coop.PosturePerExtraPlayer)), hit = tier.HitDamage * sc }
 	else
@@ -166,7 +210,7 @@ local function buildEnemy(spec: any, group: number): any
 		e = { name = sp.name, species = spec.species, element = sp.element, level = spec.level, isBoss = false, tier = tier, scale = sp.size * 0.9,
 			maxHp = 0, maxPosture = math.floor(tier.Posture * (1 + (group - 1) * B.Coop.PosturePerExtraPlayer)), hit = tier.HitDamage * sc * (1 + (tier.GrowHit or 0) * (spec.level - 1)) }
 	end
-	e.baseHp = e.tier.HP * sc * (1 + (e.tier.GrowHP or 0) * (e.level - 1)) * (if spec.tutorial then B.Combat.TutorialHP else 1)
+	e.baseHp = e.tier.HP * sc * (1 + (e.tier.GrowHP or 0) * (e.level - 1)) * (if spec.tutorial or spec.lesson then B.Combat.TutorialHP else 1)
 	e.maxHp = math.floor(e.baseHp * gs)
 	e.hp = e.maxHp
 	e.posture = e.maxPosture
@@ -183,7 +227,10 @@ local function buildEnemy(spec: any, group: number): any
 	-- fraqueza: o elemento que vence o dele
 	for el, target in B.Elements.StrongAgainst :: any do if target == e.element then e.weak = el end end
 	if e.elite then e.maxHp = math.floor(e.maxHp * B.Elite.HP) e.hp = e.maxHp e.hit *= B.Elite.Hit end
-	if e.elite == "Armored" then e.shieldMax = math.floor(e.maxHp * 0.3) e.shield = e.shieldMax end
+	-- o que esta Elite muda está todo em Configs/Enemies: a luta só lê os campos
+	e.mod = (e.elite and Enemies.Elites[e.elite] or {}) :: any
+	e.shieldFrac = e.mod.shield or (rule and rule.shield) or 0
+	if e.shieldFrac > 0 then e.shieldMax = math.floor(e.maxHp * e.shieldFrac) e.shield = e.shieldMax end
 	return e
 end
 
@@ -192,7 +239,9 @@ local function hitEnemy(b: any, p: any, ctx: any): number
 	local e = b.enemy
 	if e.hp <= 0 then return 0 end
 	local element = ctx.element
-	local mult = { element = 1, qte = ctx.qte, broken = e.broken, extra = (ctx.extra or 1) * (1 + (b.heat or 0)) }
+	local rule = b.rule
+	local mult = { element = 1, qte = ctx.qte, broken = e.broken, extra = (ctx.extra or 1) * (1 + (b.heat or 0)) * (if rule and rule.playerHit then rule.playerHit else 1) }
+	if not element and rule and rule.plain then mult.extra *= rule.plain end
 	local advantage = false
 	if element then
 		mult.element = El.multiplier(element, e.element)
@@ -204,6 +253,7 @@ local function hitEnemy(b: any, p: any, ctx: any): number
 	-- Marcado (a Mira sem óleo): todo golpe que não é tiro bate mais forte enquanto dura
 	if e.status and e.status.element == "Mark" and ctx.kind ~= "aim" then mult.extra *= B.Combat.MarkDamage end
 	if p.boon > 0 and ctx.kind ~= "aim" then mult.extra *= B.Combat.BoonDamage end -- Bênção do Suporte
+	if b.domain and b.domain.element == "Fire" then mult.extra *= B.Domain.Fire end
 	-- passiva do Duelista: cresce com Parries seguidos, zera ao levar um golpe
 	if p.streak > 0 and has(p, "ParryStreak") then mult.extra *= 1 + math.min(p.streak, B.Passives.ParryStreakMax) * B.Passives.ParryStreakStep end
 	local dmg = if ctx.power > 0 then CM.damage(ctx.atk, ctx.power, e.defStat, mult) else 0
@@ -220,8 +270,10 @@ local function hitEnemy(b: any, p: any, ctx: any): number
 		end
 	end
 	local reflected = 0
-	if e.elite == "Reflective" and element == e.element and dmg > 0 then reflected = math.floor(dmg * 0.3) end
-	e.hp = math.max(0, e.hp - dmg)
+	if e.mod.reflect and element == e.element and dmg > 0 then reflected = math.floor(dmg * e.mod.reflect) end
+	-- aula: o primeiro inimigo só cai depois que a pessoa se defendeu uma vez (ou depois de algumas rodadas)
+	local floor = if b.wave == 1 and not b.learned and b.turn < B.Lesson.WaitTurns then 1 else 0
+	e.hp = math.max(floor, e.hp - dmg)
 	p.damageDealt += dmg
 	-- Postura
 	local posture = ctx.posture or 0
@@ -283,16 +335,46 @@ local function rescaleEnemy(b: any)
 	e.hp = math.max(1, math.floor(e.maxHp * hpFrac + 0.5))
 	e.maxPosture = math.floor(e.tier.Posture * (1 + (n - 1) * B.Coop.PosturePerExtraPlayer))
 	e.posture = math.floor(e.maxPosture * poFrac + 0.5)
-	if e.shieldMax > 0 then e.shieldMax = math.floor(e.maxHp * 0.3) e.shield = math.floor(e.shieldMax * shFrac + 0.5) end
+	if e.shieldFrac > 0 then e.shieldMax = math.floor(e.maxHp * e.shieldFrac) e.shield = math.floor(e.shieldMax * shFrac + 0.5) end
 end
 
 local finish: (b: any, result: string, extra: any?) -> ()
 local beginPlayerPhase: (b: any) -> ()
 local beginEnemyPhase: (b: any) -> ()
 
+local function foeInfo(e: any): any
+	return { name = e.name, species = e.species, isBoss = e.isBoss, element = e.element, elite = e.elite, scale = e.scale, level = e.level, bossId = e.bossId }
+end
+-- Aula: o primeiro inimigo caiu e o segundo entra. Entre um e outro ninguém age
+local function nextFoe(b: any): boolean
+	if not b.second then return false end
+	b.phase = "wave"
+	b.phaseToken += 1
+	local token = b.phaseToken
+	local function still(): boolean return not b.done and b.phaseToken == token end
+	for _, p in b.participants do p.qte = nil p.mainDone = true end
+	fx(b, { type = "foeDown" })
+	push(b)
+	task.delay(B.Lesson.FallSeconds, function()
+		if not still() then return end
+		b.enemy, b.second = b.second, nil
+		b.wave = 2
+		b.taught = 0
+		for _, p in b.participants do
+			weakKnownFor(b, p)
+			local slot = Data.slot(p.player)
+			if slot then slot.album.seen[b.enemy.species] = true end
+		end
+		fx(b, { type = "nextFoe", enemy = foeInfo(b.enemy) })
+		push(b)
+		task.delay(B.Lesson.EnterSeconds, function() if still() then beginPlayerPhase(b) end end)
+	end)
+	return true
+end
 local function checkEnemyDead(b: any): boolean
-	if b.enemy.hp <= 0 and not b.done then finish(b, "Victory") return true end
-	return false
+	if b.enemy.hp > 0 or b.done then return false end
+	if not nextFoe(b) then finish(b, "Victory") end
+	return true
 end
 
 -- ===== Fases =====
@@ -354,7 +436,7 @@ afterMain = function(b: any, p: any)
 end
 
 local function turnTimeout(b: any): number
-	return if present(b) > 1 then B.Coop.ChooseSeconds else B.Combat.IdleTurnSeconds
+	return (if present(b) > 1 then B.Coop.ChooseSeconds else B.Combat.IdleTurnSeconds) + (if b.turn == 1 and b.newcomer then B.Coop.IntroSeconds else 0)
 end
 
 local resolveTech: (b: any, p: any, techIdx: number, qteOk: boolean, cost: number, overdrive: boolean?) -> ()
@@ -384,6 +466,32 @@ local function phaseTimeout(b: any, token: number)
 	endPlayerPhase(b)
 end
 
+-- barra com ponteiro: o servidor sorteia o alvo e confere o toque depois
+local function sendQTE(b: any, p: any, lastBreath: boolean?): any
+	local q = { nonce = HttpService:GenerateGUID(false), startedAt = now(), target = rng:NextInteger(700, B.Combat.QTEDurationMs - 300), token = b.phaseToken }
+	Router.send("CombatQTESeed", p.player, { battleId = b.id, nonce = q.nonce, targetMs = q.target, windowMs = B.Combat.QTEWindowMs, durationMs = B.Combat.QTEDurationMs, lastBreath = lastBreath })
+	return q
+end
+local function hitQTE(q: any, atMs: any): boolean
+	local elapsed = (now() - q.startedAt) * 1000
+	if type(atMs) ~= "number" or atMs ~= atMs or atMs < 0 or atMs > elapsed + B.Defense.FutureToleranceMs then return false end
+	return elapsed <= B.Combat.QTEDurationMs + B.Defense.NetworkGraceMs and math.abs(atMs - q.target) <= B.Combat.QTEWindowMs
+end
+-- Último Fôlego: quem caiu não fica só olhando. 1 toque por rodada; se acertar, o amigo com menos AP ganha 1
+local function askBreath(b: any, token: number)
+	if b.done or b.phaseToken ~= token or b.phase ~= "player" or #aliveParticipants(b) == 0 then return end
+	for _, p in b.participants do if p.downed and not p.gone then p.breath = sendQTE(b, p, true) end end
+end
+local function giveBreath(b: any, p: any, q: any, atMs: any)
+	if b.phase ~= "player" or q.token ~= b.phaseToken or not hitQTE(q, atMs) then return end
+	local low: any = nil
+	for _, o in aliveParticipants(b) do if not low or o.ap < low.ap then low = o end end
+	if not low then return end
+	addAP(low, B.Coop.LastBreathAP)
+	fx(b, { type = "lastBreath", userId = low.userId, from = p.userId })
+	push(b)
+end
+
 beginPlayerPhase = function(b: any)
 	if b.done then return end
 	b.turn += 1
@@ -391,6 +499,12 @@ beginPlayerPhase = function(b: any)
 	b.heat = if b.enemy.isBoss then math.clamp((b.turn - B.Combat.HeatFrom) * B.Combat.HeatStep, 0, B.Combat.HeatMax) else 0
 	b.phaseToken += 1
 	local token = b.phaseToken
+	-- Domínio: vale nas próximas rodadas cheias; a rodada em que ele foi aberto não conta
+	local dom = b.domain
+	if dom then
+		if dom.fresh then dom.fresh = false else dom.turns -= 1 end
+		if dom.turns <= 0 then b.domain = nil dom = nil fx(b, { type = "domainEnd" }) end
+	end
 	for _, p in b.participants do
 		p.mainDone = false
 		p.manual = false
@@ -398,6 +512,7 @@ beginPlayerPhase = function(b: any)
 		p.aimShots = 0
 		p.markBonus = 0
 		p.qte = nil
+		p.breath = nil
 		if not p.downed and not p.gone then
 			if b.turn > 1 then addAP(p, B.Combat.TurnStartAP) end
 			if b.turn == 1 and b.firstStrike then addAP(p, B.Combat.FirstStrikeAP) end
@@ -405,6 +520,11 @@ beginPlayerPhase = function(b: any)
 			p.swapUsed = false -- Rodízio vale uma vez por turno
 			p.muralha = math.max(0, p.muralha - 1)
 			p.boon = math.max(0, p.boon - 1)
+			if dom and dom.element == "Water" and p.hp < p.maxHp then
+				local amt = math.max(1, math.floor(p.maxHp * B.Domain.Water))
+				p.hp = math.min(p.maxHp, p.hp + amt)
+				fx(b, { type = "heal", target = p.userId, amount = amt, passive = true })
+			end
 			-- passiva do Suporte: um pouco de vida no começo de cada rodada
 			if b.turn > 1 and p.hp < p.maxHp and has(p, "Warmth") then
 				local amt = math.max(1, math.floor(p.maxHp * B.Passives.WarmthHeal))
@@ -413,29 +533,34 @@ beginPlayerPhase = function(b: any)
 			end
 		end
 	end
-	-- Último Fôlego: o único de pé ganha AP
-	local alive = aliveParticipants(b)
-	if present(b) > 1 and #alive == 1 then addAP(alive[1], B.Coop.LastBreathAP) fx(b, { type = "lastBreath", userId = alive[1].userId }) end
 	if b.enemy.isBoss and b.turn == B.Combat.HeatFrom + 1 then fx(b, { type = "heat" }) end
 	b.deadlineAt = now() + turnTimeout(b)
 	push(b)
 	task.delay(turnTimeout(b) + 0.2, phaseTimeout, b, token)
+	task.delay(0.6, askBreath, b, token)
 end
 
 -- ===== Ações do jogador =====
-local function trainerAndCardPower(p: any): number return 1 end
-
 doBasic = function(b: any, p: any, auto: boolean?)
 	local sp = vanguard(p) and Cards.Species[(vanguard(p) :: any).species]
 	local atk = totalAtk(p)
-	local first = not auto
 	hitEnemy(b, p, { kind = "basic", atk = atk, power = 100, element = sp and sp.element or nil, posture = 4, qte = false })
-	addAP(p, B.Combat.BasicAttackAP)
+	addAP(p, if b.rule and b.rule.basicAP then b.rule.basicAP else B.Combat.BasicAttackAP)
 	fx(b, { type = "attack", userId = p.userId, kind = "basic" })
 	if sp then local slot = Data.slot(p.player) if slot then local c = slot.cards[(vanguard(p) :: any).uuid] if c and c.affinity < B.SyncRate.MaxAffinityBonus and rng:NextNumber() < 0.15 then c.affinity += 1 end end end
 	afterMain(b, p)
 end
 
+-- óleo ainda cheio: com mais de um na bolsa, sai o que é forte contra este inimigo
+local function oilFor(b: any, p: any): string?
+	if p.oilUsed then return p.oilUsed end
+	local slot = Data.slot(p.player)
+	local best: string? = nil
+	for _, el in OIL_ORDER do
+		if slot and (slot.campfire.oils[el] or 0) > 0 and (not best or El.multiplier(el, b.enemy.element) > El.multiplier(best, b.enemy.element)) then best = el end
+	end
+	return best
+end
 local function doAim(b: any, p: any)
 	if p.aimShots >= B.Combat.FreeAimMaxShots then return end
 	if p.ap < B.Combat.FreeAimCost then return end
@@ -444,15 +569,15 @@ local function doAim(b: any, p: any)
 	local n = p.aimShots
 	local power = w.aimPower * (B.Combat.FreeAimRepeatMultiplier ^ n)
 	if n == 0 then power = Mods.apply("aimFirstShot", p.sources, p, power) end
+	local oil = oilFor(b, p)
+	p.oilUsed = oil -- cada óleo vale 3 lutas: a conta desce no fim da luta em que ele foi usado
+	-- o tiro leva o elemento do óleo; no ponto fraco, tira bem mais Postura
 	local posture = w.aimPosture
+	if oil and El.multiplier(oil, b.enemy.element) > 1 then posture = math.max(posture, B.Combat.WeaknessPosture) end
 	posture = Mods.apply("aimPosture", p.sources, { weak = true }, posture)
 	p.aimShots += 1
-	hitEnemy(b, p, { kind = "aim", atk = p.atkBase * p.weaponMult, power = power, element = nil, posture = posture * p.weaponMult * (B.Combat.FreeAimRepeatMultiplier ^ n) })
-	-- aplica estado elemental (óleo da fogueira) ou "Marcado"
-	local slot = Data.slot(p.player)
-	local oil: string? = p.oilUsed
-	if not oil and slot and slot.campfire.oils then for el, left in slot.campfire.oils do if left > 0 then oil = el end end end
-	p.oilUsed = oil -- cada óleo vale 3 lutas: a conta desce no fim da luta em que ele foi usado
+	hitEnemy(b, p, { kind = "aim", atk = p.atkBase * p.weaponMult, power = power, element = oil, posture = posture * p.weaponMult * (B.Combat.FreeAimRepeatMultiplier ^ n) })
+	-- aplica o estado do óleo ou "Marcado"
 	local turns = 2 + w.statusBonus
 	turns = Mods.apply("statusTurns", p.sources, p, turns)
 	local old = b.enemy.status
@@ -490,11 +615,41 @@ local function arm(b: any, p: any, idx: number)
 	push(b)
 end
 
+-- Domínio: a carta da frente lembra de casa e a arena vira aquele lugar por algumas rodadas.
+-- Vale para o grupo todo, um novo apaga o antigo, e a abertura já acerta o inimigo com o elemento dela
+local function openDomain(b: any, p: any)
+	local v = vanguard(p)
+	if not p.canDomain or b.wave or not v or v.fallen or p.ap < B.Domain.AP then return end
+	local el = Cards.Species[v.species].element
+	if b.domain and b.domain.element == el and b.domain.turns > 1 then return end -- ainda está de pé: não deixa gastar à toa
+	addAP(p, -B.Domain.AP)
+	b.domain = { element = el, turns = B.Domain.Turns, fresh = true }
+	fx(b, { type = "domain", userId = p.userId, element = el, species = v.species, shiny = v.shiny, gold = v.gold })
+	hitEnemy(b, p, { kind = "domain", atk = totalAtk(p), power = B.Domain.Power, element = el, posture = B.Domain.Posture, qte = false })
+	afterMain(b, p)
+end
+-- as janelas de defesa desta pessoa agora: o Domínio do Vento dá um pouco mais de tempo
+local function windowsOf(b: any, p: any): any
+	local more = if b.domain and b.domain.element == "Wind" then B.Domain.Wind else 0
+	return { ParryWindowMs = p.timing.ParryWindowMs + more, DodgeWindowMs = p.timing.DodgeWindowMs + more, LateGraceMs = B.Defense.LateGraceMs, TriesPerHit = p.timing.TriesPerHit }
+end
+
+-- uma carta da mão entra em campo. Fôlego Longo (Focus) cura na primeira vez que ela entra
+local function enterField(b: any, p: any, idx: number)
+	p.vi = idx
+	local c = p.deck[idx]
+	fx(b, { type = "swap", userId = p.userId, species = c.species, shiny = c.shiny, gold = c.gold })
+	if c.nodes.folego and not c.folegoUsed and p.hp < p.maxHp then
+		c.folegoUsed = true
+		local amt = math.floor(p.maxHp * B.Focus.EnterHeal)
+		p.hp = math.min(p.maxHp, p.hp + amt)
+		fx(b, { type = "heal", target = p.userId, amount = amt })
+	end
+end
 local function swap(b: any, p: any, idx: number)
 	local c = p.deck[idx]
 	if not c or c.fallen or idx == p.vi then return end
-	p.vi = idx
-	fx(b, { type = "swap", userId = p.userId, species = c.species })
+	enterField(b, p, idx)
 	if has(p, "rodizio") and not p.swapUsed then p.swapUsed = true push(b) return end
 	p.swapUsed = true
 	afterMain(b, p)
@@ -517,50 +672,60 @@ resolveTech = function(b: any, p: any, techIdx: number, qteOk: boolean, cost: nu
 	local sp = Cards.Species[v.species]
 	local t = sp.techs[techIdx]
 	if not t then return end
-	local od = if overdrive then B.Combat.OverdrivePower * (if v.apex then 1.3 else 1) else 1
+	local od = if overdrive then B.Combat.OverdrivePower else 1
+	local hit: any = { kind = "tech", atk = totalAtk(p), power = t.power * od, element = sp.element, posture = 4, qte = qteOk, extra = 1 }
 	if t.kind == "heal" then
 		for _, o in aliveParticipants(b) do
 			local amt = math.floor(o.maxHp * B.Combat.MendHeal * (if overdrive then 2 else 1))
 			o.hp = math.min(o.maxHp, o.hp + amt)
 			fx(b, { type = "heal", target = o.userId, amount = amt })
 		end
-		hitEnemy(b, p, { kind = "tech", atk = totalAtk(p), power = B.Combat.SupportStrike * od, element = sp.element, posture = 4 })
+		hit.power = B.Combat.SupportStrike * od
+		hit.qte = false
 	elseif t.kind == "buff" then
 		for _, o in b.participants do o.boon = 3 end -- vale já no contra-ataque e nos 2 próximos turnos
 		fx(b, { type = "buff", userId = p.userId })
-		hitEnemy(b, p, { kind = "tech", atk = totalAtk(p), power = B.Combat.SupportStrike, element = sp.element, posture = 4 })
+		hit.power = B.Combat.SupportStrike * od
+		hit.qte = false
 	elseif t.kind == "shield" then
 		p.shield = math.floor(p.maxHp * B.Combat.WallShield)
 		fx(b, { type = "shieldSelf", userId = p.userId, amount = p.shield })
-		hitEnemy(b, p, { kind = "tech", atk = totalAtk(p), power = t.power, element = sp.element, posture = 6, qte = qteOk })
+		hit.posture = 6
 	else
-		local power = t.power * (if overdrive then B.Combat.OverdrivePower else 1)
-		local react = CM.reaction(b.enemy.status and b.enemy.status.element, sp.element)
-		local extra = 1
-		local posture = 6 + power / 20
-		local hadStatus = b.enemy.status ~= nil
-		if react or t.kind == "react" and b.enemy.status then
-			if react then
-				local rm = B.Combat.ReactionMultiplier
-				rm = Mods.apply("reactionMult", p.sources, p, rm)
-				extra = rm
-				posture += B.Combat.ReactionPosture
-				fx(b, { type = "reaction", userId = p.userId })
-				payChain(b, p)
-				b.enemy.status = nil
-				stylePts(p, 20)
-			elseif t.kind == "react" and b.enemy.status.element == "Mark" then
-				-- a Explosão do Mago também detona o Marcado, com metade da força de uma reação
-				extra = 1 + (Mods.apply("reactionMult", p.sources, p, B.Combat.ReactionMultiplier) - 1) * 0.5
-				posture += B.Combat.ReactionPosture / 2
-				fx(b, { type = "reaction", userId = p.userId })
-				payChain(b, p)
-				b.enemy.status = nil
-				stylePts(p, 10)
-			end
+		hit.posture = 6 + hit.power / 20
+		local status = b.enemy.status
+		hit.hadStatus = status ~= nil
+		local strong = CM.reaction(status and status.element, sp.element)
+		-- a Explosão do Mago também detona o Marcado, com metade da força de uma reação
+		local half = not strong and t.kind == "react" and status ~= nil and status.element == "Mark"
+		if strong or half then
+			local bonus = Mods.apply("reactionMult", p.sources, p, B.Combat.ReactionMultiplier) * (if b.rule and b.rule.reaction then b.rule.reaction else 1) - 1
+			local k = if strong then 1 else 0.5
+			hit.extra = 1 + bonus * k
+			hit.posture += B.Combat.ReactionPosture * k
+			fx(b, { type = "reaction", userId = p.userId })
+			payChain(b, p)
+			b.enemy.status = nil
+			stylePts(p, 20 * k)
 		end
-		if overdrive and v.apex then extra *= 1.3 end
-		hitEnemy(b, p, { kind = "tech", atk = totalAtk(p), power = power, element = sp.element, posture = posture, qte = qteOk, extra = extra, hadStatus = hadStatus })
+	end
+	if not overdrive then
+		-- Focus: Golpe Forte (a 1ª técnica) e Instinto (depois de aparar o combo inteiro)
+		if p.golpeNow then hit.posture += B.Focus.FirstTechPosture end
+		if v.instinct then v.instinct = false hit.extra *= B.Focus.InstinctDamage end
+	end
+	p.golpeNow = false
+	hitEnemy(b, p, hit)
+	if overdrive and v.nodes.apice_furia and b.enemy.hp > 0 then
+		hit.power *= B.Focus.FurySecondHit
+		hit.posture *= B.Focus.FurySecondHit
+		hit.second = true
+		hitEnemy(b, p, hit)
+	elseif overdrive and v.nodes.apice_muralha then
+		for _, o in aliveParticipants(b) do
+			o.shield = math.max(o.shield, math.floor(o.maxHp * B.Focus.WallShield))
+			fx(b, { type = "shieldSelf", userId = o.userId, amount = o.shield })
+		end
 	end
 	if qteOk then p.overdrive = math.min(B.Combat.OverdriveMax, p.overdrive + B.Combat.OverdrivePerQTE) end
 	fx(b, { type = "attack", userId = p.userId, kind = "tech", name = t.name, qte = qteOk })
@@ -576,14 +741,14 @@ local function startTech(b: any, p: any, techIdx: number)
 	local cost = techCost(p, t)
 	if p.ap < cost then return end
 	addAP(p, -cost)
+	p.golpeNow = v.nodes.golpe and not v.golpeUsed
+	if p.golpeNow then v.golpeUsed = true end
 	if not t.qte then resolveTech(b, p, techIdx, false, cost) return end
-	local nonce = HttpService:GenerateGUID(false)
-	local target = rng:NextInteger(700, B.Combat.QTEDurationMs - 300)
-	p.qte = { nonce = nonce, startedAt = now(), target = target, tech = techIdx, cost = cost, token = b.phaseToken }
-	Router.send("CombatQTESeed", p.player, { battleId = b.id, nonce = nonce, targetMs = target, windowMs = B.Combat.QTEWindowMs, durationMs = B.Combat.QTEDurationMs })
+	local q = sendQTE(b, p)
+	q.tech, q.cost = techIdx, cost
+	p.qte = q
 	task.delay((B.Combat.QTEDurationMs + B.Defense.NetworkGraceMs) / 1000 + 0.1, function()
-		local q = p.qte
-		if q and q.nonce == nonce and not b.done and q.token == b.phaseToken then
+		if p.qte == q and not b.done and q.token == b.phaseToken then
 			p.qte = nil
 			resolveTech(b, p, techIdx, false, cost)
 		end
@@ -599,7 +764,9 @@ local function doOverdrive(b: any, p: any)
 	local best, bi = 0, 1
 	for i, t in sp.techs do if t.power > best then best = t.power bi = i end end
 	p.overdrive = 0
-	fx(b, { type = "overdrive", userId = p.userId, species = v.species })
+	-- com o Ápice, o Overdrive tem nome e efeito próprios (Logic/Focus)
+	local names = v.apex and Focus.ApexNames[sp.class]
+	fx(b, { type = "overdrive", userId = p.userId, species = v.species, shiny = v.shiny, gold = v.gold, name = names and names[v.apex] })
 	if has(p, "inspirar") then
 		local solo = present(b) == 1
 		for _, o in b.participants do
@@ -613,6 +780,18 @@ local function doSeal(b: any, p: any)
 	local e = b.enemy
 	if e.isBoss then return end
 	local slot = Data.slot(p.player)
+	if b.spec.lesson and slot then
+		-- aula de novo: Selo de treino, que não gasta nem dá carta; prende se o inimigo estiver quebrado ou fraco
+		local good = e.broken or e.hp < e.maxHp * 0.6
+		fx(b, { type = "seal", userId = p.userId, chance = if good then 1 else 0, ok = good })
+		if good then b.captured = b.captured or {} afterMain(b, p) return end
+		b.sealUntil = now() + 1.9
+		p.mainDone = true
+		push(b)
+		local was = b.phaseToken
+		task.delay(1.9, function() if not b.done and b.phaseToken == was then afterMain(b, p) end end)
+		return
+	end
 	if not slot or slot.seals <= 0 then return end
 	if not Data.hasRoom(p.player) then fx(b, { type = "inventoryFull", userId = p.userId }) return end -- confere antes de gastar o Selo
 	local first = not slot.firstCaptureDone
@@ -673,6 +852,7 @@ local function handleAction(player: Player, d: any)
 	elseif a == "Overdrive" then doOverdrive(b, p)
 	elseif a == "Swap" and type(d.idx) == "number" then swap(b, p, d.idx)
 	elseif a == "Trap" and type(d.idx) == "number" then arm(b, p, d.idx)
+	elseif a == "Domain" then openDomain(b, p)
 	elseif a == "Seal" then doSeal(b, p)
 	elseif a == "Revive" and type(d.target) == "number" then doRevive(b, p, d.target)
 	elseif a == "Wait" then afterMain(b, p) end
@@ -682,28 +862,39 @@ local function handleQTE(player: Player, d: any)
 	local b = byPlayer[player]
 	if not b or b.done then return end
 	local p = b.byUser[player.UserId]
-	if not p or not p.qte or p.qte.nonce ~= d.nonce then return end
+	if not p then return end
+	local br = p.breath
+	if br and br.nonce == d.nonce then p.breath = nil giveBreath(b, p, br, d.atMs) return end
 	local q = p.qte
-	if b.phase ~= "player" or q.token ~= b.phaseToken then p.qte = nil return end -- o turno já acabou: não vale mais
-	local elapsed = (now() - q.startedAt) * 1000
+	if not q or q.nonce ~= d.nonce then return end
 	p.qte = nil
-	local ok = false
-	if type(d.atMs) == "number" and d.atMs == d.atMs and d.atMs >= 0 and d.atMs <= elapsed + B.Defense.FutureToleranceMs and elapsed <= B.Combat.QTEDurationMs + B.Defense.NetworkGraceMs then
-		ok = math.abs(d.atMs - q.target) <= B.Combat.QTEWindowMs
-	end
-	resolveTech(b, p, q.tech, ok, q.cost)
+	if b.phase ~= "player" or q.token ~= b.phaseToken then return end -- o turno já acabou: não vale mais
+	resolveTech(b, p, q.tech, hitQTE(q, d.atMs), q.cost)
 end
 
 -- ===== Turno do inimigo =====
 local function pickCombo(b: any): { Pat.HitDef }
 	local e = b.enemy
-	if e.isBoss then
-		local def = e.def
-		local phase = def.phases[stageOf(e)]
-		local idx = phase.combos[rng:NextInteger(1, #phase.combos)]
-		return def.combos[idx]
+	local combo: { Pat.HitDef }
+	if b.wave then
+		-- aula: um golpe por vez; o segundo inimigo passa a dar dois no 3º ataque
+		b.taught = (b.taught or 0) + 1
+		combo = { { gap = 700, kind = "Normal" } }
+		if b.wave == 2 and b.taught > 2 then table.insert(combo, { gap = 850, kind = "Normal" }) end
+		return combo
 	end
-	return Pat.generateMob(rng, e.tier, { swift = e.elite == "Swift", treacherous = e.elite == "Treacherous" })
+	if e.isBoss then
+		local phase = e.def.phases[stageOf(e)]
+		combo = e.def.combos[phase.combos[b.rng:NextInteger(1, #phase.combos)] ]
+	else
+		combo = Pat.generateMob(b.rng, e.tier, { class = Cards.Species[e.species].class, extraHits = e.mod.extraHits, tricky = e.mod.tricky, calm = e.level <= B.Combat.CalmUntil })
+	end
+	local more = if b.rule and b.rule.extraHits then b.rule.extraHits else 0
+	if more > 0 then
+		combo = table.clone(combo)
+		for _ = 1, more do table.insert(combo, { gap = 700, kind = "Normal" }) end
+	end
+	return combo
 end
 
 local function downParticipant(b: any, p: any)
@@ -721,19 +912,22 @@ local function resolveEnemyPhase(b: any)
 	local e = b.enemy
 	local seed = b.seed
 	local counters = {}
+	local bolts = {} -- Domínio do Raio: cada golpe defendido chama um raio
 	local drank: { [number]: boolean } = {} -- Sedenta: um golpe cura uma vez, acerte 1 ou 4 pessoas
-	local hitDmg = e.hit * (1 + (b.heat or 0))
-	if e.elite == "Furious" then e.furious = math.min(5, e.furious + 1) hitDmg *= (1 + B.Elite.FuryStep * e.furious) end
+	local hitDmg = e.hit * (1 + (b.heat or 0)) * (if b.rule and b.rule.enemyHit then b.rule.enemyHit else 1)
+	if b.domain and b.domain.element == "Earth" then hitDmg *= B.Domain.Earth end
+	if e.mod.fury then e.furious = math.min(5, e.furious + 1) hitDmg *= (1 + e.mod.fury * e.furious) end
 	for _, p in b.participants do
-		if not p.downed and not p.gone then
+		if not p.downed and not p.gone and p.sinceToken ~= b.seedToken then
 			local rep = b.reports[p.userId]
 			local presses = if rep then rep.presses else {}
 			local hits: { J.Hit } = {}
 			for _, h in seed.hits do table.insert(hits, { ImpactMs = h.ImpactMs, Telegraph = h.Telegraph }) end
-			local w = { ParryWindowMs = p.timing.ParryWindowMs, DodgeWindowMs = p.timing.DodgeWindowMs, LateGraceMs = B.Defense.LateGraceMs, TriesPerHit = p.timing.TriesPerHit }
+			local w = windowsOf(b, p)
 			local results = J.judgeCombo(hits, presses, w, true)
 			local resultsOut = {}
 			local trapUsed = false
+			local saved = 0
 			for i, r in results do
 				local h = seed.hits[i]
 				local dmg = 0
@@ -756,7 +950,7 @@ local function resolveEnemyPhase(b: any)
 				elseif r == "Parry" then
 					p.stats.parries += 1
 					p.streak += 1
-					local gain = B.Combat.ParryAPGain
+					local gain = B.Combat.ParryAPGain + (if b.rule and b.rule.parryAP then b.rule.parryAP else 0)
 					if has(p, "apito") and not p.parryUsed then p.parryUsed = true gain += 2 end
 					addAP(p, gain)
 					p.overdrive = math.min(B.Combat.OverdriveMax, p.overdrive + B.Combat.OverdrivePerParry)
@@ -782,9 +976,20 @@ local function resolveEnemyPhase(b: any)
 					if p.muralha > 0 then dmg *= 0.6 end
 					dmg = Mods.apply("damageTaken", p.sources, p, dmg)
 					dmg = math.max(1, math.floor(dmg + 0.5))
-					if p.shield > 0 then local a = math.min(p.shield, dmg) p.shield -= a dmg -= a end
+					if p.shield > 0 then
+						local a = math.min(p.shield, dmg)
+						p.shield -= a
+						dmg -= a
+						fx(b, { type = "absorbed", target = p.userId, amount = a, hitIndex = i })
+					end
 					if dmg <= 0 then table.insert(resultsOut, outcome) continue end -- o escudo segurou tudo: não conta como golpe levado
 					p.hp = math.max(0, p.hp - dmg)
+					-- Coração Firme (Focus): uma vez por luta, segura a pessoa até o fim deste combo
+					if p.hp <= 0 and front and not front.fallen and front.nodes.coracao and (not front.heldAt or front.heldAt == b.turn) then
+						if not front.heldAt then fx(b, { type = "heart", target = p.userId }) end
+						front.heldAt = b.turn
+						p.hp = 1
+					end
 					p.stats.hitsTaken += 1
 					p.streak = 0
 					p.style = CM.styleAfterHit(p.style)
@@ -798,24 +1003,36 @@ local function resolveEnemyPhase(b: any)
 							if has(p, "muralha") then p.muralha = 3 end
 							local nxt = nil
 							for i, c in p.deck do if not c.fallen then nxt = i break end end
-							if nxt then p.vi = nxt if has(p, "mao_amiga") and present(b) == 1 then addAP(p, 2) end fx(b, { type = "swap", userId = p.userId, species = p.deck[nxt].species }) end
+							if nxt then
+								if has(p, "mao_amiga") and present(b) == 1 then addAP(p, 2) end
+								if p.hp > 0 then enterField(b, p, nxt) else p.vi = nxt end
+							end
 						end
 					end
-					if e.elite == "Thirsty" and not drank[i] then drank[i] = true e.hp = math.min(e.maxHp, e.hp + math.floor(e.maxHp * B.Elite.ThirstHeal)) end
+					if e.mod.thirst and not drank[i] then drank[i] = true e.hp = math.min(e.maxHp, e.hp + math.floor(e.maxHp * e.mod.thirst)) end
 					fx(b, { type = "damage", target = p.userId, amount = dmg, hitIndex = i })
 					if p.hp <= 0 then downParticipant(b, p) break end
 				end
+				if outcome ~= "Hit" and outcome ~= "TooEarly" then b.learned = true saved += 1 end
 				table.insert(resultsOut, outcome)
 			end
 			if trapUsed then p.trapIdx = nil end
+			if saved > 0 and not p.downed and b.domain and b.domain.element == "Lightning" then table.insert(bolts, { p = p, n = saved }) end
 			if not p.downed and J.earnsCounter(results) then
-				local n = #results
-				local fullTrap = false
-				table.insert(counters, { p = p, n = n })
+				table.insert(counters, { p = p, n = #results })
 				p.stats.counters += 1
+				local front = vanguard(p)
+				if front and not front.fallen and front.nodes.instinto and not front.instinct then
+					front.instinct = true
+					fx(b, { type = "instinct", userId = p.userId })
+				end
 			end
 			Router.send("CombatDefenseResult", p.player, { battleId = b.id, nonce = b.nonce, results = resultsOut })
 		end
+	end
+	for _, c in bolts do
+		fx(b, { type = "bolt", userId = c.p.userId, n = c.n })
+		hitEnemy(b, c.p, { kind = "bolt", atk = totalAtk(c.p), power = B.Domain.Lightning * c.n, element = "Lightning", posture = 2 * c.n })
 	end
 	-- Contra-Ataque Sincronizado (em grupo: bônus por pessoa extra que também fez)
 	local extra = #counters - 1
@@ -834,7 +1051,6 @@ local function resolveEnemyPhase(b: any)
 		fx(b, { type = "counter", userId = p.userId, hits = n, group = extra > 0 })
 		hitEnemy(b, p, { kind = "counter", atk = totalAtk(p), power = power, element = sp and sp.element or nil, posture = 12 * n })
 	end
-	for _, p in b.participants do p.hurtNext = false end
 	-- fim de rodada
 	if checkEnemyDead(b) then return end
 	if #aliveParticipants(b) == 0 then finish(b, "Defeat") return end
@@ -852,11 +1068,16 @@ beginEnemyPhase = function(b: any)
 	b.nonce = HttpService:GenerateGUID(false)
 	b.reports = {}
 	b.reportsUsed = {}
+	b.seedToken = token
 	b.enemyStart = now()
 	b.deadlineAt = now() + (seed.durationMs + B.Defense.NetworkGraceMs) / 1000
+	-- quem assiste e quem caiu veem o golpe, sem responder (nonce vazio)
+	local eyesOnly = { battleId = b.id, nonce = "", turn = b.turn, hits = seed.hits, durationMs = seed.durationMs, windows = { ParryWindowMs = 0, DodgeWindowMs = 0, TriesPerHit = 1, LateGraceMs = B.Defense.LateGraceMs }, canTrap = false }
+	for w in b.watchers do Router.send("CombatEnemyPatternSeed", w, eyesOnly) end
 	for _, p in b.participants do
+		if p.downed and not p.gone then Router.send("CombatEnemyPatternSeed", p.player, eyesOnly) end
 		if not p.downed and not p.gone then
-			Router.send("CombatEnemyPatternSeed", p.player, { battleId = b.id, nonce = b.nonce, turn = b.turn, hits = seed.hits, durationMs = seed.durationMs, windows = { ParryWindowMs = p.timing.ParryWindowMs, DodgeWindowMs = p.timing.DodgeWindowMs, TriesPerHit = p.timing.TriesPerHit, LateGraceMs = B.Defense.LateGraceMs }, canTrap = p.trapIdx ~= nil })
+			Router.send("CombatEnemyPatternSeed", p.player, { battleId = b.id, nonce = b.nonce, turn = b.turn, hits = seed.hits, durationMs = seed.durationMs, windows = windowsOf(b, p), canTrap = p.trapIdx ~= nil })
 		end
 	end
 	push(b)
@@ -895,126 +1116,210 @@ local function handleDefense(player: Player, d: any)
 end
 
 -- ===== Fim da luta =====
-local function grant(b: any, p: any, result: string)
+-- quem derrotou a pessoa: voltar para o mesmo inimigo é revanche, e a bolsa dela espera
+local function foeKey(spec: any): string return spec.bossId or (tostring(spec.species) .. ":" .. tostring(spec.level)) end
+
+-- Prêmio raro: as mesmas contas que a tela mostra (Logic/Drops). No máximo um por luta
+local function rareDrop(p: any, slot: any, e: any, tier: string, rankIdx: number): any?
+	if not Flags.isOn("Drops") then return nil end
+	local mult, paid = 1, false
+	local TS = Registry.TrainerService
+	if TS and TS.dropBoost then mult, paid = TS.dropBoost(p.player) end
+	for _, kind in Drops.Kinds do
+		local base, total = Drops.chance(tier, kind, rankIdx, mult)
+		local fell, bought = Drops.roll(base, total, rng:NextNumber(), paid)
+		if not fell then continue end
+		local id: string? = nil
+		local got: any = { kind = kind }
+		if kind == "card" then
+			if Data.hasRoom(p.player) then
+				local card = Data.newCard(e.species, { origin = "drop" })
+				card.paidOrigin = bought
+				Data.addCard(p.player, card, "drop")
+				id = e.species
+				got.sync, got.shiny, got.uuid = card.sync, card.shiny, card.uuid
+			end
+		else
+			local pool = {}
+			for _, r in Gear.RelicOrder do if not slot.flags["relic_" .. r] then table.insert(pool, r) end end
+			if #pool > 0 then
+				id = pool[rng:NextInteger(1, #pool)]
+				Data.giveGear(p.player, "relic", id :: string, if bought then "paga" else "luta")
+			end
+		end
+		-- coleção cheia ou relíquias todas: vira ouro, nunca some
+		if not id then got.gold = B.Drops.RepeatGold Data.gold(p.player, got.gold, "repetido") end
+		got.id = id
+		if emitDrop then emitDrop(p.player, kind, id, bought) end
+		return got
+	end
+	return nil
+end
+
+local function grant(b: any, p: any, result: string): any
+	local info: any = { xp = 0, gold = 0, seals = 0, rank = CM.rankOf(p.style) }
 	local slot = Data.slot(p.player)
-	if not slot then return end
-	local e = b.enemy
+	if not slot then return info end
+	local e, spec = b.enemy, b.spec
 	local rankIdx = CM.rankIndex(p.style)
 	-- a rodada em que a luta acabou no meio conta para quem já agiu e não pesa contra quem ainda ia escolher
-	local acted, turns = p.actedTurns, b.turn - (p.fallenTurns or 0) -- rodada em que estava caído não pesa contra
+	local acted, turns = p.actedTurns, b.turn - (p.fallenTurns or 0) - (p.lateTurns or 0) -- rodada em que estava caído, ou antes de entrar, não pesa contra
 	if b.countedTurn ~= b.turn then
 		if p.mainDone and p.manual then acted += 1 elseif not p.mainDone then turns -= 1 end
 	end
 	local fracActed = if turns <= 0 then (if p.away then 0 else 1) else acted / turns
-	local eligible = fracActed >= B.Coop.MinActedFraction or #b.participants == 1
-	local info = { xp = 0, gold = 0, seals = 0, drop = nil, eligible = eligible, rank = CM.rankOf(p.style) }
-	if not eligible then return info end
-	local sc = CM.levelScale(e.level)
+	info.eligible = fracActed >= B.Coop.MinActedFraction or #b.participants == 1
+	if not info.eligible then return info end
+	if spec.lesson then info.lesson = true return info end -- aula de novo: treino puro, sem prêmio
 	-- Memória do Dia: o prêmio dela é fixo e sai do DailyService. Aqui ela paga como criatura comum, sem carta nem vitória de Boss
-	local boss = e.isBoss and not b.spec.daily
+	local boss = e.isBoss and not spec.daily
 	-- quem só veio ajudar num Boss que ainda não podia enfrentar leva XP, ouro e 1 Selo, sem a carta
 	local own = boss and p.couldFace
-	local xp = if boss then e.def.rewards.xp else math.floor(B.Economy.XPPerMob * sc * (if e.elite then B.Elite.XP else 1))
+	local gather = not e.isBoss and p.player:GetAttribute("Field_gather") == true -- carta Catadora no deck
+	local xp = if boss then e.def.rewards.xp else math.floor(B.Economy.XPPerMob * CM.levelScale(e.level) * (if e.elite then B.Elite.XP else 1))
 	local gold = if boss then e.def.rewards.gold else B.Economy.GoldPerMob
 	if e.elite then gold *= B.Elite.GoldMultiplier info.seals += B.Elite.BonusSeals end
+	if gather then gold *= B.Field.Gather end
 	if result == "Captured" then xp = math.floor(xp * 0.6) end
 	local bond = (B.Coop.BondBonus :: any)[math.min(#b.participants, 4)] or 0
 	local run = b.streak or 0 -- Sequência: criatura mais brava paga mais
-	xp = math.floor(xp * (1 + (rankIdx - 1) * B.Style.XPBonusPerRank) * (1 + bond) * (1 + B.Streak.XP * run))
-	gold = math.floor(gold * (1 + bond) * (1 + B.Streak.Gold * run))
-	if not e.isBoss and not b.spec.tutorial and slot.trainer.level >= B.Streak.FromLevel then slot.stats.streak = math.min(B.Streak.Max, (slot.stats.streak or 0) + 1) info.streak = slot.stats.streak end
-	if boss then info.seals += if own then e.def.rewards.seal else 1 end
 	local gm = if Registry.ShopService then Registry.ShopService.gainsMult(p.player) else 1
-	xp = math.floor(xp * gm) gold = math.floor(gold * gm)
-	info.xp, info.gold = xp, gold
-	slot.gold += gold
+	info.xp = math.floor(math.floor(xp * (1 + (rankIdx - 1) * B.Style.XPBonusPerRank) * (1 + bond) * (1 + B.Streak.XP * run)) * gm)
+	info.gold = math.floor(math.floor(gold * (1 + bond) * (1 + B.Streak.Gold * run)) * gm)
+	if not e.isBoss and not spec.tutorial and slot.trainer.level >= B.Streak.FromLevel then
+		slot.stats.streak = math.min(B.Streak.Max, (slot.stats.streak or 0) + 1)
+		info.streak = slot.stats.streak
+	end
+	if boss then info.seals += if own then e.def.rewards.seal else 1 end
+	Data.gold(p.player, info.gold, "luta")
 	slot.seals += info.seals
 	slot.stats.wins += 1
 	if own then
 		slot.stats.bossWins[e.bossId] = (slot.stats.bossWins[e.bossId] or 0) + 1
 		slot.stats.bossLosses[e.bossId] = nil
-		if e.def.drop and not (function() for _, c in slot.cards do if c.species == e.def.drop then return true end end return false end)() then
+		local had = false
+		for _, c in slot.cards do if c.species == e.def.drop then had = true end end
+		if e.def.drop and not had then
 			local card = Data.newCard(e.def.drop, { origin = "boss" })
-			if Data.addCard(p.player, card, "boss", true) then info.drop = card.species info.dropSync = card.sync end
+			if Data.addCard(p.player, card, "boss", true) then info.drop, info.dropSync, info.dropShiny = card.species, card.sync, card.shiny end
 		end
 	end
 	slot.album.seen[e.species] = true
+	-- a revanche foi vencida: a bolsa está a salvo
+	if slot.pouchRisk then slot.pouchRisk = false info.pouchSafe = true end
+	riskOf[p.player] = nil
+	if not spec.tutorial then
+		local tier = Drops.tier(boss, e.elite)
+		local n = (B.Materials :: any)[tier] + (if gather then 1 else 0)
+		Data.addMaterial(p.player, e.element, n)
+		info.materials = { element = e.element, n = n }
+		if result ~= "Captured" and not spec.daily then info.rare = rareDrop(p, slot, e, tier, rankIdx) end
+	end
+	-- relíquia equipada: depois de tantas vitórias a pessoa aprende a passiva e pode prender em uma carta
+	for _, id in slot.trainer.relics do
+		local n = (slot.trainer.relicUse[id] or 0) + 1
+		slot.trainer.relicUse[id] = n
+		if n == B.Relics.LearnWins then info.learned = id end
+	end
 	-- Sync por uso: a carta da Vanguarda ganha afinidade
 	local v = vanguard(p)
 	if v then local c = slot.cards[v.uuid] if c and c.affinity < B.SyncRate.MaxAffinityBonus then c.affinity += 1 end end
-	local lv, nx, ups = CM.addXP(slot.trainer.level, slot.trainer.xp, xp)
+	local lv, nx, ups = CM.addXP(slot.trainer.level, slot.trainer.xp, info.xp)
 	slot.trainer.level, slot.trainer.xp = lv, nx
 	info.levelUps = ups
 	info.level = lv
 	Data.touch(p.player)
+	if ups > 0 and emitLevel then emitLevel(p.player, lv, ups) end
 	return info
 end
 
-local streakOf: (any) -> number
+-- Precisão desumana: só fica anotada no save, para análise. Ninguém é punido por isto
+local function noteAudit(pl: Player)
+	local au = audit[pl]
+	if not au or au.n < B.ParryAudit.MinSamples then return end
+	local mean = au.sum / au.n
+	local sd = math.sqrt(math.max(0, au.sq / au.n - mean * mean))
+	if sd >= B.ParryAudit.SuspiciousStdDevMs then return end
+	local acc = Data.account(pl)
+	if acc then acc.analytics.parryAudit = { sd = math.floor(sd * 100 + 0.5) / 100, n = au.n, at = os.time() } Data.touch(pl) end
+	pl:SetAttribute("ParryAuditFlag", true)
+end
+
 finish = function(b: any, result: string, extra: any?)
 	if b.done then return end
 	b.done = true
 	b.phase = "done"
 	b.phaseToken += 1
 	local won = result == "Victory" or result == "Captured" -- "Abandoned" não é vitória
+	local e, spec = b.enemy, b.spec
+	-- perdeu para um Chefe do mapa: o Frasco volta ao que era, e a revanche pode ser na hora
+	local again = result == "Defeat" and spec.retry == true
 	local rewards = {}
 	local mine: { [number]: string } = {} -- resultado de cada um: quem capturou vê captura, os outros vêem vitória
 	b.eligible = {}
 	for _, p in b.participants do
-		if not p.gone then
-			local info: any = {}
-			local cap = b.captured and b.captured[p.userId]
-			mine[p.userId] = if not won then result elseif cap then "Captured" else "Victory"
-			if won then
-				info = grant(b, p, mine[p.userId]) or {}
-				b.eligible[p.userId] = info.eligible == true
-				if cap then info.captured = cap.species info.sync = cap.sync info.shiny = cap.shiny info.uuid = cap.uuid end
-				if info.eligible and b.spec.prizeFor then info.prize = b.spec.prizeFor[p.userId] end -- Memória do Dia: quem ainda não recebeu hoje
+		if p.gone then continue end
+		local info: any = {}
+		local cap = b.captured and b.captured[p.userId]
+		mine[p.userId] = if not won then result elseif cap then "Captured" else "Victory"
+		if won then
+			info = grant(b, p, mine[p.userId])
+			b.eligible[p.userId] = info.eligible == true
+			if cap then info.captured, info.sync, info.shiny, info.uuid = cap.species, cap.sync, cap.shiny, cap.uuid end
+			if info.eligible and spec.prizeFor then info.prize = spec.prizeFor[p.userId] end -- Memória do Dia: quem ainda não recebeu hoje
+		end
+		rewards[p.userId] = info
+		local slot = Data.slot(p.player)
+		if slot then
+			if result == "Defeat" and e.isBoss and not spec.daily then
+				slot.stats.bossLosses[e.bossId] = math.min(B.Combat.GritMax, (slot.stats.bossLosses[e.bossId] or 0) + 1)
+				info.grit = slot.stats.bossLosses[e.bossId]
 			end
-			rewards[p.userId] = info
-			if result == "Defeat" and b.enemy.isBoss and not b.spec.daily then
-				local sl = Data.slot(p.player)
-				if sl then
-					sl.stats.bossLosses[b.enemy.bossId] = math.min(B.Combat.GritMax, (sl.stats.bossLosses[b.enemy.bossId] or 0) + 1)
-					info.grit = sl.stats.bossLosses[b.enemy.bossId]
-					Data.touch(p.player)
-				end
+			if not won and not e.isBoss and not noRisk(spec) then info.streakLost = slot.stats.streak or 0 slot.stats.streak = 0 end
+			-- a bolsa fica com quem venceu: a revanche traz de volta, desistir custa metade (Logic/Pouch)
+			if result == "Defeat" and not noRisk(spec) and Pouch.count(slot.pouch) > 0 then
+				slot.pouchRisk = true
+				riskOf[p.player] = foeKey(spec)
+				info.pouchRisk = Pouch.count(slot.pouch)
 			end
-			if not won and not b.enemy.isBoss then local sl = Data.slot(p.player) if sl then info.streakLost = sl.stats.streak or 0 sl.stats.streak = 0 Data.touch(p.player) end end
 			-- óleo da fogueira: vale 3 lutas em que foi usado
-			local slot = Data.slot(p.player)
-			if p.oilUsed and slot and slot.campfire.oils[p.oilUsed] then
+			if p.oilUsed and not spec.lesson and slot.campfire.oils[p.oilUsed] then
 				local left = slot.campfire.oils[p.oilUsed] - 1
 				slot.campfire.oils[p.oilUsed] = if left > 0 then left else nil
 				info.oilLeft = math.max(0, left)
-				Data.touch(p.player)
 			end
-			-- auditoria de precisão
-			local au = audit[p.player]
-			if au and au.n >= B.ParryAudit.MinSamples then
-				local mean = au.sum / au.n
-				local sd = math.sqrt(math.max(0, au.sq / au.n - mean * mean))
-				if sd < B.ParryAudit.SuspiciousStdDevMs then p.player:SetAttribute("ParryAuditFlag", true) end
-			end
+			slot.campfire.flask = if again or spec.lesson or (b.rule and b.rule.noFlask) then p.flaskStart else p.flask
+			slot.activeBattle = nil
+			Data.touch(p.player)
 		end
+		noteAudit(p.player)
 	end
+	local over = { battleId = b.id, win = won, daily = spec.daily == true, lesson = spec.lesson == true, bossId = e.bossId, boss = e.isBoss, species = e.species, name = e.name, retry = again }
 	for _, p in b.participants do
 		if p.player.Parent then
-			local slot = Data.slot(p.player)
-			-- perdeu para um Chefe do mapa: o Frasco volta ao que era, e a revanche pode ser na hora
-			local again = result == "Defeat" and b.spec.retry == true
-			if slot then slot.campfire.flask = if again then p.flaskStart else p.flask end
-			Router.send("CombatEnded", p.player, { battleId = b.id, result = mine[p.userId] or result, win = won, daily = b.spec.daily == true, retry = again, bossId = b.enemy.bossId, rewards = rewards[p.userId], rank = CM.rankOf(p.style), boss = b.enemy.isBoss, species = b.enemy.species, name = b.enemy.name })
+			local msg: any = table.clone(over)
+			msg.result, msg.rewards, msg.rank = mine[p.userId] or result, rewards[p.userId], CM.rankOf(p.style)
+			Router.send("CombatEnded", p.player, msg)
 			byPlayer[p.player] = nil
 			p.player:SetAttribute("InBattle", nil)
 		end
 	end
-	if emitEnded then
-		for _, p in b.participants do if p.player.Parent then emitEnded(p.player, b.id, if won then "Victory" else "Defeat", CM.rankOf(p.style)) end end
+	for w in b.watchers do
+		local msg: any = table.clone(over)
+		msg.result, msg.retry, msg.watch = result, false, true
+		Router.send("CombatEnded", w, msg)
+		watching[w] = nil
+		local floor = b.arena and b.arena.PrimaryPart
+		if floor then task.delay(5, function() if w.Parent then pcall(function() w:RemoveReplicationFocus(floor) end) end end) end -- depois do fim da cena
 	end
-	if b.enemy.isBoss and won and not b.spec.daily and emitBoss then
-		for _, p in b.participants do if p.player.Parent then emitBoss(p.player, b.enemy.bossId, {}, CM.rankOf(p.style)) end end
+	table.clear(b.watchers)
+	for _, p in b.participants do
+		if p.player.Parent then
+			if emitEnded then emitEnded(p.player, b.id, mine[p.userId] or result, CM.rankIndex(p.style)) end
+			if emitBoss and e.isBoss and won and not spec.daily then emitBoss(p.player, e.bossId, {}, CM.rankIndex(p.style)) end
+		end
 	end
+	social("closed", b)
 	local arena = Registry.Arena
 	if arena and arena.exit then pcall(arena.exit, b) end
 	battles[b.id] = nil
@@ -1023,7 +1328,7 @@ end
 
 -- ===== API =====
 -- quantas vitórias seguidas no mapa contam para esta pessoa
-streakOf = function(p: any): number
+local function streakOf(p: any): number
 	local slot = Data.slot(p.player)
 	return if slot and slot.trainer.level >= B.Streak.FromLevel then math.min(B.Streak.Max, slot.stats.streak or 0) else 0
 end
@@ -1039,31 +1344,65 @@ local function markCouldFace(b: any, p: any)
 		p.hp = p.maxHp
 	end
 end
+-- o que o cliente precisa para montar a cena
+local function startInfo(b: any, me: any, watch: boolean?): any
+	local e = b.enemy
+	return { battleId = b.id, arena = b.arenaInfo, me = me.userId, watch = watch, rule = b.rule and b.rule.id, daily = b.spec.daily == true, lesson = b.spec.tutorial == true or b.spec.lesson == true,
+		enemy = foeInfo(e) }
+end
+-- a pessoa entrou nesta luta: o save anota (se o servidor cair, ninguém é punido; se ela sair, conta como cair)
+local function enlist(b: any, p: any)
+	byPlayer[p.player] = b
+	C.unwatch(p.player)
+	p.player:SetAttribute("InBattle", b.id)
+	weakKnownFor(b, p)
+	markCouldFace(b, p)
+	local slot = Data.slot(p.player)
+	if not slot then return end
+	if b.enemy.isBoss and not slot.flags["cut_" .. b.enemy.bossId] then b.newcomer = true end -- vai ver a apresentação do Chefe
+	slot.album.seen[b.enemy.species] = true
+	if noRisk(b.spec) then return end
+	slot.activeBattle = { id = b.id, kind = b.spec.kind, status = "InProgress", at = os.time(), boss = b.enemy.bossId }
+	-- começou outra luta em vez da revanche: metade da bolsa ficou para trás
+	if slot.pouchRisk and riskOf[p.player] ~= nil and riskOf[p.player] ~= foeKey(b.spec) then
+		riskOf[p.player] = nil
+		local n = Pouch.lose(slot)
+		if n > 0 then Router.send("TrainerNotice", p.player, { key = "pouchlost", extra = n }) end
+	end
+	Data.touch(p.player)
+end
+-- spec: kind, bossId | species + level + elite, firstStrike, tutorial, lesson, daily, prizeFor, retry, contract, onEnd,
+-- rule (uma das regras de Logic/DailyRules) e comboSeed (os mesmos combos para todos)
 function C.begin(players: { Player }, spec: any): any?
-	if not require(RS.Shared.Configs.Flags).isOn("Combat") then return nil end
+	if not Flags.isOn("Combat") then return nil end
 	if #players == 0 or #players > B.Coop.MaxPlayers then return nil end
 	for _, pl in players do if byPlayer[pl] or not Data.slot(pl) then return nil end end
 	local b: any = {
 		id = HttpService:GenerateGUID(false), kind = spec.kind, participants = {}, byUser = {}, turn = 0, phase = "start", phaseToken = 0, done = false,
-		firstStrike = spec.firstStrike == true, parryDelta = {}, onEnd = spec.onEnd, spec = spec, scaledFor = #players,
+		firstStrike = spec.firstStrike == true, parryDelta = {}, onEnd = spec.onEnd, spec = spec, scaledFor = #players, rule = spec.rule, watchers = {},
+		rng = if spec.comboSeed then Random.new(spec.comboSeed) else rng,
 	}
 	for _, pl in players do
-		local p = buildParticipant(pl, #players)
+		local p = buildParticipant(pl, b.rule)
 		if not p then return nil end
 		table.insert(b.participants, p)
 		b.byUser[p.userId] = p
 	end
-	b.enemy = buildEnemy(spec, #players)
-	for _, p in b.participants do
-		weakKnownFor(b, p)
-		markCouldFace(b, p)
-		byPlayer[p.player] = b
-		p.player:SetAttribute("InBattle", b.id)
-		local slot = Data.slot(p.player)
-		if slot then slot.album.seen[b.enemy.species] = true end
+	b.enemy = buildEnemy(spec, #players, b.rule)
+	if spec.tutorial or spec.lesson then
+		local late = b.enemy
+		late.maxPosture = math.floor(late.maxPosture * B.Lesson.SecondPosture)
+		late.posture = late.maxPosture
+		local first = buildEnemy({ kind = "mob", species = B.Lesson.First, level = spec.level }, #players)
+		first.baseHp *= B.Lesson.FirstHP
+		first.maxHp = math.floor(first.maxHp * B.Lesson.FirstHP)
+		first.hp = first.maxHp
+		first.hit *= B.Lesson.FirstHit
+		b.wave, b.enemy, b.second = 1, first, late
 	end
+	for _, p in b.participants do enlist(b, p) end
 	b.streak = 0
-	if not b.enemy.isBoss and not spec.tutorial then
+	if not b.enemy.isBoss and not spec.tutorial and not spec.lesson then
 		b.streak = B.Streak.Max
 		for _, p in b.participants do b.streak = math.min(b.streak, streakOf(p)) end
 		b.enemy.hit *= 1 + B.Streak.Hit * b.streak
@@ -1072,30 +1411,71 @@ function C.begin(players: { Player }, spec: any): any?
 	local arena = Registry.Arena
 	if arena and arena.enter then pcall(arena.enter, b, spec) end
 	if emitStarted then for _, p in b.participants do emitStarted(p.player, b.id, b.enemy.species) end end
-	for _, p in b.participants do
-		Router.send("CombatStarted", p.player, { battleId = b.id, arena = b.arenaInfo, enemy = { name = b.enemy.name, species = b.enemy.species, isBoss = b.enemy.isBoss, element = b.enemy.element, elite = b.enemy.elite, scale = b.enemy.scale, level = b.enemy.level } })
-	end
+	for _, p in b.participants do Router.send("CombatStarted", p.player, startInfo(b, p)) end
+	social("opened", b)
 	task.delay(1.2, function() if not b.done then beginPlayerPhase(b) end end)
 	return b
 end
 
+-- Entrar em uma luta que já começou: só até o fim da 1ª rodada, e nunca na aula nem na Memória do Dia
+function C.canJoin(b: any): boolean
+	return not b.done and b.turn <= B.Coop.JoinUntilTurn and #b.participants < B.Coop.MaxPlayers and present(b) > 0 and not noRisk(b.spec)
+end
 function C.join(player: Player, b: any): boolean
-	if b.done or b.turn > B.Coop.JoinUntilTurn or #b.participants >= B.Coop.MaxPlayers or byPlayer[player] then return false end
-	local p = buildParticipant(player, #b.participants + 1)
+	if not C.canJoin(b) or byPlayer[player] then return false end
+	local p = buildParticipant(player, b.rule)
 	if not p then return false end
 	table.insert(b.participants, p)
 	b.byUser[p.userId] = p
-	byPlayer[player] = b
-	player:SetAttribute("InBattle", b.id)
-	markCouldFace(b, p)
+	p.lateTurns = b.turn
+	if b.phase == "enemy" then
+		-- chegou no meio do golpe: este combo não é com ela
+		p.sinceToken = b.seedToken
+		b.reportsUsed[p.userId] = true
+	end
+	enlist(b, p)
 	rescaleEnemy(b) -- mantém a fração de vida e de Postura
-	local e = b.enemy
 	local arena = Registry.Arena
 	if arena and arena.join then pcall(arena.join, b, player) end
-	Router.send("CombatStarted", player, { battleId = b.id, arena = b.arenaInfo, enemy = { name = e.name, species = e.species, isBoss = e.isBoss, element = e.element, elite = e.elite, scale = e.scale, level = e.level } })
+	Router.send("CombatStarted", player, startInfo(b, p))
+	fx(b, { type = "joined", userId = p.userId, name = player.DisplayName })
 	push(b)
 	return true
 end
+-- a arena fica longe do mapa: quem assiste precisa que o Roblox mande também aquele pedaço
+local function focusOn(player: Player, b: any, on: boolean)
+	local floor = b.arena and b.arena.PrimaryPart
+	if not floor then return end
+	pcall(function() if on then player:AddReplicationFocus(floor) else player:RemoveReplicationFocus(floor) end end)
+end
+-- Assistir: a pessoa recebe a mesma luta, vista por quem começou, sem poder agir
+function C.watch(player: Player, b: any): boolean
+	if b.done or byPlayer[player] or b.spec.lesson or b.spec.tutorial then return false end
+	C.unwatch(player)
+	watching[player] = b
+	b.watchers[player] = true
+	focusOn(player, b, true)
+	Router.send("CombatStarted", player, startInfo(b, eyes(b), true))
+	Router.send("CombatStateUpdated", player, snapshot(b, eyes(b)))
+	return true
+end
+function C.unwatch(player: Player)
+	local b = watching[player]
+	watching[player] = nil
+	if b then b.watchers[player] = nil focusOn(player, b, false) end
+end
+-- Pular a aula no meio dela: a luta some, sem derrota
+function C.quit(player: Player): boolean
+	local b = byPlayer[player]
+	if not b or not (b.spec.tutorial or b.spec.lesson) then return false end
+	finish(b, "Abandoned")
+	return true
+end
+function C.watched(player: Player): any? return watching[player] end
+-- recado para todos os que estão na luta (avisos rápidos)
+function C.tell(b: any, ev: any) if not b.done then fx(b, ev) end end
+function C.present(b: any): number return present(b) end
+function C.leader(b: any): Player? local p = eyes(b) return if p and not p.gone then p.player else nil end
 function C.battleOf(player: Player): any? return byPlayer[player] end
 function C.act(player: Player, d: any) handleAction(player, d) end
 function C.all(): { [string]: any } return battles end
@@ -1119,15 +1499,30 @@ function C.start()
 		validate = function(_, d) return type(d) == "table" and type(d.nonce) == "string" and type(d.turn) == "number" and type(d.battleId) == "string" and type(d.presses) == "table" end,
 		handler = handleDefense,
 	})
-	Players.PlayerRemoving:Connect(function(pl) C.leave(pl) audit[pl] = nil end)
+	Players.PlayerRemoving:Connect(function(pl) C.leave(pl) C.unwatch(pl) audit[pl] = nil riskOf[pl] = nil end)
+	-- voltou depois de sair no meio de uma luta: vale como ter caído (docs/jogo/5-modos.md). Servidor que caiu não pune ninguém
+	Bus.on("PlayerDataLoaded", function(pl: Player)
+		local slot = Data.slot(pl)
+		local was = slot and slot.activeBattle
+		if not slot or not was or byPlayer[pl] then return end
+		slot.activeBattle = nil
+		if was.status == "PlayerLeft" then
+			slot.stats.streak = 0
+			local n = Pouch.lose(slot)
+			if n > 0 then task.delay(8, function() if pl.Parent then Router.send("TrainerNotice", pl, { key = "pouchlost", extra = n }) end end) end
+		end
+		Data.touch(pl)
+	end)
 end
 -- Quem sai do jogo no meio da luta
 function C.leave(pl: Player)
 	local b = byPlayer[pl]
 	if not b then return end
 	local p = b.byUser[pl.UserId]
-	if p then p.gone = true p.downed = true p.mainDone = true p.qte = nil end
+	if p then p.gone = true p.downed = true p.mainDone = true p.qte = nil p.breath = nil end
 	byPlayer[pl] = nil
+	local slot = Data.slot(pl)
+	if slot and slot.activeBattle then slot.activeBattle.status = "PlayerLeft" Data.touch(pl) end
 	if #aliveParticipants(b) == 0 then finish(b, if present(b) > 0 then "Defeat" else "Abandoned") return end
 	rescaleEnemy(b)
 	if b.phase == "player" and allMainDone(b) then endPlayerPhase(b)

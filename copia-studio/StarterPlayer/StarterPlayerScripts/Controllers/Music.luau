@@ -1,7 +1,8 @@
 --!strict
 -- Música do jogo: as partituras estão em Lib/Songs e tocam sobre sons que já vêm com o Roblox, afinados nota por nota.
 -- Humores: world (calmo; de noite mais lento e ralo), battle, boss (sobe de tom e de peso a cada fase), victory (vinheta).
--- Na hora de se defender a melodia para, para o aviso do golpe ficar limpo. Com pouca vida o som abafa e o coração bate.
+-- Na hora de se defender a melodia e o prato param, para o aviso do golpe ficar limpo. Com pouca vida o som abafa e o coração bate.
+-- O Rank de Estilo soma camadas: D só o essencial, C o prato, B a segunda voz, A a caixa em dobro, S a oitava de cima, SS o brilho.
 local SoundService = game:GetService("SoundService")
 local RunService = game:GetService("RunService")
 local Lib = script.Parent.Parent.Lib
@@ -19,7 +20,7 @@ local INST: { [string]: { id: string, hz: number, vol: number, wet: boolean, voi
 	snare = { id = "rbxasset://sounds/snap.mp3", hz = 1046, vol = 0.2, wet = false, voices = 3 },
 	hat = { id = "rbxasset://sounds/switch.mp3", hz = 1139, vol = 0.3, wet = false, voices = 4 },
 }
-local mood, low, stage, defending = "world", false, 1, false
+local mood, low, stage, defending, rank = "world", false, 1, false, 1
 local at = 0 -- colcheia da partitura
 local running = false
 local bus: { fader: AudioFader, filter: AudioFilter, wet: AudioFader, dry: AudioFader }? = nil
@@ -87,11 +88,22 @@ local function play(song: any, i: number)
 		if boss or not defending or pos % 2 == 0 then note("bass", b, if pos % 4 == 0 then 1 else 0.6) end
 		if pos == 0 or pos == 4 or (pos == 3 and not defending) or (boss and stage >= 2 and pos == 7) then note("kick", 42, 1) end
 		if pos == 2 or pos == 6 then note("snare", 78, if defending then 0.55 else 1) end
-		if (not defending and pos % 2 == 1) or (boss and stage >= 3) then note("hat", 92, rng:NextNumber(0.5, 0.9)) end
+		if boss and stage >= 3 and pos % 4 == 3 then note("kick", 47, 0.7) end -- última fase: o tambor corre
+		-- o prato usa o mesmo clique do aviso de golpe: na defesa ele se cala
+		if not defending and (if rank >= 5 then true elseif rank >= 2 then pos % 2 == 1 else pos % 4 == 3) then note("hat", 92, rng:NextNumber(0.5, 0.9) * (if pos % 2 == 1 then 1 else 0.5)) end
+		if rank >= 4 and not defending and (pos == 3 or pos == 7) then note("snare", 78, if pos == 7 then 0.6 else 0.35) end
 		if mel and not defending then
 			note("bell", mel.midi + up, 0.95)
 			note("wood", mel.midi + up - (if boss then 12 else 0), 0.8)
+			if rank >= 3 then
+				-- segunda voz: a nota do acorde logo abaixo da melodia
+				local under = nil
+				for _, n in chord do for _, oct in { 0, 12, 24 } do local v = n + oct if v < mel.midi - 1 and (not under or v > under) then under = v end end end
+				if under then note("wood", under + up, 0.7) end
+			end
+			if rank >= 5 then note("bell", mel.midi + up + 12, 0.4) end
 		end
+		if rank >= 6 and not defending and pos % 2 == 1 then note("bell", chord[(pos + bar) % 3 + 1] + up + 24, 0.28) end
 	elseif mood == "victory" then
 		if pos == 0 then for _, n in chord do note("pad", n, 1) end note("bass", root, 1) end
 		if mel then note("bell", mel.midi, 1.1) note("wood", mel.midi, 0.7) end
@@ -105,9 +117,11 @@ function M.set(m: string)
 	mood = m
 	at = 0 -- cada humor começa do começo da frase
 	defending = false
+	rank = 1
 end
 function M.get(): string return mood end
 function M.setStage(n: number) stage = n end
+function M.setRank(n: number) rank = n end -- 1 = D ... 6 = SS
 function M.setLife(frac: number) low = frac < 0.3 and frac > 0 end
 -- hora da defesa: só baixo e bateria
 function M.setDefense(on: boolean) defending = on end

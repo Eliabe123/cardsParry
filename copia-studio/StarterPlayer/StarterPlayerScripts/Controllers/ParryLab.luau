@@ -13,7 +13,7 @@ local T = UI.T
 
 local Lab = {}
 Lab.isOpen = false
-Lab.settings = { reducedShake = false, reducedFlash = false }
+Lab.settings = { shake = 1, reducedFlash = false }
 
 type Stat = { tries: number, parry: number, perfect: number, dodge: number, hit: number, early: number }
 local order = { "Normal", "Atrasado", "Finta" }
@@ -111,7 +111,8 @@ function Lab.open()
 		UI.tween(flash, 0.22, { BackgroundTransparency = 1 })
 	end
 	local function shake(strength: number)
-		if Lab.settings.reducedShake then return end
+		strength *= Lab.settings.shake
+		if strength <= 0 then return end
 		task.spawn(function()
 			local t0 = os.clock()
 			while os.clock() - t0 < 0.18 do

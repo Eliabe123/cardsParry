@@ -63,11 +63,17 @@ function E.canFace(bossId: string, level: number, bossWins: { [string]: number }
 	if def.needBoss and (bossWins[def.needBoss] or 0) < 1 then return false, "previous" end
 	return true, nil
 end
--- Os 6 modificadores de Elite
+-- Os 6 modificadores de Elite. Elite nova exige só uma linha aqui: a luta, a aura, o rótulo e o botão leem estes campos.
+-- shield = escudo (fração da vida) · extraHits = golpes a mais por combo · thirst = cura (fração da vida) a cada golpe que entra
+-- reflect = fração devolvida do dano que veio do elemento dela · fury = dano a mais por rodada · tricky = fintas e golpes atrasados
+export type EliteDef = { pt: string, en: string, color: Color3, tip: { pt: string, en: string }, shield: number?, extraHits: number?, thirst: number?, reflect: number?, fury: number?, tricky: boolean? }
 E.Elites = {
-	Armored = { pt = "Blindada", en = "Armored" }, Swift = { pt = "Veloz", en = "Swift" },
-	Thirsty = { pt = "Sedenta", en = "Thirsty" }, Reflective = { pt = "Refletora", en = "Reflective" },
-	Furious = { pt = "Furiosa", en = "Furious" }, Treacherous = { pt = "Traiçoeira", en = "Treacherous" },
-}
+	Armored = { pt = "Blindada", en = "Armored", color = Color3.fromRGB(150, 175, 205), shield = 0.3, tip = { pt = "Tem um escudo. Quebre antes de ferir.", en = "It has a shield. Break it first." } },
+	Swift = { pt = "Veloz", en = "Swift", color = Color3.fromRGB(120, 235, 200), extraHits = 1, tip = { pt = "Bate uma vez a mais em cada combo.", en = "Lands one extra hit in every combo." } },
+	Thirsty = { pt = "Sedenta", en = "Thirsty", color = Color3.fromRGB(215, 60, 95), thirst = 0.04, tip = { pt = "Cura a cada golpe que você deixa passar.", en = "Heals on every hit you let through." } },
+	Reflective = { pt = "Refletora", en = "Reflective", color = Color3.fromRGB(175, 130, 255), reflect = 0.3, tip = { pt = "Devolve parte dos golpes do elemento dela. Troque a carta.", en = "Bounces back part of hits of its own element. Swap cards." } },
+	Furious = { pt = "Furiosa", en = "Furious", color = Color3.fromRGB(255, 120, 45), fury = 0.15, tip = { pt = "Fica mais forte a cada rodada. Seja rápido.", en = "Grows stronger every round. Be quick." } },
+	Treacherous = { pt = "Traiçoeira", en = "Treacherous", color = Color3.fromRGB(170, 215, 70), tricky = true, tip = { pt = "Finge e atrasa os golpes. Olhe bem.", en = "Feints and delays its hits. Watch closely." } },
+} :: { [string]: EliteDef }
 E.EliteOrder = { "Armored", "Swift", "Thirsty", "Reflective", "Furious", "Treacherous" }
 return E

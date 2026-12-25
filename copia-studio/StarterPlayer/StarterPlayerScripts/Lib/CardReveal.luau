@@ -19,8 +19,8 @@ local function during(secs: number, fn: (number) -> ())
 		RunService.RenderStepped:Wait()
 	end
 end
-export type Info = { species: string, sync: number, shiny: boolean?, fresh: boolean?, title: string?, calm: boolean? }
--- fresh: primeira desta espécie; title: de quem veio; calm: sem clarões (opção do jogador)
+export type Info = { species: string, sync: number, shiny: boolean?, fresh: boolean?, title: string?, calm: boolean?, frame: Color3? }
+-- fresh: primeira desta espécie; title: de quem veio; calm: sem clarões (opção do jogador); frame: moldura do Álbum de quem recebeu
 function R.show(gui: Instance, info: Info, done: () -> ()): Frame
 	local sp = Cards.Species[info.species]
 	local col: Color3 = Cards.Elements[sp.element] or sp.color
@@ -61,7 +61,7 @@ function R.show(gui: Instance, info: Info, done: () -> ()): Frame
 		Sfx.play("reveal") Sfx.play("perfect")
 		blink(0.4)
 		local win = UI.frame(slot, { Size = UDim2.fromOffset(0, H + 12), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundTransparency = 1, ClipsDescendants = true })
-		local _, an, bar = CardFace.front(win, { species = info.species, shiny = info.shiny, sync = info.sync }, W, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5) })
+		local _, an, bar = CardFace.front(win, { species = info.species, shiny = info.shiny, sync = info.sync, calm = info.calm, frame = info.frame or CardFace.myFrame }, W, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5) })
 		bar.set(0, false) bar.text("Sync 0%")
 		during(0.14, function(a) win.Size = UDim2.fromOffset((W + 12) * a, H + 12) end)
 		win.ClipsDescendants = false
@@ -84,7 +84,7 @@ function R.show(gui: Instance, info: Info, done: () -> ()): Frame
 		local line = ({ two("Funda cartas iguais para subir o Sync.", "Fuse equal cards to raise Sync."), two("Libera o Ramo A do Focus.", "Unlocks Focus Branch A."), two("Libera os Ramos A e B do Focus.", "Unlocks Focus Branches A and B."), two("Libera o Ápice do Focus!", "Unlocks the Focus Apex!"), two("Sync perfeito. Ápice Dourado!", "Perfect Sync. Golden Apex!") })[tier]
 		if info.shiny then line = two("BRILHANTE!  ", "SHINY!  ") .. line end
 		UI.label(f, line, { Size = UDim2.new(1, 0, 0, 22), Position = UDim2.new(0, 0, 0.42, H / 2 + 12), TextXAlignment = Enum.TextXAlignment.Center, TextSize = 15, ZIndex = 63 })
-		UI.button(f, Text.get("continue"), function() f:Destroy() done() end, { Size = UDim2.fromOffset(160, 44), Position = UDim2.new(0.5, -80, 1, -54), ZIndex = 64 })
+		UI.button(f, Text.get("continue"), function() Sfx.play("close") UI.leave(f, 16) f:Destroy() done() end, { Size = UDim2.fromOffset(160, 44), Position = UDim2.new(0.5, -80, 1, -54), ZIndex = 64 })
 	end)
 	return f
 end

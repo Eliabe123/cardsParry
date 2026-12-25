@@ -1,8 +1,11 @@
 --!strict
 -- Régua: 4 horários e 3 climas, cada um com clima emocional próprio. Só cor e brilho; nada de peso para o celular.
+-- "Menos efeitos" (Opções): desliga o desfoque, apaga metade das luzes do mapa e tira a sombra das que ficam, na hora.
 local RS = game:GetService("ReplicatedStorage")
 local Lighting = game:GetService("Lighting")
 local TweenService = game:GetService("TweenService")
+local CollectionService = game:GetService("CollectionService")
+local Sense = require(script.Parent.Parent.Lib.WorldSense)
 local M = {}
 
 -- cada humor: cor ambiente, cor externa, tom da tela, brilho, cor da neblina
@@ -24,6 +27,39 @@ local function hourKey(clock: number): string
 	if clock >= 8 and clock < 16 then return "day" end
 	if clock >= 16 and clock < 17.9 then return "dusk" end
 	return "night"
+end
+-- o que foi desligado, para voltar igual quando a pessoa trocar de ideia
+local blurred: { [Instance]: boolean } = {}
+local shaded: { [Light]: boolean } = {}
+local dimmed: { [Light]: boolean } = {}
+local known: { [Light]: boolean } = {} -- luz que já entrou na conta (uma sim, uma não)
+local turn = 0
+local function lighten()
+	for _, e in Lighting:GetDescendants() do
+		if (e:IsA("DepthOfFieldEffect") or e:IsA("BlurEffect")) and (e :: any).Enabled then blurred[e] = true (e :: any).Enabled = false end
+	end
+	local world = workspace:FindFirstChild("World")
+	if not world then return end
+	for _, l in world:GetDescendants() do
+		if not l:IsA("PointLight") or known[l] then continue end
+		known[l] = true
+		if l.Shadows then shaded[l] = true l.Shadows = false end
+		-- a fogueira nunca apaga: é o ponto de encontro
+		if l.Parent and CollectionService:HasTag(l.Parent, "Fogueira") then continue end
+		turn += 1
+		if turn % 2 == 0 then dimmed[l] = true l:SetAttribute("Dim", true) l.Enabled = false end
+	end
+end
+local function restore()
+	for e in blurred do (e :: any).Enabled = true end
+	for l in shaded do l.Shadows = true end
+	for l in dimmed do
+		l:SetAttribute("Dim", nil)
+		-- lampião só acende de noite; as outras luzes ficam sempre acesas
+		l.Enabled = not (l.Parent and CollectionService:HasTag(l.Parent, "NightLight")) or RS:GetAttribute("Night") == true or RS:GetAttribute("Weather") == "Storm"
+	end
+	table.clear(blurred) table.clear(shaded) table.clear(dimmed) table.clear(known)
+	turn = 0
 end
 local function mix(a: Color3, b: Color3, t: number): Color3 return a:Lerp(b, t) end
 
@@ -61,6 +97,14 @@ function M.start()
 			TweenService:Create(clouds, info, { Cover = w.cover, Density = w.cloud, Color = mix(Color3.new(1, 1, 1), Color3.fromRGB(95, 100, 112), w.grey) }):Play()
 		end
 	end
+	Sense.onLess(function(less) if less then lighten() else restore() end end)
+	-- o mapa chega aos poucos: as luzes que ainda não existiam entram na conta depois
+	task.spawn(function()
+		while true do
+			task.wait(8)
+			if Sense.less() then lighten() end
+		end
+	end)
 	RS:GetAttributeChangedSignal("Clock"):Connect(apply)
 	RS:GetAttributeChangedSignal("Weather"):Connect(apply)
 	apply()

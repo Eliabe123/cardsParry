@@ -1,6 +1,7 @@
 --!strict
 -- Issue #10 e #47 (Elites): criaturas selvagens com patrulha leve, variação de dia/noite, Elites e entrada fluida na luta.
 -- A criatura do mapa é a mesma carta que se captura. Só quem está perto é simulado.
+-- Chaves: sem Creatures não nasce criatura comum (Chefes e caçadas de contrato continuam); sem Elites, toda criatura é comum.
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local CollectionService = game:GetService("CollectionService")
@@ -10,62 +11,127 @@ local B = require(Shared.Configs.BalanceConfig)
 local W = require(Shared.Configs.World)
 local Cards = require(Shared.Configs.Cards)
 local Enemies = require(Shared.Configs.Enemies)
+local Flags = require(Shared.Configs.Flags)
+local Events = require(Shared.Configs.Events)
+local Rules = require(Shared.Logic.WorldRules)
 local Core = script.Parent.Parent.Core
 local Ground = require(script.Parent.Parent.Map.Ground)
 local Router = require(Core.NetworkRouter)
 local Data = require(Core.DataService)
+local Bus = require(Core.EventBus)
 local Registry = require(Core.Registry)
 
-local S = { Flag = "Capture" }
+local S = {}
 local rng = Random.new()
 local creatures: { [string]: any } = {}
-local zoneCount: { [string]: number } = {}
 local eliteCount = 0
 local root: Folder
 local SIM_RANGE = 220
 local AGGRO_RANGE = 14
 local SAFE_SECONDS = 6 -- depois de uma luta, dá tempo de se afastar antes de outra criatura perseguir
+local READ_SECONDS, STEPPED = 30, 3 -- os 6 s só começam quando a pessoa anda: parada, ela está lendo o resultado (até 30 s)
+local TICK = 2 -- de quanto em quanto tempo as vagas são conferidas
+local LEAVE_SECONDS = 1.2 -- a criatura que vai embora encolhe na tela antes de sumir
+local OWN_REACH = 12 -- no mesmo canto do mapa: o botão de uma abre a caçada da pessoa
+-- por área: hora de volta de cada vaga vencida, hora em que a espécie prometida pode voltar, trocas que faltam na virada
+type ZoneState = { waiting: { number }, promisedAt: number, swaps: number, moment: string }
+local zoneState: { [string]: ZoneState } = {}
+local zoneById: { [string]: any } = {}
+for _, z in W.Zones do
+	zoneById[z.id] = z
+	zoneState[z.id] = { waiting = {}, promisedAt = 0, swaps = 0, moment = "day" }
+end
 local safeUntil: { [Player]: number } = {}
+local reading: { [Player]: { from: number, pos: Vector3? } } = {} -- quem acabou de lutar e ainda não saiu do lugar
 local lost: { [Player]: { c: any, at: number } } = {} -- última derrota para um Chefe do mapa, para a revanche na hora
 local RETRY_SECONDS = 180
 local LIFT = Vector3.new(0, 1.7, 0) -- do chão ao meio da peça da criatura
 
-local function isNight(): boolean return RS:GetAttribute("Night") == true end
-local function isStorm(): boolean return RS:GetAttribute("Weather") == "Storm" end
-
-local function pickSpecies(zone: any): string?
-	local pool: { { string | number } } = {}
-	local total = 0
-	for id, w in zone.species do
-		local sp = Cards.Species[id]
-		if sp.condition == "night_or_storm" and not (isNight() or isStorm()) then continue end
-		table.insert(pool, { id, w })
-		total += w :: number
+local function moment(): string return Rules.moment(RS:GetAttribute("Night") == true, RS:GetAttribute("Weather") == "Storm") end
+local function condition(id: string): string? return Cards.Species[id].condition end
+local function rootOf(pl: Player): BasePart?
+	local ch = pl.Character
+	return ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+end
+local function flat(a: Vector3, b: Vector3): number return Vector2.new(a.X - b.X, a.Z - b.Z).Magnitude end
+-- quem acabou de lutar, está conversando ou ainda lê o resultado não é perseguido
+local function isSafe(pl: Player): boolean
+	local w, now = reading[pl], os.clock()
+	if w and now >= w.from then
+		local r = rootOf(pl)
+		if r and not w.pos then w.pos = r.Position
+		elseif r and w.pos and flat(r.Position, w.pos) > STEPPED then
+			reading[pl] = nil
+			safeUntil[pl] = math.min(safeUntil[pl] or 0, now + SAFE_SECONDS)
+		end
 	end
-	if total == 0 then return nil end
-	local r = rng:NextNumber(0, total)
-	for _, e in pool do r -= e[2] :: number if r <= 0 then return e[1] :: string end end
-	return pool[1][1] :: string
+	return now < (safeUntil[pl] or 0)
+end
+-- alguém que está no mapa vê este ponto?
+local function watched(pos: Vector3, reach: number): boolean
+	for _, pl in Players:GetPlayers() do
+		local r = rootOf(pl)
+		if r and not pl:GetAttribute("InBattle") and flat(r.Position, pos) < reach then return true end
+	end
+	return false
 end
 
-local function groundPoint(zone: any): Vector3
+-- espécies que alguém ali perto está seguindo no Álbum
+local function trackedNear(zone: any): { [string]: boolean }
+	local out: { [string]: boolean } = {}
+	for _, pl in Players:GetPlayers() do
+		local r, slot = rootOf(pl), Data.slot(pl)
+		local id = slot and slot.album.tracked
+		if r and type(id) == "string" and flat(r.Position, zone.center) < zone.radius + 60 then out[id] = true end
+	end
+	return out
+end
+local function pickSpecies(zone: any): string?
+	local pool, total = Rules.pool(zone, moment(), condition, trackedNear(zone), B.Capture.TrackedSpeciesWeight)
+	return Rules.pick(pool, total, rng:NextNumber())
+end
+
+local function groundPoint(zone: any, away: number?): Vector3
+	local spare: Vector3? = nil
 	for _ = 1, 40 do
 		local a, d = rng:NextNumber(0, math.pi * 2), rng:NextNumber(5, zone.radius)
 		local x, z = zone.center.X + math.cos(a) * d, zone.center.Z + math.sin(a) * d
 		if Ground.inPond(x, z, 4) or Ground.inVillage(x, z) then continue end
 		local p = Ground.free(x, z)
-		if p then return p end
+		if p then
+			-- nunca nasce na cara de alguém, se der para evitar
+			if not away or not watched(p, away) then return p end
+			spare = spare or p
+		end
 	end
-	return Ground.near(zone.center)
+	return spare or Ground.near(zone.center)
+end
+-- beira da Lagoa, do mesmo lado em que a criatura está (ela não atravessa a água)
+local function shorePoint(from: Vector3): Vector3?
+	local c = W.Pond.center
+	local base = math.atan2(from.Z - c.Z, from.X - c.X)
+	for _ = 1, 8 do
+		local a, d = base + rng:NextNumber(-0.7, 0.7), W.Pond.radius + 4.6
+		local p = Ground.free(c.X + math.cos(a) * d, c.Z + math.sin(a) * d)
+		if p and not Ground.inVillage(p.X, p.Z) then return p end
+	end
+	return nil
 end
 
 local function destroyCreature(id: string)
 	local c = creatures[id]
 	if not c then return end
 	if c.elite and not c.forced then eliteCount -= 1 end
-	if c.zone then zoneCount[c.zone] = (zoneCount[c.zone] or 1) - 1 end
 	c.part:Destroy()
 	creatures[id] = nil
+end
+-- vai embora à vista de quem estiver olhando: a tela encolhe o desenho antes de a peça sumir
+local function leave(c: any)
+	if c.engaged or c.leaving then return end
+	c.leaving = true
+	c.prompt.Enabled = false
+	c.part:SetAttribute("Leaving", true)
+	task.delay(LEAVE_SECONDS, destroyCreature, c.id)
 end
 
 local function levelOf(pl: Player): number
@@ -79,6 +145,33 @@ local function levelFor(c: any, players: { Player }): number
 	return Enemies.wildLevel(c.level, c.top, low)
 end
 
+-- quem entra na luta com pl: o grupo perto, só quem já está jogando e livre
+-- calm: a criatura é que veio atrás; amigo que ainda lê o resultado da luta passada fica de fora
+local function team(pl: Player, calm: boolean?): { Player }
+	local out = { pl }
+	for _, o in if Registry.PartyService then Registry.PartyService.group(pl) else { pl } do
+		if o ~= pl and #out < B.Coop.MaxPlayers and not o:GetAttribute("InBattle") and Data.slot(o) and not (calm and isSafe(o)) then table.insert(out, o) end
+	end
+	return out
+end
+-- criatura de contrato: é de quem pegou o contrato e de quem do grupo dele está junto
+local function belongs(c: any, pl: Player): boolean
+	if not c.ownerId or c.ownerId == pl.UserId then return true end
+	for _, o in team(pl) do if o.UserId == c.ownerId then return true end end
+	return false
+end
+-- várias caçadas podem estar no mesmo ponto e o Roblox mostra um botão só: qualquer um deles abre a caçada certa
+local function meant(c: any, pl: Player): any?
+	if not c.ownerId or c.ownerId == pl.UserId then return c end
+	local shared: any? = nil
+	for _, o in creatures do
+		if not o.ownerId or o.engaged or o.leaving or flat(o.part.Position, c.part.Position) > OWN_REACH then continue end
+		if o.ownerId == pl.UserId then return o end
+		if not shared and belongs(o, pl) then shared = o end
+	end
+	return shared
+end
+
 local startEncounter: (players: { Player }, c: any, first: boolean) -> boolean
 
 -- forced: criatura de contrato ou de teste. Não entra na conta de Elites do mapa nem persegue ninguém.
@@ -87,12 +180,13 @@ local function makeCreature(zone: any, speciesId: string, boss: string?, forced:
 	local id = HttpService:GenerateGUID(false)
 	local lv = if boss then Enemies.Bosses[boss].level else rng:NextInteger(zone.level[1], zone.level[2])
 	local elite: string? = nil
-	if forced then elite = forced.elite
+	if not Flags.isOn("Elites") then elite = nil
+	elseif forced then elite = forced.elite
 	elseif not boss and eliteCount < B.World.MaxElites and rng:NextNumber() < B.Elite.SpawnChance then
 		elite = Enemies.EliteOrder[rng:NextInteger(1, #Enemies.EliteOrder)]
 		eliteCount += 1
 	end
-	local pos = if boss then Vector3.new(W.Bosses[boss].pos.X, Ground.y(W.Bosses[boss].pos.X, W.Bosses[boss].pos.Z, 8), W.Bosses[boss].pos.Z) else groundPoint(zone)
+	local pos = if boss then Vector3.new(W.Bosses[boss].pos.X, Ground.y(W.Bosses[boss].pos.X, W.Bosses[boss].pos.Z, 8), W.Bosses[boss].pos.Z) else groundPoint(zone, 24)
 	local p = Instance.new("Part")
 	p.Name = if boss then "Boss_" .. boss else "Creature"
 	p.Size = Vector3.new(3, 3, 3)
@@ -112,7 +206,7 @@ local function makeCreature(zone: any, speciesId: string, boss: string?, forced:
 	p:SetAttribute("Size", if boss then scale * 5.6 else scale * 2.4)
 	local pp = Instance.new("ProximityPrompt")
 	pp.ActionText = if boss then "Desafiar" else "Atacar"
-	pp.ObjectText = sp.name.pt .. (if boss then " (Chefe)" else (if elite then " (Elite)" else ""))
+	pp.ObjectText = sp.name.pt .. (if boss then " (Chefe)" else (if elite then " (" .. Enemies.Elites[elite].pt .. ")" else ""))
 	pp.HoldDuration = 0
 	pp.MaxActivationDistance = if boss then 18 else 10
 	pp.RequiresLineOfSight = false
@@ -120,12 +214,13 @@ local function makeCreature(zone: any, speciesId: string, boss: string?, forced:
 	pp.Parent = p
 	CollectionService:AddTag(p, "Creature")
 	p.Parent = root
-	local c = { id = id, part = p, species = speciesId, level = lv, top = topLv, elite = elite, zone = zone and zone.id, boss = boss, state = "wander", target = pos, waitUntil = 0, home = pos, aggro = (not boss) and not forced and rng:NextNumber() < 0.3, forced = forced ~= nil, engaged = false, prompt = pp }
+	local c = { id = id, part = p, species = speciesId, level = lv, top = topLv, elite = elite, zone = zone and zone.id, boss = boss, state = "wander", target = pos, waitUntil = 0, home = pos, aggro = (not boss) and not forced and rng:NextNumber() < 0.3, forced = forced ~= nil, engaged = false, leaving = false, sleeper = not boss and not elite and not forced and rng:NextNumber() < B.Map.SleepChance, prompt = pp }
 	creatures[id] = c
-	if zone then zoneCount[zone.id] = (zoneCount[zone.id] or 0) + 1 end
 	pp.Triggered:Connect(function(pl)
-		if c.engaged or pl:GetAttribute("InBattle") then return end
-		if c.ownerId and c.ownerId ~= pl.UserId then Router.send("WorldNotice", pl, { text = { pt = "Esta criatura faz parte do contrato de outra pessoa.", en = "This creature belongs to someone else's contract." } }) return end
+		if pl:GetAttribute("InBattle") then return end
+		local mine = meant(c, pl)
+		if not mine then Router.send("WorldNotice", pl, { text = { pt = "Esta criatura faz parte do contrato de outra pessoa.", en = "This creature belongs to someone else's contract." } }) return end
+		if mine.engaged or mine.leaving then return end
 		if boss then
 			-- chefes pedem nível e o chefe anterior vencido
 			local slot = Data.slot(pl)
@@ -136,44 +231,61 @@ local function makeCreature(zone: any, speciesId: string, boss: string?, forced:
 				return
 			end
 		end
-		startEncounter(if Registry.PartyService then Registry.PartyService.group(pl) else { pl }, c, c.state ~= "chase")
+		startEncounter(team(pl), mine, mine.state ~= "chase")
 	end)
+	-- quem cria a criatura de contrato põe o dono logo em seguida; o atributo deixa a tela dos outros escondê-la
+	if forced then task.defer(function() if c.ownerId then p:SetAttribute("Owner", c.ownerId) end end) end
 	return c
 end
 
-local function spawnInZone(zone: any)
-	local sid = pickSpecies(zone)
+local function spawnInZone(zone: any, species: string?)
+	local sid = species or pickSpecies(zone)
 	if not sid then return end
 	makeCreature(zone, sid, nil)
 end
 
-local function nearestPlayer(pos: Vector3): (Player?, number)
-	local best, bd = nil, math.huge
+-- quem está andando no mapa agora. safe = está de folga: a criatura segue a vida perto dela, sem perseguir nem fugir
+type Walker = { pl: Player, pos: Vector3, safe: boolean }
+local function walkers(): { Walker }
+	local out = {}
 	for _, pl in Players:GetPlayers() do
-		local ch = pl.Character
-		local r = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
-		if r and not pl:GetAttribute("InBattle") and os.clock() >= (safeUntil[pl] or 0) then
-			local d = (Vector3.new(r.Position.X, 0, r.Position.Z) - Vector3.new(pos.X, 0, pos.Z)).Magnitude
-			if d < bd then best, bd = pl, d end
-		end
+		local r = rootOf(pl)
+		if r and not pl:GetAttribute("InBattle") then table.insert(out, { pl = pl, pos = r.Position, safe = isSafe(pl) }) end
 	end
-	return best, bd
+	return out
+end
+-- a pessoa mais perto que pode ser perseguida, e a distância até qualquer uma
+local function nearest(list: { Walker }, pos: Vector3): (Player?, number, number)
+	local best, bd, any = nil :: Player?, math.huge, math.huge
+	for _, w in list do
+		local d = flat(w.pos, pos)
+		if d < any then any = d end
+		if not w.safe and d < bd then best, bd = w.pl, d end
+	end
+	return best, bd, any
 end
 
 startEncounter = function(players: { Player }, c: any, first: boolean): boolean
 	local Combat = Registry.CombatService
-	if not Combat or c.engaged then return false end
+	if not Combat or c.engaged or c.leaving then return false end
 	local spec
+	-- retry: Chefe do mapa sempre aceita "Tentar de novo"; a revanche também, por isso vale em toda luta com ele
 	if c.boss then spec = { kind = "boss", bossId = c.boss, level = c.level, retry = true }
-	else spec = { kind = "mob", species = c.species, level = levelFor(c, players), elite = c.elite, firstStrike = first } end
+	else spec = { kind = "mob", species = c.species, level = levelFor(c, players), elite = if Flags.isOn("Elites") then c.elite else nil, firstStrike = first, contract = c.part:GetAttribute("ContractId") } end
 	-- Boss é de cada jogador ou grupo, sem fila: ele continua no mapa para os outros. Criatura comum fica reservada.
 	if not c.boss then
 		c.engaged = true
+		c.fighters = players
 		c.prompt.Enabled = false
 		c.part:SetAttribute("Engaged", true)
 	end
 	spec.onEnd = function(result: string, battle: any)
-		for _, pl in players do if pl.Parent then safeUntil[pl] = os.clock() + SAFE_SECONDS end end
+		for _, pl in players do
+			if pl.Parent then
+				safeUntil[pl] = os.clock() + READ_SECONDS
+				reading[pl] = { from = os.clock() + 1, pos = nil } -- 1 s: o corpo volta para o mapa antes de marcar o lugar
+			end
+		end
 		if c.extraOnEnd then
 			local ok, err = pcall(c.extraOnEnd, result, battle)
 			if not ok then warn("[WorldSpawns] fim de contrato: " .. tostring(err)) end
@@ -187,16 +299,19 @@ startEncounter = function(players: { Player }, c: any, first: boolean): boolean
 			c.prompt.Enabled = true
 			c.part:SetAttribute("Engaged", nil)
 			c.part:SetAttribute("Alert", nil)
+			c.part:SetAttribute("Asleep", nil)
 			c.state = "wander"
 		end
 		-- contrato de quem já saiu do servidor: a criatura vai embora com o dono (e volta quando ele voltar)
 		if c.ownerId and not Players:GetPlayerByUserId(c.ownerId) then destroyCreature(c.id) return end
 		if result == "Victory" or result == "Captured" then
-			local zid = c.zone
+			local st = zoneState[c.zone or ""]
+			if st and not c.forced then
+				local back = os.clock() + B.World.MobRespawnSeconds
+				table.insert(st.waiting, back)
+				if condition(c.species) then st.promisedAt = back end
+			end
 			destroyCreature(c.id)
-			task.delay(B.World.MobRespawnSeconds, function()
-				for _, z in W.Zones do if z.id == zid and (zoneCount[z.id] or 0) < z.cap then spawnInZone(z) end end
-			end)
 		end
 	end
 	local b = Combat.begin(players, spec)
@@ -229,7 +344,9 @@ function S.remove(id: string)
 	if c and not c.engaged then destroyCreature(id) end
 end
 function S.ready(): boolean return root ~= nil and root.Parent ~= nil end
-function S.isSafe(pl: Player): boolean return os.clock() < (safeUntil[pl] or 0) end
+-- quem está conversando na estrada não é perseguido
+function S.calm(pl: Player, secs: number) safeUntil[pl] = math.max(safeUntil[pl] or 0, os.clock() + secs) end
+S.isSafe = isSafe
 
 function S.init()
 	Router.declare("WorldNotice")
@@ -243,13 +360,62 @@ end
 function S.retry(pl: Player): boolean
 	local l = lost[pl]
 	if not l or os.clock() - l.at > RETRY_SECONDS or pl:GetAttribute("InBattle") then return false end
-	local team = {}
-	for _, o in if Registry.PartyService then Registry.PartyService.group(pl) else { pl } do
+	local crew = {}
+	for _, o in team(pl) do
 		local ol = lost[o]
-		if o == pl or ol and ol.c == l.c and not o:GetAttribute("InBattle") then table.insert(team, o) end
+		if o == pl or ol and ol.c == l.c then table.insert(crew, o) end
 	end
-	for _, o in team do lost[o] = nil end
-	return startEncounter(team, l.c, false) == true
+	for _, o in crew do lost[o] = nil end
+	return startEncounter(crew, l.c, false)
+end
+
+-- Uma conferida em uma área: quem sobra vai embora, quem falta nasce. No máximo uma chegada por vez.
+local function tend(z: any)
+	local st, now = zoneState[z.id], os.clock()
+	local on, elites = Flags.isOn("Creatures"), Flags.isOn("Elites")
+	local mom = moment()
+	if mom ~= st.moment then st.moment = mom st.swaps = math.ceil(z.cap / 2) end
+	local weights = Rules.table(z, mom)
+	for i = #st.waiting, 1, -1 do if st.waiting[i] <= now then table.remove(st.waiting, i) end end
+	-- pessoas na área: as que andam nela e as que lutam com criatura dela (o corpo delas está na arena)
+	local heads = 0
+	for _, pl in Players:GetPlayers() do
+		local r = rootOf(pl)
+		if r and not pl:GetAttribute("InBattle") and flat(r.Position, z.center) < z.radius + 15 then heads += 1 end
+	end
+	local free: { any } = {}
+	local alive: { [string]: number } = {}
+	for _, c in creatures do
+		if c.zone ~= z.id or c.leaving then continue end
+		alive[c.species] = (alive[c.species] or 0) + 1
+		if c.engaged then heads += #(c.fighters or {}) continue end
+		-- chave desligada: some quem depende dela
+		if not on or (c.elite and not elites) then leave(c) continue end
+		-- fora de hora (Geodo de dia): vai embora mesmo com gente olhando
+		if condition(c.species) == "night_or_storm" and mom == "day" then leave(c) continue end
+		table.insert(free, c)
+	end
+	if not on then return end
+	local cap = Rules.cap(z.cap, heads, B.Map.CrowdFrom, B.Map.CrowdStep, B.Map.CrowdMax)
+	-- a espécie desta hora não falta: nasce mesmo com a área cheia, e a sobra sai depois sem ninguém ver
+	local promised = Rules.promised(z, mom, condition)
+	if promised and (alive[promised] or 0) == 0 and now >= st.promisedAt then
+		spawnInZone(z, promised)
+		return
+	end
+	-- sobra (a área esvaziou) ou virada de hora: troca uma por vez, só longe dos olhos
+	local over = #free > cap
+	for _, c in free do
+		if c.elite or c.species == promised or c.state == "chase" then continue end
+		local misfit = (weights[c.species] or 0) <= 0
+		if (over or misfit or st.swaps > 0) and not watched(c.part.Position, B.Map.SwapDistance) then
+			if not over and not misfit then st.swaps -= 1 end
+			destroyCreature(c.id)
+			if not over then spawnInZone(z) end
+			return
+		end
+	end
+	if Rules.wants(#free, #st.waiting, cap, heads > B.Map.CrowdFrom) then spawnInZone(z) end
 end
 
 function S.start()
@@ -258,9 +424,12 @@ function S.start()
 	root = Instance.new("Folder") root.Name = "Creatures" root.Parent = workspace
 	Players.PlayerRemoving:Connect(function(pl)
 		safeUntil[pl] = nil
+		reading[pl] = nil
 		lost[pl] = nil
 		for id, c in creatures do if c.ownerId == pl.UserId and not c.engaged then destroyCreature(id) end end
 	end)
+	-- trocou de aventura: a revanche e a folga eram da outra
+	Bus.on(Events.SlotChanged, function(pl) safeUntil[pl] = nil reading[pl] = nil lost[pl] = nil end)
 	-- chefes ficam sempre no lugar
 	for _, bid in Enemies.BossOrder do
 		local def = Enemies.Bosses[bid]
@@ -273,20 +442,11 @@ function S.start()
 		for _, c in creatures do
 			if c.boss then c.part.Position = Vector3.new(c.home.X, Ground.y(c.home.X, c.home.Z, 8), c.home.Z) + LIFT end
 		end
-		for _, z in W.Zones do for _ = 1, z.cap do spawnInZone(z) end end
-		-- reposição e troca dia/noite
+		if Flags.isOn("Creatures") then for _, z in W.Zones do for _ = 1, z.cap do spawnInZone(z) end end end
+		-- vagas, troca de dia/noite/tempestade e chaves
 		while true do
-			task.wait(5)
-			for _, z in W.Zones do
-				if (zoneCount[z.id] or 0) < z.cap then spawnInZone(z) end
-			end
-			-- criaturas de noite somem de dia (se não estão em luta)
-			for id, c in creatures do
-				if not c.boss and not c.engaged then
-					local sp = Cards.Species[c.species]
-					if sp.condition == "night_or_storm" and not (isNight() or isStorm()) then destroyCreature(id) end
-				end
-			end
+			task.wait(TICK)
+			for _, z in W.Zones do tend(z) end
 		end
 	end)
 	-- patrulha leve: 10 vezes por segundo, só perto de jogadores
@@ -295,16 +455,27 @@ function S.start()
 		while true do
 			task.wait(dt)
 			local now = os.clock()
+			local habit = Rules.habit((RS:GetAttribute("Clock") :: number?) or 12)
+			local around = walkers()
 			for _, c in creatures do
-				if c.boss or c.engaged then continue end
+				if c.boss or c.engaged or c.leaving then continue end
 				local part: Part = c.part
 				local pos = part.Position
-				local pl, dist = nearestPlayer(pos)
+				local pl, dist, seen = nearest(around, pos)
+				if pl and pl:GetAttribute("InBattle") then pl, dist = nil, math.huge end -- entrou em luta agora mesmo, neste passo
 				if c.state == "chase" and (not pl or dist > AGGRO_RANGE * 2) then c.state = "wander" part:SetAttribute("Alert", nil) end
-				if not pl or dist > SIM_RANGE then continue end
+				if seen > SIM_RANGE then continue end
+				-- de madrugada algumas dormem no lugar: não perseguem nem fogem. Dá para chegar de mansinho e bater primeiro
+				local rest = c.sleeper and c.state ~= "chase" and habit == "sleep"
+				if rest ~= (c.state == "sleep") then
+					c.state = if rest then "sleep" else "wander"
+					part:SetAttribute("Asleep", if rest then true else nil)
+					if rest then part:SetAttribute("Moving", false) part:SetAttribute("Drinking", nil) end
+				end
+				if rest then continue end
 				-- fraca demais para quem chegou perto: foge (Elite e criatura de contrato não têm medo)
-				if dist < AGGRO_RANGE and not c.elite and not c.forced and Enemies.isWeak(levelFor(c, { pl }), levelOf(pl)) then
-					local r = (pl.Character :: Model):FindFirstChild("HumanoidRootPart") :: BasePart
+				if pl and dist < AGGRO_RANGE and not c.elite and not c.forced and Enemies.isWeak(levelFor(c, { pl }), levelOf(pl)) then
+					local r = rootOf(pl) :: BasePart
 					local away = Vector3.new(pos.X - r.Position.X, 0, pos.Z - r.Position.Z)
 					if c.state == "chase" then c.state = "wander" part:SetAttribute("Alert", nil) end
 					if away.Magnitude > 0.1 then
@@ -315,30 +486,38 @@ function S.start()
 					c.waitUntil = 0
 					continue
 				end
-				if c.aggro and dist < AGGRO_RANGE and c.state ~= "chase" then c.state = "chase" part:SetAttribute("Alert", true) end
-				if c.state == "chase" then
-					do
-						local r = (pl.Character :: Model):FindFirstChild("HumanoidRootPart") :: BasePart
-						local dir = (Vector3.new(r.Position.X, pos.Y, r.Position.Z) - pos)
-						if dir.Magnitude < 4 then
-							part:SetAttribute("Alert", nil)
-							startEncounter(if Registry.PartyService then Registry.PartyService.group(pl) else { pl }, c, false) -- ela alcança um, a luta é do grupo
-						else
-							local to, way = Ground.step(pos - LIFT, dir.Unit, 8.5 * dt)
-							if to then part.Position = to + LIFT end
-							part:SetAttribute("Dir", way)
-						end
+				if c.aggro and pl and dist < AGGRO_RANGE and c.state ~= "chase" then c.state = "chase" part:SetAttribute("Alert", true) part:SetAttribute("Drinking", nil) end
+				if c.state == "chase" and pl then
+					local r = rootOf(pl) :: BasePart
+					local dir = (Vector3.new(r.Position.X, pos.Y, r.Position.Z) - pos)
+					if dir.Magnitude < 4 then
+						part:SetAttribute("Alert", nil)
+						startEncounter(team(pl, true), c, false) -- ela alcança um, a luta é do grupo que está perto
+					else
+						local to, way = Ground.step(pos - LIFT, dir.Unit, 8.5 * dt)
+						if to then part.Position = to + LIFT end
+						part:SetAttribute("Dir", way)
 					end
 				else
 					if now >= c.waitUntil then
 						local to = c.target - pos
 						to = Vector3.new(to.X, 0, to.Z)
 						if to.Magnitude < 1.2 then
-							c.waitUntil = now + rng:NextNumber(2, 6)
-							local z = nil
-							for _, zz in W.Zones do if zz.id == c.zone then z = zz end end
-							c.target = if z then groundPoint(z) else c.home
 							part:SetAttribute("Moving", false)
+							-- chegou à beira d'água de manhã: bebe um pouco antes de seguir
+							if c.thirsty then
+								c.thirsty = false
+								part:SetAttribute("Drinking", true)
+								c.waitUntil = now + rng:NextNumber(8, 14)
+								c.target = pos
+								continue
+							end
+							part:SetAttribute("Drinking", nil)
+							c.waitUntil = now + rng:NextNumber(2, 6)
+							local z = zoneById[c.zone or ""]
+							local shore = if z and z.id == "pond" and habit == "drink" and not c.elite and rng:NextNumber() < 0.7 then shorePoint(pos) else nil
+							c.thirsty = shore ~= nil
+							c.target = shore or (if z then groundPoint(z) else c.home)
 						else
 							local step, way = Ground.step(pos - LIFT, to.Unit, 3.2 * dt)
 							if step then
@@ -348,7 +527,7 @@ function S.start()
 								-- contornando demais: desiste deste destino
 								c.detour = if way:Dot(to.Unit) < 0.9 then (c.detour or 0) + dt else 0
 							end
-							if not step or c.detour > 4 then c.target = pos c.detour = 0 end
+							if not step or c.detour > 4 then c.target = pos c.detour = 0 c.thirsty = false end
 						end
 					end
 				end

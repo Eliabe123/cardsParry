@@ -10,7 +10,7 @@ export type Spec = { kind: string, species: string?, shiny: boolean?, appearance
 
 local skinTones = { { 255, 220, 185 }, { 235, 185, 140 }, { 190, 135, 95 }, { 120, 80, 55 }, { 245, 205, 205 } }
 local hairColors = { { 74, 50, 42 }, { 225, 190, 90 }, { 190, 70, 50 }, { 60, 90, 180 }, { 235, 235, 240 }, { 150, 60, 190 } }
-local outfitColors = { { 70, 110, 170 }, { 170, 70, 80 }, { 70, 140, 90 }, { 150, 110, 60 }, { 110, 80, 150 } }
+local outfitColors = { { 70, 110, 170 }, { 170, 70, 80 }, { 70, 140, 90 }, { 150, 110, 60 }, { 110, 80, 150 }, { 122, 168, 52 } } -- a 6ª é o Manto de Folhas, prêmio do Álbum
 local HAIR_STYLES = 3
 -- hairStyles = quantos o jogador pode escolher; tem de bater com Shared/Configs/Looks
 G.Customize = { skins = #skinTones, hairColors = #hairColors, outfits = #outfitColors, hairStyles = HAIR_STYLES, bodies = 1 }
@@ -20,7 +20,7 @@ function G.look(app: any): Art.Look
 	local a = app or {}
 	return {
 		skin = pick(skinTones, a.skin), hair = pick(hairColors, a.hairColor), outfit = pick(outfitColors, a.outfit),
-		style = (math.floor(tonumber(a.hair) or 1) - 1) % HAIR_STYLES + 1, prop = a.prop,
+		style = (math.floor(tonumber(a.hair) or 1) - 1) % HAIR_STYLES + 1, prop = a.prop, leaves = tonumber(a.outfit) == 6 or nil,
 	}
 end
 
@@ -42,7 +42,7 @@ function G.grid(spec: Spec, v: string, e: string, p: number): { string }
 	if spec.kind == "creature" then return Art.creature(spec.species or "brasinha", e, p) end
 	-- o desenho do Treinador só depende do cabelo e do adereço; as cores vêm da paleta
 	local look = G.look(spec.appearance)
-	local key = look.style .. (look.prop or "") .. v .. e .. p
+	local key = look.style .. (look.prop or "") .. (if look.leaves then "folhas" else "") .. v .. e .. p
 	local g = trainerCache[key]
 	if not g then
 		g = Art.trainerGrid(look, v, e, p)

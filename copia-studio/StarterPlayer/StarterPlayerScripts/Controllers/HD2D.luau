@@ -1,25 +1,51 @@
 --!strict
 -- Issue #04: esconde o avatar 3D e põe o sprite pixelado do Treinador (de todos os jogadores) no lugar.
+-- Em cima da cabeça vão o nome e, embaixo dele, o título em uso. O gesto (atributo Emote) toca no boneco do mapa.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local RS = game:GetService("ReplicatedStorage")
 local Lib = script.Parent.Parent.Lib
 local Animator = require(Lib.SpriteAnimator)
 local UI = require(Lib.UI)
+local Gen = require(Lib.SpriteGen)
+require(Lib.WorldPoses)
+local Text = require(RS.Shared.Configs.Text)
+local Cosmetics = require(RS.Shared.Configs.Cosmetics)
+local Data = require(script.Parent.DataController)
 local H = {}
-local lp = Players.LocalPlayer
-local rigs: { [Player]: { anim: any, bb: BillboardGui, root: BasePart, humanoid: Humanoid, lastMirror: boolean, conn: RBXScriptConnection?, app: RBXScriptConnection? } } = {}
+-- seat = boneco sentado na fogueira (CampCircle), que toma o lugar deste enquanto a pessoa descansa
+type Rig = { anim: any, bb: BillboardGui, root: BasePart, humanoid: Humanoid, seat: any?, emote: string?, conns: { RBXScriptConnection }, unplate: () -> () }
+local rigs: { [Player]: Rig } = {}
 local function drop(p: Player)
 	local r = rigs[p]
 	if not r then return end
-	if r.conn then r.conn:Disconnect() end
-	if r.app then r.app:Disconnect() end
+	for _, c in r.conns do c:Disconnect() end
+	r.unplate()
 	r.anim:untrack()
 	r.bb:Destroy()
 	rigs[p] = nil
 end
 
-local function appearanceOf(p: Player)
+-- nome em cima; o título, menor e dourado, embaixo dele (na luta, só o nome). Devolve a função que desliga a plaquinha.
+function H.plate(holder: Instance, p: Player): () -> ()
+	local name = UI.new("TextLabel", holder, { Name = "PlayerName", BackgroundTransparency = 1, Size = UDim2.new(1.4, 0, 0.14, 0), Position = UDim2.new(-0.2, 0, -0.14, 0), Text = p.DisplayName, TextScaled = true, Font = UI.T.fontBold, TextColor3 = UI.T.text, TextStrokeTransparency = 0.4 })
+	local title = UI.new("TextLabel", holder, { Name = "PlayerTitle", BackgroundTransparency = 1, Size = UDim2.new(1.4, 0, 0.1, 0), Position = UDim2.new(-0.2, 0, -0.11, 0), Text = "", TextScaled = true, Font = UI.T.font, TextColor3 = UI.T.accent, TextStrokeTransparency = 0.4, Visible = false })
+	local function show()
+		local id = p:GetAttribute("Title")
+		local it = if type(id) == "string" then Cosmetics.Items[id] else nil
+		local on = it ~= nil and it.kind == "title" and p:GetAttribute("InBattle") == nil
+		title.Visible = on
+		title.Text = if on and it then Text.pick(it.name) else ""
+		name.Position = UDim2.new(-0.2, 0, if on then -0.25 else -0.14, 0)
+	end
+	show()
+	local a = p:GetAttributeChangedSignal("Title"):Connect(show)
+	local b = p:GetAttributeChangedSignal("InBattle"):Connect(show)
+	local c = Data.onChange(show) -- trocou o idioma
+	return function() a:Disconnect() b:Disconnect() c() end
+end
+
+function H.appearanceOf(p: Player)
 	local s = p:GetAttribute("App")
 	if type(s) == "string" then
 		local t = string.split(s, ",")
@@ -47,12 +73,11 @@ local function attach(p: Player, char: Model)
 	hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	-- espera o avatar terminar de montar para esconder tudo
 	task.delay(1.5, function() if char.Parent then hideAvatar(char) end end)
-	local bb, anim = Animator.billboard(root, { kind = "trainer", appearance = appearanceOf(p) }, 6.2, 0.1)
+	local bb, anim = Animator.billboard(root, { kind = "trainer", appearance = H.appearanceOf(p) }, 6.2, 0.1)
 	bb.Parent = root
-	local name = UI.new("TextLabel", anim.holder, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0.14, 0), Position = UDim2.new(0, 0, -0.14, 0), Text = p.DisplayName, TextScaled = true, Font = UI.T.fontBold, TextColor3 = UI.T.text, TextStrokeTransparency = 0.4 })
-	local rig = { anim = anim, bb = bb, root = root, humanoid = hum, lastMirror = false, conn = nil :: RBXScriptConnection?, app = nil :: RBXScriptConnection? }
+	local rig: Rig = { anim = anim, bb = bb, root = root, humanoid = hum, seat = nil, emote = nil, conns = {}, unplate = H.plate(anim.holder, p) }
 	rigs[p] = rig
-	rig.conn = RunService.RenderStepped:Connect(function()
+	table.insert(rig.conns, RunService.RenderStepped:Connect(function()
 		if not root.Parent then return end
 		local cam = workspace.CurrentCamera
 		local vel = root.AssemblyLinearVelocity
@@ -67,10 +92,22 @@ local function attach(p: Player, char: Model)
 		local want = if speed > 2 and not inBattle then "walk" else "idle"
 		anim.rate = math.clamp(speed / 10, 0.6, 1.6)
 		if want == "walk" then
-			if anim.pose == "idle" or anim.pose == anim.base then anim:play("walk") end
+			-- andar interrompe o gesto
+			if anim.pose == "idle" or anim.pose == anim.base or anim.pose == rig.emote then rig.emote = nil anim:play("walk") end
 		elseif anim.pose == "walk" then anim:play("idle") end
-	end)
-	rig.app = p:GetAttributeChangedSignal("App"):Connect(function() anim.spec.appearance = appearanceOf(p) anim:destroy() anim:_show() end)
+	end))
+	table.insert(rig.conns, p:GetAttributeChangedSignal("App"):Connect(function() anim.spec.appearance = H.appearanceOf(p) anim:destroy() anim:_show() end))
+	-- gesto: o servidor grava "<id>:<n>", e n muda a cada uso para o mesmo gesto poder repetir
+	table.insert(rig.conns, p:GetAttributeChangedSignal("Emote"):Connect(function()
+		local s = p:GetAttribute("Emote")
+		local it = if type(s) == "string" then Cosmetics.Items[string.split(s, ":")[1]] else nil
+		local pose = it and it.kind == "emote" and it.pose
+		if not pose or not Gen.poses[pose] or p:GetAttribute("InBattle") then return end
+		rig.emote = pose
+		local who = rig.seat or anim
+		who:play("idle") -- repetir o gesto começa do primeiro quadro
+		who:play(pose)
+	end))
 end
 
 local function track(p: Player)

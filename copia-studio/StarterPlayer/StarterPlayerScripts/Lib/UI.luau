@@ -2,6 +2,7 @@
 -- Componentes de interface em Instance pura. Toque primeiro: nenhum botão abaixo de 44 px de altura.
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
+local TextService = game:GetService("TextService")
 local UI = {}
 UI.T = {
 	bg = Color3.fromRGB(18, 16, 28), panel = Color3.fromRGB(32, 29, 48), panel2 = Color3.fromRGB(46, 42, 68),
@@ -22,6 +23,75 @@ end
 local function corner(p: Instance, r: number?) UI.new("UICorner", p, { CornerRadius = UDim.new(0, r or 8) }) end
 local function stroke(p: Instance, color: Color3, th: number?) return UI.new("UIStroke", p, { Color = color, Thickness = th or 1.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }) end
 UI.corner, UI.stroke = corner, stroke
+
+-- ===== Tamanho do texto (opção do jogador: 1, 1,15 ou 1,3) =====
+-- Onde sobra tela, tudo cresce junto (UI.scaleToFit). Onde não sobra, como no celular, cresce só a letra, até onde ela cabe no lugar dela.
+UI.textScale = 1
+local sizes: { [GuiObject]: { base: number, set: number } } = setmetatable({} :: any, { __mode = "k" })
+local fits: { [ScreenGui]: () -> () } = {}
+local function screenOf(o: Instance): ScreenGui?
+	local at: Instance? = o
+	while at and not at:IsA("ScreenGui") do at = at.Parent end
+	return at :: ScreenGui?
+end
+-- quanto a letra ainda tem de crescer nesta tela, depois do que a tela já cresceu
+function UI.textK(o: Instance): number
+	local g = screenOf(o)
+	return g and (g:GetAttribute("TextK") :: number?) or 1
+end
+-- tamanho de projeto de uma peça, sem depender de o motor já ter medido
+local function design(o: Instance?): Vector2
+	if not o or not o:IsA("GuiObject") then
+		local g = o and screenOf(o)
+		local sc = g and g:FindFirstChildOfClass("UIScale")
+		return workspace.CurrentCamera.ViewportSize / (if sc then sc.Scale else 1)
+	end
+	local grid = o.Parent and o.Parent:FindFirstChildOfClass("UIGridLayout")
+	local s, up = if grid then grid.CellSize else o.Size, Vector2.zero
+	if s.X.Scale ~= 0 or s.Y.Scale ~= 0 then up = design(o.Parent) end
+	return Vector2.new(s.X.Scale * up.X + s.X.Offset, s.Y.Scale * up.Y + s.Y.Offset)
+end
+local function refit(o: any)
+	local e = sizes[o]
+	if not e or not o.Parent then return end
+	local k = UI.textK(o)
+	local best = e.base
+	if k > 1.001 and not o.TextScaled and o.Text ~= "" then
+		local box = design(o)
+		local auto = o.AutomaticSize == Enum.AutomaticSize.X or o.AutomaticSize == Enum.AutomaticSize.XY
+		local free = o.AutomaticSize == Enum.AutomaticSize.Y or o.AutomaticSize == Enum.AutomaticSize.XY
+		for size = math.floor(e.base * k + 0.5), math.ceil(e.base), -1 do
+			local need = TextService:GetTextSize(o.Text, size, o.Font, Vector2.new(if o.TextWrapped and not auto then box.X else 10000, 10000))
+			if (auto or need.X <= box.X + 1) and (free or need.Y <= box.Y + 2) then best = math.max(e.base, size) break end
+		end
+	end
+	e.set = best
+	if o.TextSize ~= best then o.TextSize = best end
+end
+local function grow(o: any)
+	if sizes[o] then refit(o) return end
+	if o:GetAttribute("TextOwn") then return end
+	sizes[o] = { base = o.TextSize, set = o.TextSize }
+	o:GetPropertyChangedSignal("Text"):Connect(function() refit(o) end)
+	-- a própria tela trocou o tamanho: é a medida nova dela
+	o:GetPropertyChangedSignal("TextSize"):Connect(function() local e = sizes[o] if e and o.TextSize ~= e.set then e.base = o.TextSize refit(o) end end)
+	refit(o)
+end
+-- letra maior só liga alguma coisa quando a opção está ligada: com ela em 1 não custa nada
+local function born(o: any, own: boolean?)
+	if own then o:SetAttribute("TextOwn", true) return end
+	if UI.textScale > 1 then grow(o) end
+end
+function UI.setTextScale(k: number)
+	if math.abs(k - UI.textScale) < 0.001 then return end
+	UI.textScale = k
+	for g, fit in table.clone(fits) do
+		fit()
+		for _, d in g:GetDescendants() do
+			if (d:IsA("TextLabel") or d:IsA("TextButton") or d:IsA("TextBox")) and (k > 1 or sizes[d]) then grow(d) end
+		end
+	end
+end
 
 -- ===== Moldura em pixel =====
 local function bit(p: Instance, name: string, size: UDim2, pos: UDim2, color: Color3, tr: number, z: number): Frame
@@ -74,12 +144,14 @@ function UI.panel(parent: Instance, props: { [string]: any }?): Frame
 end
 function UI.label(parent: Instance, text: string, props: { [string]: any }?): TextLabel
 	local l = UI.new("TextLabel", parent, { BackgroundTransparency = 1, Text = text, TextColor3 = T.text, Font = T.font, TextSize = 16, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left })
-	if props then for k, v in props do (l :: any)[k] = v end end
+	if props then for k, v in props do if k ~= "Own" then (l :: any)[k] = v end end end
+	born(l, props ~= nil and props.Own == true) -- Own: quem criou já mediu a letra e cuida dela
 	return l
 end
 function UI.button(parent: Instance, text: string, onClick: (() -> ())?, props: { [string]: any }?): TextButton
 	local b = UI.new("TextButton", parent, { Text = text, TextColor3 = T.text, Font = T.fontBold, TextSize = 16, BackgroundColor3 = T.panel2, AutoButtonColor = true, Size = UDim2.new(0, 120, 0, 44), BorderSizePixel = 0 })
-	if props then for k, v in props do (b :: any)[k] = v end end
+	if props then for k, v in props do if k ~= "Own" then (b :: any)[k] = v end end end
+	born(b, props ~= nil and props.Own == true)
 	-- a moldura é um tom acima do botão; dourada só no que está escolhido, em destaque ou embaixo do dedo
 	local over = false
 	local function edge(): Color3 return if b:GetAttribute("Edge") then b:GetAttribute("Edge") elseif over or b:GetAttribute("Gold") then T.accent else (b.BackgroundColor3 :: Color3):Lerp(Color3.new(1, 1, 1), 0.3) end
@@ -123,16 +195,23 @@ end
 function UI.cap(b: TextButton, icon: string, side: string, size: number): TextLabel
 	local Icons = require(script.Parent.Icons)
 	b.TextTransparency = 1
-	local ts = b.TextSize
+	local own = b:GetAttribute("TextOwn") == true
+	local ts = if sizes[b] then sizes[b].base else b.TextSize
 	local l: TextLabel
 	if side == "top" then
 		Icons.put(b, icon, size, UDim2.new(0.5, -size / 2, 0, 5), 2)
-		l = UI.label(b, b.Text, { Size = UDim2.new(1, -4, 0, ts + 4), Position = UDim2.new(0, 2, 1, -ts - 12), TextXAlignment = Enum.TextXAlignment.Center, Font = b.Font, TextSize = ts, TextWrapped = false, ZIndex = 3 })
+		l = UI.label(b, b.Text, { Size = UDim2.new(1, -4, 0, ts + 4), Position = UDim2.new(0, 2, 1, -ts - 12), TextXAlignment = Enum.TextXAlignment.Center, Font = b.Font, TextSize = ts, TextWrapped = false, ZIndex = 3, Own = own })
 	elseif side == "mid" then
 		local h = Icons.put(b, icon, size, UDim2.new(), 2)
-		l = UI.label(b, b.Text, { Font = b.Font, TextSize = ts, TextWrapped = false, ZIndex = 3 })
+		l = UI.label(b, b.Text, { Font = b.Font, TextSize = ts, TextWrapped = false, ZIndex = 3, Own = true })
 		local function fit()
-			local w = game:GetService("TextService"):GetTextSize(b.Text, ts, b.Font, Vector2.new(1000, 100)).X
+			-- a dupla ícone e palavra cresce até a largura do botão
+			local room, w = design(b).X - size - 22, 0
+			for try = math.floor(ts * (if own then 1 else UI.textK(b)) + 0.5), math.floor(ts), -1 do
+				l.TextSize = try
+				w = TextService:GetTextSize(b.Text, try, b.Font, Vector2.new(1000, 100)).X
+				if w <= room then break end
+			end
 			h.Position = UDim2.new(0.5, -(w + size + 6) / 2, 0.5, -size / 2 - 2)
 			l.Size = UDim2.new(0, w + 4, 1, -4) l.Position = UDim2.new(0.5, -(w + size + 6) / 2 + size + 6, 0, 0)
 		end
@@ -140,7 +219,7 @@ function UI.cap(b: TextButton, icon: string, side: string, size: number): TextLa
 		b:GetPropertyChangedSignal("Text"):Connect(fit)
 	else
 		Icons.put(b, icon, size, UDim2.new(0, 9, 0.5, -size / 2 - 1), 2)
-		l = UI.label(b, b.Text, { Size = UDim2.new(1, -size - 18, 1, -4), Position = UDim2.fromOffset(size + 14, 0), Font = b.Font, TextSize = ts, ZIndex = 3 })
+		l = UI.label(b, b.Text, { Size = UDim2.new(1, -size - 18, 1, -4), Position = UDim2.fromOffset(size + 14, 0), Font = b.Font, TextSize = ts, ZIndex = 3, Own = own })
 	end
 	b:GetPropertyChangedSignal("Text"):Connect(function() l.Text = b.Text end)
 	b:GetPropertyChangedSignal("TextColor3"):Connect(function() l.TextColor3 = b.TextColor3 end)
@@ -252,10 +331,18 @@ function UI.scaleToFit(gui: ScreenGui, designW: number, designH: number)
 	local function upd()
 		local v = workspace.CurrentCamera.ViewportSize
 		-- altura de projeto limitada a 340: em celular deitado (338 a 375 de altura) a escala fica ~1,0 e o botão de 44 vira 44 px de verdade
-		sc.Scale = math.clamp(math.min(v.X / math.min(designW, 620), v.Y / math.min(designH, 340)), 0.45, 1.6)
+		local room = math.min(v.X / math.min(designW, 620), v.Y / math.min(designH, 340))
+		sc.Scale = math.clamp(room, 0.45, 1.6 * UI.textScale)
+		-- o que a tela não conseguiu crescer fica para a letra
+		local left = UI.textScale * math.clamp(room, 0.45, 1.6) / sc.Scale
+		gui:SetAttribute("TextK", if left > 1.001 then left else nil)
 	end
 	upd()
-	local conn = workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(upd)
-	gui.Destroying:Once(function() conn:Disconnect() end) -- sem isto cada luta deixava uma ligação para trás
+	fits[gui] = upd
+	local conn = workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+		upd()
+		if UI.textScale > 1 then for o in table.clone(sizes) do if o:IsDescendantOf(gui) then refit(o) end end end
+	end)
+	gui.Destroying:Once(function() conn:Disconnect() fits[gui] = nil end) -- sem isto cada luta deixava uma ligação para trás
 end
 return UI

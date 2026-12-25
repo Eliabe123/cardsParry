@@ -169,6 +169,31 @@ function F.bolt(from: Vector3, to: Vector3, kind: string, color: Color3, dur: nu
 	if onHit then task.delay(dur, onHit) end
 end
 
+-- raios que caem do céu, todos de uma vez (um clarão só): n riscos em zigue-zague que descem até o ponto e afinam
+function F.strike(pos: Vector3, color: Color3, n: number, studs: number?)
+	local px, rows = 0.026, 19
+	local parts: { { f: Frame, row: number, core: boolean } } = {}
+	local bb = canvas(pos, studs or 26, 0.32, function(t)
+		for _, p in parts do
+			p.f.Visible = p.row <= t / 0.06 * rows and (t < 0.17 or (t < 0.25 and p.core) or (t >= 0.25 and p.core and p.row % 2 == 0))
+		end
+	end)
+	for i = 1, n do
+		local x = 0.5 + (i - (n + 1) / 2) * 0.09
+		local dx = if i % 2 == 0 then 1 else -1
+		for row = 0, rows do
+			-- vai e volta em pernas de 3 linhas, e termina no alvo
+			if row % 3 == 0 then dx = -dx end
+			local k = 1 - row / rows
+			local at = x * k + 0.5 * (1 - k) + dx * (row % 3 - 1) * px * 0.9
+			local y = 0.5 - (rows - row) * px
+			table.insert(parts, { f = dot(bb, color, px * 2.1, at, y, 1), row = row, core = false })
+			table.insert(parts, { f = dot(bb, WHITE, px * 1.05, at, y, 2), row = row, core = true })
+		end
+	end
+	for _, p in parts do p.f.Visible = false end
+end
+
 -- cartinha do Selo: voa girando, e quem chamou decide o resto. move(posição) e destroy()
 function F.card(pos: Vector3, color: Color3): any
 	local p = Instance.new("Part")
@@ -189,6 +214,45 @@ function F.card(pos: Vector3, color: Color3): any
 	return {
 		body = body, part = p,
 		move = function(q: Vector3) p.Position = front(q) end,
+		destroy = function() p:Destroy() end,
+	}
+end
+
+-- Aviso de golpe em volta do inimigo: a forma diz o tipo, e ela se fecha até o impacto. Círculo = golpe comum; quadrado = ele está
+-- segurando; losango com pontas = golpe especial. set(posição, 0 a 1, cor?) e destroy()
+function F.tell(kind: string, color: Color3, studs: number): any
+	local n = if F.less then 12 else if kind == "special" then 20 else 18
+	local p = Instance.new("Part")
+	p.Name = "PixelFx" p.Anchored = true p.CanCollide = false p.CanTouch = false p.CanQuery = false p.CastShadow = false p.Transparency = 1 p.Size = Vector3.one * 0.2
+	local bb = Instance.new("BillboardGui")
+	bb.Size = UDim2.fromScale(studs, studs) bb.LightInfluence = 0 bb.Brightness = 1.4 bb.Adornee = p bb.Parent = p
+	local dots: { { f: Frame, x: number, y: number, big: number } } = {}
+	for i = 1, n do
+		local a = i / n * math.pi * 2
+		local x, y = math.cos(a), math.sin(a)
+		local big = 1
+		if kind == "hold" then local m = math.max(math.abs(x), math.abs(y)) x, y = x / m, y / m
+		elseif kind == "special" then
+			local m = math.abs(x) + math.abs(y)
+			x, y = x / m * 1.2, y / m * 1.2
+			if math.abs(x) < 0.02 or math.abs(y) < 0.02 then big = 1.9 end -- quatro pontas
+		end
+		table.insert(dots, { f = dot(bb, if i % 3 == 0 then color:Lerp(WHITE, 0.55) else color, 0.04, 0.5, 0.5), x = x, y = y, big = big })
+	end
+	p.Parent = workspace
+	return {
+		part = p,
+		set = function(pos: Vector3, k: number, tone: Color3?)
+			p.Position = front(pos)
+			local r = 0.4 - 0.27 * math.clamp(k, 0, 1)
+			local s = 0.026 + 0.02 * k
+			for i, d in dots do
+				d.f.Position = UDim2.fromScale(snap(0.5 + d.x * r), snap(0.5 + d.y * r))
+				d.f.Size = UDim2.fromScale(s * d.big, s * d.big)
+				d.f.BackgroundTransparency = 0.55 * (1 - math.min(1, k * 3))
+				if tone then d.f.BackgroundColor3 = if i % 3 == 0 then tone:Lerp(WHITE, 0.55) else tone end
+			end
+		end,
 		destroy = function() p:Destroy() end,
 	}
 end

@@ -1,6 +1,7 @@
 --!strict
 -- #05 Abertura. Primeira vez: três cenas curtas (o mundo perde a cor, um Eco aparece, a carta devolve a cor), o nome do jogo e
--- a luta guiada (Controllers/Coach). Quem volta cai na tela de título, com o Treinador ao lado da fogueira.
+-- a luta guiada (Controllers/Coach). Quem volta cai na tela de título, de noite, com o Treinador, a carta e os amigos na fogueira.
+-- A cena do título mora em Lib/TitleScene; as páginas (aventuras, aula, criação, passado) em Lib/TitlePages.
 local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Players = game:GetService("Players")
@@ -11,37 +12,53 @@ local Sfx = require(Lib.Sfx)
 local Fx = require(Lib.PixelFx)
 local Logo = require(Lib.Logo)
 local Animator = require(Lib.SpriteAnimator)
+local Scene = require(Lib.TitleScene)
+local Pages = require(Lib.TitlePages)
+local Trainer = require(Lib.MenuTrainer)
 local Net = require(RS.Shared.NetClient)
+local Flags = require(RS.Shared.Configs.Flags)
+local Looks = require(RS.Shared.Configs.Looks)
 local Story = require(RS.Shared.Configs.Story)
 local Text = require(RS.Shared.Configs.Text)
 local W = require(RS.Shared.Configs.World)
-local Looks = require(RS.Shared.Configs.Looks)
+local Rules = require(RS.Shared.Logic.MenuRules)
 local DataC = require(script.Parent.DataController)
 local WorldCamera = require(script.Parent.WorldCamera)
 local T = UI.T
-local Talents = require(RS.Shared.Configs.Talents)
 local C: any = {}
 local lp = Players.LocalPlayer
 local V = Vector3.new
 local function L(pt: string, en: string): string return if Text.lang == "en" then en else pt end
 local function root(): BasePart? return lp.Character and lp.Character:FindFirstChild("HumanoidRootPart") :: BasePart? end
 
-function C.start()
-	if RS:GetAttribute("NoIntro") then lp:SetAttribute("Ready", true) return end
-	lp:SetAttribute("Cinema", true) -- esconde o botão Menu e os painéis
-	local gui = UI.gui("Intro", 50)
-	UI.scaleToFit(gui, 820, 400)
-	local cam = workspace.CurrentCamera
-	local dark = UI.frame(gui, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(14, 10, 24), ZIndex = 40 })
-	local top = UI.frame(gui, { Size = UDim2.new(1, 0, 0, 40), BackgroundColor3 = Color3.new(0, 0, 0), ZIndex = 30 })
-	local bot = UI.frame(gui, { Size = UDim2.new(1, 0, 0, 74), Position = UDim2.fromScale(0, 1), AnchorPoint = Vector2.new(0, 1), BackgroundColor3 = Color3.new(0, 0, 0), ZIndex = 30 })
-	local lore = UI.label(gui, "", { Size = UDim2.new(1, -240, 0, 74), Position = UDim2.new(0, 120, 1, -74), TextSize = 21, Font = Enum.Font.Merriweather, TextColor3 = Color3.fromRGB(240, 232, 255), TextXAlignment = Enum.TextXAlignment.Center, TextTransparency = 1, ZIndex = 41 })
-	local tint = Instance.new("ColorCorrectionEffect") tint.Name = "IntroTint" tint.Parent = Lighting
+local gui: ScreenGui? = nil
+local function screen(): ScreenGui
+	if not gui or not gui.Parent then
+		gui = UI.gui("Intro", 50)
+		UI.scaleToFit(gui :: ScreenGui, 820, 400)
+	end
+	return gui :: ScreenGui
+end
+local onStage = false -- filme ou título na tela
+local asking = false -- criação ou passado na tela
 
+-- ===== Palco: a câmera é nossa até o close =====
+type Shot = { a: CFrame, b: CFrame, t0: number, secs: number, fov: number }
+local function stage(covered: boolean): any
+	onStage = true
+	lp:SetAttribute("Cinema", true) -- esconde o botão Menu e os painéis
+	local g = screen()
+	local cam = workspace.CurrentCamera
+	local st: any = { gui = g }
+	st.dark = UI.frame(g, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(14, 10, 24), BackgroundTransparency = if covered then 0 else 1, ZIndex = 40 })
+	local tint = Instance.new("ColorCorrectionEffect")
+	tint.Name = "IntroTint"
+	tint.Parent = Lighting
+	st.tint = tint
 	-- câmera: sempre de A para B, devagar
-	local shot: { a: CFrame, b: CFrame, t0: number, secs: number, fov: number }? = nil
-	local function go(a: CFrame, b: CFrame, secs: number, fov: number?) shot = { a = a, b = b, t0 = os.clock(), secs = secs, fov = fov or 44 } end
-	local conn: RBXScriptConnection? = RunService.RenderStepped:Connect(function()
+	local shot: Shot? = nil
+	function st.go(a: CFrame, b: CFrame, secs: number, fov: number?) shot = { a = a, b = b, t0 = os.clock(), secs = secs, fov = fov or 44 } end
+	local conn = RunService.RenderStepped:Connect(function()
 		local s = shot
 		if not s then return end
 		local k = math.clamp((os.clock() - s.t0) / s.secs, 0, 1)
@@ -49,107 +66,263 @@ function C.start()
 		cam.FieldOfView = s.fov
 		cam.CFrame = s.a:Lerp(s.b, k * k * (3 - 2 * k))
 	end)
-	local function fade(to: number, secs: number) UI.tween(dark, secs, { BackgroundTransparency = to }) task.wait(secs) end
+	function st.fade(to: number, secs: number)
+		st.dark.Visible = true
+		UI.tween(st.dark, secs, { BackgroundTransparency = to })
+		task.wait(secs)
+		if to >= 1 then st.dark.Visible = false end
+	end
 	local over = false
-	-- solta tudo; blend = a câmera desliza até o jogador
-	local function close(blend: boolean)
+	-- solta tudo; blend = a câmera desliza até o jogador. Se ele está longe da cena, uma piscada escura no lugar do voo
+	function st.close(blend: boolean)
 		if over then return end
 		over = true
+		for _, d in g:GetChildren() do if d:IsA("GuiObject") and d ~= st.dark then d.Visible = false end end
 		local r = root()
 		if blend and r then
-			for _, d in gui:GetChildren() do if d:IsA("GuiObject") then d.Visible = false end end
-			go(cam.CFrame, WorldCamera.home(r), 0.9, WorldCamera.FOV)
-			UI.tween(tint, 0.6, { Saturation = 0, Brightness = 0 })
-			task.wait(0.95)
+			if (WorldCamera.home(r).Position - cam.CFrame.Position).Magnitude > 70 then
+				st.fade(0, 0.3)
+				if st.scene then st.scene.close() st.scene = nil end
+				st.go(WorldCamera.home(r), WorldCamera.home(r), 1, WorldCamera.FOV)
+				tint.Saturation, tint.Brightness = 0, 0
+				task.wait(0.3)
+				st.fade(1, 0.35)
+			else
+				if st.scene then st.scene.close() st.scene = nil end
+				shot = nil
+				UI.tween(tint, 0.6, { Saturation = 0, Brightness = 0 })
+				local a, fov, t0 = cam.CFrame, cam.FieldOfView, os.clock()
+				while os.clock() - t0 < 0.9 and r.Parent do
+					local k = math.clamp((os.clock() - t0) / 0.9, 0, 1)
+					k = k * k * (3 - 2 * k)
+					cam.CameraType = Enum.CameraType.Scriptable
+					cam.CFrame, cam.FieldOfView = a:Lerp(WorldCamera.home(r), k), fov + (WorldCamera.FOV - fov) * k
+					RunService.RenderStepped:Wait()
+				end
+			end
 		end
+		if st.scene then st.scene.close() st.scene = nil end
 		shot = nil
-		if conn then conn:Disconnect() conn = nil end
+		conn:Disconnect()
 		tint:Destroy()
+		onStage = false
 		lp:SetAttribute("Cinema", nil)
 		if lp:GetAttribute("InBattle") == nil then
 			cam.CameraType = Enum.CameraType.Custom
 			cam.FieldOfView = WorldCamera.FOV
 			if r then task.spawn(WorldCamera.settle, r) end
 		end
-		for _, d in gui:GetChildren() do if d:IsA("GuiObject") then d:Destroy() end end
+		for _, d in g:GetChildren() do if d:IsA("GuiObject") then d:Destroy() end end
 	end
+	return st
+end
 
-	-- o Treinador na fogueira, à direita; o lado esquerdo fica livre para o menu
-	local function titleShot(secs: number)
-		local r = root()
-		local p = if r then r.Position else V(-4, 3, 12)
-		go(CFrame.lookAt(p + V(-9, 3.6, 17), p + V(-6, 2.6, 0)), CFrame.lookAt(p + V(-5, 3.2, 16), p + V(-6, 2.4, 0)), secs, 40)
+-- ===== Criação e passado: só com a pessoa de volta ao mundo, nunca por cima da carta nova =====
+local function askPast()
+	if asking then return end
+	asking = true
+	repeat task.wait(0.2) until lp:GetAttribute("InBattle") == nil and lp:GetAttribute("Arena") == nil and lp:GetAttribute("Cinema") == nil and lp:GetAttribute("Dialog") == nil
+	task.wait(0.7)
+	local s = DataC.slot()
+	if not s or s.trainer.past ~= "" or onStage then asking = false return end
+	lp:SetAttribute("Dialog", true)
+	local g = screen()
+	-- se uma luta começar no meio, a página espera escondida e volta depois
+	local watch: { RBXScriptConnection } = {}
+	local function hide()
+		local free = lp:GetAttribute("InBattle") == nil and lp:GetAttribute("Arena") == nil
+		for _, p in g:GetChildren() do if p.Name == "TitlePage" then (p :: Frame).Visible = free end end
 	end
-
-	local function title()
-		top.Visible, bot.Visible = false, false
-		titleShot(14)
-		local shade = UI.frame(gui, { Size = UDim2.fromScale(0.62, 1), BackgroundColor3 = T.bg, ZIndex = 1 })
-		UI.new("UIGradient", shade, { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.12), NumberSequenceKeypoint.new(0.55, 0.45), NumberSequenceKeypoint.new(1, 1) }) })
-		local logo = Logo.new(gui, { Position = UDim2.fromOffset(10, 22), ZIndex = 5 })
-		local menu = UI.frame(gui, { Size = UDim2.fromOffset(230, 160), Position = UDim2.fromOffset(52, 204), BackgroundTransparency = 1, ZIndex = 5 })
-		local sub = UI.frame(gui, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false, ZIndex = 6 })
-		fade(1, 0.5)
-		dark.Visible = false
-		logo.slam()
-		Sfx.play("parry")
-		local function back()
-			for _, c in sub:GetChildren() do c:Destroy() end
-			sub.Visible = false menu.Visible = true logo.frame.Visible = true
-			titleShot(14)
-		end
-		local function open(): ()
-			menu.Visible = false logo.frame.Visible = false sub.Visible = true
-			UI.button(sub, L("Voltar", "Back"), back, { Size = UDim2.fromOffset(120, 44), Position = UDim2.new(0, 52, 1, -58), TextSize = 16, ZIndex = 7 })
-		end
-		local function item(i: number, text: string, color: Color3?, cb: () -> ()): TextButton
-			local b = UI.button(menu, text, cb, { Size = UDim2.fromOffset(230, 46), Position = UDim2.fromOffset(-30, (i - 1) * 53), TextSize = 20, BackgroundColor3 = color or T.panel2, ZIndex = 6 })
-			UI.tween(b, 0.3, { Position = UDim2.fromOffset(0, (i - 1) * 53) }, Enum.EasingStyle.Back)
-			return b
-		end
-		item(1, L("JOGAR", "PLAY"), Color3.fromRGB(150, 84, 34), function()
-			Sfx.play("good", 0.02, 0.5)
-			close(true)
-			local s = DataC.slot()
-			if s and s.trainer.past == "" and C.askPast then C.askPast() end
-		end):SetAttribute("PadFirst", true)
-		item(2, L("Visual", "Look"), nil, function()
-			open()
-			local r = root()
-			if r then go(cam.CFrame, CFrame.lookAt(r.Position + V(-3, 2, 12), r.Position + V(-3.4, 1.4, 0)), 0.6, 40) end
-			local rows = UI.frame(sub, { Size = UDim2.fromOffset(300, 220), Position = UDim2.new(0, 52, 0.5, -130), BackgroundTransparency = 1, ZIndex = 7 })
-			local labels: { [string]: TextLabel } = {}
-			local function refresh()
-				local a = DataC.slot().trainer.appearance
-				for _, k in Looks.Order do labels[k].Text = ("%s  %d/%d"):format(Text.pick(Looks.Names[k]), math.min(a[k] or 1, Looks.Max[k]), Looks.Max[k]) end
-			end
-			local function step(k: string, d: number)
-				local a = table.clone(DataC.slot().trainer.appearance)
-				a[k] = (math.min(a[k] or 1, Looks.Max[k]) - 1 + d) % Looks.Max[k] + 1
-				Net.fire("SetAppearance", a)
-			end
-			for i, k in Looks.Order do
-				local y = (i - 1) * 52
-				UI.button(rows, "◀", function() step(k, -1) end, { Size = UDim2.fromOffset(48, 44), Position = UDim2.fromOffset(0, y), TextSize = 16, ZIndex = 7 })
-				labels[k] = UI.label(rows, "", { Size = UDim2.fromOffset(180, 44), Position = UDim2.fromOffset(54, y), TextSize = 17, Font = T.fontBold, TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.5, ZIndex = 7 })
-				UI.button(rows, "▶", function() step(k, 1) end, { Size = UDim2.fromOffset(48, 44), Position = UDim2.fromOffset(240, y), TextSize = 16, ZIndex = 7 })
-			end
-			refresh()
-			local stop = DataC.onChange(function() if sub.Visible then pcall(refresh) end end)
-			rows.Destroying:Once(stop)
+	for _, a in { "InBattle", "Arena" } do table.insert(watch, lp:GetAttributeChangedSignal(a):Connect(hide)) end
+	Pages.create(g, { slot = DataC.slot, account = DataC.account, onChange = DataC.onChange }, function()
+		Pages.past(g, DataC.slot() or s, function(id: string)
+			Net.fire("SetPast", { id = id })
+			for _, w in watch do w:Disconnect() end
+			lp:SetAttribute("Dialog", nil)
+			asking = false
+			-- depois da frase do narrador, para os dois não se atropelarem
+			task.delay(4, function() UI.toast(L("Bem-vindo à Vila do Lume. Quem tem um ! precisa de você.", "Welcome to Ember Village. Whoever has a ! needs you."), T.good, 6) end)
 		end)
-		item(3, L("Créditos", "Credits"), nil, function()
-			open()
-			local st = DataC.slot().stats
-			local bw = 0 for _ in st.bossWins do bw += 1 end
-			local lines = {}
-			for _, c in Story.Credits do table.insert(lines, Text.pick(c)) end
+		hide() -- o nome pode ter respondido já no meio da luta
+	end)
+	hide()
+end
+C.askPast = askPast
+
+-- ===== A primeira luta =====
+local function lesson(st: any, learn: boolean)
+	st.title = false -- daqui em diante a luta é a da aula, e a cortina espera por ela
+	if not learn or not Flags.isOn("Tutorial") then
+		Net.fire("TutorialStart", { skip = true })
+		st.close(true)
+	else
+		st.fade(0, 0.3)
+		Net.fire("TutorialStart", true)
+		-- a cortina só sai quando a luta já está armada; se ela não vier, a pessoa cai no mapa e segue
+		local w0 = os.clock()
+		repeat task.wait(0.05) until lp:GetAttribute("InBattle") ~= nil or os.clock() - w0 > 4
+		task.wait(0.35)
+		st.close(lp:GetAttribute("InBattle") == nil)
+	end
+	-- a aula avisa quando acaba (TutorialDone). Sem luta nenhuma, a criação começa daqui mesmo
+	task.wait(1.5)
+	if lp:GetAttribute("InBattle") == nil then askPast() end
+end
+
+-- ===== Tela de título =====
+local function title(st: any, first: string?)
+	local g = st.gui
+	st.scene = Scene.new()
+	st.scene.set(DataC.slot())
+	local function titleShot(secs: number)
+		local a, b = Scene.shot()
+		st.go(a, b, secs, 40)
+	end
+	titleShot(14)
+	-- um amigo ou uma criatura puxou a pessoa para uma luta: o título sai da frente na hora
+	st.title = true
+	local pulled = lp:GetAttributeChangedSignal("InBattle"):Connect(function()
+		if not st.title or lp:GetAttribute("InBattle") == nil then return end
+		st.title = false
+		task.spawn(st.close, false)
+		-- quem ainda não escolheu o passado escolhe depois dessa luta
+		local s = DataC.slot()
+		if s and s.tutorialDone and s.trainer.past == "" then task.spawn(askPast) end
+	end)
+	local shade = UI.frame(g, { Size = UDim2.fromScale(0.62, 1), BackgroundColor3 = T.bg, ZIndex = 1 })
+	UI.new("UIGradient", shade, { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.12), NumberSequenceKeypoint.new(0.55, 0.45), NumberSequenceKeypoint.new(1, 1) }) })
+	local logo = Logo.new(g, { Position = UDim2.fromOffset(math.clamp((UI.topbar(g)) - 128, 10, 44), 12), ZIndex = 5 }) -- a palavra sai de baixo dos botões do Roblox
+	local menu = UI.frame(g, { Size = UDim2.fromOffset(230, 160), Position = UDim2.fromOffset(52, 192), BackgroundTransparency = 1, ZIndex = 5 })
+	local sub = UI.frame(g, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false, ZIndex = 6 })
+	-- o boneco e a carta da cena acompanham a aventura escolhida e o visual
+	local stop = DataC.onChange(function(s) if st.scene and s and s.slot then st.scene.set(s.slot) end end)
+	menu.Destroying:Once(function() stop() pulled:Disconnect() end)
+	local tried = 0 -- toques no visual: o último é o que vale
+	local function back()
+		for _, c in sub:GetChildren() do c:Destroy() end
+		local mine = tried
+		task.delay(1.5, function() if st.scene and mine == tried then st.scene.wear(nil) end end) -- daqui em diante vale o que o servidor gravou
+		sub.Visible = false menu.Visible = true logo.frame.Visible = true
+		titleShot(14)
+	end
+	local function open(withBack: boolean)
+		menu.Visible = false logo.frame.Visible = false sub.Visible = true
+		if withBack then UI.cap(UI.button(sub, L("Voltar", "Back"), back, { Name = "BackBtn", Size = UDim2.fromOffset(140, 44), Position = UDim2.new(0, 52, 1, -58), TextSize = 16, ZIndex = 7 }), "back", "mid", 18) end
+	end
+	local function item(i: number, text: string, color: Color3?, cb: () -> ()): TextButton
+		local b = UI.button(menu, text, cb, { Size = UDim2.fromOffset(230, 46), Position = UDim2.fromOffset(-30, (i - 1) * 51), TextSize = 20, BackgroundColor3 = color or T.panel2, ZIndex = 6 })
+		UI.tween(b, 0.3, { Position = UDim2.fromOffset(0, (i - 1) * 51) }, Enum.EasingStyle.Back)
+		return b
+	end
+	-- entra na aventura; devolve o motivo quando não deu
+	local function enter(id: string, create: boolean): string?
+		if not create and lp:GetAttribute("InBattle") then return L("Termine a luta antes.", "Finish the fight first.") end
+		if st.scene then st.scene.wear(nil) end
+		local here = Rules.current(DataC.account()) == id
+		local d = Pages.reply("RequestSelectSlot", { id = id, create = if create then true else nil }, "SlotResult", if here then 1.5 else 4, function(x) return x.id == nil or x.id == id end)
+		if d and not d.ok and not (here and d.why ~= "busy") then
+			if d.why == "busy" then return L("Espere um instante e tente de novo.", "Wait a moment and try again.") end
+			Net.fire("RequestSnapshot", true)
+			return L("Essa vaga mudou. Escolha de novo.", "That slot changed. Pick again.")
+		end
+		-- a aventura de sempre abre mesmo sem resposta; as outras precisam do save certo
+		if not d and not here then return L("Não deu para trocar agora. Tente de novo.", "Couldn't switch right now. Try again.") end
+		local t0 = os.clock()
+		while Rules.current(DataC.account()) ~= id and os.clock() - t0 < 3 do task.wait(0.05) end
+		local s = DataC.slot()
+		if not s or Rules.current(DataC.account()) ~= id then return L("Não deu para trocar agora. Tente de novo.", "Couldn't switch right now. Try again.") end
+		if not s.tutorialDone and Flags.isOn("Tutorial") then
+			for _, c in sub:GetChildren() do c:Destroy() end
+			Pages.lesson(sub, function(learn: boolean) task.spawn(lesson, st, learn) end)
+			return nil
+		end
+		-- o servidor põe a pessoa na última fogueira daquela aventura: a cortina abre com ela já lá
+		local fire = (W.Fires :: any)[s.campfire.lastFire or ""] or W.Fires.village
+		local w0 = os.clock()
+		repeat
+			task.wait(0.15)
+			local r = root()
+		until here or (r and (r.Position - fire.pos).Magnitude < 20) or os.clock() - w0 > 1.5
+		st.close(true)
+		if not s.tutorialDone then Net.fire("TutorialStart", { skip = true }) end
+		if s.trainer.past == "" then task.spawn(askPast) end
+		return nil
+	end
+	local function adventures()
+		open(false)
+		Pages.adventures(sub, { get = DataC.account, onChange = DataC.onChange, enter = enter, back = back })
+	end
+	item(1, L("JOGAR", "PLAY"), Color3.fromRGB(150, 84, 34), function()
+		Sfx.play("good", 0.02, 0.5)
+		adventures()
+	end):SetAttribute("PadFirst", true)
+	item(2, L("Visual", "Look"), nil, function()
+		if not DataC.slot() then return end
+		open(true)
+		st.go(workspace.CurrentCamera.CFrame, Scene.close(), 0.6, 40)
+		local rows = UI.frame(sub, { Size = UDim2.fromOffset(300, 220), Position = UDim2.new(0, 52, 0.5, -118), BackgroundTransparency = 1, ZIndex = 7 })
+		local labels: { [string]: TextLabel } = {}
+		-- o desenho muda na hora; toques seguidos viram um pedido só
+		local a = table.clone(DataC.slot().trainer.appearance)
+		local function refresh()
+			for k, l in labels do local max = Looks.max(k, DataC.account()) l.Text = ("%d/%d"):format(math.clamp(a[k] or 1, 1, max), max) end
+		end
+		for i, k in Looks.Order do
+			labels[k] = Trainer.stepper(rows, 0, (i - 1) * 52, 240, Text.pick(Looks.Names[k]), "", function(d)
+				a = Trainer.step(a, DataC.account(), k, d)
+				refresh()
+				if st.scene then st.scene.wear(a) end
+				tried += 1
+				local mine = tried
+				task.delay(0.35, function() if mine == tried then Net.fire("SetAppearance", a) end end)
+			end, 7)
+		end
+		refresh()
+	end)
+	item(3, L("Créditos", "Credits"), nil, function()
+		open(true)
+		local s = DataC.slot()
+		local bw = 0
+		if s then for _ in s.stats.bossWins do bw += 1 end end
+		local lines = {}
+		for _, c in Story.Credits do table.insert(lines, Text.pick(c)) end
+		if s then
 			table.insert(lines, "")
 			table.insert(lines, L("Seus recordes", "Your records"))
-			table.insert(lines, (L("%d vitórias   %d chefes   %d Parrys", "%d wins   %d bosses   %d Parries")):format(st.wins, bw, st.parries))
-			UI.label(sub, table.concat(lines, "\n"), { Size = UDim2.fromOffset(330, 220), Position = UDim2.fromOffset(52, 60), TextSize = 16, LineHeight = 1.25, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 7 })
-		end)
+			table.insert(lines, (L("%d vitórias   %d chefes   %d Parrys", "%d wins   %d bosses   %d Parries")):format(s.stats.wins, bw, s.stats.parries))
+		end
+		UI.label(sub, table.concat(lines, "\n"), { Size = UDim2.fromOffset(330, 220), Position = UDim2.fromOffset(52, 60), TextSize = 16, LineHeight = 1.25, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 7 })
+	end)
+	if first == "adventures" then adventures() end
+	st.fade(1, 0.5)
+	if first ~= "adventures" then
+		logo.slam()
+		Sfx.play("parry")
 	end
+end
+-- volta ao título no meio do jogo (Opções, "Trocar de aventura")
+function C.openTitle()
+	if onStage or asking or lp:GetAttribute("InBattle") or lp:GetAttribute("Arena") or lp:GetAttribute("Cinema") then return end
+	local st = stage(false)
+	task.spawn(function()
+		st.fade(0, 0.25)
+		-- com o mapa vindo aos pedaços, a vila pode estar longe demais para já existir aqui
+		task.spawn(function() pcall(function() lp:RequestStreamAroundAsync(Scene.FIRE, 3) end) end)
+		title(st, "adventures")
+	end)
+end
+
+function C.start()
+	-- resposta que ninguém espera mais não pode ficar guardada para a próxima pergunta
+	Net.on("SlotResult", function() end)
+	Net.on("NameResult", function() end)
+	Net.on("TutorialDone", function() task.spawn(askPast) end)
+	if RS:GetAttribute("NoIntro") then lp:SetAttribute("Ready", true) return end
+	local st = stage(true)
+	local g, dark, tint, go = st.gui, st.dark, st.tint, st.go
+	local top = UI.frame(g, { Size = UDim2.new(1, 0, 0, 40), BackgroundColor3 = Color3.new(0, 0, 0), Visible = false, ZIndex = 30 })
+	local bot = UI.frame(g, { Size = UDim2.new(1, 0, 0, 74), Position = UDim2.fromScale(0, 1), AnchorPoint = Vector2.new(0, 1), BackgroundColor3 = Color3.new(0, 0, 0), Visible = false, ZIndex = 30 })
+	local lore = UI.label(g, "", { Size = UDim2.new(1, -240, 0, 74), Position = UDim2.new(0, 120, 1, -74), TextSize = 21, Font = Enum.Font.Merriweather, TextColor3 = Color3.fromRGB(240, 232, 255), TextXAlignment = Enum.TextXAlignment.Center, TextTransparency = 1, ZIndex = 41 })
 
 	local skipped = false
 	-- espera; devolve falso se pularam
@@ -237,7 +410,7 @@ function C.start()
 	end
 
 	local started = false
-	local function begin(slot: any)
+	local function begin()
 		if started then return end
 		started = true
 		-- só abre a cortina com o mapa e o Treinador no lugar
@@ -246,73 +419,32 @@ function C.start()
 		task.wait(0.5)
 		lp:SetAttribute("Ready", true) -- apaga a tela de carregamento (ReplicatedFirst/Loader)
 		task.wait(0.4)
-		if slot.tutorialDone or (RunService:IsStudio() and RS:GetAttribute("DevReturning")) then title() return end
-		local skip = UI.button(gui, L("Pular", "Skip"), function() skipped = true end, { Size = UDim2.fromOffset(92, 44), Position = UDim2.new(1, -104, 1, -58), TextSize = 14, ZIndex = 46 })
+		-- alguma aventura já passou da aula? então é a tela de título
+		local back = DataC.slot().tutorialDone or (RunService:IsStudio() and RS:GetAttribute("DevReturning"))
+		for _, a in Rules.adventures(DataC.account()) do if a.info and a.info.tutorialDone then back = true end end
+		if back then title(st) return end
+		top.Visible, bot.Visible = true, true
+		local skip = UI.button(g, L("Pular", "Skip"), function() skipped = true end, { Size = UDim2.fromOffset(92, 44), Position = UDim2.new(1, -104, 1, -58), TextSize = 14, ZIndex = 46 })
 		film()
 		skip:Destroy()
-		if skipped then
-			Net.fire("TutorialStart", { skip = true })
+		top.Visible, bot.Visible, lore.Visible = false, false, false
+		-- pular o filme não pula a aula: a pessoa diz se já sabe
+		if skipped and Flags.isOn("Tutorial") then
 			dark.Visible = false
-			close(true)
+			Pages.lesson(g, function(learn: boolean) task.spawn(lesson, st, learn) end)
 			return
 		end
-		Net.fire("TutorialStart", true)
-		-- a cortina só sai quando a luta já está armada
-		local w0 = os.clock()
-		repeat task.wait(0.05) until lp:GetAttribute("InBattle") ~= nil or os.clock() - w0 > 4
-		task.wait(0.35)
-		close(false)
+		lesson(st, true)
 	end
 	local off
 	off = DataC.onChange(function(s)
-		if s and s.slot then task.spawn(begin, s.slot) if off then off() end end
+		if not s or not s.slot then return end
+		if not started then task.spawn(begin) end
+		if off then off() end
 	end)
-
-	-- o passado: três versões de você. Só aparece com a pessoa de volta ao mundo, nunca por cima da carta nova
-	local asking = false
-	local function askPast()
-		if asking then return end
-		asking = true
-		repeat task.wait(0.2) until lp:GetAttribute("InBattle") == nil and lp:GetAttribute("Arena") == nil and lp:GetAttribute("Cinema") == nil
-		task.wait(0.7)
-		local s = DataC.slot()
-		if not s or s.trainer.past ~= "" then asking = false return end
-		lp:SetAttribute("Dialog", true)
-		local shade = UI.frame(gui, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = T.bg, BackgroundTransparency = 1 })
-		UI.tween(shade, 0.25, { BackgroundTransparency = 0.35 })
-		UI.label(shade, L("Quem você era antes?", "Who were you before?"), { Size = UDim2.new(1, 0, 0, 34), Position = UDim2.new(0, 0, 0.5, -166), TextSize = 26, Font = T.fontBold, TextXAlignment = Enum.TextXAlignment.Center })
-		UI.label(shade, L("Você acordou sem memória. Só isto ficou.", "You woke up with no memory. Only this remained."), { Size = UDim2.new(1, 0, 0, 20), Position = UDim2.new(0, 0, 0.5, -132), TextSize = 15, TextColor3 = T.dim, TextXAlignment = Enum.TextXAlignment.Center })
-		local cw, gap = 186, 12
-		for i, id in Story.PastOrder do
-			local p = Story.Past[id]
-			local x = (i - 2) * (cw + gap) - cw / 2
-			local b = UI.button(shade, "", function()
-				if not shade.Parent then return end
-				Net.fire("SetPast", { id = id })
-				Sfx.play("good", 0.02, 0.6)
-				lp:SetAttribute("Dialog", nil)
-				shade:Destroy()
-				-- depois da frase do narrador, para os dois não se atropelarem
-				task.delay(4, function() UI.toast(L("Bem-vindo à Vila do Lume. Quem tem um ! precisa de você.", "Welcome to Ember Village. Whoever has a ! needs you."), T.good, 6) end)
-			end, { Size = UDim2.fromOffset(cw, 256), Position = UDim2.new(0.5, x, 0.5, -60) })
-			if i == 1 then b:SetAttribute("PadFirst", true) end
-			UI.tween(b, 0.3 + i * 0.06, { Position = UDim2.new(0.5, x, 0.5, -100) }, Enum.EasingStyle.Back)
-			local look = table.clone(s.trainer.appearance)
-			look.prop = p.prop
-			local h = UI.frame(b, { Size = UDim2.fromOffset(112, 112), Position = UDim2.new(0.5, -56, 0, 8), BackgroundTransparency = 1 })
-			local an = Animator.new(h, { kind = "trainer", appearance = look }):track()
-			h.Destroying:Once(function() an:untrack() end)
-			local function line(text: string, y: number, h2: number, props: { [string]: any })
-				props.Size = UDim2.new(1, -16, 0, h2) props.Position = UDim2.fromOffset(8, y) props.TextXAlignment = Enum.TextXAlignment.Center
-				UI.label(b, text, props)
-			end
-			line(Text.pick(p), 122, 26, { TextSize = 21, Font = T.fontBold, TextColor3 = T.accent })
-			line(Text.pick(p.line), 148, 38, { TextSize = 15 })
-			line(L("+2 no dado com ", "+2 on the die with ") .. p.who, 192, 20, { TextSize = 13, Font = T.fontBold, TextColor3 = T.good })
-			line(L("Talento: ", "Talent: ") .. Text.pick(Talents.Attributes[p.attr]), 212, 20, { TextSize = 13, Font = T.fontBold, TextColor3 = T.good })
-		end
-	end
-	Net.on("TutorialDone", function() task.spawn(askPast) end)
-	C.askPast = askPast
+	-- o save não veio: a tela de carregamento já saiu, então a cortina explica e continua tentando
+	task.delay(20, function()
+		if not started then line(L("O seu save ainda não chegou. Tentando de novo...", "Your save hasn't arrived yet. Trying again...")) end
+	end)
 end
 return C

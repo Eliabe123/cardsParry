@@ -11,18 +11,25 @@ W.Bosses = {
 	boss2 = { pos = Vector3.new(335, 0, 115), name = { pt = "Toca Funda", en = "Deep Burrow" } },
 	boss3 = { pos = Vector3.new(-290, 0, -270), name = { pt = "Pico da Tormenta", en = "Stormpeak" } },
 }
+-- pos = trabalho (de dia) · seat = lugar em volta da fogueira da vila (começo da noite) · home = porta de casa (até o sol nascer)
 W.Npcs = {
-	mara = { pos = Vector3.new(-40, 0, 34), name = "Mara", role = { pt = "Pescadora", en = "Fisher" } },
-	tito = { pos = Vector3.new(52, 0, 46), name = "Tito", role = { pt = "Menino do Vento", en = "Wind Boy" } },
-	brasa = { pos = Vector3.new(24, 0, -8), name = "Dona Brasa", role = { pt = "Ferreira e Comerciante", en = "Smith & Merchant" } },
+	mara = { pos = Vector3.new(-40, 0, 34), seat = Vector3.new(6, 0, 28), home = Vector3.new(-31, 0, 10), name = "Mara", role = { pt = "Pescadora", en = "Fisher" } },
+	tito = { pos = Vector3.new(52, 0, 46), seat = Vector3.new(-6, 0, 28), home = Vector3.new(28.9, 0, 38.4), name = "Tito", role = { pt = "Menino do Vento", en = "Wind Boy" } },
+	brasa = { pos = Vector3.new(24, 0, -8), seat = Vector3.new(1, 0, 33), home = Vector3.new(30.1, 0, -20.7), name = "Dona Brasa", role = { pt = "Ferreira e Comerciante", en = "Smith & Merchant" } },
 }
 -- Zonas de criaturas. Elemento do habitat bate com as criaturas de cada zona. "top" = até que nível a área acompanha o jogador.
+-- species = de dia · night = de noite · storm = na tempestade (vale mais que a noite). O número é o peso no sorteio.
 W.Zones = {
-	{ id = "ruins_fire", name = { pt = "Ruínas da Forja", en = "Forge Ruins" }, center = Vector3.new(-30, 0, -115), radius = 70, level = { 2, 4 }, top = 14, cap = 4, species = { brasinha = 5, fagulha = 2, forjao = 3 } },
-	{ id = "pond", name = { pt = "Lagoa do Eco", en = "Echo Pond" }, center = Vector3.new(-60, 0, 60), radius = 55, level = { 1, 3 }, top = 10, cap = 4, species = { gotinha = 5, maresia = 3, bolha = 2 } },
-	{ id = "hill", name = { pt = "Morro do Vento", en = "Windy Hill" }, center = Vector3.new(70, 0, 20), radius = 55, level = { 2, 4 }, top = 14, cap = 4, species = { zunido = 2, pedraio = 4, pilha = 2 } },
-	{ id = "meadow", name = { pt = "Campina Clara", en = "Bright Meadow" }, center = Vector3.new(30, 0, 120), radius = 70, level = { 1, 3 }, top = 10, cap = 3, species = { pluma = 6 } },
-	{ id = "forest", name = { pt = "Mata Funda", en = "Deepwood" }, center = Vector3.new(170, 0, 20), radius = 90, level = { 3, 6 }, top = 20, cap = 5, species = { cascalho = 4, raiz = 2, geodo = 2 } },
+	-- de noite as Fagulhas acendem as ruínas; a chuva apaga as pequenas e chama os Forjões
+	{ id = "ruins_fire", name = { pt = "Ruínas da Forja", en = "Forge Ruins" }, center = Vector3.new(-30, 0, -115), radius = 70, level = { 2, 4 }, top = 14, cap = 4, species = { brasinha = 5, fagulha = 2, forjao = 3 }, night = { brasinha = 2, fagulha = 5, forjao = 3 }, storm = { brasinha = 1, fagulha = 2, forjao = 7 } },
+	-- de noite a Lagoa é das Maresias; na tempestade as Bolhas sobem
+	{ id = "pond", name = { pt = "Lagoa do Eco", en = "Echo Pond" }, center = Vector3.new(-60, 0, 60), radius = 55, level = { 1, 3 }, top = 10, cap = 4, species = { gotinha = 5, maresia = 3, bolha = 2 }, night = { gotinha = 2, maresia = 6, bolha = 2 }, storm = { gotinha = 3, maresia = 2, bolha = 5 } },
+	-- de noite os Zunidos cantam; na tempestade é a vez das Pilhas
+	{ id = "hill", name = { pt = "Morro do Vento", en = "Windy Hill" }, center = Vector3.new(70, 0, 20), radius = 55, level = { 2, 4 }, top = 14, cap = 4, species = { zunido = 2, pedraio = 4, pilha = 2 }, night = { zunido = 5, pedraio = 3, pilha = 2 }, storm = { zunido = 2, pedraio = 2, pilha = 6 } },
+	-- de noite o orvalho traz Gotinhas ao campo; na tempestade o raio procura lugar aberto
+	{ id = "meadow", name = { pt = "Campina Clara", en = "Bright Meadow" }, center = Vector3.new(30, 0, 120), radius = 70, level = { 1, 3 }, top = 10, cap = 3, species = { pluma = 6 }, night = { pluma = 4, gotinha = 2 }, storm = { pluma = 3, zunido = 3 } },
+	-- o Geodo só sai do chão de noite ou na tempestade, e nessas horas sempre há um
+	{ id = "forest", name = { pt = "Mata Funda", en = "Deepwood" }, center = Vector3.new(170, 0, 20), radius = 90, level = { 3, 6 }, top = 20, cap = 5, species = { cascalho = 4, raiz = 2, geodo = 2 }, night = { cascalho = 2, raiz = 2, geodo = 3 }, storm = { cascalho = 2, raiz = 3, geodo = 3 } },
 }
 W.Village = { center = Vector3.new(0, 0, 8), radius = 46, name = { pt = "Vila do Lume", en = "Ember Village" } }
 W.Region = { min = Vector3.new(-340, 0, -320), max = Vector3.new(400, 0, 260) }
@@ -37,6 +44,13 @@ W.Paths = {
 	{ width = 7, pts = { { -35, -192 }, { -92, -206 }, { -150, -226 }, { -215, -240 }, { -286, -268 } } },
 	{ width = 5, pts = { { 58, 20 }, { 60, 31 } } },
 }
+-- Poças da chuva: nascem uma a uma enquanto chove e somem aos poucos depois. size = largura em passos.
+W.Puddles = {
+	{ x = -9, z = -7, size = 3.4 }, { x = 12, z = 15, size = 2.8 }, { x = -23, z = 26, size = 3 }, { x = 11, z = 55, size = 2.8 },
+	{ x = 38, z = 17, size = 3.4 }, { x = -19, z = -45, size = 3 }, { x = -28, z = -96, size = 3.2 }, { x = 116, z = 17, size = 3.6 },
+}
+-- Lama em volta da Lagoa, onde ficam pegadas; com o chão molhado as trilhas também viram lama
+W.Mud = { from = 21.5, to = 34 }
 -- distância até a trilha mais perto, já descontando a largura (negativo = em cima dela)
 function W.pathGap(x: number, z: number): number
 	local best = math.huge
@@ -50,6 +64,10 @@ function W.pathGap(x: number, z: number): number
 		end
 	end
 	return best
+end
+function W.muddy(x: number, z: number, wet: boolean): boolean
+	local d = math.sqrt((x - W.Pond.center.X) ^ 2 + (z - W.Pond.center.Z) ^ 2)
+	return (d > W.Mud.from and d < W.Mud.to) or (wet and d >= W.Mud.to and W.pathGap(x, z) < 0)
 end
 local function near(x: number, z: number, cx: number, cz: number): number return math.sqrt((x - cx) ^ 2 + (z - cz) ^ 2) end
 -- região de um ponto; "wob" borra a fronteira

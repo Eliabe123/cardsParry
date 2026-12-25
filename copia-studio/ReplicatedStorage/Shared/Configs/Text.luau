@@ -34,5 +34,9 @@ function T.get(key: string): string
 	return (e :: any)[T.lang] or e.pt
 end
 function T.pick(t: { pt: string, en: string }): string return (t :: any)[T.lang] or t.pt end
+-- maiúsculas com acento ("Bênção" vira "BÊNÇÃO"): o upper do Luau só conhece letra sem acento
+function T.upper(s: string): string
+	return (s:upper():gsub("\195([\160-\182\184-\190])", function(c: string) return "\195" .. string.char(c:byte() - 32) end))
+end
 setmetatable(T, { __call = function(_, k: string) return T.get(k) end })
 return T

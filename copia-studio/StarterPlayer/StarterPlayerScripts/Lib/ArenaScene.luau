@@ -20,14 +20,16 @@ local THEMES: { [string]: Theme } = {
 local folder: Folder? = nil
 local conn: RBXScriptConnection? = nil
 local tint: ColorCorrectionEffect? = nil
-local sway: { { part: BasePart, base: CFrame, phase: number, amp: number } } = {}
+local sway: { { part: BasePart, base: CFrame, phase: number, amp: number, dom: boolean? } } = {}
 local runes: { BasePart } = {}
 local debris: { { part: BasePart, base: Vector3, phase: number } } = {}
-local emitters: { { e: ParticleEmitter, rate: number } } = {}
+local emitters: { { e: ParticleEmitter, rate: number, dom: boolean? } } = {}
 local lights: { PointLight } = {}
 local stage = 1
+local air = 1 -- quanto das partículas aparece
 local lift = 0
 local theme: Theme = THEMES.Wind
+local dom: { el: string, theme: Theme, folder: Folder }? = nil -- Domínio aberto por cima do ambiente
 local origin = Vector3.zero
 
 local function part(shape: string, size: Vector3, cf: CFrame, color: Color3, opt: { [string]: any }?): BasePart
@@ -143,6 +145,7 @@ end
 
 -- ===== fogo em pixel: colunas que sobem e descem em degraus, no mesmo traço dos personagens =====
 local FLAME = { 0.25, 0.55, 0.8, 1, 0.75, 0.5, 0.2 }
+local function flameColors(t: Theme): { Color3 } return { t.rune:Lerp(rgb(150, 30, 30), if t.air == "ember" then 0.35 else 0.1), t.rune, t.rune:Lerp(Color3.new(1, 1, 1), 0.65) } end
 local flames: { { cols: { { Frame } } } } = {}
 local function flame(bowl: BasePart)
 	local bb = Instance.new("BillboardGui")
@@ -151,7 +154,7 @@ local function flame(bowl: BasePart)
 	local n = #FLAME
 	for i = 1, n do
 		local layers = {}
-		for k, c in { theme.rune:Lerp(rgb(150, 30, 30), if theme.air == "ember" then 0.35 else 0.1), theme.rune, theme.rune:Lerp(Color3.new(1, 1, 1), 0.65) } do
+		for k, c in flameColors(theme) do
 			local f = Instance.new("Frame")
 			f.BorderSizePixel = 0 f.BackgroundColor3 = c f.AnchorPoint = Vector2.new(0, 1) f.ZIndex = k
 			f.Position = UDim2.fromScale((i - 1) / n, 1)
@@ -178,6 +181,7 @@ end
 local function emitter(parent: BasePart, props: { [string]: any }, rate: number)
 	local e = Instance.new("ParticleEmitter")
 	for k, v in props do (e :: any)[k] = v end
+	rate *= air
 	e.Rate = rate
 	e.Parent = parent
 	table.insert(emitters, { e = e, rate = rate })
@@ -209,11 +213,114 @@ function S.destroy()
 	if tint then tint:Destroy() tint = nil end
 	table.clear(sway) table.clear(runes) table.clear(debris) table.clear(emitters) table.clear(lights) table.clear(flames)
 	stage = 1 lift = 0
+	dom = nil
+end
+
+-- o ar e a cor da tela, conforme a fase do Chefe e o Domínio aberto
+local function mood(secs: number)
+	for _, e in emitters do e.e.Rate = e.rate * (1 + (stage - 1) * 0.8) * (if dom and not e.dom then 0.25 else 1) end
+	if not tint then return end
+	local c = theme.tint:Lerp(theme.rune, 0.1 * (stage - 1))
+	if dom then c = c:Lerp(dom.theme.tint, 0.7) end
+	TweenService:Create(tint, TweenInfo.new(secs), { TintColor = c, Contrast = 0.06 * (stage - 1), Saturation = 0.05 * (stage - 1) + (if dom then 0.08 else 0) }):Play()
+end
+-- a cor do fogo dos braseiros segue o Domínio
+local function fireColor(t: Theme)
+	local cs = flameColors(t)
+	for _, fl in flames do for _, layers in fl.cols do for k, f in layers do f.BackgroundColor3 = cs[k] end end end
+	for _, l in lights do l.Color = t.rune end
+end
+local SINK = Vector3.new(0, 9, 0)
+local function closeDomain()
+	local d = dom
+	if not d then return end
+	dom = nil
+	for i = #sway, 1, -1 do if sway[i].dom then table.remove(sway, i) end end
+	for i = #emitters, 1, -1 do if emitters[i].dom then emitters[i].e.Enabled = false table.remove(emitters, i) end end
+	-- tudo afunda de volta no chão
+	for _, p in d.folder:GetChildren() do
+		if p:IsA("BasePart") and p.Transparency < 1 then TweenService:Create(p, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { CFrame = p.CFrame - SINK }):Play() end
+	end
+	task.delay(2, function() d.folder:Destroy() end)
+end
+-- Domínio: a arena vira a casa da carta (manchas no chão, coisas que brotam, ar e luz). nil fecha. Pode ser chamado a cada estado da luta
+function S.domain(el: string?)
+	local home = folder
+	if not home or (if dom then dom.el else nil) == el then return end
+	closeDomain()
+	local t = if el then THEMES[el] else nil
+	if not el or not t then fireColor(theme) mood(0.6) return end
+	local f = Instance.new("Folder")
+	f.Name = "Dominio" f.Parent = home
+	dom = { el = el, theme = t, folder = f }
+	local mine = dom
+	local before, nSway, nEmit = theme, #sway, #emitters
+	folder, theme = f, t
+	local rng = Random.new(#el * 97 + 11)
+	local n0 = rng:NextNumber(0, 60)
+	local cells: { { p: BasePart, d: number } } = {}
+	local function cell(p: BasePart)
+		table.insert(cells, { p = p, d = (p.Position - origin - Vector3.new(-10, 0, 0)).Magnitude })
+		p.CFrame -= Vector3.new(0, 0.5, 0) -- começa escondida dentro da lajota
+	end
+	-- manchas que se espalham a partir de quem abriu; as runas ficam livres
+	local function mask(x: number, z: number): number?
+		local d = math.sqrt(x * x + z * z)
+		if d > 25.2 or math.abs(d - 18.6) < 1.3 or math.abs(math.abs(x) / 9 + math.abs(z) / 12 - 1) < 0.13 then return nil end
+		return math.noise(x * 0.11 + n0, z * 0.13, 7) + math.noise(x * 0.33, z * 0.33, n0) * 0.55
+	end
+	local c1, c2 = t.patch, shade(t.ground, 0.06)
+	paint(origin, -26, -26, 26, 26, 2, 1.43, 0.3, function(x, z)
+		local n = mask(x, z)
+		return if not n then nil elseif n > 0.16 then c1 elseif n > -0.12 then c2 else nil
+	end, nil, cell)
+	paint(origin, -26, -26, 26, 26, 1, 1.5, 0.3, function(x, z)
+		local n = mask(x, z)
+		return if n and n > -0.1 and math.noise(x * 0.9, z * 0.9, n0 + 9) > 0.42 then t.rune else nil
+	end, { Material = Enum.Material.Neon }, cell)
+	local n = #f:GetChildren()
+	-- coisas daquele lugar brotam atrás da plataforma
+	local make = PROPS[t.prop]
+	local many = if air < 1 then 3 else 6
+	for i = 0, many - 1 do
+		local a = math.rad(214 + i * (112 / (many - 1)))
+		make(rng, origin + Vector3.new(math.cos(a) * 37, -0.2, math.sin(a) * 32), rng:NextNumber(0.5, 0.66))
+	end
+	local source = part("Block", Vector3.new(54, 1, 30), CFrame.new(origin + Vector3.new(0, if t.air == "ember" then 1.5 else 8, -4)), Color3.new(1, 1, 1), { Transparency = 1 })
+	AIR[t.air](source)
+	folder, theme = home, before
+	for i = nEmit + 1, #emitters do emitters[i].dom = true end
+	-- quem balança só começa a balançar depois de brotar
+	local later = {}
+	for i = #sway, nSway + 1, -1 do later[#later + 1] = sway[i] sway[i] = nil end
+	for i, p in f:GetChildren() do
+		if i > n and p ~= source and p:IsA("BasePart") then
+			local cf = p.CFrame
+			p.CFrame = cf - SINK
+			TweenService:Create(p, TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, 0.12 + rng:NextNumber(0, 0.2)), { CFrame = cf }):Play()
+		end
+	end
+	fireColor(t)
+	mood(0.6)
+	table.sort(cells, function(x, y) return x.d < y.d end)
+	task.spawn(function()
+		local k = 1
+		for step = 1, 14 do
+			while cells[k] and cells[k].d <= step * 2.8 do cells[k].p.CFrame += Vector3.new(0, 0.5, 0) k += 1 end
+			task.wait(0.035)
+			if dom ~= mine then return end
+		end
+		while cells[k] do cells[k].p.CFrame += Vector3.new(0, 0.5, 0) k += 1 end
+		task.wait(0.4)
+		if dom ~= mine then return end
+		for _, s in later do s.dom = true table.insert(sway, s) end
+	end)
 end
 
 -- lair: espécie do Chefe, quando ele tem covil próprio
-function S.build(center: Vector3, element: string, isBoss: boolean, seedText: string, lair: string?, calm: boolean?)
+function S.build(center: Vector3, element: string, isBoss: boolean, seedText: string, lair: string?, calm: boolean?, low: boolean?)
 	S.destroy()
+	air = if low then 0.4 else 1
 	local own = lair ~= nil and Boss.has(lair)
 	theme = if own then Boss.THEMES[lair :: string] else THEMES[element] or THEMES.Wind
 	origin = center
@@ -323,7 +430,8 @@ function S.build(center: Vector3, element: string, isBoss: boolean, seedText: st
 		for _, s in sway do s.part.CFrame = s.base + Vector3.new(math.sin(now * (0.8 + stage * 0.25) + s.phase) * s.amp * (0.7 + stage * 0.3), 0, 0) end
 		-- as runas respiram; na última fase do Boss, mais forte e mais depressa (sempre abaixo de 3 vezes por segundo)
 		local k = 0.5 + 0.5 * math.sin(now * (1.2 + stage * 0.9))
-		local col = theme.rune:Lerp(theme.stone2, 0.55 - 0.35 * k)
+		local lit = if dom then dom.theme else theme
+		local col = lit.rune:Lerp(lit.stone2, 0.55 - 0.35 * k)
 		if now - lastRune > 0.07 then lastRune = now for _, p in runes do p.Color = col end end
 		if tick then tick(now, dt, stage) end
 		if now - lastFlame > 0.09 then lastFlame = now drawFlames(now) end
@@ -341,8 +449,7 @@ end
 function S.setStage(n: number)
 	if not folder or n == stage then return end
 	stage = n
-	for _, e in emitters do e.e.Rate = e.rate * (1 + (n - 1) * 0.8) end
-	if tint then TweenService:Create(tint, TweenInfo.new(1.2), { TintColor = theme.tint:Lerp(theme.rune, 0.1 * (n - 1)), Contrast = 0.06 * (n - 1), Saturation = 0.05 * (n - 1) }):Play() end
+	mood(1.2)
 end
 function S.stage(): number return stage end
 return S

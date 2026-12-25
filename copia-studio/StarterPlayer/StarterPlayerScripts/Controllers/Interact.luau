@@ -12,6 +12,7 @@ local Lib = script.Parent.Parent.Lib
 local UI = require(Lib.UI)
 local Sfx = require(Lib.Sfx)
 local Input = require(Lib.Input)
+local Sense = require(Lib.WorldSense)
 local Text = require(RS.Shared.Configs.Text)
 local Story = require(RS.Shared.Configs.Story)
 local W = require(RS.Shared.Configs.World)
@@ -21,10 +22,10 @@ local Data = require(script.Parent.DataController)
 local T = UI.T
 local lp = Players.LocalPlayer
 local M = {}
-local HEIGHT = 48
+local HEIGHT, TALL = 48, 66 -- TALL = plaquinha com a dica da Elite
 local TextService = game:GetService("TextService")
 local gui: ScreenGui
-type Entry = { w: number, btn: TextButton, fill: Frame, pop: UIScale, part: BasePart }
+type Entry = { w: number, h: number, btn: TextButton, fill: Frame, pop: UIScale, part: BasePart }
 local shown: { [ProximityPrompt]: Entry } = {}
 local function L(pt: string, en: string): string return if Text.lang == "en" then en else pt end
 
@@ -35,7 +36,14 @@ function M.blocked(): boolean
 	return cam ~= nil and cam.CameraType == Enum.CameraType.Scriptable
 end
 
-local function describe(p: ProximityPrompt): (string, string, Color3)
+-- verbo, segunda linha, cor e, nas Elites, a dica do que ela faz
+local function describe(p: ProximityPrompt): (string, string, Color3, string?)
+	-- aviso descrito em atributos do próprio ProximityPrompt (para qualquer sistema novo): Pt/En = verbo, SubPt/SubEn = segunda linha, Tint = cor
+	local pt = p:GetAttribute("Pt") :: string?
+	if pt then
+		local sub = (p:GetAttribute("SubPt") :: string?) or ""
+		return L(pt, (p:GetAttribute("En") :: string?) or pt), L(sub, (p:GetAttribute("SubEn") :: string?) or sub), (p:GetAttribute("Tint") :: Color3?) or T.accent
+	end
 	local part = p.Parent :: Instance
 	local npc = part:GetAttribute("NpcId") :: string?
 	if npc and Story.Npcs[npc] then return L("Falar", "Talk"), Story.Npcs[npc].name .. "  ·  " .. Text.pick(W.Npcs[npc].role), T.accent end
@@ -58,7 +66,10 @@ local function describe(p: ProximityPrompt): (string, string, Color3)
 			end
 			return L("Desafiar", "Challenge"), Text.pick((def :: any).name or sp.name) .. "  " .. Text.get("lv") .. " " .. lv, T.bad
 		end
-		return L("Lutar", "Fight"), (if elite then Text.get("elite") .. "  " else "") .. Text.pick(sp.name) .. "  " .. Text.get("lv") .. " " .. lv, if elite then T.bad else sp.color
+		local name = Text.pick(sp.name) .. "  " .. Text.get("lv") .. " " .. lv
+		local el = elite and Enemies.Elites[elite]
+		if elite and el then return L("Lutar", "Fight"), Sense.eliteName(elite) .. "  ·  " .. name, el.color, Text.pick(el.tip) end
+		return L("Lutar", "Fight"), name, sp.color
 	end
 	return p.ActionText, p.ObjectText, T.accent
 end
@@ -82,19 +93,20 @@ end
 
 local function show(p: ProximityPrompt)
 	if shown[p] or not p.Parent or not p.Parent:IsA("BasePart") then return end
-	local verb, what, color = describe(p)
+	local verb, what, color, tip = describe(p)
+	local h = if tip then TALL else HEIGHT
 	-- a largura acompanha o texto: nenhum nome cortado
 	local function wide(t: string, size: number, font: Enum.Font): number return TextService:GetTextSize(t, size, font, Vector2.new(1000, 100)).X end
 	local key = keyText(p)
-	local w = math.clamp((if key then 48 else 12) + math.max(wide(verb, 17, T.fontBold), wide(what, 12, T.font)) + 18, 130, 270)
-	local btn = UI.button(gui, "", nil, { Size = UDim2.fromOffset(w, HEIGHT), AnchorPoint = Vector2.new(0.5, 0), BackgroundColor3 = T.bg, BackgroundTransparency = 0.08, ClipsDescendants = false, Position = UDim2.fromOffset(-500, 0) })
+	local w = math.clamp((if key then 48 else 12) + math.max(wide(verb, 17, T.fontBold), wide(what, 12, T.font), if tip then wide(tip, 11, T.font) else 0) + 18, 130, 330)
+	local btn = UI.button(gui, "", nil, { Size = UDim2.fromOffset(w, h), AnchorPoint = Vector2.new(0.5, 0), BackgroundColor3 = T.bg, BackgroundTransparency = 0.08, ClipsDescendants = false, Position = UDim2.fromOffset(-500, 0) })
 	btn:SetAttribute("Edge", color)
 	local pop = UI.new("UIScale", btn, { Scale = 0.6 }) :: UIScale
 	local fill = UI.frame(btn, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = color, BackgroundTransparency = 0.55 })
 	UI.corner(fill, 8)
 	local x = 12
 	if key then
-		local cap = UI.frame(btn, { Size = UDim2.fromOffset(32, 32), Position = UDim2.fromOffset(8, 8), BackgroundColor3 = color, ZIndex = 2 })
+		local cap = UI.frame(btn, { Size = UDim2.fromOffset(32, 32), Position = UDim2.fromOffset(8, (h - 32) / 2), BackgroundColor3 = color, ZIndex = 2 })
 		UI.corner(cap, 3)
 		local img = if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then Input.padImage(p.GamepadKeyCode) else ""
 		if img ~= "" then
@@ -104,10 +116,11 @@ local function show(p: ProximityPrompt)
 		x = 48
 	end
 	UI.label(btn, verb, { Size = UDim2.new(1, -x - 8, 0, 22), Position = UDim2.fromOffset(x, 4), Font = T.fontBold, TextSize = 17, ZIndex = 2, TextWrapped = false })
-	UI.label(btn, what, { Size = UDim2.new(1, -x - 8, 0, 16), Position = UDim2.fromOffset(x, 26), TextSize = 12, TextColor3 = T.dim, ZIndex = 2, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
+	UI.label(btn, what, { Size = UDim2.new(1, -x - 8, 0, 16), Position = UDim2.fromOffset(x, 26), TextSize = 12, TextColor3 = if tip then color else T.dim, ZIndex = 2, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
+	if tip then UI.label(btn, tip, { Size = UDim2.new(1, -x - 8, 0, 14), Position = UDim2.fromOffset(x, 45), TextSize = 11, TextColor3 = T.dim, ZIndex = 2, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd }) end
 	btn.InputBegan:Connect(function(i) if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then p:InputHoldBegin() end end)
 	btn.InputEnded:Connect(function(i) if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then p:InputHoldEnd() end end)
-	shown[p] = { w = w, btn = btn, fill = fill, pop = pop, part = p.Parent :: BasePart }
+	shown[p] = { w = w, h = h, btn = btn, fill = fill, pop = pop, part = p.Parent :: BasePart }
 	UI.tween(pop, 0.18, { Scale = 1 }, Enum.EasingStyle.Back)
 	Sfx.play("hover", 0.05, 1.6)
 end
@@ -122,15 +135,15 @@ local function place()
 		if not e.part.Parent then hide(p) continue end
 		local v = cam:WorldToViewportPoint(e.part.Position - Vector3.new(0, 1.6, 0))
 		e.btn.Visible = v.Z > 0
-		table.insert(list, { e = e, x = math.clamp(v.X / k, e.w / 2 + 8, view.X - e.w / 2 - 8), y = math.clamp(v.Y / k + 6, 70, view.Y - HEIGHT - 10) })
+		table.insert(list, { e = e, x = math.clamp(v.X / k, e.w / 2 + 8, view.X - e.w / 2 - 8), y = math.clamp(v.Y / k + 6, 70, view.Y - e.h - 10) })
 	end
 	-- dois alvos juntos: um embaixo do outro, nunca por cima
 	table.sort(list, function(a, b) return a.y < b.y end)
 	for i = 2, #list do
 		for j = 1, i - 1 do
 			local gap = (list[i].e.w + list[j].e.w) / 2 + 6
-			if math.abs(list[i].x - list[j].x) < gap and list[i].y - list[j].y < HEIGHT + 6 then
-				if list[j].y + HEIGHT * 2 + 16 < view.Y then list[i].y = list[j].y + HEIGHT + 6
+			if math.abs(list[i].x - list[j].x) < gap and list[i].y - list[j].y < list[j].e.h + 6 then
+				if list[j].y + list[j].e.h + list[i].e.h + 16 < view.Y then list[i].y = list[j].y + list[j].e.h + 6
 				else list[i].x = if list[j].x + gap + list[i].e.w / 2 + 8 < view.X then list[j].x + gap else list[j].x - gap end
 			end
 		end

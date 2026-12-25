@@ -1,8 +1,8 @@
 --!strict
 -- Carrega Core/ e depois Plugins/. Plugin que falha não derruba os outros.
--- Cada módulo pode declarar: Flag (string), init(), start().
+-- Cada módulo pode ter init() (declara os Remotes) e start() (liga). Os dois rodam SEMPRE: a chave de cada mecânica é olhada
+-- a cada pedido (NetworkRouter, campo flag), porque ela pode mudar com o jogo no ar e a tela do jogador espera os Remotes existirem.
 local folder = script.Parent
-local Flags = require(game.ReplicatedStorage.Shared.Configs.Flags)
 local Registry = require(folder.Core.Registry)
 local loaded = Registry
 
@@ -20,12 +20,7 @@ local function loadGroup(group: Folder, order: { string }?)
 			local ok, mod = pcall(require, m)
 			if ok then
 				loaded[m.Name] = mod
-				local flag = type(mod) == "table" and mod.Flag
-				if flag and not Flags.isOn(flag) then
-					print("[Loader] desligado pela chave: " .. m.Name)
-				else
-					table.insert(started, { m.Name, mod })
-				end
+				table.insert(started, { m.Name, mod })
 			else
 				warn("[Loader] falhou ao carregar " .. m.Name .. ": " .. tostring(mod))
 			end
@@ -47,7 +42,7 @@ local function loadGroup(group: Folder, order: { string }?)
 	end
 end
 
-loadGroup(folder.Core, { "EventBus", "NetworkRouter", "ModifierRegistry", "DataService" })
+loadGroup(folder.Core, { "EventBus", "NetworkRouter", "ModifierRegistry", "FlagSync", "DataService" })
 loadGroup(folder.Plugins, nil)
 game.ReplicatedStorage:SetAttribute("ServerReady", true)
 print("[cardsParry] servidor pronto")

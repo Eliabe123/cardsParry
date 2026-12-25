@@ -6,6 +6,7 @@ local I = {}
 -- nome de tecla como a pessoa conhece, e não como o motor chama
 local NAMES: { [string]: { pt: string, en: string } } = {
 	Space = { pt = "Espaço", en = "Space" }, LeftShift = { pt = "Shift", en = "Shift" }, Return = { pt = "Enter", en = "Enter" }, Backspace = { pt = "Apagar", en = "Backspace" },
+	One = { pt = "1", en = "1" }, Two = { pt = "2", en = "2" }, Three = { pt = "3", en = "3" }, Four = { pt = "4", en = "4" }, Five = { pt = "5", en = "5" }, Six = { pt = "6", en = "6" },
 	Square = { pt = "Quadrado", en = "Square" }, Triangle = { pt = "Triângulo", en = "Triangle" }, Circle = { pt = "Bolinha", en = "Circle" }, Cross = { pt = "X", en = "Cross" },
 }
 local function nice(s: string): string
@@ -18,6 +19,9 @@ local keys: { [string]: { Enum.KeyCode } } = {
 	Parry = { Enum.KeyCode.Space, Enum.KeyCode.J }, Dodge = { Enum.KeyCode.LeftShift, Enum.KeyCode.K },
 	Trap = { Enum.KeyCode.E, Enum.KeyCode.L }, Attack = { Enum.KeyCode.Q }, Aim = { Enum.KeyCode.R }, Tactic = { Enum.KeyCode.T },
 	Confirm = { Enum.KeyCode.Return }, Cancel = { Enum.KeyCode.Backspace }, Menu = { Enum.KeyCode.M },
+	Cards = { Enum.KeyCode.C }, Flask = { Enum.KeyCode.F }, Seal = { Enum.KeyCode.G }, Overdrive = { Enum.KeyCode.V }, Talk = { Enum.KeyCode.B },
+	Slot1 = { Enum.KeyCode.One, Enum.KeyCode.KeypadOne }, Slot2 = { Enum.KeyCode.Two, Enum.KeyCode.KeypadTwo }, Slot3 = { Enum.KeyCode.Three, Enum.KeyCode.KeypadThree },
+	Slot4 = { Enum.KeyCode.Four, Enum.KeyCode.KeypadFour }, Slot5 = { Enum.KeyCode.Five, Enum.KeyCode.KeypadFive }, Slot6 = { Enum.KeyCode.Six, Enum.KeyCode.KeypadSix },
 }
 local pads: { [string]: Enum.KeyCode } = { Parry = Enum.KeyCode.ButtonX, Dodge = Enum.KeyCode.ButtonB, Trap = Enum.KeyCode.ButtonY, Attack = Enum.KeyCode.ButtonR1, Aim = Enum.KeyCode.ButtonL1, Confirm = Enum.KeyCode.ButtonA, Cancel = Enum.KeyCode.ButtonB, Menu = Enum.KeyCode.ButtonSelect }
 local UIS = game:GetService("UserInputService")
@@ -81,6 +85,11 @@ function I.padImage(k: Enum.KeyCode): string return UIS:GetImageForKeyCode(k) en
 -- Texto da tecla (ou do botão do controle) para mostrar na tela
 function I.keyLabel(name: string): string
 	if I.mode() == "pad" and pads[name] then return I.padName(pads[name]) end
+	local k = keys[name]
+	return if k then nice(k[1].Name) else ""
+end
+-- nome da tecla, mesmo com um controle ligado (etiqueta pequena no canto dos botões)
+function I.keyName(name: string): string
 	local k = keys[name]
 	return if k then nice(k[1].Name) else ""
 end

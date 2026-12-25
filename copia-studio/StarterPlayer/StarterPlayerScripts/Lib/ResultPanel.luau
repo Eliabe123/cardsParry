@@ -1,0 +1,192 @@
+--!strict
+-- Painel do fim da luta: Estilo, XP, ouro, materiais, prêmio raro, e o que a derrota pôs em risco. Só desenha: tudo já foi decidido pelo servidor.
+local RS = game:GetService("ReplicatedStorage")
+local TextService = game:GetService("TextService")
+local UI = require(script.Parent.UI)
+local Icons = require(script.Parent.Icons)
+local Sfx = require(script.Parent.Sfx)
+local Flame = require(script.Parent.PixelFlame)
+local B = require(RS.Shared.Configs.BalanceConfig)
+local Cards = require(RS.Shared.Configs.Cards)
+local Enemies = require(RS.Shared.Configs.Enemies)
+local Gear = require(RS.Shared.Configs.Gear)
+local Text = require(RS.Shared.Configs.Text)
+local CM = require(RS.Shared.Logic.CombatMath)
+local T = UI.T
+local P = {}
+local W, PAD = 330, 14
+P.Rank = { D = T.dim, C = T.text, B = T.good, A = T.parry, S = T.accent, SS = T.trap } :: { [string]: Color3 }
+local function two(pt: string, en: string): string return if Text.lang == "en" then en else pt end
+local MID = Enum.TextXAlignment.Center
+
+-- dica com 3º campo só aparece contra quem faz aquilo
+local TIPS = {
+	{ "Espere o clarão branco. Aí sim, Parry.", "Wait for the white flash. Then Parry." },
+	{ "Finta não tem clarão. Não caia nela.", "Feints have no flash. Don't bite.", "fake" },
+	{ "Losango roxo não aceita Parry. Esquive.", "A purple diamond can't be parried. Dodge.", "special" },
+	{ "Mirar gasta pouco e quebra a Postura.", "Aim is cheap and breaks Posture." },
+	{ "Óleo certo na besta acerta o ponto fraco.", "The right oil on your weapon hits the weak spot." },
+	{ "Um Tanque na frente segura parte do golpe por você.", "A Tank up front soaks part of each hit for you." },
+	{ "Carta com REAGE! bate bem mais forte.", "Cards marked REACTS! hit much harder." },
+}
+local function tipFor(r: any, state: any): string
+	local def = r.bossId and Enemies.Bosses[r.bossId]
+	local does: { [string]: boolean } = { special = state ~= nil and state.trapUseful == true }
+	for _, combo in if def then def.combos else {} do for _, h in combo do if h.fake then does.fake = true end end end
+	local bag = {}
+	for _, t in TIPS do if not t[3] or does[t[3] ] then table.insert(bag, t) end end
+	local t = bag[math.random(1, #bag)]
+	return two(t[1], t[2])
+end
+
+-- o que cada vitória conta, do mais importante para o menos: aparecem no máximo três linhas
+local function news(r: any, rw: any): { { any } }
+	local out: { { any } } = {}
+	if (rw.levelUps or 0) > 0 then
+		table.insert(out, { two(("Nível %d!"):format(rw.level), ("Level %d!"):format(rw.level)) .. (if rw.level % B.Progression.LevelsPerTalent == 0 then two("  Tem Talento novo para escolher.", "  A new Talent awaits.") else ""), T.parry })
+	end
+	local rare = rw.rare
+	if rare and rare.kind == "relic" and rare.id then local g = Gear.Relics[rare.id] table.insert(out, { two("Relíquia rara: ", "Rare relic: ") .. Text.pick(g.name) .. "\n" .. Text.pick(g.desc), T.accent })
+	elseif rare and rare.gold then table.insert(out, { two(("Prêmio repetido: virou %d de ouro."):format(rare.gold), ("Repeat prize: turned into %d gold."):format(rare.gold)), T.accent })
+	elseif rare and rare.kind == "card" then table.insert(out, { two("Prêmio raro: ", "Rare prize: ") .. Text.pick(Cards.Species[rare.id].name) .. ", Sync " .. rare.sync, T.accent }) end
+	if rw.drop then table.insert(out, { two("Carta: ", "Card: ") .. Text.pick(Cards.Species[rw.drop].name), T.accent }) end
+	if rw.learned then table.insert(out, { two(("Você aprendeu %s! Prenda em uma carta, na fogueira."), ("You learned %s! Set it on a card, at the campfire.")):format(Text.pick(Gear.Relics[rw.learned].name)), T.trap }) end
+	if rw.pouchSafe then table.insert(out, { two("Revanche! A bolsa voltou inteira.", "Payback! Your pouch is safe."), T.good }) end
+	if rw.prize then table.insert(out, { two(("1ª vitória do dia: +%d de ouro, +%d Selos"):format(rw.prize.gold, rw.prize.seals), ("First win today: +%d gold, +%d Seals"):format(rw.prize.gold, rw.prize.seals)), T.accent })
+	elseif r.daily then table.insert(out, { two("Memória do Dia: veja o placar na fogueira", "Memory of the Day: see the campfire board"), T.text }) end
+	if (rw.streak or 0) > 1 then table.insert(out, { two(("Sequência de %d: criaturas mais bravas, prêmio maior"):format(rw.streak), ("Streak of %d: angrier creatures, bigger prize"):format(rw.streak)), T.text }) end
+	if rw.oilLeft then table.insert(out, { if rw.oilLeft > 0 then two(("Óleo: mais %d luta(s)"):format(rw.oilLeft), ("Oil: %d fight(s) left"):format(rw.oilLeft)) else two("O óleo acabou", "The oil ran out"), T.dim }) end
+	return out
+end
+
+export type Opts = { state: any, slot: any, retry: ((TextButton) -> ())?, close: () -> () }
+function P.show(gui: Instance, r: any, o: Opts): Frame
+	local rw = r.rewards or {}
+	local win = r.win == true
+	local f = UI.panel(gui, { Size = UDim2.fromOffset(W, 250), AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(1, 20, 0.5, 0), ZIndex = 50 })
+	local y = 50
+	-- cada coisa entra na sua vez, com um estalo
+	local step = 0
+	local function enter(item: any)
+		step += 1
+		local goal = item.Position
+		item.Visible = false
+		task.delay(0.22 + step * 0.13, function()
+			if not item.Parent then return end
+			item.Position = goal + UDim2.fromOffset(24, 0)
+			item.Visible = true
+			UI.tween(item, 0.18, { Position = goal })
+			Sfx.play("click", 0.1, 0.7)
+		end)
+	end
+	-- parágrafo no meio, da altura que o texto pede
+	local function say(text: string, color: Color3, size: number, bold: boolean?)
+		local font = if bold then T.fontBold else T.font
+		local h = 0
+		for _, l in string.split(text, "\n") do h += math.max(size + 3, TextService:GetTextSize(l, size, font, Vector2.new(W - 2 * PAD, 1000)).Y) end
+		enter(UI.label(f, text, { Size = UDim2.new(1, -2 * PAD, 0, h + 2), Position = UDim2.fromOffset(PAD, y), TextXAlignment = MID, TextSize = size, Font = font, TextColor3 = color, ZIndex = 51 }))
+		y += h + 7
+	end
+	-- quadro de destaque: ícone, texto e cor
+	local function box(icon: string, text: string, color: Color3, h: number)
+		local b = UI.frame(f, { Size = UDim2.new(1, -2 * PAD, 0, h), Position = UDim2.fromOffset(PAD, y), BackgroundColor3 = color:Lerp(T.ink, 0.78), ZIndex = 51 })
+		UI.px(b, color)
+		Icons.put(b, icon, 22, UDim2.new(0, 9, 0.5, -11), 52)
+		UI.label(b, text, { Size = UDim2.new(1, -46, 1, 0), Position = UDim2.fromOffset(38, 0), Font = T.fontBold, TextSize = 13, TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.25), ZIndex = 52 })
+		enter(b)
+		y += h + 6
+	end
+
+	local title = if r.lesson and win then two("Aula concluída!", "Lesson complete!") elseif r.result == "Captured" then Text.get("captured") elseif win then Text.get("victory") else Text.get("defeat")
+	UI.label(f, title, { Size = UDim2.new(1, 0, 0, 40), Position = UDim2.fromOffset(0, 8), TextXAlignment = MID, Font = T.fontPixel, TextSize = 24, TextColor3 = if win then T.accent else T.bad, TextStrokeTransparency = 0, TextStrokeColor3 = T.ink, ZIndex = 51 })
+	if win and rw.lesson then
+		say(two("Treino não dá prêmio, mas a mão fica mais rápida.", "Training gives no prize, but your hands get faster."), T.text, 16)
+	elseif win and rw.eligible == false then
+		say(two("Você jogou menos da metade das rodadas.\nSem prêmio desta vez.", "You played less than half of the rounds.\nNo reward this time."), T.text, 16)
+	elseif win and rw.xp then
+		local rank: string = rw.rank or r.rank or "D"
+		local medal = UI.frame(f, { Size = UDim2.fromOffset(68, 68), Position = UDim2.fromOffset(PAD, y), BackgroundColor3 = Color3.fromRGB(14, 12, 22), ZIndex = 51 })
+		UI.px(medal, if rank == "S" or rank == "SS" then P.Rank[rank] else T.edge)
+		-- S e SS: a medalha pega fogo
+		if rank == "S" or rank == "SS" then Flame.ui(medal, UDim2.fromOffset(56, 50), UDim2.fromOffset(6, 4), if rank == "SS" then Flame.VIOLET else Flame.WARM, 51) end
+		UI.label(medal, rank, { Size = UDim2.fromScale(1, 0.78), TextXAlignment = MID, Font = T.fontPixel, TextSize = if #rank > 1 then 34 else 54, TextColor3 = if rank == "S" or rank == "SS" then Color3.new(1, 1, 1) else P.Rank[rank] or T.text, TextStrokeTransparency = if rank == "S" or rank == "SS" then 0 else 1, TextStrokeColor3 = T.ink, ZIndex = 56 })
+		UI.label(medal, Text.get("rank"), { Size = UDim2.new(1, 0, 0, 14), Position = UDim2.new(0, 0, 1, -17), TextXAlignment = MID, TextSize = 11, TextColor3 = T.dim, ZIndex = 56 })
+		enter(medal)
+		local x = PAD + 68 + 14
+		enter(Icons.put(f, "star", 24, UDim2.fromOffset(x, y + 5), 51))
+		enter(UI.label(f, ("%s  +%d"):format(Text.get("xp"), rw.xp), { Size = UDim2.fromOffset(180, 30), Position = UDim2.fromOffset(x + 32, y + 2), Font = T.fontBold, TextSize = 21, TextColor3 = T.parry, ZIndex = 51 }))
+		enter(Icons.put(f, "coin", 24, UDim2.fromOffset(x, y + 39), 51))
+		enter(UI.label(f, ("%s  +%d"):format(Text.get("gold"), rw.gold), { Size = UDim2.fromOffset(180, 30), Position = UDim2.fromOffset(x + 32, y + 36), Font = T.fontBold, TextSize = 21, TextColor3 = T.accent, ZIndex = 51 }))
+		y += 78
+		-- barra de nível: enche do que era até o que ficou
+		local tr = o.slot and o.slot.trainer
+		if tr and tr.level < B.Progression.MaxLevel then
+			local need = CM.xpForLevel(tr.level)
+			local ups = rw.levelUps or 0
+			local bar = UI.bar(f, T.parry, { Position = UDim2.fromOffset(PAD, y), Size = UDim2.new(1, -2 * PAD, 0, 16), ZIndex = 51 })
+			bar.set(if ups > 0 then 0 else math.clamp((tr.xp - rw.xp) / need, 0, 1), false)
+			bar.text((Text.get("lv") .. " %d    %d / %d"):format(tr.level, tr.xp, need))
+			task.delay(0.8, function() if f.Parent then bar.set(tr.xp / need) if ups > 0 then Sfx.play("perfect") Sfx.play("good") end end end)
+			enter(bar.frame)
+			y += 24
+		end
+		-- o que foi para a bolsa: desenho e quantidade
+		local loot: { { any } } = {}
+		if rw.materials then table.insert(loot, { rw.materials.element, "+" .. rw.materials.n, Cards.Elements[rw.materials.element] }) end
+		if (rw.seals or 0) > 0 then table.insert(loot, { "seal", "+" .. rw.seals, T.bad }) end
+		if rw.rare and rw.rare.kind == "relic" and rw.rare.id then table.insert(loot, { rw.rare.id, two("rara!", "rare!"), T.accent, true }) end
+		if rw.rare and rw.rare.gold then table.insert(loot, { "coin", "+" .. rw.rare.gold, T.accent, true }) end
+		if #loot > 0 then
+			local wide = 78
+			local left = (W - #loot * wide - (#loot - 1) * 6) / 2
+			for i, l in loot do
+				local c = UI.frame(f, { Size = UDim2.fromOffset(wide, 34), Position = UDim2.fromOffset(left + (i - 1) * (wide + 6), y), BackgroundColor3 = (l[3] :: Color3):Lerp(T.ink, 0.78), ZIndex = 51 })
+				UI.px(c, if l[4] then T.accent else (l[3] :: Color3):Lerp(T.ink, 0.35))
+				Icons.put(c, l[1], 22, UDim2.fromOffset(8, 6), 52)
+				UI.label(c, l[2], { Size = UDim2.new(1, -38, 1, 0), Position = UDim2.fromOffset(35, 0), Font = T.fontBold, TextSize = 15, TextWrapped = false, ZIndex = 52 })
+				enter(c)
+			end
+			y += 41
+		end
+		for i, n in news(r, rw) do
+			if i > 3 then break end
+			say(n[1], n[2], 14, i == 1)
+		end
+	elseif not win then
+		-- quanto faltou, o que a derrota deu, o que está em risco e uma dica: perder precisa dar vontade de tentar de novo
+		local en = o.state and o.state.enemy
+		local left = if en then math.max(1, math.floor(en.hp / en.maxHp * 100 + 0.5)) else nil
+		say(if left and left <= 60 then two(("Faltou só %d%% da vida dele."):format(left), ("Only %d%% of its health was left."):format(left)) else two("A fogueira ainda está acesa.", "The campfire is still burning."), T.text, 16)
+		if (rw.streakLost or 0) > 1 then say(two(("Sua Sequência de %d acabou aqui."):format(rw.streakLost), ("Your Streak of %d ends here."):format(rw.streakLost)), T.bad, 14) end
+		if rw.grit then
+			local pct = B.Combat.GritHP * rw.grit * 100 + 0.5
+			box("heart", two(("Garra: +%d%% de vida contra este Chefe"):format(pct), ("Grit: +%d%% health against this Boss"):format(pct)), T.good, 34)
+		end
+		if rw.pouchRisk then
+			local n = rw.pouchRisk
+			box("shop", if r.retry then two(("Bolsa em risco: %d. Vença a revanche e ela volta inteira."):format(n), ("Pouch at risk: %d. Win the rematch to keep it all."):format(n))
+				else two(("Sua bolsa ficou lá: %d. Vença essa criatura para trazer tudo; em outra luta, metade se perde."):format(n), ("Your pouch stayed there: %d. Beat this creature to get it all; in another fight, half is lost."):format(n)), T.break_, if r.retry then 38 else 52)
+		end
+		say(tipFor(r, o.state), T.parry, 14)
+	end
+	y += 4
+	if o.retry then
+		-- a vontade de tentar de novo é agora: um toque e a luta recomeça, sem andar até lá
+		local again
+		again = UI.button(f, two("Tentar de novo", "Try again"), function()
+			if again:GetAttribute("Used") then return end
+			again:SetAttribute("Used", true)
+			o.retry(again)
+		end, { Size = UDim2.fromOffset(182, 46), Position = UDim2.fromOffset(PAD, y), ZIndex = 52, BackgroundColor3 = Color3.fromRGB(104, 78, 30) })
+		again:SetAttribute("PadFirst", true)
+		UI.gold(again, true)
+		UI.button(f, two("Voltar", "Leave"), o.close, { Size = UDim2.fromOffset(112, 46), Position = UDim2.new(1, -112 - PAD, 0, y), ZIndex = 52 })
+	else
+		UI.gold(UI.button(f, Text.get("continue"), o.close, { Size = UDim2.fromOffset(180, 46), Position = UDim2.new(0.5, -90, 0, y), ZIndex = 52, BackgroundColor3 = Color3.fromRGB(104, 78, 30) }), true)
+	end
+	y += 46 + 14
+	f.Size = UDim2.fromOffset(W, y)
+	UI.tween(f, 0.3, { Position = UDim2.new(1, -W - 16, 0.5, 0) }, Enum.EasingStyle.Back)
+	return f
+end
+return P

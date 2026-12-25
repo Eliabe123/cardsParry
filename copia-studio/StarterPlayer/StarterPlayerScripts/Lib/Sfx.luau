@@ -6,14 +6,25 @@ local out: AudioDeviceOutput? = nil
 Sfx.volume = 0.8 -- efeitos (opção do jogador)
 Sfx.music = 0.7 -- música (opção do jogador), lida por Controllers/Music
 Sfx.muted = false
-local lib: { [string]: { id: string, pitch: number, vol: number } } = {
+local lib: { [string]: { id: string, pitch: number, vol: number, exact: boolean? } } = { -- exact = aviso de golpe: o tom quase não varia
 	parry = { id = "rbxasset://sounds/swordlunge.wav", pitch = 1.5, vol = 1.0 },
 	swordlunge_parry = { id = "rbxasset://sounds/swordlunge.wav", pitch = 1.5, vol = 1.0 },
 	perfect = { id = "rbxasset://sounds/electronicpingshort.wav", pitch = 1.8, vol = 0.9 },
 	dodge = { id = "rbxasset://sounds/swordslash.wav", pitch = 1.9, vol = 0.7 },
 	hit = { id = "rbxasset://sounds/impact_water.mp3", pitch = 0.8, vol = 1.0 },
-	cue = { id = "rbxasset://sounds/switch.mp3", pitch = 0.9, vol = 0.6 },
+	-- avisos de golpe: cada tipo tem um som que não se confunde com outro (dá para defender de olhos fechados)
+	cue = { id = "rbxasset://sounds/switch.mp3", pitch = 0.9, vol = 1.1, exact = true },
+	hold = { id = "rbxasset://sounds/unsheath.wav", pitch = 0.95, vol = 0.8, exact = true }, -- a lâmina sai devagar: ele está segurando
+	go = { id = "rbxasset://sounds/metal.mp3", pitch = 1.35, vol = 1.6, exact = true }, -- "já!": o golpe vem, aperte
+	gosp = { id = "rbxasset://sounds/swoosh.wav", pitch = 0.7, vol = 1.5, exact = true }, -- "já!" do golpe especial: saia daí
+	bell1 = { id = "rbxasset://sounds/electronicpingshort.wav", pitch = 0.5, vol = 1.3, exact = true },
+	bell2 = { id = "rbxasset://sounds/electronicpingshort.wav", pitch = 0.53, vol = 1.1, exact = true },
 	fake = { id = "rbxasset://sounds/clickfast.wav", pitch = 0.6, vol = 0.5 },
+	-- vozes curtas, tiradas de um grito só em tons diferentes
+	grunt = { id = "rbxasset://sounds/uuhhh.mp3", pitch = 1.22, vol = 0.32 }, -- o Treinador leva um golpe
+	cry = { id = "rbxasset://sounds/uuhhh.mp3", pitch = 2.0, vol = 0.4 }, -- a carta chama (o tom muda com a espécie)
+	growl = { id = "rbxasset://sounds/uuhhh.mp3", pitch = 0.36, vol = 1.0 }, -- o Chefe ruge
+	rumble = { id = "rbxasset://sounds/HalloweenThunder.wav", pitch = 1.5, vol = 0.7 },
 	click = { id = "rbxasset://sounds/button.wav", pitch = 1.1, vol = 0.5 },
 	hover = { id = "rbxasset://sounds/clickfast.wav", pitch = 1.6, vol = 0.18 },
 	break_ = { id = "rbxasset://sounds/impact_explosion_03.mp3", pitch = 1.2, vol = 1.0 },
@@ -27,9 +38,12 @@ local lib: { [string]: { id: string, pitch: number, vol: number } } = {
 	talk = { id = "rbxasset://sounds/clickfast.wav", pitch = 1.0, vol = 0.32 },
 	step = { id = "rbxasset://sounds/action_footsteps_plastic.mp3", pitch = 1.0, vol = 0.2 },
 }
+-- jit = quanto o tom de cada camada varia (0,12 se não disser)
 Sfx.layers = {
 	parry = { { name = "swordlunge_parry", delay = 0, vol = 1.0 }, { name = "perfect", delay = 0, vol = 0.7 }, { name = "click", delay = 0.03, vol = 0.8 } },
-}
+	special = { { name = "bell1", delay = 0, vol = 1, jit = 0 }, { name = "bell2", delay = 0, vol = 1, jit = 0 } }, -- dois sinos graves quase no mesmo tom: soa errado, e é para soar
+	roar = { { name = "growl", delay = 0, vol = 1, jit = 0.05 }, { name = "rumble", delay = 0.05, vol = 1, jit = 0.05 } },
+} :: { [string]: { { name: string, delay: number, vol: number, jit: number? } } }
 -- Régua: 4 variações de tom e volume por som, nunca a mesma duas vezes seguidas
 local VARIANTS = { { 1.00, 1.00 }, { 0.94, 0.92 }, { 1.07, 1.05 }, { 1.12, 0.96 } }
 local lastVariant: { [string]: number } = {}
@@ -52,14 +66,15 @@ function Sfx.play(name: string, pitchJitter: number?, volMul: number?, pitchMul:
 	local layers = Sfx.layers[name]
 	if layers then
 		for _, l in layers do
-			if l.delay > 0 then task.delay(l.delay, Sfx.play, l.name, 0.12, (volMul or 1) * l.vol)
-			else Sfx.play(l.name, 0.12, (volMul or 1) * l.vol) end
+			if l.delay > 0 then task.delay(l.delay, Sfx.play, l.name, l.jit or 0.12, (volMul or 1) * l.vol, pitchMul)
+			else Sfx.play(l.name, l.jit or 0.12, (volMul or 1) * l.vol, pitchMul) end
 		end
 		return
 	end
 	local s = lib[name]
 	if not s then return end
 	local vp, vv = Sfx.pickVariant(name)
+	if s.exact then vp = 1 + (vp - 1) * 0.25 end
 	local ok = pcall(function()
 		local p = Instance.new("AudioPlayer")
 		p.Asset = s.id

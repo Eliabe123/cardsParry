@@ -39,6 +39,14 @@ local G: { [string]: { string } } = {
 	Earth = { "............", ".....kk.....", "....kllk....", "...klttTk...", "...kltttTk..", "..klttttTk..", "..kltttttTk.", ".klttttttTk.", ".knnttttTTnk", "knnnnntTnnnk", "kNNnnNNNnNNk", "kkkkkkkkkkkk" },
 }
 local MORE: { [string]: { string } } = {
+	-- telas do Menu: trancado, feito, tempo, somar, presente, seguir, escrever
+	lock = { "...kkkkkk...", "..kggggggk..", ".kggkkkkggk.", ".kgk....kgk.", ".kgk....kgk.", "kkkkkkkkkkkk", "kyyyyyyyyyok", "kyyyykkyyyok", "kyyyykkyyyok", "kyyyyykyyyok", "kyoooooooook", "kkkkkkkkkkkk" },
+	check = { "............", "..........kk", ".........knn", "kk......knnk", "knk....knnk.", "knnk..knnk..", ".knnkknnk...", "..knnnnk....", "...knnk.....", "....kk......", "............", "............" },
+	clock = { "...kkkkkk...", "..kwwwwwwk..", ".kwwwkkwwwk.", "kwwwwkkwwwwk", "kwwwwkkwwwwk", "kwwwwkkwwwwk", "kwwwwkkkkkwk", "kwwwwwkkkkwk", "kwwwwwwwwwwk", ".kwwwwwwwwk.", "..klllllllk.", "...kkkkkk..." },
+	plus = { "............", "....kkkk....", "....knnk....", "....knnk....", ".kkkknnkkkk.", ".knnnnnnnnk.", ".knnnnnnnNk.", ".kkkknnkkkk.", "....knnk....", "....knNk....", "....kkkk....", "............" },
+	gift = { "..kkk..kkk..", ".kyyykkyyyk.", ".kyk.yy.kyk.", "..kyyyyyyk..", "kkkkkyykkkkk", "krrrryyrrrRk", "kkkkkyykkkkk", ".krrryyrrRk.", ".krrryyrrRk.", ".krrryyrrRk.", ".kRRRooRRRk.", ".kkkkkkkkkk." },
+	lens = { "...kkkkk....", "..kgwwwgk...", ".kgcccccgk..", ".kwcwcccwk..", ".kwcccccwk..", ".kwcccccwk..", ".kgcccccgk..", "..kgwwwgkk..", "...kkkkkttk.", "........kttk", ".........ktk", "..........k." },
+	pencil = { ".........kk.", "........krrk", ".......kgrrk", "......kygkk.", ".....kyyok..", "....kyyok...", "...kyyok....", "..kyyok.....", ".kssok......", ".kksk.......", ".kkk........", "............" },
 	crossbow = { "..kkkkkkkk..", ".kttttttttk.", "kttkkwwkkttk", "ktk.kwwk.ktk", "kk.kkggkk.kk", "k..kwggwk..k", ".kkwkggkwkk.", "....kttk....", "....kttk....", "....kTTk....", "....kTTk....", ".....kk....." },
 	sling = { ".kk......kk.", "kttk....kttk", "kttkwwwwkttk", ".kttkrrkttk.", ".kttkrrkttk.", "..kttkkttk..", "..ktttttTk..", "...kttTTk...", "....ktTk....", "....ktTk....", "....ktTk....", "....kkkk...." },
 	bow = { "...kkk......", "...kttkk....", "...wkkttk...", "...w..kttk..", "...w...kttk.", "kkkwkkkkkttk", "krrwwwwwwwwk", "kkkwkkkkkttk", "...w...kttk.", "...w..kttk..", "...wkkttk...", "...kttkk...." },

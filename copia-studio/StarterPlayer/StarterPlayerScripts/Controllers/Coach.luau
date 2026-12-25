@@ -1,6 +1,6 @@
 --!strict
 -- Professor da primeira luta: um balão com seta em cima do botão certo, uma frase por vez, e a moldura que fecha em volta do
--- PARRY e chega nele exatamente na hora do golpe.
+-- botão de defesa e chega nele exatamente na hora do golpe. O 1º inimigo ensina a Esquiva; o 2º, Parry, AP, técnica, Break e captura.
 local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Lib = script.Parent.Parent.Lib
@@ -10,7 +10,6 @@ local Sfx = require(Lib.Sfx)
 local Net = require(RS.Shared.NetClient)
 local Text = require(RS.Shared.Configs.Text)
 local Combat = require(script.Parent.CombatController)
-local DataC = require(script.Parent.DataController)
 local T = UI.T
 local M = {}
 local function L(pt: string, en: string): string return if Text.lang == "en" then en else pt end
@@ -31,6 +30,8 @@ function M.start()
 		UI.scaleToFit(g, 820, 400)
 		local box = UI.panel(g, { Size = UDim2.fromOffset(W, H), Visible = false, BackgroundColor3 = Color3.fromRGB(255, 244, 214), ZIndex = 20 })
 		UI.tint(box, T.accent)
+		local pop = Instance.new("UIScale")
+		pop.Parent = box
 		local txt = UI.label(box, "", { Size = UDim2.new(1, -20, 1, -8), Position = UDim2.fromOffset(10, 4), TextSize = 15, Font = T.fontBold, TextColor3 = Color3.fromRGB(44, 30, 60), TextXAlignment = Enum.TextXAlignment.Center, TextYAlignment = Enum.TextYAlignment.Center, ZIndex = 21 })
 		-- seta em degraus, apontando para baixo
 		local arrow = UI.frame(g, { Size = UDim2.fromOffset(28, 16), BackgroundTransparency = 1, Visible = false, ZIndex = 20 })
@@ -42,9 +43,8 @@ function M.start()
 		local rs = UI.new("UIStroke", ring, { Thickness = 5, Color = Color3.new(1, 1, 1), LineJoinMode = Enum.LineJoinMode.Miter }) :: UIStroke
 		local sc = g:FindFirstChildOfClass("UIScale") :: UIScale
 		local zero = UI.frame(g, { Size = UDim2.fromOffset(1, 1), BackgroundTransparency = 1 }) -- o canto da nossa tela (a barra do Roblox desloca as posições)
-		local parries, tried, lastText = 0, 0, ""
+		local parries, dodges, lastText = 0, 0, ""
 		local usedTech = false
-		local seen: any = nil
 		loop = RunService.RenderStepped:Connect(function()
 			local p = Combat.peek()
 			local e = p.els
@@ -55,19 +55,24 @@ function M.start()
 				local s = p.state
 				if p.mode == "player" and not s.you.mainDone and not s.you.downed then
 					local en = s.enemy
-					local weak = not en.isBoss and (en.broken or en.hp < en.maxHp * 0.6 or s.turn >= 4) -- Chefe não se captura
+					local first = s.wave == 1
+					-- o Break é a hora de capturar; se ele demorar, com metade da vida já serve
+					local weak = not first and (en.broken or en.hp < en.maxHp * 0.45)
 					if p.menu == "cards" then
 						target = e.sub
 						text = L("Escolha uma técnica. Ela gasta AP.", "Pick a technique. It spends AP.")
 					elseif p.menu == "main" and weak and s.you.seals > 0 then
 						target = e.b_seal
-						text = L("Ele está fraco! Use um Selo e capture. A primeira nunca falha.", "It's weak! Use a Seal to capture it. The first never fails.")
-					elseif p.menu == "main" and parries > 0 and not usedTech and s.you.ap >= 2 then
+						text = if en.broken then L("QUEBROU! Ele perde a vez. Use um Selo: a primeira captura nunca falha.", "BROKEN! It loses its turn. Use a Seal: the first capture never fails.")
+							else L("Ele está fraco! Use um Selo: a primeira captura nunca falha.", "It's weak! Use a Seal: the first capture never fails.")
+					elseif p.menu == "main" and not first and parries > 0 and not usedTech and s.you.ap >= 2 then
 						target = e.b_cards
 						text = L("O Parry deu AP. Gaste numa técnica da sua carta.", "Parry gave you AP. Spend it on a card technique.")
 					elseif p.menu == "main" then
 						target = e.b_attack
-						text = L("Ataque! Ele perde vida e Postura.", "Attack! It loses health and Posture.")
+						text = if first then (if dodges > 0 then L("Boa! Agora é sua vez: ataque.", "Nice! Now it's your turn: attack.") else L("Ataque! Ele perde vida.", "Attack! It loses health."))
+							elseif parries > 0 then L("Ataque! Cada golpe também gasta a Postura dele.", "Attack! Every hit also wears down its Posture.")
+							else L("Este aguenta mais. Ataque!", "This one is tougher. Attack!")
 					end
 				elseif p.mode == "qte" then
 					usedTech = true
@@ -75,45 +80,52 @@ function M.start()
 					text = L("Aperte quando o risco branco entrar no verde!", "Press when the white line enters the green!")
 				elseif p.mode == "defense" and p.defense then
 					local d = p.defense
-					if seen ~= d then seen = d tried += 1 end
+					local dodge = s.wave == 1 -- a primeira lição é a Esquiva: janela maior, sem risco
 					local ms = (os.clock() - d.start) * 1000
 					local good, miss = false, false
 					local nxt: any = nil
 					for i, h in d.hits do
 						local r = d.resolved[i]
-						if r == "Parry" then good = true elseif r then miss = true end
+						if r == "Parry" or dodge and (r == "Dodge" or r == "PerfectDodge") then good = true elseif r and r ~= "Dodge" and r ~= "PerfectDodge" then miss = true end
 						if not nxt and not r and ms < h.ImpactMs + 60 then nxt = h end
 					end
-					target = e.parryBtn
+					local btn = if dodge then e.dodgeBtn else e.parryBtn
+					target = btn
+					local key = if Input.isTouch() then "" else " (" .. Input.keyLabel(if dodge then "Dodge" else "Parry") .. ")"
 					if good then
-						text = L("Isso! Parry perfeito: +1 AP.", "Yes! Perfect Parry: +1 AP.")
-						if d.coached ~= true then d.coached = true parries += 1 end
+						text = if dodge then L("Isso! Nem encostou em você.", "Yes! It never touched you.") else L("PARRY! Você ganha 1 AP e contra-ataca.", "PARRY! You gain 1 AP and strike back.")
+						if d.coached ~= true then d.coached = true if dodge then dodges += 1 else parries += 1 end end
 					elseif miss then text = L("Quase! Espere a moldura fechar.", "Close! Wait for the frame to shut.")
-					else
-						local key = if Input.isTouch() then "" else " (" .. Input.keyLabel("Parry") .. ")"
-						text = L("Ele vai bater! Quando a moldura fechar: PARRY" .. key, "It's attacking! When the frame shuts: PARRY" .. key)
-					end
+					elseif dodge then text = L("Ele vai bater! Quando a moldura fechar: ESQUIVA" .. key, "It's attacking! When the frame shuts: DODGE" .. key)
+					elseif parries == 0 then text = L("Agora o PARRY" .. key .. ": é mais apertado, mas vale AP e um contra-ataque.", "Now PARRY" .. key .. ": tighter timing, but it gives AP and a counter.")
+					else text = L("Quando a moldura fechar: PARRY" .. key, "When the frame shuts: PARRY" .. key) end
 					if nxt then
 						local left = nxt.ImpactMs - ms
 						if left < APPROACH then
 							local k = math.clamp(left / APPROACH, 0, 1)
-							local b = e.parryBtn
+							local b = btn
 							local o = (b.AbsolutePosition - zero.AbsolutePosition) / sc.Scale
 							local z = b.AbsoluteSize / sc.Scale
 							local m = 90 * k
 							ring.Position = UDim2.fromOffset(o.X - m, o.Y - m)
 							ring.Size = UDim2.fromOffset(z.X + m * 2, z.Y + m * 2)
-							rs.Color = if left < d.windows.ParryWindowMs then T.good else Color3.new(1, 1, 1)
+							rs.Color = if left < (if dodge then d.windows.DodgeWindowMs else d.windows.ParryWindowMs) then (if dodge then T.dodge else T.good) else Color3.new(1, 1, 1)
 							rs.Transparency = k * 0.5
 							ring.Visible = true
 						end
 					end
 				end
 			end
+			local was = box.Visible
+			if was and not target then UI.leave(box, 8, 0.15) end
 			box.Visible = target ~= nil
 			arrow.Visible = false
 			tip.Visible = false
 			if target then
+				if not was or text ~= lastText then
+					pop.Scale = 0.86
+					UI.tween(pop, 0.18, { Scale = 1 }, Enum.EasingStyle.Back)
+				end
 				if text ~= lastText then
 					lastText = text
 					txt.Text = text
@@ -146,10 +158,7 @@ function M.start()
 			end
 		end)
 	end
-	Net.on("CombatStarted", function()
-		local s = DataC.slot()
-		if s and not s.tutorialDone then run() end
-	end)
+	Net.on("CombatStarted", function(info) if info.lesson then run() else stop() end end)
 	Net.on("CombatEnded", stop)
 end
 return M

@@ -6,8 +6,10 @@ local RunService = game:GetService("RunService")
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local Flame = require(script.Parent.Parent.Lib.PixelFlame)
+local Sense = require(script.Parent.Parent.Lib.WorldSense)
 local WorldCamera = require(script.Parent.WorldCamera)
 local M = {}
+local smokes: { ParticleEmitter } = {}
 
 local function anchoredPart(name: string, size: Vector3): Part
 	local p = Instance.new("Part")
@@ -37,7 +39,7 @@ local function smokeFor(house: Model)
 	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.82), NumberSequenceKeypoint.new(0.6, 0.88), NumberSequenceKeypoint.new(1, 1) })
 	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 1.8) })
 	e.Lifetime = NumberRange.new(4, 6)
-	e.Rate = 3
+	e.Rate = if Sense.less() then 1.5 else 3
 	e.Speed = NumberRange.new(2, 3)
 	e.SpreadAngle = Vector2.new(8, 8)
 	e.Acceleration = Vector3.new(1.5, 0.5, 0.6) -- o vento empurra a fumaça
@@ -45,6 +47,7 @@ local function smokeFor(house: Model)
 	e.Rotation = NumberRange.new(0, 360)
 	e.RotSpeed = NumberRange.new(-20, 20)
 	e.Parent = top
+	table.insert(smokes, e)
 end
 
 -- Pássaro: dois traços escuros que batem as asas, cruzando o céu devagar (só de dia, só na vila)
@@ -108,8 +111,9 @@ function M.start()
 				for _, e in swaying do if e.part.Parent then e.part.CFrame = e.base end end
 				table.clear(swaying)
 				local cp = cam.CFrame.Position + cam.CFrame.LookVector * 24
+				local most = if Sense.less() then MAX // 2 else MAX
 				for _, p in CollectionService:GetTagged("Sway") do
-					if #swaying >= MAX then break end
+					if #swaying >= most then break end
 					if p:IsA("BasePart") and (p.Position - cp).Magnitude < 58 then
 						local cf = p.CFrame
 						table.insert(swaying, { part = p, base = cf, phase = cf.X * 0.13 + cf.Z * 0.07 + cf.Y * 0.1, amp = math.clamp(p.Size.Magnitude * 0.026, 0.05, 0.26) })
@@ -176,7 +180,7 @@ function M.start()
 			p.Material = if on then Enum.Material.Neon else Enum.Material.Plaster
 			p.Color = if on then NIGHT elseif p.Name == "Glass" then DAY else Color3.fromRGB(236, 206, 140)
 			local l = p:FindFirstChildOfClass("PointLight")
-			if l then l.Enabled = on end
+			if l then l.Enabled = on and not l:GetAttribute("Dim") end -- Dim: apagada por "Menos efeitos" (LightMood)
 		end
 		local function all() for _, p in CollectionService:GetTagged("NightLight") do task.spawn(dress, p, true) end end
 		for _, p in CollectionService:GetTagged("NightLight") do dress(p, false) end
@@ -202,7 +206,7 @@ function M.start()
 	task.spawn(function()
 		local W = require(RS.Shared.Configs.World)
 		while true do
-			task.wait(0.22)
+			task.wait(if Sense.less() then 0.5 else 0.22)
 			local cam = workspace.CurrentCamera
 			local c = W.Pond.center
 			if cam and (cam.CFrame.Position - c).Magnitude < 110 and not lp:GetAttribute("Arena") then
@@ -248,8 +252,14 @@ function M.start()
 	RunService.Heartbeat:Connect(function()
 		local cam = workspace.CurrentCamera
 		if cam then air.Position = cam.CFrame.Position + Vector3.new(0, 14, 0) end
-		-- de noite a poeira de luz some
-		leaves.Rate = if RS:GetAttribute("Night") then 1 else 5
 	end)
+	-- de noite a poeira de luz some; "Menos efeitos" corta folhas e fumaça pela metade
+	local function dust()
+		local k = if Sense.less() then 0.5 else 1
+		leaves.Rate = (if RS:GetAttribute("Night") then 1 else 5) * k
+		for _, e in smokes do e.Rate = 3 * k end
+	end
+	RS:GetAttributeChangedSignal("Night"):Connect(dust)
+	Sense.onLess(dust)
 end
 return M

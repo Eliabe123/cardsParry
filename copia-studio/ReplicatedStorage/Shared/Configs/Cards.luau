@@ -6,6 +6,7 @@ export type Species = {
 	id: string, name: { pt: string, en: string }, element: string, class: string, rarity: string,
 	cost: number, hp: number, atk: number, def: number, techs: { Tech }, passive: string?, trap: string?,
 	source: string, condition: string?, color: Color3, size: number, favorite: string?,
+	field: string?, -- ajuda no mapa quando está no deck: "speed" | "radar" | "gather"
 }
 
 local rarityCost = { Common = 1, Rare = 3, Epic = 4, Mythic = 6 }
@@ -35,7 +36,7 @@ local passiveText: { [string]: { name: { pt: string, en: string }, desc: { pt: s
 	ParryStreak = { name = { pt = "Embalo", en = "Momentum" }, desc = { pt = "Cada Parry seguido: +4% de dano (até +20%). Levar um golpe zera.", en = "Each Parry in a row: +4% damage (up to +20%). Taking a hit resets it." } },
 	ElementalFocus = { name = { pt = "Foco Elemental", en = "Elemental Focus" }, desc = { pt = "Reações causam 10% a mais.", en = "Reactions deal 10% more." } },
 	Warmth = { name = { pt = "Aconchego", en = "Warmth" }, desc = { pt = "Você recupera 3% da vida a cada rodada.", en = "You recover 3% health each round." } },
-	Trap = { name = { pt = "Armadilha", en = "Trap" }, desc = { pt = "Pode ser armada contra golpes especiais de Boss (1 AP).", en = "Can be set against Boss special hits (1 AP)." } },
+	Trap = { name = { pt = "Armadilha", en = "Trap" }, desc = { pt = "Pode ser armada contra golpes especiais de Chefe (1 AP).", en = "Can be set against Boss special hits (1 AP)." } },
 }
 
 local raw = {
@@ -62,6 +63,18 @@ local raw = {
 	{ "tocaia", "Tocaia", "Burrowmaw", "Earth", "Trapper", "Mythic", "boss:2", nil, 4.0 },
 }
 
+-- Utilidade no mapa: só vale com a carta no deck, e a mesma ajuda não soma duas vezes
+local field: { [string]: string } = {
+	pluma = "speed", rajada = "speed", zunido = "speed",
+	bolha = "radar", geodo = "radar", fagulha = "radar", redemunho = "radar",
+	cascalho = "gather", forjao = "gather", pilha = "gather", anzol = "gather",
+}
+local fieldText: { [string]: { name: { pt: string, en: string }, desc: { pt: string, en: string } } } = {
+	speed = { name = { pt = "Pé Ligeiro", en = "Quick Feet" }, desc = { pt = "No deck: você anda 10% mais rápido no mapa.", en = "In the deck: you walk 10% faster on the map." } },
+	radar = { name = { pt = "Faro", en = "Keen Nose" }, desc = { pt = "No deck: aponta a pista, a Elite ou a espécie seguida mais perto.", en = "In the deck: points to the nearest clue, Elite or tracked species." } },
+	gather = { name = { pt = "Catador", en = "Forager" }, desc = { pt = "No deck: +10% de ouro e +1 material das criaturas do mapa.", en = "In the deck: +10% gold and +1 material from map creatures." } },
+}
+
 local Cards: { [string]: Species } = {}
 local order: { string } = {}
 for _, r in raw do
@@ -77,12 +90,12 @@ for _, r in raw do
 		cost = rarityCost[rar] + ((rar == "Common" and (cls == "Tank" or cls == "Mage")) and 1 or 0),
 		hp = math.floor(120 * m[1] * rm), atk = math.floor(22 * m[2] * rm), def = math.floor(14 * m[3] * rm),
 		techs = techs, passive = if cls ~= "Trapper" then passives[cls] else nil, trap = if cls == "Trapper" then "Mirror_" .. el else nil,
-		source = src, condition = cond, color = elementColor[el], size = size,
+		source = src, condition = cond, color = elementColor[el], size = size, field = field[id],
 	}
 	table.insert(order, id)
 end
 
-local C = { Species = Cards, Order = order, Starter = "brasinha", Elements = elementColor, Passives = passiveText }
+local C = { Species = Cards, Order = order, Starter = "brasinha", Elements = elementColor, Passives = passiveText, FieldText = fieldText }
 function C.passiveOf(id: string): any return passiveText[Cards[id].passive or "Trap"] end
 function C.get(id: string): Species return Cards[id] end
 function C.byElement(el: string): { Species } local o = {} for _, id in order do if Cards[id].element == el then table.insert(o, Cards[id]) end end return o end
