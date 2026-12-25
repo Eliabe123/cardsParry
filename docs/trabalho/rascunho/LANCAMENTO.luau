@@ -36,8 +36,11 @@ TESTES (código de 24/12/2026, noite)
      Esquivar sempre é o caminho mais seguro (80% no Chefe 3) e leva quase o dobro do tempo: aceito de propósito, ver DECISOES
  Save ............................ grava, volta, falha e tenta de novo, recusa outra sessão, sobrevive a campo estragado: PASSOU no modo de teste. DataStore de verdade: ✅ (simulado)
  Loja ............................ produto falso PASSOU (simulado). Continua DESLIGADA, sem produto de verdade
- Volta final, 3 vezes, 3 robôs ... ✅ (fora do Studio) 9 voltas em 24/12, do perfil zerado ao último Chefe, com servidor e tela de verdade no relógio falso: 0 erros, ninguém preso
-     Experiente: 50 a 52 min, 0 derrotas. Médio: 63 a 65 min, 0 ou 1 derrota. Iniciante: 120 a 132 min, 5 a 9 derrotas (Chefe 2 em 3 ou 4 tentativas, Chefe 3 em 3 a 5)
+ Volta final, 3 vezes, 3 robôs ... ✅ (fora do Studio) 33 voltas em 24/12, do perfil zerado ao último Chefe, com servidor e tela de verdade no relógio falso: 0 erros, ninguém preso
+     Experiente (11): 47 a 52 min, 0 ou 1 derrota. Médio (11): 60 a 69 min, 0 a 3 derrotas, os 3 Chefes de primeira
+     Iniciante (11): 111 a 147 min, 4 a 12 derrotas, Chefe 1 de primeira, Chefe 2 em 2 a 5 tentativas, Chefe 3 em 3 a 7
+     Novato (acerta 1 Parry em 4): Chefe 1 em 1 a 4 tentativas, Chefe 2 em umas 10; o Chefe 3 não cai em 4 horas. A Garra foi de 5 para 10 por causa dele
+     O robô médio escolhe sempre o melhor baralho contra o Chefe; gente de verdade nem sempre. Na medida das Regras (nível do Chefe, baralho comum) ele vence o Chefe 3 em 40%. Olhar isto primeiro com gente de verdade
      No Studio, em tempo real: @VOLTASTUDIO@
  14 dias de design ............... começou em 23/12/2026; andamento em docs/trabalho/DESIGN-14-DIAS.md
 ]]
