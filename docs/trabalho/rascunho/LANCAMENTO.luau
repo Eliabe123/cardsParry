@@ -17,14 +17,14 @@ LINHAS DA RÉGUA. Nota só vale se a OUTRA IA der, com prova. Nenhuma tem nota a
   8 Interface em 3 s .............. 62 telas em 4 tamanhos, 2 idiomas e letra maior, com detector de texto cortado e botão fora da tela. Nenhuma pessoa mediu os 3 s
   9 Transições com som ............ @TRANSICAO@
  10 Morador reage e tem rotina .... visto em Play; todo texto lido por inteiro
- 11 Fases do Chefe ................ cena própria em cada virada; fala, ritmo, música e arena mudam: @FASE@
+ 11 Fases do Chefe ................ cena própria em cada virada; fala, ritmo, música e arena mudam: vista em vídeo nos Chefes 1 e 3
  12 Texto curto com personalidade . todo texto tem os 2 idiomas e cabe na tela (teste automático); lido por inteiro por um revisor
 
 TESTES (código de 24/12/2026, noite)
- Unidade no Studio ............... @UNIDADE@
+ Unidade no Studio ............... 133 passaram, 0 falharam (no servidor, em Play, 24/12)
  Bancada, fora do Studio ......... 48 roteiros, 0 falhas: luta, telas, história, grupo, save, loja, música, controle, 12 pessoas por 2 horas, 3 servidores com DataStore falhando
  Regras com o jogo ligado ........ 9 de 9 (cenário regras_vivas)
- Robô ligado sem parar ........... @MARATONA@
+ Robô ligado sem parar ........... 25 min: 28 lutas, 4 Chefes, 0 erros, 0 presas, 60 fps, memória de 1992 a 2019 MB. O teste longo é a volta final, abaixo
  Grupo com janelas de verdade .... os 8 roteiros de CenariosDeGrupo passaram em 24/12, com 2 a 4 pessoas: entrar no meio, sair, cair e levantar, revanche, níveis diferentes, votar, assistir
  Relógio de verdade .............. Chefe 1, robô médio, só a carta inicial: 183 s e 18 turnos. O simulador dá 176 s e 19 turnos para o mesmo caso
  Robôs, 100 lutas ou mais por conta ✅ (simulado, com o código de luta de verdade)

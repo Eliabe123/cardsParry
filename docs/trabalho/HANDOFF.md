@@ -1,9 +1,9 @@
-# ONDE PAROU (24/12/2026, 22h15, CLAUDE)
-**O código mais novo é `.obra/fundacao`** (branch `fundacao`): as cinco obras, as quatro revisões (`R1` a `R4`, terminadas e juntadas), a cena de fase do Chefe e o Domínio com tempo de ser visto. Bancada inteira sem falha.
-1. **Levar ao Studio:** 8 partes em `.obra/partes2`, coladas na pasta de espera `ServerStorage.cardsParryNovo`. Se ela existir no Studio, a troca ainda não foi feita. O jeito está em `OBRAS-ESTADO.md`.
-2. **Depois da troca:** copiar para `copia-studio`, conferir a soma, rodar os testes de unidade no servidor em Play, salvar o lugar, gravar no git.
-3. **Ver no jogo** (o que só a vista confirma): lista "conferir no Studio" no fim de `OBRAS-ESTADO.md`.
-4. Papéis do Studio (DECISOES, HANDOFF, LANCAMENTO), volta final 3 vezes com os 3 robôs, 1 hora de robô, assinaturas.
+# ONDE PAROU (24/12/2026, 22h35, CLAUDE)
+O Studio está com todo o código novo (cinco obras, quatro revisões, cena de fase, Domínio), salvo na **versão 231**, igual a `copia-studio` (soma geral 514838611) e a `.obra/fundacao`. 133 testes de unidade passam no Studio, 48 roteiros da bancada passam fora dele.
+1. **Rodando em Play desde 22h30:** volta final com os 3 robôs (cenário `volta`), umas 3 horas. Ler `FxVolta` no ReplicatedStorage, no servidor. Não parar o Play antes, nem minimizar o Studio.
+2. **Ver no jogo** a lista do fim de `OBRAS-ESTADO.md`. Já vistos no código novo: abertura, primeira luta (Gotinha, depois Pluma), virada de fase dos Chefes 1 e 3, Domínio de Fogo.
+3. Papéis do Studio: os rascunhos prontos estão em `docs/trabalho/rascunho` (DECISOES, HANDOFF, LANCAMENTO). Faltam no LANCAMENTO os campos entre arrobas.
+4. Mais duas voltas com os 3 robôs, 1 hora de robô, assinaturas.
 
 ---
 
