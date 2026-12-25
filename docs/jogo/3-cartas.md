@@ -86,7 +86,7 @@ Toda carta nasce no servidor com `UUID` próprio. Carta capturada vai direto par
 | :--- | :--- |
 | Casca Grossa | `+15%` de vida |
 | Segundo Fôlego | O Frasco cura 40% a mais |
-| Muralha | Se a Vanguarda cai, `-40%` de dano recebido por 2 rodadas |
+| Guarda Final | Se a Vanguarda cai, `-40%` de dano recebido por 2 rodadas |
 | ◆ Mão Amiga | Quem você levanta volta com 60% da vida. Sozinho: a carta que entra no lugar da caída traz `+2 AP` |
 
 | Poder de Arma | O que faz |
@@ -107,7 +107,7 @@ Toda carta nasce no servidor com `UUID` próprio. Carta capturada vai direto par
 | :--- | :--- |
 | Laço Forte | Bônus de sinergia 50% maior |
 | Rodízio | 1 vez por turno, trocar de carta não encerra o turno |
-| Banquete | Comida da fogueira dura o dobro e rende mais |
+| Mesa Farta | Comida da fogueira dura o dobro e rende mais |
 | ◆ Inspirar | Seu Overdrive enche 25 da barra dos aliados. Sozinho: enche 25 da sua |
 
 | Reflexo | O que faz |
@@ -115,7 +115,7 @@ Toda carta nasce no servidor com `UUID` próprio. Carta capturada vai direto par
 | Contragolpe | Contra-Ataque 35% mais forte |
 | Passo Leve | Esquiva Perfeita tira o triplo de Postura |
 | Calma | Errar a Esquiva causa 35% do dano, não 60% |
-| ◆ Sincronia | Contra-Ataque em Grupo `+25%`. Sozinho: o mesmo contra combos de 3 golpes ou mais |
+| ◆ Em Coro | Contra-Ataque em Grupo `+25%`. Sozinho: o mesmo contra combos de 3 golpes ou mais |
 
 **Nenhum Talento aumenta a janela do Parry.**
 

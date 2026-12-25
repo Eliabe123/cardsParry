@@ -11,6 +11,7 @@ O mundo está sendo **esquecido**. Quando alguém é esquecido, sobra um **Eco**
 * **Menu na mesma cena**, com a câmera deslizando: **PLAY** (slots e modo), **CUSTOM** (visual do Treinador em camadas) e **CRÉDITOS** (com recordes).
 * **A fogueira muda:** amigos feitos aparecem sentados nela, e no Abismo o fogo fica fraco.
 * **Tutorial:** cerca de 3 minutos, pulável sem perder nada. Pode ser refeito na fogueira.
+* **Primeira luta:** a Gotinha vem antes e cai só com Atacar. Depois vem a Pluma, onde a técnica de Fogo é forte: ensina vantagem, Break e a primeira captura.
 
 ## Contratos: o centro do RPG
 1. **Investigar:** pistas, testemunhas e rastros.
@@ -50,6 +51,7 @@ O mundo continua vivendo quando ninguém olha.
 
 ## Fogueira
 Salva loot, recarrega o Frasco, edita deck, técnicas e Focus e cozinha bônus temporários. Os Pactos chegam no update de risco.
+* Fechar o Menu na fogueira não levanta ninguém. Levanta quem anda, conversa ou entra em luta.
 
 ## Motivo para voltar amanhã
 **Memória do Dia:** um Boss conhecido com ritmo e regra diferentes, igual para todos, prêmio fixo na primeira vitória e placar do dia, separado por tamanho de grupo. É o desafio para quem achou os Bosses fáceis em quarteto. Quem falta não é punido.

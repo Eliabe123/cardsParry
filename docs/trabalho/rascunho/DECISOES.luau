@@ -18,15 +18,20 @@ LUTA
  Domínio (nível 4, 2 AP): a carta da frente muda a arena por 3 turnos, um efeito por elemento, para o grupo todo. (Números: BalanceConfig.Domain)
  Sequência: cada vitória seguida no mapa, do nível 3 em diante, deixa as criaturas mais bravas e o prêmio maior; perder ou descansar zera. (Desligar: Streak.Hit = 0)
  Quem cai em grupo tem o Último Fôlego: um toque por rodada dá 1 AP a quem tem menos. Quem está de fora pode pedir para entrar na 1ª rodada ou assistir.
- Primeira luta com dois inimigos: o primeiro ensina a Esquiva, o segundo ensina Parry, técnica, Break e captura.
+ Primeira luta com dois inimigos: a Gotinha cai só com Atacar e ensina a defender; a Pluma ensina técnica forte, Break e captura. Antes era o contrário, e a primeira técnica aparecia FRACA.
+ O servidor espera até 1 segundo pela defesa de quem tem internet ruim. Antes eram 0,4 s, e um Parry certo virava golpe levado. (Número: Combat.NetworkGraceMs)
+ No máximo 3 clarões de tela por segundo, com trava.
 
 CRIATURAS E NÍVEL
  A criatura acompanha o nível de quem chega (1 abaixo) até o teto da área. Em grupo vale o nível mais baixo. Muito mais fraca, foge.
  XP: 125 no primeiro nível, 22% a mais por nível. O 2º e o 3º Chefe chegam antes do que a tabela antiga dizia; a curva ficou e a tabela foi corrigida.
  Área cheia abre mais vagas (até 11). A partir de 25 s a criatura vencida volta. À noite perto de metade das comuns dorme.
  Memória do Dia tem força própria: com os números dos Chefes 2 e 3, iniciante perdia 100% das vezes em dois de cada três dias.
+ Na regra Sem Frasco ele bate 20% mais fraco: era a única regra que quase zerava a chance do iniciante. (Número: Logic.DailyRules, enemyHit)
+ O objetivo na tela só manda para um Chefe quem está a um nível dele. O Chefe aceita o desafio antes disso.
 
 CARTAS E TREINADOR
+ Três Talentos mudaram de nome, porque o nome já era de outra coisa: Guarda Final (era Muralha), Mesa Farta (Banquete) e Em Coro (Sincronia).
  Talentos e relíquias mais fortes, porque os antigos quase não mudavam a luta. Trocar talento custa 150 de ouro na fogueira. Um óleo por vez.
  Passado do personagem escolhe o atributo da primeira oferta. Fundir e soltar carta: ouro 8, 20, 45 por raridade.
  Carta de contrato vem em qualquer final. Memória do Dia repetida paga como criatura comum.
@@ -48,6 +53,8 @@ MUNDO E TELA
  Moradores: trabalho das 6h às 18h30, fogueira até 23h, casa no resto.
  Mochila, lista de jogadores e danças do Roblox ficam escondidas. Sem placa desenhada por cima de tudo: ela não aparece no Roblox.
  Idioma: português para quem usa o Roblox em português, inglês para o resto, com opção de troca. Opções é a engrenagem ao lado do X.
+ O nome escolhido na criação é só daquela aventura. Para os outros aparece o nome do Roblox, para ninguém ter dois nomes no grupo e nos convites.
+ Na fogueira, fechar o Menu não levanta: levanta quem anda, conversa ou luta.
  Qualquer final da primeira luta conclui a primeira luta. Pular o filme não pula a aula: pergunta "Aprender a lutar" ou "Já sei jogar".
  JOGAR mostra 3 aventuras. Nome recusado pelo filtro do Roblox não prende ninguém: o jogo segue e dá para trocar depois.
 

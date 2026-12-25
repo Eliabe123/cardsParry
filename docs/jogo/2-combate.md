@@ -65,6 +65,7 @@ Cada golpe tem animação de preparo, flash e som. O aviso anuncia o golpe, mas 
 * **Ritmo:** cada **classe** de criatura tem o seu jeito de bater, e cada Boss tem combos próprios. Quem aprende o ritmo de uma, reconhece as outras da mesma classe. Criatura até o nível 3 ainda não finge nem atrasa. Toda finta precisa ser legível na animação.
 * **1 tentativa por golpe.** Apertar cedo demais perde aquele golpe, e só ele. Por isso a finta funciona e apertar sem parar não. No tempo assistido são 2 tentativas.
 * **Golpe especial (roxo/dourado):** Parry não funciona, Esquiva funciona, Armadilha é a resposta forte.
+* **Internet ruim:** o servidor espera até 1 segundo pela resposta da defesa. O que vale é a hora em que a pessoa apertou na tela dela.
 * **Tempo assistido:** janelas maiores, só na Jornada. Fora dela, vale o padrão.
 
 ## Elementos na luta
