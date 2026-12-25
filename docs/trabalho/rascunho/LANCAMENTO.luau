@@ -41,7 +41,9 @@ TESTES (código de 24/12/2026, noite)
      Iniciante (11): 111 a 147 min, 4 a 12 derrotas, Chefe 1 de primeira, Chefe 2 em 2 a 5 tentativas, Chefe 3 em 3 a 7
      Novato (acerta 1 Parry em 4): Chefe 1 em 1 a 4 tentativas; Chefe 2 em 9 a 14, onde antes eram 18 a 26 ou nunca; o Chefe 3 não cai em 4 horas. A Garra foi de 5 para 10 por causa dele
      O robô médio escolhe sempre o melhor baralho contra o Chefe; gente de verdade nem sempre. Na medida das Regras (nível do Chefe, baralho comum) ele vence o Chefe 3 em 40%. Olhar isto primeiro com gente de verdade
-     No Studio, em tempo real: @VOLTASTUDIO@
+     No Studio, em tempo real, 4 horas seguidas em 24 e 25/12 (código da versão 231): os 3 robôs venceram os 3 Chefes, 254 lutas, 0 erros, 60 quadros por segundo no fim
+       Iniciante 128 min, 99 lutas, 10 derrotas. Médio 62 min, 82 lutas, 1 derrota. Experiente 49 min, 73 lutas, 0 derrotas
+       Faltam as outras duas voltas no código final: @VOLTASTUDIO@
  14 dias de design ............... começou em 23/12/2026; andamento em docs/trabalho/DESIGN-14-DIAS.md
 ]]
 return false
