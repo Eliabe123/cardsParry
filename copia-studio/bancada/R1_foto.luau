@@ -88,7 +88,7 @@ if quer("final") then
 	local r = {
 		{ "muito", { win = true, result = "Victory", boss = true, bossId = "boss2", species = "tocaia", rank = "SS", rewards = { eligible = true, xp = 1240, gold = 1480, seals = 4, rank = "SS", levelUps = 2, level = 10, drop = "tocaia", rare = { kind = "relic", id = d.G.Gear.RelicOrder[1] }, materials = { element = "Earth", n = 6 }, learned = d.G.Gear.RelicOrder[2], pouchSafe = true, oilLeft = 0 } } },
 		{ "dia", { win = true, result = "Victory", boss = true, daily = true, bossId = "boss1", species = "forjao", rank = "A", rewards = { eligible = true, xp = 90, gold = 25, seals = 0, rank = "A", levelUps = 1, level = 10, materials = { element = "Fire", n = 1 }, learned = d.G.Gear.RelicOrder[2], prize = { gold = 300, seals = 3 }, oilLeft = 2 } } },
-		{ "perdeu", { win = false, result = "Defeat", boss = true, bossId = "boss3", species = "ventania", rank = "D", retry = true, rewards = { grit = 3, pouchRisk = 27, streakLost = 14 } } },
+		{ "perdeu", { win = false, result = "Defeat", boss = true, bossId = "boss3", species = "ventania", rank = "D", retry = true, why = { { k = "weak", a = "Earth", b = "Wind", c = "Fire" } }, rewards = { grit = 3, pouchRisk = 27, streakLost = 14 } } },
 		{ "pouco", { win = true, result = "Victory", species = "gotinha", rank = "D", rewards = { eligible = false, xp = 0, gold = 0, rank = "D" } } },
 	}
 	local Result = d.req(d.top.Lib.ResultPanel)

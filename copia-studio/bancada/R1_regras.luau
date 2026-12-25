@@ -28,6 +28,7 @@ do
 	p.slot.pouch = { Fire = 8 }
 	lose({ p }, boss)
 	check("perdeu para o Chefe: a bolsa fica em risco", p.slot.pouchRisk == true and p.slot.pouch.Fire == 8)
+	check("a derrota diz o que faltou: caiu com o Frasco cheio", p.over.why and p.over.why[1] and p.over.why[1].k == "flask" and p.over.why[1].n == p.slot.campfire.flask, p.over.why and #p.over.why)
 	win({ p }, day)
 	check("vencer a Memória do Dia não é a revanche: a bolsa continua em risco", p.slot.pouchRisk == true and p.over.rewards.pouchSafe == nil, tostring(p.slot.pouchRisk) .. " " .. tostring(p.over.rewards.pouchSafe))
 	W.clock += 2

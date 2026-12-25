@@ -6,7 +6,7 @@ Pronto em `.obra/fundacao` e ainda **fora do Studio** (vai no próximo envio, de
 * Garra até 10 derrotas (eram 5). Motivo e medida em DECISOES.
 
 Próximo passo, nesta ordem:
-1. Dica da derrota que fala do que a pessoa fez, em vez de sorteada. O servidor manda em `msg.why` (CombatService, perto de `CombatEnded`) os motivos em ordem; a tela (`Lib/ResultPanel.tipFor`) mostra o primeiro que não apareceu da última vez: caiu com Frasco cheio; tentou Parry em losango roxo; caiu em finta (`seed.hits[i].FakeAtMs`); errou mais da metade de 4 ou mais Parries (sugerir a Esquiva, que tem 220 ms contra 150); sobrou AP e usou pouca técnica; Vanguarda fraca contra o elemento. Sem motivo: a dica sorteada de hoje.
+1. Feito em `.obra/fundacao`: a dica da derrota fala do que a pessoa fez (Logic/DefeatTip, 134 testes). Falta ver no Studio, com gente apertando errado de verdade.
 2. Ler `FxVolta`, anotar em LANCAMENTO (`@VOLTASTUDIO@`), parar o Play, enviar o código novo, 133 testes no Studio, salvar.
 3. A lista do fim de `OBRAS-ESTADO.md`.
 
