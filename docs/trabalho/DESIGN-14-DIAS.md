@@ -24,22 +24,22 @@
 
 Dias podem ser comprimidos quando o ritmo permitir, mas nenhum item pula a prova.
 
-## Andamento (23/12/2026, 23h40)
+## Andamento (24/12/2026, 22h30)
 Nenhuma linha tem nota: a nota é da outra IA. Aqui está só o que existe, como foi conferido e o que falta.
 
 | Dia | Existe e foi conferido | Falta |
 | :-- | :-- | :-- |
 | 1 | Faísca, pausa, empurrão de câmera, reação do inimigo e da carta: vistos em vídeo. Os sons carregam e têm volume, medido com `AudioAnalyzer` | Ouvido humano |
-| 2 | Break e Overdrive vistos em vídeo | Tremor e clarão do Overdrive; contar os flashes por segundo |
-| 3 | 13 poses, 8 rostos, 16 animações por código | Print de cada estado, lado a lado |
+| 2 | Break e Overdrive vistos em vídeo. Clarões contados na bancada, no Chefe 3 com Parry perfeito: no máximo 3 por segundo, agora com trava (`R1_tela`) | Ver o tremor do Overdrive |
+| 3 | Treinador e criaturas novos, 16 animações por código, 13 poses, 8 rostos. Quadro a quadro em `docs/trabalho/provas/estados_*.png` | — |
 | 4 | Todo efeito sorteia entre 4 variações sem repetir a última | Ouvido humano |
-| 5 | 4 partituras próprias com o mesmo tema. Afinação medida: erro médio de 4 centésimos de semitom, antes eram 50. Pico de 0,42, sem estouro. Na defesa a melodia para e o volume cai 21% | Ouvido humano |
-| 6 | Fumaça, folhas, água, bichos e moradores vistos em print. Vento, chuva, água, fogueira e grilo têm som, com volume medido em 3 climas | Ouvido humano |
-| 7 | 4 horários vistos | Tempestade no mapa novo; os 12 casos lado a lado |
-| 8 | Luta, menu, conversa e derrota vistos em PC e em iPhone 7 simulado | Tela de grupo no celular |
-| 9 | Menu abre, fecha e troca de aba em 0,16 a 0,18 s, com som. Medido em vídeo com `ferramentas/mudancas.py` | Resultado, cena, dado e prêmio |
-| 10 | Rotina de dia e de noite, conversa no lugar certo à noite (teste ligado) | — |
-| 11 | Fala, ritmo e arena por fase, nos 3 Chefes; a música sobe um tom por fase | — |
-| 12 | Todo texto nos 2 idiomas (teste automático) | Reler tudo de uma vez |
-| 13 | 3 ícones e 3 capas em `arte/divulgacao` | Rever a abertura e as cenas |
-| 14 | 1 hora de robô ligada às 23h32 | As 3 voltas completas |
+| 5 | Um tema para cada lugar, segunda música de luta, cada Chefe com o seu tom, tema da derrota. 3027 conferências automáticas sem falha (`musica`) | Medir as músicas novas com `AudioAnalyzer`. Ouvido humano |
+| 6 | Fumaça, folhas, água, bichos e moradores vistos em print. Vento, chuva, água, fogueira e grilo têm som | Ouvido humano |
+| 7 | Noite nova: fogo e lampiões acendem o caminho. Vento mexe primeiro no que está perto | Os 12 casos lado a lado |
+| 8 | 62 telas em 667x375, 844x390, 1024x768 e PC, nos 2 idiomas e com letra maior, por detector: nada cortado nem fora da tela (`R4_foto`) | Tela de grupo no celular, no jogo |
+| 9 | Menu abre, fecha e troca de aba em 0,16 a 0,18 s, com som. Medido em vídeo | Resultado, cena, dado e prêmio |
+| 10 | Rotina de dia e de noite, conversa no lugar certo à noite, moradores fora da roda da fogueira | — |
+| 11 | Cada virada de fase tem cena própria: a câmera vai para perto, ele ruge, fala, e a arena muda. Vista em vídeo nos Chefes 1 e 3 | Chefe 2 |
+| 12 | Todo texto nos 2 idiomas, cabe na tela, um nome só para cada coisa. Lido por inteiro por um revisor | — |
+| 13 | 3 ícones e 3 capas refeitos com a arte nova. Abertura vista de novo no código final | As cenas de amizade |
+| 14 | Volta com os 3 robôs rodando desde 22h20 de 24/12 | As outras duas |
