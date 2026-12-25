@@ -1,4 +1,16 @@
-# ONDE PAROU (24/12/2026, 22h35, CLAUDE)
+# ONDE PAROU (24/12/2026, 23h28, CLAUDE: as 5 horas acabaram, renovam 25/12 01:50)
+Em Play desde as 22h20, sem parar: a volta final com os 3 robôs. Resultado em `ReplicatedStorage:GetAttribute("FxVolta")`, no servidor. Uma foto da janela do Studio a cada 3 s vai para a pasta temporária `voltafotos` (`ferramentas/fotos_studio.ps1`; folha com `ferramentas/folha_studio.py`).
+
+Pronto em `.obra/fundacao` e ainda **fora do Studio** (vai no próximo envio, depois de parar o Play):
+* Filme de abertura: os pés do Eco não ficam mais cortados.
+* Garra até 10 derrotas (eram 5). Motivo e medida em DECISOES.
+
+Próximo passo, nesta ordem:
+1. Dica da derrota que fala do que a pessoa fez, em vez de sorteada. O servidor manda em `msg.why` (CombatService, perto de `CombatEnded`) os motivos em ordem; a tela (`Lib/ResultPanel.tipFor`) mostra o primeiro que não apareceu da última vez: caiu com Frasco cheio; tentou Parry em losango roxo; caiu em finta (`seed.hits[i].FakeAtMs`); errou mais da metade de 4 ou mais Parries (sugerir a Esquiva, que tem 220 ms contra 150); sobrou AP e usou pouca técnica; Vanguarda fraca contra o elemento. Sem motivo: a dica sorteada de hoje.
+2. Ler `FxVolta`, anotar em LANCAMENTO (`@VOLTASTUDIO@`), parar o Play, enviar o código novo, 133 testes no Studio, salvar.
+3. A lista do fim de `OBRAS-ESTADO.md`.
+
+# Antes (24/12/2026, 22h35)
 O Studio está com todo o código novo (cinco obras, quatro revisões, cena de fase, Domínio), salvo na **versão 231**, igual a `copia-studio` (soma geral 514838611) e a `.obra/fundacao`. 133 testes de unidade passam no Studio, 48 roteiros da bancada passam fora dele.
 1. **Rodando em Play desde 22h30:** volta final com os 3 robôs (cenário `volta`), umas 3 horas. Ler `FxVolta` no ReplicatedStorage, no servidor. Não parar o Play antes, nem minimizar o Studio.
 2. **Ver no jogo** a lista do fim de `OBRAS-ESTADO.md`. Já vistos no código novo: abertura, primeira luta (Gotinha, depois Pluma), virada de fase dos Chefes 1 e 3, Domínio de Fogo.
