@@ -110,3 +110,31 @@ Falta uma das três coisas, o passe não aparece e não vale. Desligar a chave t
 2. Publicar primeiro na experiência de teste.
 3. Olhar Creator Hub > Monitoring > Errors por 30 minutos. Piorou: voltar a versão e só depois investigar.
 4. No fim de uma atualização, use **Restart servers** no Creator Hub: cada servidor espera até 27 s para gravar todo mundo.
+5. Número de pessoas por servidor: pôr **20** nas configurações do lugar. Hoje está 60, e o jogo foi pensado para 20.
+6. Ícone e capas: `arte/divulgacao`. Subir `icone_a.png` e as três capas.
+
+## 8. Publicar: o que o Roblox pede hoje
+Lido na documentação oficial em 24/12/2026. As regras mudam; confira antes.
+
+**Teste fechado, de graça:** File > **Invite early testers**. Até 10 amigos, sem lançar o jogo. É o melhor jeito de fazer o teste da Issue #40.
+
+**Abrir para quem tem 16 anos ou mais:**
+* conta com pelo menos 2 dias e em dia com as regras;
+* conferência de idade, por câmera ou documento;
+* responder se o jogo tem conteúdo restrito. Este não tem: é luta de fantasia em pixel, sem sangue, sem aposta e sem conversa por fora do chat do Roblox.
+
+**Abrir para todas as idades, que é o público deste jogo.** Além do que está acima:
+* conta verificada (com documento, para maiores de 18) e verificação em duas etapas ligada;
+* **uma** destas duas: assinatura Roblox Plus ou Premium por 2 meses seguidos, **ou** a taxa de 1.000 Robux por jogo, que o Roblox diz devolver depois. Isto custa dinheiro, e a decisão é sua;
+* 100 partidas de pessoas de 16 anos ou mais que o Roblox considere muito ativas, em 60 dias;
+* responder o questionário de classificação inteiro.
+
+Então o lançamento tem duas etapas: primeiro 16+, depois todo mundo. As métricas da primeira etapa vêm de um público mais velho que o do jogo.
+
+**Texto pronto para a página do jogo**
+
+> Colecione cartas, monte seu baralho e apare cada golpe no tempo certo! Luta por turnos em que a defesa é sua: Parry, Esquiva e contra-ataque. Enfrente criaturas e Chefes de três fases, sozinho ou com até 3 amigos, e decida no dado como cada história termina.
+
+> Collect cards, build your deck and parry every blow with perfect timing! Turn-based fights where defense is in your hands: Parry, Dodge and strike back. Face creatures and three-phase Bosses, solo or with up to 3 friends, and let the dice decide how each story ends.
+
+Gênero: RPG. Subgênero: luta por turnos, se houver na lista.
