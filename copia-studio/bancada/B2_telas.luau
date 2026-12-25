@@ -131,6 +131,8 @@ do
 	local less = count("Puddle")
 	run(45)
 	check("pocas nascem aos poucos com a chuva e secam depois", dry == 0 and few > 0 and few < full and full == 8 * 3 and less < full and count("Puddle") == 0, ("%d, %d, %d, %d, %d"):format(dry, few, full, less, count("Puddle")))
+	-- daqui em diante ninguem ataca: uma luta de verdade prende a camera, e os passeios abaixo sao pelo mundo
+	d.mods.WorldSpawns.calm(me, 3600)
 	-- pegadas
 	d.cam.CFrame = require("@lune/roblox").CFrame.new(-60, 20, 80)
 	for _, c in d.mods.WorldSpawns.creatures() do c.part:SetAttribute("Engaged", true) end run(25) -- so as pegadas da pessoa

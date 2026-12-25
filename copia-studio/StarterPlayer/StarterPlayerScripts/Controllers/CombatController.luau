@@ -14,6 +14,7 @@ local Animator = require(Lib.SpriteAnimator)
 local Scene = require(Lib.ArenaScene)
 local Fx = require(Lib.PixelFx)
 local SpriteBox = require(Lib.SpriteBox)
+local Lanes = require(Lib.Lanes)
 local Icons = require(Lib.Icons)
 local El = require(RS.Shared.Logic.Elements)
 local CardReveal = require(Lib.CardReveal)
@@ -87,19 +88,6 @@ local function clearView()
 	end
 	view = {}
 end
--- números que saem juntos no mesmo lugar abrem em leque, em vez de virar um borrão (4 amigos batendo ao mesmo tempo)
-local recent: { { at: number, pos: Vector3, lane: number } } = {}
-local LANES = { Vector3.new(0, 0, 0), Vector3.new(3.4, -1.2, 0), Vector3.new(-3.4, -1.2, 0), Vector3.new(1.7, -2.8, 0), Vector3.new(-1.7, -2.8, 0), Vector3.new(5.2, -3.2, 0), Vector3.new(-5.2, -3.2, 0) }
-local function freeLane(pos: Vector3): Vector3
-	local now = os.clock()
-	for i = #recent, 1, -1 do if now - recent[i].at > 0.8 then table.remove(recent, i) end end
-	local taken: { [number]: boolean } = {}
-	for _, r in recent do if (r.pos - pos).Magnitude < 6 then taken[r.lane] = true end end
-	local lane = 1
-	while taken[lane] and lane < #LANES do lane += 1 end
-	table.insert(recent, { at = now, pos = pos, lane = lane })
-	return LANES[lane]
-end
 -- o texto inteiro fica dentro da tela e fora do quadro de Turno (o nome da técnica saía cortado pela borda esquerda)
 local function keepOnScreen(cam: Camera, pos: Vector3, text: string, big: boolean?, rise: number): Vector3
 	local size = cam.ViewportSize
@@ -123,21 +111,25 @@ local function keepOnScreen(cam: Camera, pos: Vector3, text: string, big: boolea
 	local y = math.max(at.Y, lid + (rise + 1) / studs)
 	return pos + cam.CFrame.RightVector * (x - at.X) * studs - cam.CFrame.UpVector * (y - at.Y) * studs
 end
+local recent: { Lanes.Text } = {}
 local function popup(worldPos: Vector3, text: string, color: Color3, big: boolean?)
 	if view.film then return end -- na cena do Chefe não há interface: um número solto ali não conta nada
-	worldPos += freeLane(worldPos)
 	local p = Instance.new("Part")
 	p.Name = "Popup"
 	local cam = workspace.CurrentCamera
 	-- na frente dos sprites, na mesma linha do olhar: assim o número aparece em cima de quem levou, e não ao lado
 	-- 4 studs: o anel e as faíscas do golpe chegam 3, e tapavam o número
-	if cam then worldPos += (cam.CFrame.Position - worldPos).Unit * 4 end
-	local at = if cam then keepOnScreen(cam, worldPos, text, big, 3.4) else worldPos
+	local function front(q: Vector3): Vector3 return if cam then q + (cam.CFrame.Position - q).Unit * 4 else q end
+	local number = text:match("^[%+%-]?%d+%%?$") ~= nil
+	-- o tamanho do texto em studs, naquela distância: tela de 400 de altura
+	local unit = if cam then 2 * math.max(1, (cam.CFrame.Position - worldPos).Magnitude - 4) * math.tan(math.rad(cam.FieldOfView / 2)) / 400 else 0.05
+	local half, tall = math.clamp(utf8.len(text) or #text, 1, 18) * (if big then 11 else 7.5) * unit, (if big then 30 else 22) * unit
+	local lane, at = Lanes.pick(recent, os.clock(), function(shift) return if cam then keepOnScreen(cam, front(worldPos + shift), text, big, Lanes.RISE) else worldPos + shift end, half, tall)
+	worldPos = front(worldPos + lane)
 	p.Anchored = true p.CanCollide = false p.CanQuery = false p.CanTouch = false p.Transparency = 1 p.Size = Vector3.one p.Position = at
 	p.Parent = workspace
 	-- o tamanho acompanha a tela: no computador o número antigo ficava minúsculo
 	local k = math.clamp((if cam then cam.ViewportSize.Y else 400) / 400, 0.9, 2.2)
-	local number = text:match("^[%+%-]?%d+%%?$") ~= nil
 	local bb = Instance.new("BillboardGui")
 	-- sem AlwaysOnTop: neste jogo ele não é desenhado, e os números de dano nunca apareciam
 	bb.Size = UDim2.fromOffset(260 * k, 70 * k) bb.LightInfluence = 0 bb.StudsOffset = Vector3.new(0, 1, 0) bb.Adornee = p bb.Parent = p
@@ -151,10 +143,9 @@ local function popup(worldPos: Vector3, text: string, color: Color3, big: boolea
 	local conn: RBXScriptConnection
 	conn = RunService.RenderStepped:Connect(function()
 		if not p.Parent then conn:Disconnect() return end
-		local a = math.min(1, (os.clock() - t0) / 1.05)
-		local up = 3.4 * (1 - (1 - a) * (1 - a))
+		local up = Lanes.up(os.clock() - t0)
 		local here = worldPos + Vector3.new(0, up, 0)
-		p.Position = if cam then keepOnScreen(cam, here, text, big, 3.4 - up) else here
+		p.Position = if cam then keepOnScreen(cam, here, text, big, Lanes.RISE - up) else here
 	end)
 	TweenService:Create(l, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 0.7), { TextTransparency = 1 }):Play()
 	TweenService:Create(rim, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 0.7), { Transparency = 1 }):Play()

@@ -280,6 +280,49 @@ do
 	check("a bolsa mostra quanto ficou de cada elemento", bolsa:find("|2|") ~= nil and bolsa:find("|3|") ~= nil and bolsa:find("Ficou lá") ~= nil, bolsa)
 	erros("dica")
 end
+-- ===== números e palavras que saltam juntos: nenhum em cima do outro, do nascer ao sumir =====
+do
+	local d = novo({ level = 8 }) d_atual = d
+	local Ln = d.req(d.top.Lib.Lanes)
+	local u = 0.051 -- studs por ponto de uma tela de 400 de altura, na distância da luta
+	local function solta(casos, teto)
+		local list, vivos, choque = {}, {}, 0
+		table.sort(casos, function(a, b) return a.t < b.t end)
+		local i = 1
+		for k = 0, 40 do
+			local agora = k * 0.05
+			while casos[i] and casos[i].t <= agora do
+				local c = casos[i] i += 1
+				local meia, alt = #c.texto * (if c.big then 11 else 7.5) * u, (if c.big then 30 else 22) * u
+				-- o teto (pé do painel) empurra para baixo quem nasce alto demais
+				local _, pos = Ln.pick(list, agora, function(s) local q = c.pos + s return if teto then V3.new(q.X, math.min(q.Y, teto), q.Z) else q end, meia, alt)
+				table.insert(vivos, { t = agora, pos = pos, meia = meia, alt = alt, texto = c.texto })
+			end
+			for x = 1, #vivos do for y = x + 1, #vivos do
+				local a, b = vivos[x], vivos[y]
+				local ia, ib = agora - a.t, agora - b.t
+				-- os últimos 0,15 s já são quase transparentes
+				if ia < 0.9 and ib < 0.9 and math.abs(a.pos.X - b.pos.X) < (a.meia + b.meia) * 0.98 and math.abs(a.pos.Y + Ln.up(ia) - b.pos.Y - Ln.up(ib)) < (a.alt + b.alt) / 2 * 0.98 then choque += 1 end
+			end end
+		end
+		return choque, vivos
+	end
+	local corpo = V3.new(15, 6, 0)
+	local n = solta({ { t = 0, texto = "REACAO!", big = true, pos = corpo + V3.new(0, 3, 0) }, { t = 0.05, texto = "1456", big = true, pos = corpo + V3.new(0, 1, 0) }, { t = 0.3, texto = "183", pos = corpo + V3.new(0, 1, 0) } })
+	check("a palavra da reação não cobre o dano", n == 0, n)
+	n = solta({ { t = 0, texto = "1456", big = true, pos = corpo + V3.new(0, 1, 0) }, { t = 0.05, texto = "REACAO!", big = true, pos = corpo + V3.new(0, 3, 0) } })
+	check("nem quando sai depois dele", n == 0, n)
+	n = solta({ { t = 0, texto = "REACAO!", big = true, pos = corpo + V3.new(0, 3, 0) }, { t = 0.05, texto = "1456", big = true, pos = corpo + V3.new(0, 1, 0) } }, 5)
+	check("nem com o painel empurrando os dois para baixo", n == 0, n)
+	local quatro = {}
+	for i = 1, 4 do table.insert(quatro, { t = i * 0.05, texto = tostring(300 + i), pos = corpo + V3.new(0, 1, 0) }) end
+	n = solta(quatro)
+	check("quatro amigos batendo ao mesmo tempo", n == 0, n)
+	local so = { { t = 0, texto = "81", pos = corpo }, { t = 1.2, texto = "82", pos = corpo } }
+	local _, v = solta(so)
+	check("sozinho fica no lugar dele", v[2].pos.X == corpo.X and v[2].pos.Y == corpo.Y)
+	erros("saltam")
+end
 for _, m in bad do print("FALHOU  " .. m) end
 print(("N1 luta: %d ok, %d falhas"):format(ok, #bad))
 if #bad > 0 then process.exit(1) end
