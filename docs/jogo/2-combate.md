@@ -9,7 +9,8 @@ Números ficam em `src/shared/Configs/BalanceConfig.luau`. Se o texto e a config
 * **O inimigo fica reservado** para quem começou a luta. Boss é de cada jogador ou grupo, sem fila. Sem espaço no local, a luta vai para o ponto de arena mais próximo.
 * **Parado por 60 s** no próprio turno (20 s em grupo): o jogo usa o ataque básico.
 * **Derrota:** o Treinador chega a 0 de vida. Se a Vanguarda cai, outra carta entra sem gastar o turno.
-* **Tentar de novo:** perdeu para um Boss na Jornada, a revanche é na hora, num botão da própria tela de derrota, com o Frasco como estava no começo da luta. A perda de loot só acontece se desistir.
+* **Dica da derrota:** diz o que pesou nesta luta (Frasco cheio, Elite, Sequência, golpe especial, finta, golpe segurado, Parry, Esquiva, elemento, AP) e só manda usar carta que a pessoa tem.
+* **Tentar de novo:** perdeu para um Boss ou na caçada de um contrato, na Jornada, a revanche é na hora, num botão da própria tela de derrota, com o Frasco como estava no começo da luta. A perda de loot só acontece se desistir.
 * **Garra:** cada derrota para um Boss dá `+20%` de vida contra **aquele** Boss, até 10 vezes. Some quando ele cai. É o que deixa qualquer pessoa vencer um dia, sem facilitar para quem vence de primeira. Não vale na Memória do Dia.
 
 ## Turno do jogador
@@ -28,6 +29,12 @@ Começa com `+1 AP`. O jogador faz **ações livres** e termina com **uma ação
 
 **No celular, 4 botões:** Atacar, Cartas, Mirar e Tática. Tática abre troca, armadilha, domínio e, quando existir, posição.
 
+**Frasco:** com menos de 40% da vida o botão fica dourado. Até a pessoa beber o primeiro, a tela diz que ele cura e não gasta o turno.
+
+**Teclado e controle:** a tecla aparece dentro dos botões Parry, Esquiva e Armadilha.
+
+**Contra Boss:** ele aparece inteiro entre o painel e os botões, e a mensagem do turno fica à esquerda, em cima dos heróis.
+
 ## Domínio
 A carta da frente lembra de casa, e a arena vira aquele lugar: chão, ar, luz e coisas que brotam. Abre no nível 4.
 * A abertura já acerta o inimigo com o elemento da carta (força 110). O efeito vale para o **grupo todo** por 3 turnos, sem contar o turno em que abriu.
@@ -42,15 +49,15 @@ A carta da frente lembra de casa, e a arena vira aquele lugar: chão, ar, luz e 
 | Terra | **Chão Firme** | Golpes do inimigo `-30%` |
 
 ## Turno do inimigo
-Cada golpe tem animação de preparo, flash e som. O aviso anuncia o golpe, mas não entrega o tempo exato.
+Cada golpe tem animação de preparo, flash e som. O aviso anuncia o golpe, mas não entrega o tempo exato. Nos três Bosses, o preparo e o golpe são desenhos próprios de corpo inteiro.
 
 **Cada tipo de golpe tem forma e som próprios, e dá para se defender de olhos fechados:**
 
 | Golpe | Na tela | No som |
 | :--- | :--- | :--- |
 | Comum | Anel que fecha | Um estalo no preparo, um metal na hora |
-| Atrasado | Quadro que segura antes de fechar | Uma lâmina saindo devagar, e o mesmo metal na hora |
-| Finta | O anel some no meio | Um clique seco, e nada na hora. O golpe de verdade avisa de novo |
+| Atrasado | Quadro laranja que segura antes de fechar. Nas duas primeiras vezes da sessão a tela explica (**SEGUROU!**) | Uma lâmina saindo devagar, e o mesmo metal na hora |
+| Finta | O anel some no meio. Nas duas primeiras vezes da sessão a tela diz **FINTA!** | Um clique seco, e nada na hora. O golpe de verdade avisa de novo |
 | Especial | Losango roxo com quatro pontas e **GOLPE ESPECIAL!** | Dois sinos desafinados, e um sopro grave na hora |
 
 | Resposta | Janela antes do impacto | Acertou | Errou |
@@ -71,7 +78,7 @@ Cada golpe tem animação de preparo, flash e som. O aviso anuncia o golpe, mas 
 ## Elementos na luta
 * **Vantagem:** `+25%` de dano e Postura. **Desvantagem:** `-20%`. O ciclo está em `3-cartas.md`.
 * **Reação:** a arma com óleo aplica um estado, e a carta do elemento forte contra ele detona. A tela mostra o estado e quantos turnos faltam, e a carta que vai detonar aparece com **REAGE!**
-* **Marcado:** a Mira sem óleo marca o alvo. Enquanto dura, os golpes que não são tiro causam `+10%`, e a Explosão do Mago detona a marca com metade da força de uma reação.
+* **Marcado:** a Mira sem óleo marca o alvo. Enquanto dura, os golpes que não são tiro causam `+10%`, e a 2ª técnica do Mago detona a marca com metade da força de uma reação.
 
 ## Break e captura
 Fraqueza, reação, Parry e contra-ataque tiram Postura. No **Break**, o alvo perde o turno, sofre 50% mais dano e abre a melhor chance de captura.
@@ -100,17 +107,21 @@ De `D` a `SS`, e cada degrau pede mais que o anterior. Sobe com Parry, reação 
 | 2º | 3 a 5, com fintas | Vence cerca de 3 em 4 |
 | 3º | 4 a 6, muitas fintas | Vence cerca de 2 em 5 |
 
+**Mostrar antes de cobrar:** o primeiro ataque de cada fase é um combo curto com a novidade e metade do dano, uma vez só. A primeira fase do 3º Boss não tem mostra.
+
 ## Elites
 1 em cada 8 criaturas do mapa vem com aura, nome e **1 modificador**. Tem 35% mais vida, bate 25% mais forte e dá o dobro de Gold, 50% mais XP e 1 Carta de Selo. A arte é a mesma.
 
-| Elite | O que muda |
-| :--- | :--- |
-| **Blindada** | Começa com escudo que a Mira Livre quebra. O Break também estoura |
-| **Veloz** | 1 golpe a mais por combo |
-| **Sedenta** | Recupera 4% da vida quando acerta |
-| **Refletora** | Devolve parte do dano do próprio elemento. O reflexo machuca, mas nunca derruba |
-| **Furiosa** | Bate 15% mais forte a cada rodada, até 5 vezes |
-| **Traiçoeira** | Mais golpes atrasados e fintas |
+| Elite | Desde o nível | O que muda |
+| :--- | :--- | :--- |
+| **Blindada** | 5 | Começa com escudo que a Mira Livre quebra. O Break também estoura |
+| **Veloz** | 3 | 1 golpe a mais por combo |
+| **Sedenta** | 3 | Recupera 4% da vida quando acerta |
+| **Refletora** | 9 | Devolve parte do dano do próprio elemento. O reflexo machuca, mas nunca derruba |
+| **Furiosa** | 7 | Bate 15% mais forte a cada rodada, até 5 vezes |
+| **Traiçoeira** | 11 | Mais golpes atrasados e fintas |
+
+Vale o menor nível de quem está na área. Elite acima do seu nível não corre atrás de você.
 
 ## Conta do dano
 `Ataque × Potência ÷ 100 × 100 ÷ (100 + Defesa)`, vezes elemento, QTE (1,25) e Break (1,5). Arredonda só no fim, para o inteiro mais próximo, com mínimo de 1. Vida e Ataque sobem 4% por nível, do jogador e do inimigo. A Defesa da carta da frente soma na do Treinador: é o que faz um Tanque proteger.

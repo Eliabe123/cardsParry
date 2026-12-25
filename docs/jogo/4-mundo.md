@@ -11,7 +11,7 @@ O mundo está sendo **esquecido**. Quando alguém é esquecido, sobra um **Eco**
 * **Menu na mesma cena**, com a câmera deslizando: **PLAY** (slots e modo), **CUSTOM** (visual do Treinador em camadas) e **CRÉDITOS** (com recordes).
 * **A fogueira muda:** amigos feitos aparecem sentados nela, e no Abismo o fogo fica fraco.
 * **Tutorial:** cerca de 3 minutos, pulável sem perder nada. Pode ser refeito na fogueira.
-* **Primeira luta:** a Gotinha vem antes e cai só com Atacar. Depois vem a Pluma, onde a técnica de Fogo é forte: ensina vantagem, Break e a primeira captura.
+* **Primeira luta:** a Gotinha vem antes e cai só com Atacar. Depois vem a Pluma, onde a técnica de Fogo é forte: ensina vantagem, Break e a primeira captura. Os botões aparecem um de cada vez, e o Selo só abre com a Pluma quebrada ou com menos de 45% da vida.
 
 ## Contratos: o centro do RPG
 1. **Investigar:** pistas, testemunhas e rastros.
@@ -26,6 +26,8 @@ Em grupo, a decisão é por voto (`9-coop.md`). Parte das consequências aparece
 * **Facções (update 2.2):** rivais fecham técnicas uma da outra **naquele slot**. Fazem mais sentido com mais de uma região.
 * Amizade dá **opção**, não poder obrigatório: sempre existe outro caminho de força igual.
 * **O nível sobe só por missão.** Conversar solta falas novas, mas não sobe nível. Relíquia repetida vira 180 de ouro.
+* **O último pedido de cada amigo espera:** Tito no nível 9, Mara no 11 e Dona Brasa no 12.
+* **A fala de chegada muda** com derrota, Boss vencido, nível 10, tempo, carta da frente e hora do dia.
 
 ## Toques de RPG de mesa
 * **d20 + Talentos do atributo**, 1 ou 2 vezes por contrato, fora da luta. O servidor rola, a tela mostra.
@@ -39,11 +41,13 @@ Em grupo, a decisão é por voto (`9-coop.md`). Parte das consequências aparece
 O mundo continua vivendo quando ninguém olha.
 * **NPCs** com casa, trabalho e horário: trabalham das 6h às 18h30, ficam na fogueira até as 23h e dormem em casa. Lembram se foram ajudados, ignorados ou atacados.
 * **Animais** caçam, fogem, bebem água e dormem. Criaturas mudam conforme hora e clima. A Épica do mapa (Geodo) vive na Mata Funda, de noite ou na tempestade.
+* **Um marco por trilha**, que se vê de longe e ajuda a não se perder: o ferreiro de pedra nas Ruínas, a árvore-avó na Mata Funda, os cata-ventos e a pedra furada no Morro do Vento, a pipa do espantalho na Campina. Eles se mexem, e de noite acendem ou fazem som.
+* **Lampiões e janelas** acendem antes de escurecer (17h20) e na tempestade.
 * **Clima com antecipação:** o vento muda antes da chuva. Poças, neblina, poeira.
 * **Rastros** na neve e na lama, que também são pistas.
 * **Encontros na estrada** curtos e opcionais, sem repetir até a lista acabar: 8 pessoas de passagem, uma pergunta, duas respostas e um prêmio pequeno mostrado no botão. O primeiro vem com 1 minuto de mapa; os outros, a cada 3 minutos e meio.
 * **Som antes de música.** A trilha entra em momentos marcados.
-* **HUD discreto** na exploração.
+* **HUD discreto** na exploração. A placa da criatura diz **NOVA** quando a carta falta no Álbum (a partir de 4 espécies). A seta mostra a Memória do Dia enquanto o prêmio de hoje não saiu e ela está até 2 níveis acima da pessoa.
 
 **Sem exagero:** nada de fome obrigatória, animação lenta para cada item ou viagem longa sem atalho.
 
@@ -51,7 +55,9 @@ O mundo continua vivendo quando ninguém olha.
 
 ## Fogueira
 Salva loot, recarrega o Frasco, edita deck, técnicas e Focus e cozinha bônus temporários. Os Pactos chegam no update de risco.
-* Fechar o Menu na fogueira não levanta ninguém. Levanta quem anda, conversa ou entra em luta.
+* Fechar o Menu na fogueira não levanta ninguém. Levanta quem anda, conversa ou entra em luta. Quem levanta anda do banco até o lugar em 0,2 s; em luta, é na hora.
+* Longe da fogueira ou da banca, os botões que só valem lá ficam apagados e o botão principal vira **Ver o caminho**: fecha o Menu e a seta do mapa leva até o lugar. Longe da fogueira, o Menu abre em Cartas.
+* A Banca tem a Dona Brasa atendendo, com uma fala que muda: longe, de noite, depois da venda, sem ouro.
 
 ## Motivo para voltar amanhã
 **Memória do Dia:** um Boss conhecido com ritmo e regra diferentes, igual para todos, prêmio fixo na primeira vitória e placar do dia, separado por tamanho de grupo. É o desafio para quem achou os Bosses fáceis em quarteto. Quem falta não é punido.

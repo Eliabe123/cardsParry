@@ -54,7 +54,7 @@ O servidor sorteia o Sync **de nascença**, que nunca muda:
 * Especializações do mesmo grupo se excluem. Os pontos podem ser redistribuídos na fogueira.
 
 ## Técnicas
-* **No lançamento:** cada carta tem 2 técnicas fixas e 1 armadilha ou passiva.
+* **No lançamento:** cada carta tem 2 técnicas fixas, com nome só dela, e 1 armadilha ou passiva. Custo, força e tipo vêm da classe.
 * **No primeiro update:** 1 técnica **exclusiva e fixa**, 2 **trocáveis** e 1 armadilha ou passiva.
 * Elemento e classe definem o que ela aprende. A troca é na fogueira.
 

@@ -41,20 +41,20 @@
 | Quando | O que aparece |
 | :--- | :--- |
 | 7–25 min | Vila, comerciante, elementos, 1º Talento e Álbum (nível 2), **chamar amigos**, **primeiro contrato** |
-| 25–60 min | Cozinha da fogueira e Elites (nível 3), Domínio (nível 4), 1º Boss |
+| 25–60 min | Cozinha da fogueira e as 2 primeiras Elites (nível 3; as outras nos níveis 5, 7, 9 e 11), Domínio (nível 4), 1º Boss |
 | 1–3 h | Árvore de Focus e fusão de cópias (nível 5), Relíquias (nível 6), Memória do Dia (nível 6 ou depois do 1º Boss), amizade |
 | 2–6 h | 2º Boss (pede nível 6) |
 | 3–10 h | 3º Boss (pede nível 10), Épica do mapa, cartas acima de 95 |
 | Updates | Técnicas trocáveis, Pactos, Abismo, trade, PvP e o resto |
 
-O menu só mostra o que já foi liberado. A regra de cada item fica em `Shared/Logic/Unlocks.luau`.
+O menu só mostra o que já foi liberado. A regra de cada item fica em `Shared/Logic/Unlocks.luau`. Novidade: ponto na aba e na página, a palavra NOVO! só na linha ou na carta. Cada tela tem no máximo um botão dourado. Toda troca de tela tem movimento de 0,15 a 0,35 s e som (teste: `bancada/N3_trocas.luau`).
 
-**Tempo medido com robôs** (24/12/2026, simulador com o código de luta de verdade). Robô não lê, não conversa e não se perde: uma pessoa leva mais.
+**Tempo medido com robôs** (25/12/2026, simulador com o código de luta de verdade). Robô não lê, não conversa e não se perde: uma pessoa leva mais.
 
 | Robô | 1º Boss | 2º Boss | 3º Boss | Nível 20 |
 | :--- | :--- | :--- | :--- | :--- |
 | Médio | 0,7 h | 1,3 h | 2,5 h | 7 h |
-| Iniciante | 0,9 h | 2,2 h (4 tentativas) | 4,9 h (7 tentativas) | 11,5 h |
+| Iniciante | 0,9 h | 2,1 h (3 tentativas) | 4,7 h (7 tentativas) | 11,3 h |
 
 ## Metas
 | Fase | Meta |

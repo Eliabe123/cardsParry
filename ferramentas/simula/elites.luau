@@ -1,5 +1,6 @@
 --!nocheck
 -- As 6 Elites: quanto cada uma pesa. uso: lune run elites <lutas> [vida da Elite] [golpe da Elite]
+-- PLANO=misto no ambiente faz o novato usar tudo; sem isso ele só aperta Atacar
 local process = require("@lune/process")
 local L = require("./luta")
 local T = require("./tipico")
@@ -15,7 +16,7 @@ for _, lv in { 3, 9, 15 } do
 		for _, pf in L.Ordem do
 			local cur
 			local r = T.mede(G, L, N, function() cur = map[math.random(1, #map)] return { T.player(G, lv, cur.element) } end,
-				function() return { kind = "mob", species = cur.id, level = math.max(1, lv - 1), elite = if el ~= "nenhuma" then el else nil } end, L.Perfis[pf], if pf == "novato" then L.Planos.basico else L.Planos.misto)
+				function() return { kind = "mob", species = cur.id, level = math.max(1, lv - 1), elite = if el ~= "nenhuma" then el else nil } end, L.Perfis[pf], if pf == "novato" and process.env.PLANO == nil then L.Planos.basico else L.Planos[process.env.PLANO or "misto"])
 			out ..= (" | %s %3.0f%% %3.0f s pouco %2.0f%%"):format(pf:sub(1, 3), r.win, r.secsWin, r.low)
 		end
 		print(out)

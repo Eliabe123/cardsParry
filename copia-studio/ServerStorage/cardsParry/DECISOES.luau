@@ -3,12 +3,15 @@ DECISOES: o que a IA escolheu no lugar do dono. Não gostou de algo, escreva em 
 
 LUTA
  Lutas mais longas: criatura comum perto de 1 minuto, Chefe de 3 a 8. Antes acabavam em segundos.
- Chefe tem 3 fases (66% e 33% da vida), cada uma com fala, música e arena próprias.
+ Chefe tem 3 fases (66% e 33% da vida), cada uma com fala, ritmo, música e arena próprios. O primeiro ataque da fase mostra a novidade com metade do dano. (Desligar o meio dano: Combat.FirstLook = 1)
+ Preparo, golpe e queda da Postura dos Chefes têm desenho só deles (BossSprites). A toca do Chefe 2 se fecha a cada fase.
+ Chefe 2 bate 53 (era 48) e Chefe 3 bate 70 (era 55), porque a mostra com meio dano deixou os dois mais fáceis.
  Defesa da carta da frente protege o Treinador. Mira sem óleo marca (+10%); Bênção do Suporte dá +30%; o Mago detona a marca.
  Garra: cada derrota para um Chefe dá +20% de vida contra ele, até 10 vezes (eram 5: o robô mais fraco, que acerta 1 Parry em 4, passava 4 horas sem vencer o Chefe 2 em 3 de cada 4 aventuras; com 10, vence em umas 10 tentativas. Quem vence antes da 6ª não sente diferença). Some na vitória. Não vale na Memória do Dia. (Desligar: Combat.GritHP = 0)
- Tentar de novo: botão na tela de derrota do Chefe, com o Frasco como estava no começo. Em grupo, voltam juntos os que perderam juntos e estão livres.
+ Tentar de novo: botão na tela de derrota do Chefe e da caçada de contrato, com o Frasco como estava no começo. Em grupo, voltam juntos os que perderam juntos e estão livres.
  Estilo em degraus que crescem (40, 110, 210, 340, 500); golpe levado tira 30 pontos e mais 20% do total.
  Chefe muda de fase com uma cena de 2 segundos (câmera nele, rugido, fala). Domínio também tem 1,6 s para a arena mudar. O golpe dele espera nos dois casos.
+ Elites entram em escada: Veloz e Sedenta no nível 3, Blindada 5, Furiosa 7, Refletora 9, Traiçoeira 11. (Números: Configs/Enemies, campo from)
  Refletora nunca mata: deixa com 1 de vida. Break também estoura o escudo da Blindada. Elite tem +35% de vida, +25% de dano, +50% de XP.
  Esquivar sempre é seguro e lento; Parry é rápido e arriscado. Fica assim: quem tem dificuldade também vence, só demora mais.
  Em grupo, os dois primeiros ficam lado a lado e os outros dois no vão de trás. A câmera mexe menos para ninguém sair da tela.
@@ -18,9 +21,12 @@ LUTA
  Domínio (nível 4, 2 AP): a carta da frente muda a arena por 3 turnos, um efeito por elemento, para o grupo todo. (Números: BalanceConfig.Domain)
  Sequência: cada vitória seguida no mapa, do nível 3 em diante, deixa as criaturas mais bravas e o prêmio maior; perder ou descansar zera. (Desligar: Streak.Hit = 0)
  Quem cai em grupo tem o Último Fôlego: um toque por rodada dá 1 AP a quem tem menos. Quem está de fora pode pedir para entrar na 1ª rodada ou assistir.
- Primeira luta com dois inimigos: a Gotinha cai só com Atacar e ensina a defender; a Pluma ensina técnica forte, Break e captura. Antes era o contrário, e a primeira técnica aparecia FRACA.
+ Primeira luta com dois inimigos: a Gotinha cai só com Atacar e ensina a defender; a Pluma ensina técnica forte, Break e captura. Antes era o contrário, e a primeira técnica aparecia FRACA. Os botões aparecem um de cada vez, e o Selo só abre com a Pluma quebrada ou com menos de 45% da vida: antes ele acabava com a aula no 1º turno. (Número: Lesson.SealBelow)
  O servidor espera até 1 segundo pela defesa de quem tem internet ruim. Antes eram 0,4 s, e um Parry certo virava golpe levado. (Número: Combat.NetworkGraceMs)
- No máximo 3 clarões de tela por segundo, com trava.
+ No máximo 3 clarões de tela por segundo, com trava. "Menos clarão" também tira o branco do corpo de quem luta. No Chefe o clarão do "já!" é mais fraco, porque ele ocupa muita tela.
+ Contra Chefe a câmera se ajusta à tela para ele caber inteiro entre o painel e os botões, e a mensagem do turno fica à esquerda.
+ Golpe segurado e finta são explicados nas duas primeiras vezes da sessão. Depois a tela só diz DEFENDA!.
+ Com menos de 40% da vida o Frasco fica dourado e manda no lugar do Overdrive.
 
 CRIATURAS E NÍVEL
  A criatura acompanha o nível de quem chega (1 abaixo) até o teto da área. Em grupo vale o nível mais baixo. Muito mais fraca, foge.
@@ -29,6 +35,8 @@ CRIATURAS E NÍVEL
  Memória do Dia tem força própria: com os números dos Chefes 2 e 3, iniciante perdia 100% das vezes em dois de cada três dias.
  Na regra Sem Frasco ele bate 20% mais fraco: era a única regra que quase zerava a chance do iniciante. (Número: Logic.DailyRules, enemyHit)
  O objetivo na tela só manda para um Chefe quem está a um nível dele. O Chefe aceita o desafio antes disso.
+ Enquanto falta nível, a seta mostra a Memória do Dia se o prêmio de hoje não saiu e ela está até 2 níveis acima: com 3, o iniciante vencia só 13% na pior regra.
+ A placa NOVA só aparece com 4 espécies no Álbum: antes disso quase tudo é novo.
 
 CARTAS E TREINADOR
  Três Talentos mudaram de nome, porque o nome já era de outra coisa: Guarda Final (era Muralha), Mesa Farta (Banquete) e Em Coro (Sincronia).
@@ -50,11 +58,18 @@ HISTÓRIA
 
 MUNDO E TELA
  Mundo em blocos, câmera própria (campo de visão 48), fogo e ícones em pixel. Morador desvia de obstáculo. Tecla F examina pista.
- Moradores: trabalho das 6h às 18h30, fogueira até 23h, casa no resto.
+ Moradores: trabalho das 6h às 18h30 (Mara pesca, Tito escreve, Dona Brasa martela), fogueira até 23h (sentados, com caneca), casa no resto (cochilam e acordam quando alguém chega).
+ Cada elemento tem um horizonte próprio na luta (ArenaHorizon). O fundo anda em grupo, com BulkMoveTo, e nunca passa na frente da plataforma.
+ Cada trilha tem um marco que se vê de longe: ferreiro de pedra, árvore-avó, subida dos cata-ventos com a pedra furada, pipa do espantalho (Map/Landmarks, lugares em World.Marks).
+ Lampiões e janelas acendem às 17h20 e na tempestade, antes de escurecer. A noite ficou mais clara, porque sumia gente no escuro. (WorldSense.lamps, LightMood)
+ Bandeirinha e folha somem quando tapam o morador que está ao alcance.
  Mochila, lista de jogadores e danças do Roblox ficam escondidas. Sem placa desenhada por cima de tudo: ela não aparece no Roblox.
  Idioma: português para quem usa o Roblox em português, inglês para o resto, com opção de troca. Opções é a engrenagem ao lado do X.
  O nome escolhido na criação é só daquela aventura. Para os outros aparece o nome do Roblox, para ninguém ter dois nomes no grupo e nos convites.
  Na fogueira, fechar o Menu não levanta: levanta quem anda, conversa ou luta.
+ Toda troca de tela usa a mesma peça (Lib/UI: enter, leave, show): entra em 0,22 s, sai em 0,18 s, com som, e o toque vale desde o primeiro quadro.
+ Longe da fogueira ou da banca o botão principal é Ver o caminho. Os três finais de contrato nunca têm botão dourado: nenhuma escolha é a certa.
+ Com a bolsa em risco, Descansar não fica dourado: descansar ali custa metade dela.
  Qualquer final da primeira luta conclui a primeira luta. Pular o filme não pula a aula: pergunta "Aprender a lutar" ou "Já sei jogar".
  JOGAR mostra 3 aventuras. Nome recusado pelo filtro do Roblox não prende ninguém: o jogo segue e dá para trocar depois.
 
