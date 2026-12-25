@@ -40,7 +40,7 @@
 ## Ordem de descoberta
 | Quando | O que aparece |
 | :--- | :--- |
-| 7–25 min | Vila, comerciante, elementos, 1º Talento e Álbum (nível 2), **chamar amigos**, **primeiro contrato** |
+| 7–25 min | Vila, comerciante, elementos, 1º Talento e Álbum (nível 2 ou 3 espécies), **chamar amigos**, **primeiro contrato** |
 | 25–60 min | Cozinha da fogueira e as 2 primeiras Elites (nível 3; as outras nos níveis 5, 7, 9 e 11), Domínio (nível 4), 1º Boss |
 | 1–3 h | Árvore de Focus e fusão de cópias (nível 5), Relíquias (nível 6), Memória do Dia (nível 6 ou depois do 1º Boss), amizade |
 | 2–6 h | 2º Boss (pede nível 6) |

@@ -43,8 +43,10 @@ O mundo continua vivendo quando ninguém olha.
 * **Animais** caçam, fogem, bebem água e dormem. Criaturas mudam conforme hora e clima. A Épica do mapa (Geodo) vive na Mata Funda, de noite ou na tempestade.
 * **Um marco por trilha**, que se vê de longe e ajuda a não se perder: o ferreiro de pedra nas Ruínas, a árvore-avó na Mata Funda, os cata-ventos e a pedra furada no Morro do Vento, a pipa do espantalho na Campina. Eles se mexem, e de noite acendem ou fazem som.
 * **Lampiões e janelas** acendem antes de escurecer (17h20) e na tempestade.
-* **Clima com antecipação:** o vento muda antes da chuva. Poças, neblina, poeira.
-* **Rastros** na neve e na lama, que também são pistas.
+* **Clima com antecipação:** o vento muda antes da chuva. Poças, neblina, poeira. Na tempestade a chuva cai de lado e há raio; o trovão vem de 1 a 3 s depois, nunca em luta, conversa ou filme. Na chuva cada morador faz outra coisa.
+* **Rastros** na neve do pico e na lama, que também são pistas.
+* **O ar de cada região:** vaga-lume no campo e na mata de noite, fagulha nas Ruínas, pó na Toca, neve que sobe no Pico. Pelo menos 5 coisas se mexem em cada lugar, também de noite.
+* **A tarde tem dois tempos:** dourada perto das 16h, rosa perto das 17h.
 * **Encontros na estrada** curtos e opcionais, sem repetir até a lista acabar: 8 pessoas de passagem, uma pergunta, duas respostas e um prêmio pequeno mostrado no botão. O primeiro vem com 1 minuto de mapa; os outros, a cada 3 minutos e meio.
 * **Som antes de música.** A trilha entra em momentos marcados.
 * **HUD discreto** na exploração. A placa da criatura diz **NOVA** quando a carta falta no Álbum (a partir de 4 espécies). A seta mostra a Memória do Dia enquanto o prêmio de hoje não saiu e ela está até 2 níveis acima da pessoa.

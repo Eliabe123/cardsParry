@@ -5,6 +5,9 @@ LUTA
  Lutas mais longas: criatura comum perto de 1 minuto, Chefe de 3 a 8. Antes acabavam em segundos.
  Chefe tem 3 fases (66% e 33% da vida), cada uma com fala, ritmo, música e arena próprios. O primeiro ataque da fase mostra a novidade com metade do dano. (Desligar o meio dano: Combat.FirstLook = 1)
  Preparo, golpe e queda da Postura dos Chefes têm desenho só deles (BossSprites). A toca do Chefe 2 se fecha a cada fase.
+ As 17 comuns têm preparo, golpe e "levou o golpe" no próprio desenho (SpriteArt; encaixe em SpriteGen, light). Golpe e "levou" com uma fase só, para a luta não guardar mais desenhos.
+ Bote e câmera do inimigo são medidos no desenho (Lib/SpriteBox): a carta nunca é tapada e o Chefe armado cabe abaixo do painel.
+ Silêncio de Chefe: a tela diz "Não acabou...", sem dizer quanto falta.
  Chefe 2 bate 53 (era 48) e Chefe 3 bate 70 (era 55), porque a mostra com meio dano deixou os dois mais fáceis.
  Defesa da carta da frente protege o Treinador. Mira sem óleo marca (+10%); Bênção do Suporte dá +30%; o Mago detona a marca.
  Garra: cada derrota para um Chefe dá +20% de vida contra ele, até 10 vezes (eram 5: o robô mais fraco, que acerta 1 Parry em 4, passava 4 horas sem vencer o Chefe 2 em 3 de cada 4 aventuras; com 10, vence em umas 10 tentativas. Quem vence antes da 6ª não sente diferença). Some na vitória. Não vale na Memória do Dia. (Desligar: Combat.GritHP = 0)
@@ -23,7 +26,7 @@ LUTA
  Quem cai em grupo tem o Último Fôlego: um toque por rodada dá 1 AP a quem tem menos. Quem está de fora pode pedir para entrar na 1ª rodada ou assistir.
  Primeira luta com dois inimigos: a Gotinha cai só com Atacar e ensina a defender; a Pluma ensina técnica forte, Break e captura. Antes era o contrário, e a primeira técnica aparecia FRACA. Os botões aparecem um de cada vez, e o Selo só abre com a Pluma quebrada ou com menos de 45% da vida: antes ele acabava com a aula no 1º turno. (Número: Lesson.SealBelow)
  O servidor espera até 1 segundo pela defesa de quem tem internet ruim. Antes eram 0,4 s, e um Parry certo virava golpe levado. (Número: Combat.NetworkGraceMs)
- No máximo 3 clarões de tela por segundo, com trava. "Menos clarão" também tira o branco do corpo de quem luta. No Chefe o clarão do "já!" é mais fraco, porque ele ocupa muita tela.
+ No máximo 3 clarões de tela por segundo, com trava. "Menos clarão" também tira o branco do corpo de quem luta. No Chefe o clarão do "já!" é mais fraco, porque ele ocupa muita tela. No "já!" a forma do aviso engrossa: é o sinal de quem joga sem som, sem cor ou com "Menos clarão".
  Contra Chefe a câmera se ajusta à tela para ele caber inteiro entre o painel e os botões, e a mensagem do turno fica à esquerda.
  Golpe segurado e finta são explicados nas duas primeiras vezes da sessão. Depois a tela só diz DEFENDA!.
  Com menos de 40% da vida o Frasco fica dourado e manda no lugar do Overdrive.
@@ -36,7 +39,8 @@ CRIATURAS E NÍVEL
  Na regra Sem Frasco ele bate 20% mais fraco: era a única regra que quase zerava a chance do iniciante. (Número: Logic.DailyRules, enemyHit)
  O objetivo na tela só manda para um Chefe quem está a um nível dele. O Chefe aceita o desafio antes disso.
  Enquanto falta nível, a seta mostra a Memória do Dia se o prêmio de hoje não saiu e ela está até 2 níveis acima: com 3, o iniciante vencia só 13% na pior regra.
- A placa NOVA só aparece com 4 espécies no Álbum: antes disso quase tudo é novo.
+ A placa NOVA só aparece com 4 espécies no Álbum: antes disso quase tudo é novo. O Álbum abre com 3 espécies ou nível 2: a aula termina com 2.
+ Estreia de Elite: subiu de nível e abriu poder, a próxima criatura a nascer na área é ela, 1 vez por área e servidor. Só ordem de chegada. (WorldSpawns, announce)
 
 CARTAS E TREINADOR
  Três Talentos mudaram de nome, porque o nome já era de outra coisa: Guarda Final (era Muralha), Mesa Farta (Banquete) e Em Coro (Sincronia).
@@ -63,6 +67,10 @@ MUNDO E TELA
  Cada trilha tem um marco que se vê de longe: ferreiro de pedra, árvore-avó, subida dos cata-ventos com a pedra furada, pipa do espantalho (Map/Landmarks, lugares em World.Marks).
  Lampiões e janelas acendem às 17h20 e na tempestade, antes de escurecer. A noite ficou mais clara, porque sumia gente no escuro. (WorldSense.lamps, LightMood)
  Bandeirinha e folha somem quando tapam o morador que está ao alcance.
+ A subida do Pico é do bioma do pico, com neve que cai para cima. Mudar bioma gasta os mesmos sorteios de antes, para o resto do mapa não sair do lugar.
+ Raio e trovão só na tempestade, no mapa. "Menos clarão" tira o raio e deixa o trovão.
+ Focus: Dente Afiado, Último a Cair, Sem Freio, Rede de Segurança. Em inglês o 3º Chefe é High Stormcrown.
+ Aba Grupo: a fogueira com quatro lugares. Passado, Talentos e Opções têm desenho em cada linha, para quem não lê a língua.
  Mochila, lista de jogadores e danças do Roblox ficam escondidas. Sem placa desenhada por cima de tudo: ela não aparece no Roblox.
  Idioma: português para quem usa o Roblox em português, inglês para o resto, com opção de troca. Opções é a engrenagem ao lado do X.
  O nome escolhido na criação é só daquela aventura. Para os outros aparece o nome do Roblox, para ninguém ter dois nomes no grupo e nos convites.
@@ -91,6 +99,8 @@ LOJA (desligada: Flags.Shop = false, sem produto de verdade)
 
 SOM
  Música e efeitos feitos por código com os sons do próprio Roblox. Cada região tem a sua melodia, e a trilha entra só em momentos marcados. As faixas de terceiros da loja não foram usadas, por ordem do dono.
+ Tudo sai por uma mesa só (Lib/Mixer), com limitador: a soma nunca estoura. O aviso de golpe abaixa a música enquanto soa. As vozes se abrem no estéreo e a melodia tem eco no compasso, menos na hora de se defender.
+ O aviso do golpe segurado soava 6 dB acima da música e sumia em 1 de cada 10: foi medido no som gravado do jogo (ferramentas/ouvido) e subiu.
 
 NÃO FEITO DE PROPÓSITO
  Publicar, gastar dinheiro ou Robux, ligar a loja.

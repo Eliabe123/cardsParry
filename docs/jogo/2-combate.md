@@ -9,7 +9,7 @@ Números ficam em `src/shared/Configs/BalanceConfig.luau`. Se o texto e a config
 * **O inimigo fica reservado** para quem começou a luta. Boss é de cada jogador ou grupo, sem fila. Sem espaço no local, a luta vai para o ponto de arena mais próximo.
 * **Parado por 60 s** no próprio turno (20 s em grupo): o jogo usa o ataque básico.
 * **Derrota:** o Treinador chega a 0 de vida. Se a Vanguarda cai, outra carta entra sem gastar o turno.
-* **Dica da derrota:** diz o que pesou nesta luta (Frasco cheio, Elite, Sequência, golpe especial, finta, golpe segurado, Parry, Esquiva, elemento, AP) e só manda usar carta que a pessoa tem.
+* **Dica da derrota:** diz o que pesou nesta luta (Frasco cheio, Elite, Sequência, golpe especial, finta, golpe segurado, Parry, Esquiva, elemento, AP) e só manda usar carta que a pessoa tem. Depois do erro, mostra o que dá para fazer agora: escolher o Talento, melhorar a arma, subir um nível ou juntar o ouro que falta. A mesma dica não sai duas vezes seguidas se houver outra verdadeira.
 * **Tentar de novo:** perdeu para um Boss ou na caçada de um contrato, na Jornada, a revanche é na hora, num botão da própria tela de derrota, com o Frasco como estava no começo da luta. A perda de loot só acontece se desistir.
 * **Garra:** cada derrota para um Boss dá `+20%` de vida contra **aquele** Boss, até 10 vezes. Some quando ele cai. É o que deixa qualquer pessoa vencer um dia, sem facilitar para quem vence de primeira. Não vale na Memória do Dia.
 
@@ -49,7 +49,7 @@ A carta da frente lembra de casa, e a arena vira aquele lugar: chão, ar, luz e 
 | Terra | **Chão Firme** | Golpes do inimigo `-30%` |
 
 ## Turno do inimigo
-Cada golpe tem animação de preparo, flash e som. O aviso anuncia o golpe, mas não entrega o tempo exato. Nos três Bosses, o preparo e o golpe são desenhos próprios de corpo inteiro.
+Cada golpe tem animação de preparo, flash e som. O aviso anuncia o golpe, mas não entrega o tempo exato. Em todas as criaturas o preparo e o golpe são desenhos próprios de corpo inteiro: o preparo recolhe, o golpe estica para o alvo. As 17 comuns têm também um desenho de quem levou o golpe. No "já!", a forma em volta do inimigo engrossa: vale sem som, sem cor e com "Menos clarão". Finta não tem forma. Enquanto o aviso soa, a música abaixa sozinha.
 
 **Cada tipo de golpe tem forma e som próprios, e dá para se defender de olhos fechados:**
 
@@ -122,6 +122,7 @@ De `D` a `SS`, e cada degrau pede mais que o anterior. Sobe com Parry, reação 
 | **Traiçoeira** | 11 | Mais golpes atrasados e fintas |
 
 Vale o menor nível de quem está na área. Elite acima do seu nível não corre atrás de você.
+Quando alguém sobe de nível e abre um poder, a próxima criatura a nascer na área onde ele anda é essa Elite, uma vez por área. Ela usa uma das 3 vagas de Elite; a chance de 1 em 8 não muda.
 
 ## Conta do dano
 `Ataque × Potência ÷ 100 × 100 ÷ (100 + Defesa)`, vezes elemento, QTE (1,25) e Break (1,5). Arredonda só no fim, para o inteiro mais próximo, com mínimo de 1. Vida e Ataque sobem 4% por nível, do jogador e do inimigo. A Defesa da carta da frente soma na do Treinador: é o que faz um Tanque proteger.

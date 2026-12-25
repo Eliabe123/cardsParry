@@ -4,19 +4,19 @@
 import sys, re, numpy as np, datetime as dt
 sys.path.insert(0, __file__.rsplit('\\',1)[0].rsplit('/',1)[0]); from ouve import le, db
 f,reg=sys.argv[1],sys.argv[2]; minimo=int(sys.argv[3]) if len(sys.argv)>3 else 5
-x,r=le(f); mono=x.mean(1); h,m,s=open(f+'.txt').read().strip().split(':'); t0=int(h)*3600+int(m)*60+float(s)
+x,r=le(f); mono=x.mean(1); h,m,s=open(f+'.txt',encoding='ascii').read().strip().split(':'); t0=int(h)*3600+int(m)*60+float(s)
 NOMES=[('go','metal',1.35),('gosp','swoosh',.70),('cue','switch',.9),('hold','unsheath',.95),('parry','swordlunge',1.5),('perfect','electronicpingshort',1.8),('dodge','swordslash',1.9),('hit','impact_water',.8),('bell','electronicpingshort',.51),
  ('fake','clickfast',.6),('grunt','uuhhh',1.22),('cry','uuhhh',2.0),('growl','uuhhh',.36),('bad','uuhhh',1.0),('rumble','HalloweenThunder',1.5),('click','button',1.1),('hover','clickfast',1.6),('talk','clickfast',1.0),('break','impact_explosion_03',1.2),
  ('good','victory',1.0),('seal','bass',1.4),('reveal','electronicpingshort',1.0),('open','swoosh',1.25),('close','swoosh',.85),('page','snap',1.7),('step','action_footsteps_plastic',1.0)]
 ev=[]
-fuso=(dt.datetime.now()-dt.datetime.utcnow()).total_seconds()
+fuso=dt.datetime.now().astimezone().utcoffset().total_seconds()
 for l in open(reg,encoding='utf-8',errors='ignore'):
     k=re.search(r'^\S+T(\d+):(\d+):([\d.]+)Z.*OUVE s (\d+) (\S+) ([\d.]+) ([\d.]+)',l)
     if k:
         g=k.groups(); pc=int(g[0])*3600+int(g[1])*60+float(g[2]); ev.append((pc,int(g[3])/1000,g[4],float(g[5]),float(g[6])))
-dif=np.median([e[1]-e[0] for e in ev[-400:]]); lista=[]
+lista=[] # a hora do registro do Studio atrasa segundos; a que vale é a do jogo (DateTime), que segue o relógio do PC
 for pc,ms,ass,sp,v in ev:
-    t=(ms-dif+fuso)%86400-t0
+    t=(ms+fuso)%86400-t0
     if 1<t<len(mono)/r-1:
         c=[(abs(np.log(sp/n[2])),n[0]) for n in NOMES if n[1]==ass]; lista.append((t,min(c)[1] if c else ass,v))
 def banda(sig,lo,hi):
