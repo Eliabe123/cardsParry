@@ -2,7 +2,7 @@
 
 > Sobrescrever a cada parada. As versões antigas estão no git. Regras do revezamento em `REVEZAMENTO.md`.
 
-**O jogo.** No Studio (place cardsParry) a última versão **salva é a 258**: 175 scripts, soma geral 766714184, igual a `copia-studio` e a `.obra/fundacao`. Nada pela metade. Com esse código, em 25/12: 136 testes de unidade, 55 roteiros da bancada e os 8 testes de grupo com janelas de verdade, tudo passou.
+**O jogo.** No Studio (place cardsParry) a última versão **salva é a 260** (código igual ao da 258): 175 scripts, soma geral 766714184, igual a `copia-studio` e a `.obra/fundacao`. Nada pela metade. Com esse código, em 25/12: 136 testes de unidade, 55 roteiros da bancada e os 8 testes de grupo com janelas de verdade, tudo passou.
 
 **Voltas no Studio, em tempo real:** três feitas, com os 3 robôs do zero ao último Chefe: 254, 250 e 265 lutas, 0 erros. Números em `rascunho/LANCAMENTO.luau`. Nada está rodando agora; o som do computador já foi devolvido.
 
