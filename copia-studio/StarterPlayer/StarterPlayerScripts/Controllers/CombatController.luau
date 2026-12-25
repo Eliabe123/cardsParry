@@ -1956,15 +1956,19 @@ function C.cinema(on: boolean, quick: boolean?)
 		-- longe o bastante para o Chefe inteiro caber entre as faixas pretas
 		local size = view.enemySize or 6
 		local far, near = math.max(17, size * 2.35), math.max(14, size * 1.95)
-		p -= Vector3.new(0, size * 0.1, 0)
-		local shot = { cf = CFrame.lookAt(p + Vector3.new(-6, -1.5, far), p), k = 1 }
+		local from, to = Vector3.new(-6, -1.5, far), Vector3.new(-2, -0.5, near)
+		if quick then -- virada de fase: de perto e de baixo, para ele crescer na tela
+			p += Vector3.new(0, size * 0.1, 0)
+			from, to = Vector3.new(-size * 0.5, -size * 0.2, size * 1.75), Vector3.new(-size * 0.2, -size * 0.12, size * 1.3)
+		else p -= Vector3.new(0, size * 0.1, 0) end
+		local shot = { cf = CFrame.lookAt(p + from, p), k = 1 }
 		view.shot = shot
 		local t0, total = os.clock(), if quick then 2.2 else 9
 		-- a câmera chega perto bem devagar enquanto a legenda passa
 		task.spawn(function()
 			while view.shot == shot and shot.k >= 1 and os.clock() - t0 < total do
 				local a = (os.clock() - t0) / total
-				shot.cf = CFrame.lookAt(p + Vector3.new(-6 + 4 * a, -1.5 + a, far + (near - far) * a), p)
+				shot.cf = CFrame.lookAt(p + from:Lerp(to, a), p)
 				RunService.RenderStepped:Wait()
 			end
 		end)

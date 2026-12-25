@@ -45,6 +45,7 @@ function M.start()
 		local sc = g:FindFirstChildOfClass("UIScale") :: UIScale
 		local zero = UI.frame(g, { Size = UDim2.fromOffset(1, 1), BackgroundTransparency = 1 }) -- o canto da nossa tela (a barra do Roblox desloca as posições)
 		local parries, dodges, lastText = 0, 0, ""
+		local seenAt = nil :: Vector2?
 		local usedTech = false
 		loop = RunService.RenderStepped:Connect(function()
 			local p = Combat.peek()
@@ -119,6 +120,11 @@ function M.start()
 				end
 			end
 			local was = box.Visible
+			-- botão recém-criado ainda não tem lugar na tela: sem esperar um quadro parado, o balão piscava no canto
+			if target and not was then
+				local here = target.AbsolutePosition + e.b_attack.AbsolutePosition
+				if here ~= seenAt or target.AbsoluteSize.X < 2 then seenAt = here target = nil end
+			end
 			if was and not target then UI.leave(box, 8, 0.15) end
 			box.Visible = target ~= nil
 			arrow.Visible = false
