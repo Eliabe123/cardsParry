@@ -100,7 +100,8 @@ LOJA (desligada: Flags.Shop = false, sem produto de verdade)
 SOM
  Música e efeitos feitos por código com os sons do próprio Roblox. Cada região tem a sua melodia, e a trilha entra só em momentos marcados. As faixas de terceiros da loja não foram usadas, por ordem do dono.
  Tudo sai por uma mesa só (Lib/Mixer), com limitador: a soma nunca estoura. O aviso de golpe abaixa a música enquanto soa. As vozes se abrem no estéreo e a melodia tem eco no compasso, menos na hora de se defender.
- O aviso do golpe segurado soava 6 dB acima da música e sumia em 1 de cada 10: foi medido no som gravado do jogo (ferramentas/ouvido) e subiu.
+ Aviso de golpe e Parry foram medidos no som gravado do jogo (ferramentas/ouvido): uns 15 a 25 dB acima da música na melhor faixa, 7 ou mais nos piores casos. "Lá vem" tem um timbre que a música não usa.
+ Todo arquivo de som fica carregado num banco (Lib/Sfx, SfxBank). Sem ele o Roblox descarregava o arquivo e o som começava 0,3 s depois do pedido: o "já!" do golpe especial chegava tarde.
 
 NÃO FEITO DE PROPÓSITO
  Publicar, gastar dinheiro ou Robux, ligar a loja.

@@ -2038,6 +2038,8 @@ local function onStarted(info: any)
 		if not active then return end
 		local cam = workspace.CurrentCamera
 		if view.baseCF then
+			-- quem renasce no meio da luta recebe a câmera do Roblox de volta: as duas brigariam a cada quadro e os bonecos virariam mosaico
+			if cam.CameraType ~= Enum.CameraType.Scriptable then cam.CameraType = Enum.CameraType.Scriptable end
 			local off = Vector3.zero
 			if shakeAmt > 0.01 then off = Vector3.new((math.random() - 0.5) * shakeAmt, (math.random() - 0.5) * shakeAmt, 0) shakeAmt *= math.exp(-9.75 * dt) end
 			punchAmt = if punchAmt > 0.02 then punchAmt * math.exp(-9 * dt) else 0
