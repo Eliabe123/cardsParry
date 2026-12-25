@@ -214,7 +214,7 @@ function K.device(G, pl, all, opts)
 	UIS.PreferredInput = if opts.touch then Enum.PreferredInput.Touch else Enum.PreferredInput.KeyboardAndMouse
 	rawset(UIS, "GetStringForKeyCode", function() return "" end)
 	rawset(UIS, "GetFocusedTextBox", function() local b = K.focused return if b and b.Parent then b else nil end)
-	local RunS = { IsStudio = function() return false end, RenderStepped = K.Render, Heartbeat = K.Render, IsClient = function() return true end }
+	local RunS = { IsStudio = function() return K.studio == true end, RenderStepped = K.Render, Heartbeat = K.Render, IsClient = function() return true end }
 	local rs = G.W.node("ReplicatedStorage", "ReplicatedStorage", nil)
 	local services = { Lighting = opts.lighting or inst("Lighting"), Players = PlayersS, RunService = RunS, TweenService = Tween, UserInputService = UIS, ReplicatedStorage = rs, GuiService = {}, TextService = { GetTextSize = function(_, s, ts) return roblox.Vector2.new(#s * ts * 0.55, ts) end }, HttpService = { JSONEncode = function() return "" end }, Workspace = workspaceM }
 	services.StarterGui = services.StarterGui or { SetCore = function() end, SetCoreGuiEnabled = function() end }

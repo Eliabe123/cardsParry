@@ -22,7 +22,7 @@ PRONTO
  A Parte 1 do ROADMAP inteira, menos o que é só do dono (tabela no começo de docs/trabalho/ROADMAP.md). As duas revisões de código (docs/trabalho/REVISAO-CODIGO.md).
 
 AGORA (24/12, 22h35)
- Volta final com os 3 robôs rodando em Play desde as 22h30 (cenário volta). Leva umas 3 horas. Resultado em ReplicatedStorage:GetAttribute("FxVolta"), no servidor. Não parar o Play antes.
+ Volta final com os 3 robôs rodando em Play desde as 22h20 (cenário volta). Leva umas 3 horas. Resultado em ReplicatedStorage:GetAttribute("FxVolta"), no servidor. Não parar o Play antes.
  O código do Studio é igual ao de copia-studio (soma geral 514838611) e está salvo na versão 231. 133 testes de unidade passam.
 
 FALTA (ordem)

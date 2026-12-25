@@ -211,7 +211,7 @@ function M.server(name, o)
 	local services = {
 		Players = Players, Workspace = ws, Lighting = Lighting,
 		HttpService = { GenerateGUID = function() guid += 1 return name .. "-" .. guid end, JSONEncode = function(_, v) return v end, JSONDecode = function(_, v) return deep(v) end },
-		RunService = { IsStudio = function() return o.studio == true end },
+		RunService = { IsStudio = function() return o.studio == true end }, LogService = { MessageOut = signal(srv) },
 		DataStoreService = { GetDataStore = function() return M.store.view(srv) end },
 		MarketplaceService = new("MarketplaceService"), PolicyService = { GetPolicyInfoForPlayerAsync = function() return { ArePaidRandomItemsRestricted = true } end },
 		PathfindingService = { CreatePath = function() return { ComputeAsync = function() end, Status = 0 } end },
