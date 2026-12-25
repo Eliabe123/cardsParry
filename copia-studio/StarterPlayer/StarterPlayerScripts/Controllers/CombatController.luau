@@ -98,7 +98,7 @@ local function freeLane(pos: Vector3): Vector3
 	return LANES[lane]
 end
 -- o texto inteiro fica dentro da tela e fora do quadro de Turno (o nome da técnica saía cortado pela borda esquerda)
-local function keepOnScreen(cam: Camera, pos: Vector3, text: string, big: boolean?): Vector3
+local function keepOnScreen(cam: Camera, pos: Vector3, text: string, big: boolean?, rise: number): Vector3
 	local size = cam.ViewportSize
 	local at = cam:WorldToViewportPoint(pos)
 	if at.Z <= 1 or size.Y < 10 then return pos end
@@ -106,8 +106,8 @@ local function keepOnScreen(cam: Camera, pos: Vector3, text: string, big: boolea
 	local half = math.clamp(utf8.len(text) or #text, 1, 18) * (if big then 11 else 7.5) * k + 6
 	local x = math.clamp(at.X, half, math.max(half, size.X - half))
 	local studs = 2 * at.Z * math.tan(math.rad(cam.FieldOfView / 2)) / size.Y
-	-- conta também o quanto ele ainda vai subir (3,4 studs e mais 1 do próprio letreiro)
-	local y = math.max(at.Y, (if x - half < 110 * k then 90 * k else 24 * k) + 4.4 / studs)
+	-- conta também o quanto ele ainda vai subir e mais 1 stud do próprio letreiro
+	local y = math.max(at.Y, (if x - half < 110 * k then 90 * k else 24 * k) + (rise + 1) / studs)
 	return pos + cam.CFrame.RightVector * (x - at.X) * studs - cam.CFrame.UpVector * (y - at.Y) * studs
 end
 local function popup(worldPos: Vector3, text: string, color: Color3, big: boolean?)
@@ -115,8 +115,9 @@ local function popup(worldPos: Vector3, text: string, color: Color3, big: boolea
 	local p = Instance.new("Part")
 	local cam = workspace.CurrentCamera
 	-- na frente dos sprites, na mesma linha do olhar: assim o número aparece em cima de quem levou, e não ao lado
-	if cam then worldPos += (cam.CFrame.Position - worldPos).Unit * 2.5 worldPos = keepOnScreen(cam, worldPos, text, big) end
-	p.Anchored = true p.CanCollide = false p.CanQuery = false p.CanTouch = false p.Transparency = 1 p.Size = Vector3.one p.Position = worldPos
+	if cam then worldPos += (cam.CFrame.Position - worldPos).Unit * 2.5 end
+	local at = if cam then keepOnScreen(cam, worldPos, text, big, 3.4) else worldPos
+	p.Anchored = true p.CanCollide = false p.CanQuery = false p.CanTouch = false p.Transparency = 1 p.Size = Vector3.one p.Position = at
 	p.Parent = workspace
 	-- o tamanho acompanha a tela: no computador o número antigo ficava minúsculo
 	local k = math.clamp((if cam then cam.ViewportSize.Y else 400) / 400, 0.9, 2.2)
@@ -128,7 +129,16 @@ local function popup(worldPos: Vector3, text: string, color: Color3, big: boolea
 	-- salta, segura para dar tempo de ler e some subindo
 	local sc = Instance.new("UIScale") sc.Scale = 0.5 sc.Parent = l
 	TweenService:Create(sc, TweenInfo.new(0.16, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
-	TweenService:Create(p, TweenInfo.new(1.05, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = worldPos + Vector3.new(0, 3.4, 0) }):Play()
+	-- sobe devagar; se a câmera chega perto no meio do caminho, continua inteiro dentro da tela
+	local t0 = os.clock()
+	local conn: RBXScriptConnection
+	conn = RunService.RenderStepped:Connect(function()
+		if not p.Parent then conn:Disconnect() return end
+		local a = math.min(1, (os.clock() - t0) / 1.05)
+		local up = 3.4 * (1 - (1 - a) * (1 - a))
+		local here = worldPos + Vector3.new(0, up, 0)
+		p.Position = if cam then keepOnScreen(cam, here, text, big, 3.4 - up) else here
+	end)
 	TweenService:Create(l, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 0.7), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
 	task.delay(1.1, function() p:Destroy() end)
 end
@@ -1131,11 +1141,11 @@ local function judgeNow(action: string, t: number)
 				return
 			end
 			d.resolved[i] = r
-			if r == "Parry" then Sfx.play("parry") flashScreen(T.parry, 0.32) sparks(T.parry, 8, contactPos()) Fx.ring(contactPos(), T.parry, 13) Fx.burst(contactPos(), T.parry, 18, 13, { dir = 1 }) hitstop(70) shake(0.7) punch(4) cardPush(lp.UserId) selfPose("parry") if view.enemyAn then view.enemyAn:flash(0.15) view.enemyAn:play("hurt") end say("PARRY! +1 AP", T.parry)
+			if r == "Parry" then Sfx.play("parry") flashScreen(T.parry, 0.32) sparks(T.parry, 8, contactPos()) Fx.ring(contactPos(), T.parry, 13) Fx.burst(contactPos(), T.parry, 18, 13, { dir = 1 }) hitstop(70) shake(0.7) punch(4) cardPush(lp.UserId) selfPose("parry") if view.enemyAn then view.enemyAn:play("hurt") end say("PARRY! +1 AP", T.parry) -- sem clarão nele: branco é só o "já!" do próximo golpe
 			elseif r == "PerfectDodge" then selfPose("dodge") punch(2)
 				local rr = userRig(lp.UserId) if rr and rr.root then Fx.ring(rr.root.Position, T.dodge, 9) end Sfx.play("dodge") Sfx.play("perfect") flashScreen(T.dodge, 0.25) say(L("perfect"), T.dodge)
 			elseif r == "Dodge" then selfPose("dodge") Sfx.play("dodge") say(two("Esquiva", "Dodge"), T.dodge)
-			elseif r == "TrapSuccess" then Sfx.play("break_") Fx.ring(contactPos(), T.trap, 16) Fx.burst(contactPos(), T.trap, 24, 15) punch(5) flashScreen(T.trap, 0.5) hitstop(90) if view.enemyAn then view.enemyAn:flash(0.2) view.enemyAn:play("hurt") end say(two("ARMADILHA!", "TRAP!"), T.trap)
+			elseif r == "TrapSuccess" then Sfx.play("break_") Fx.ring(contactPos(), T.trap, 16) Fx.burst(contactPos(), T.trap, 24, 15) punch(5) flashScreen(T.trap, 0.5) hitstop(90) if view.enemyAn then view.enemyAn:play("hurt") end say(two("ARMADILHA!", "TRAP!"), T.trap)
 			else Sfx.play("fake") end
 			return
 		end
@@ -1315,7 +1325,7 @@ onFx = function(ev: any)
 				local col = if ev.advantage then T.accent else T.text
 				popup(enemyPos, tostring(ev.amount), col, ev.qte or ev.kind == "counter")
 				Sfx.play("hit", 0.08)
-				if view.enemyAn then view.enemyAn:flash(0.18) view.enemyAn:play("hurt") end
+				if view.enemyAn then view.enemyAn:flash(0.07) view.enemyAn:play("hurt") end
 				local at = enemySparkPos() or enemyPos
 				if ev.kind == "tech" then
 					local col2 = view.techColor or T.accent
@@ -1331,7 +1341,7 @@ onFx = function(ev: any)
 			popup(worldPosOfUser(ev.target), "-" .. ev.amount .. (if ev.reflect then two(" devolvido", " reflected") else ""), T.bad)
 			local r = userRig(ev.target)
 			if r then
-				r.anim:play("hurt") r.anim:flash(0.2)
+				r.anim:play("hurt") r.anim:flash(0.07)
 				if r.root then Fx.slash(r.root.Position + Vector3.new(0.5, 0, 0.5), T.bad, 8, true) Fx.burst(r.root.Position, T.bad, 9, 9, { dir = -1 }) end
 			end
 			Sfx.play("hit", 0.05)
@@ -1390,7 +1400,7 @@ onFx = function(ev: any)
 		lookFor("big", 1.1)
 		callout(L("broken"), T.accent, 1.8) Sfx.play("break_") flashScreen(Color3.new(1, 1, 1), 0.7) sparks(Color3.fromRGB(255, 230, 120), 12, enemySparkPos()) hitstop(140) shake(2) punch(6)
 		do local at = enemySparkPos() if at then Fx.ring(at, T.accent, 20) Fx.burst(at, T.accent, 30, 18, { life = 0.9 }) end end
-		if view.enemyAn then view.enemyAn:flash(0.4) end
+		if view.enemyAn then view.enemyAn:flash(0.12) end
 	elseif ty == "breakEnd" then say("", T.text)
 	elseif ty == "enemyStunned" then
 		-- o QUEBRADO! vem um instante depois (espera o golpe chegar): esta frase entra quando ele sai

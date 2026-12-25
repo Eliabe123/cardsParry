@@ -156,11 +156,14 @@ function A.warm(self: Animator, names: { string }, white: boolean?)
 end
 function A.flash(self: Animator, secs: number) self.hurtFlash = secs self.flashing = true self:_show() end
 
+function A.fade(self: Animator, dt: number)
+	if self.hurtFlash <= 0 then return end
+	self.hurtFlash -= dt
+	if self.hurtFlash <= 0 then self.flashing = false self:_show() end
+end
+
 function A.update(self: Animator, dt: number)
-	if self.hurtFlash > 0 then
-		self.hurtFlash -= dt
-		if self.hurtFlash <= 0 then self.flashing = false self:_show() end
-	end
+	self:fade(dt)
 	local def = Gen.poses[self.pose]
 	if self.held then return end
 	self.t += if self.pose == "walk" then dt * self.rate else dt -- o passo acompanha a velocidade de quem anda
@@ -211,7 +214,11 @@ local FREEZE = 170 -- studs: mais longe que isto o sprite sempre congela
 local MIN_PX = 12 -- e também quando fica menor que isto na tela: aí respirar mexe menos de 1 pixel
 RunService.RenderStepped:Connect(function(dt)
 	sweep()
-	if A.paused then return end
+	if A.paused then
+		-- a pausa do golpe segura o corpo, não o clarão: o inimigo passava metade da troca de golpes todo branco
+		for _, a in live do a:fade(dt) end
+		return
+	end
 	local cam = workspace.CurrentCamera
 	local eye = if cam then cam.CFrame.Position else Vector3.zero
 	local reach = if cam then cam.ViewportSize.Y / (2 * math.tan(math.rad(cam.FieldOfView) / 2) * MIN_PX) else math.huge -- studs por stud de altura
