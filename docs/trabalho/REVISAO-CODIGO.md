@@ -27,7 +27,28 @@ Os 25 itens foram consertados. A tabela diz como cada um foi conferido. O texto 
 | 19, 20 | Visto na tela, em PC e em iPhone 7 simulado |
 | 23, 24 | Lido no código. Em 1 hora de robô, partes e memória do Lua não cresceram |
 
-Segunda revisão, do código juntado, em andamento: `.obra/R1` a `R4`.
+## Segunda revisão, do código juntado (24/12/2026, noite)
+Quatro revisores, cada um com uma área e a própria cópia. Cada defeito abaixo ganhou teste na bancada, que falhava antes e passa agora. O que é só de vista está marcado e ainda precisa ser olhado no jogo.
+
+| Área | O que estava errado | Como ficou | Teste |
+| :-- | :-- | :-- | :-- |
+| Luta | Com internet lenta, o Parry certo virava golpe levado (0 de 23 aceitos com 600 ms de ida e volta) | O servidor espera até 1 s | `R1_tela`, `R1_servidor` |
+| Luta | Na aula, a primeira técnica aparecia FRACA, e quem não sabia defender perdia | Gotinha primeiro, Pluma depois. Quem não defende nada agora captura em 94% das aulas (antes, 0%) | `R1_aula` |
+| Luta | Vencer a Memória do Dia salvava a bolsa em risco. "Tentar de novo" não servia para quem entrou no meio | Consertados | `R1_regras`, `R1_tela` |
+| Luta | Levantar o amigo ficava escondido no fim da Tática | É o primeiro da lista | de vista |
+| Mundo | Pedaço de mapa que chegava tarde deixava boneco do Roblox, balanço pela metade e parede invisível | Cada peça é ligada quando chega | `R2_streaming` |
+| Mundo | Criatura ou morador na frente da câmera no filme e nas cenas | Some só naquele aparelho e volta | `R2_cena` |
+| Mundo | Na fogueira, quem sentava do lado de cá ficava gigante | A câmera enquadra a roda toda | `R2_roda`, `R2_sentado` |
+| Mundo | Texto do objetivo cortado em 62 de 86 casos | O painel cresce com o texto | `R2_objetivo` |
+| Save | Campo estragado impedia de entrar | Custa só aquele campo. Carta de versão mais nova fica guardada | `R3_saves` |
+| Save | Compra e prêmio do amigo esperavam o DataStore | Ninguém espera pela gravação | `R3_lento`, `R3_caos` |
+| Loja | A chance mostrada da relíquia era maior que a de verdade | Mostra a de verdade, com a de não vir nada | `R3_chances` |
+| Grupo | Convite e pedido repetidos enchiam a tela do outro | Quem ouviu não, espera | `R3_abuso` |
+| Telas | B do controle não voltava nas páginas do título | Volta em todas | `R4_controle` |
+| Telas | O voto do grupo não dizia a consequência | Segunda linha com o preço de cada escolha | de vista |
+| Textos | A mesma coisa com dois nomes, e três Talentos com nome de outra coisa | Um nome só | leitura |
+
+Ficou como está, de propósito: 81 peças do mapa inteiras dentro de outras (1% delas, ninguém vê) e a Fagulha sozinha no baralho vencendo 75% no Chefe 3 (baralho de uma carta não é o jogo normal).
 
 ---
 

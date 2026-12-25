@@ -1,9 +1,9 @@
-# ONDE PAROU (24/12/2026, 16h55, CLAUDE)
-O limite de 5 horas acabou no meio; volta 20h50. O jogo aberto no Studio é a versão salva 208, inteira e sem mudança pela metade.
-1. **Cola do código novo:** um ajudante cola 73 partes na pasta de espera `ServerStorage.cardsParryNovo` (não roda nada). Ver até onde foi com `cola.py`; repetir uma parte não estraga. No fim, rodar `troca.luau` (confere tudo e troca de uma vez), comparar a soma geral com o commit `8fe77cd` de `.obra/fundacao`, copiar, testar, salvar.
-2. **Revisores R1 a R4** (`.obra/R1..R4`): parados com o que já consertaram gravado. Continuar de onde pararam, juntar na `fundacao`, rodar `confere.sh` e `bancada_toda.sh`.
-3. **Depois da cola:** a `fundacao` já está na frente (música por lugar, bolsa em risco, Ganhos 2x em contrato). Colar só a diferença.
-4. Ver tudo no Studio, no PC e no iPhone 7 simulado. Só depois: papéis do Studio, volta final com os 3 robôs, assinaturas.
+# ONDE PAROU (24/12/2026, 22h15, CLAUDE)
+**O código mais novo é `.obra/fundacao`** (branch `fundacao`): as cinco obras, as quatro revisões (`R1` a `R4`, terminadas e juntadas), a cena de fase do Chefe e o Domínio com tempo de ser visto. Bancada inteira sem falha.
+1. **Levar ao Studio:** 8 partes em `.obra/partes2`, coladas na pasta de espera `ServerStorage.cardsParryNovo`. Se ela existir no Studio, a troca ainda não foi feita. O jeito está em `OBRAS-ESTADO.md`.
+2. **Depois da troca:** copiar para `copia-studio`, conferir a soma, rodar os testes de unidade no servidor em Play, salvar o lugar, gravar no git.
+3. **Ver no jogo** (o que só a vista confirma): lista "conferir no Studio" no fim de `OBRAS-ESTADO.md`.
+4. Papéis do Studio (DECISOES, HANDOFF, LANCAMENTO), volta final 3 vezes com os 3 robôs, 1 hora de robô, assinaturas.
 
 ---
 
