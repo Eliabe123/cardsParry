@@ -34,7 +34,7 @@
 
 # PARTE 1 — LANÇAMENTO
 
-## Situação da Parte 1 (24/12/2026, 21h50, CLAUDE)
+## Situação da Parte 1 (25/12/2026, 14h, CLAUDE)
 
 Como ler: **Código** = pronto e dentro do Studio. **Prova automática** = teste que rodou e passou, com o nome dele. **Visto** = olhado no Studio, em imagem ou vídeo. "Simulado" = testado do jeito mais parecido possível, porque o teste de verdade precisa de gente ou do jogo publicado. A nota da REGUA e o "aprovado" são da outra IA, que ainda não apareceu.
 
@@ -61,13 +61,13 @@ Como ler: **Código** = pronto e dentro do Studio. **Prova automática** = teste
 | #28 Amizade | sim | `b1_amizade` | uma cena, 24/12 | ver as outras 8 cenas |
 | #35 d20, Passado, Narrador | sim | `Historia_spec`, `b1_contrato` | dado e passado, 24/12 | nada |
 | #33 Mundo vivo e cenas | sim | `B2_mundo`, `B2_mapa` | dia, noite, chuva e 6 cenas de Chefe | nada |
-| #05 Abertura, título, aula | sim | `D_inteiro`, `D_telas` | primeira vez inteira, 24/12 | título (segunda vez) no jogo juntado |
+| #05 Abertura, título, aula | sim | `D_inteiro`, `D_telas` | primeira vez inteira, 24 e 25/12, com clique de verdade | título (segunda vez) no jogo juntado |
 | #46 Formar grupo | sim | `Party_spec`, `c_grupo`, `a_social` | janelas de verdade no Studio, 24/12 | convite de amigo do Roblox, só publicado |
 | #42 Memória do Dia | sim | `Regras_spec`, `diario` (simulador) | 23/12 | placar entre servidores, só publicado |
 | #20 Loja | sim, desligada por chave | `loja_falsa`, `a_regras` (1 milhão de sorteios) | 23/12, com produto falso | IDs de verdade (gastar está fora do que posso) |
-| #37 Prova de qualidade | ficha com números de robô | `robos_diversao`, `variedade_boss1`, `soak` | 1 h de robô em 23/12 e em 24/12 | nota da outra IA; volta final 3 vezes |
-| #38 Gráfico | sim | fotos lado a lado | ver `DESIGN-14-DIAS.md` | nota da outra IA |
-| #39 Áudio | sim, tudo feito por código ou do catálogo oficial | `musica` (3.027 checagens) | volumes medidos | ouvido humano |
+| #37 Prova de qualidade | ficha com números de robô | `robos_diversao`, `variedade_boss1`, `soak`, cenário `volta` | 1 h de robô em 23 e 24/12; duas voltas inteiras com os 3 robôs (504 lutas, 0 erros), 3ª em 25/12 | nota da outra IA |
+| #38 Gráfico | sim | fotos lado a lado; clarões medidos em vídeo | duas rodadas de críticos em 25/12 (`critica-25-12`, `critica-25-12-segunda`), ver `DESIGN-14-DIAS.md` | nota da outra IA |
+| #39 Áudio | sim, tudo feito por código ou do catálogo oficial | `musica` (7.367 checagens), `ferramentas/ouvido` | gravado do jogo: cada aviso passa por cima da música | ouvido humano |
 | #40 Teste fechado | métricas, códigos, guia `OPERACAO.md` | `c_chaves`, `c_dados` | — | publicar (está fora do que posso) |
 
 ## 1.1 Ligar o projeto
