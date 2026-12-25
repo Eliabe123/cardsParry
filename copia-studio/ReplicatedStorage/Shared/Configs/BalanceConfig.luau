@@ -11,7 +11,7 @@ local B = {
 		DefenseConstant = 100, StatGrowthPerLevel = 0.04, IdleTurnSeconds = 60,
 		StageScene = 2.1, -- segundos da cena em que o Chefe muda de fase
 		BreakTurns = 1, CounterPowerPerParry = 30, WeaknessPosture = 18, AimPosture = 10,
-		TutorialHP = 0.64, CalmUntil = 3, HeatFrom = 20, HeatStep = 0.05, HeatMax = 1, FlaskCharges = 2, FlaskHealFraction = 0.35, TrainerBaseHP = 220, TrainerBaseATK = 60, TrainerDEF = 20, CardATKScale = 3, CardHPScale = 2, CardDEFScale = 2, MarkDamage = 1.10, BoonDamage = 1.30, SparkDamage = 1.10, SupportStrike = 70, GritHP = 0.20, GritMax = 5, MendHeal = 0.20, WallShield = 0.16, VanguardShareOfHit = 0.5, ReactionMultiplier = 1.35, ReactionPosture = 15, QTEWindowMs = 220, QTEDurationMs = 1600, SwapAP = 0, TrapCost = 2, OverdrivePower = 2.4, PostureRegenFraction = 0.05, StyleXPBonus = 0.08,
+		TutorialHP = 0.64, CalmUntil = 3, HeatFrom = 20, HeatStep = 0.05, HeatMax = 1, FlaskCharges = 2, FlaskHealFraction = 0.35, TrainerBaseHP = 220, TrainerBaseATK = 60, TrainerDEF = 20, CardATKScale = 3, CardHPScale = 2, CardDEFScale = 2, MarkDamage = 1.10, BoonDamage = 1.30, SparkDamage = 1.10, SupportStrike = 70, GritHP = 0.20, GritMax = 10, MendHeal = 0.20, WallShield = 0.16, VanguardShareOfHit = 0.5, ReactionMultiplier = 1.35, ReactionPosture = 15, QTEWindowMs = 220, QTEDurationMs = 1600, SwapAP = 0, TrapCost = 2, OverdrivePower = 2.4, PostureRegenFraction = 0.05, StyleXPBonus = 0.08,
 	},
 	-- passivas de classe: valem para qualquer carta do deck, uma vez por classe [INICIAL]
 	Passives = { ThickSkin = 0.94, ParryStreakStep = 0.04, ParryStreakMax = 5, ElementalFocus = 1.10, WarmthHeal = 0.03 },

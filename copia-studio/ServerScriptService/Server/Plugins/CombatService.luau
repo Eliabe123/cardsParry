@@ -19,6 +19,7 @@ local Ops = require(Shared.Logic.CardOps)
 local Focus = require(Shared.Logic.Focus)
 local Drops = require(Shared.Logic.Drops)
 local Pouch = require(Shared.Logic.Pouch)
+local DefeatTip = require(Shared.Logic.DefeatTip)
 local Unlocks = require(Shared.Logic.Unlocks)
 local Flags = require(Shared.Configs.Flags)
 local Core = script.Parent.Parent.Core
@@ -959,6 +960,13 @@ local function resolveEnemyPhase(b: any)
 						end
 					end
 					if triedParry then p.stats.parryTries = (p.stats.parryTries or 0) + 1 end -- só para a métrica: quantos Parries foram tentados
+					-- para a dica da derrota: o que esta pessoa anda errando
+					if triedParry and h.Telegraph == "SpecialTrap" then p.stats.purple = (p.stats.purple or 0) + 1 end
+					if h.FakeAtMs then
+						for _, pr in presses do
+							if pr.AtMs >= h.FakeAtMs and pr.AtMs <= h.FakeAtMs + (h.FakeLenMs or 0) + 60 then p.stats.fakes = (p.stats.fakes or 0) + 1 break end
+						end
+					end
 					local mult = 1
 					if triedDodge then mult = Mods.apply("failedDodgeMult", p.sources, p, B.Combat.FailedDodgeDamageMultiplier) end
 					dmg = hitDmg * mult
@@ -1326,6 +1334,10 @@ finish = function(b: any, result: string, extra: any?)
 			local msg: any = table.clone(over)
 			msg.result, msg.rewards, msg.rank = mine[p.userId] or result, rewards[p.userId], CM.rankOf(p.style)
 			msg.retry = again and p.couldFace -- quem só veio ajudar volta quando o dono da luta chamar
+			if msg.result == "Defeat" then
+				local front = vanguard(p)
+				msg.why = DefeatTip.reasons({ flask = p.flask, ap = p.ap, parries = p.stats.parries, parryTries = p.stats.parryTries or 0, purple = p.stats.purple or 0, fakes = p.stats.fakes or 0, mine = if front then Cards.Species[front.species].element else nil, foe = e.element })
+			end
 			Router.send("CombatEnded", p.player, msg)
 			byPlayer[p.player] = nil
 			p.player:SetAttribute("InBattle", nil)

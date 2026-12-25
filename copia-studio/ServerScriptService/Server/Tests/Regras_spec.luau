@@ -218,4 +218,18 @@ T.contratos_completos = function()
 		for cid in p.bonus do if not (Story.Contracts :: any)[cid] then error("passado " .. id .. " dá bônus em contrato que não existe") end end
 	end
 end
+T["dica da derrota fala do que a pessoa fez"] = function()
+	local Tip = require(Logic.DefeatTip)
+	local function f(o: any) local b: any = { flask = 0, ap = 0, parries = 0, parryTries = 0, purple = 0, fakes = 0 } for k, v in o do b[k] = v end return b end
+	local function keys(o: any): string local l = {} for _, w in Tip.reasons(f(o)) do table.insert(l, w.k) end return table.concat(l, " ") end
+	if keys({}) ~= "" then error("sem erro, sem motivo") end
+	if keys({ flask = 2 }) ~= "flask" then error("frasco cheio") end
+	if keys({ parries = 1, parryTries = 6 }) ~= "parry" then error("errou quase todos os Parries") end
+	if keys({ parries = 3, parryTries = 6 }) ~= "" then error("metade certa não é erro") end
+	if keys({ parries = 0, parryTries = 3 }) ~= "" then error("três tentativas é pouco para julgar") end
+	if keys({ purple = 2, fakes = 3 }) ~= "special fake" then error("roxo e finta") end
+	if keys({ mine = "Wind", foe = "Fire" }) ~= "weak" or Tip.reasons(f({ mine = "Wind", foe = "Fire" }))[1].c ~= "Water" then error("Vento apanha de Fogo, e quem vence Fogo é Água") end
+	if keys({ mine = "Water", foe = "Fire" }) ~= "" then error("com vantagem não há o que dizer") end
+	if keys({ flask = 1, ap = 9, parries = 0, parryTries = 9 }) ~= "flask parry ap" then error("ordem de importância") end
+end
 return T

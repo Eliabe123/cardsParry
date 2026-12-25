@@ -29,7 +29,30 @@ local TIPS = {
 	{ "Um Tanque na frente segura parte do golpe por você.", "A Tank up front soaks part of each hit for you." },
 	{ "Carta com REAGE! bate bem mais forte.", "Cards marked REACTS! hit much harder." },
 }
+-- a dica que fala do que a pessoa fez nesta luta (Logic/DefeatTip): a mesma nunca sai duas vezes seguidas
+local WHY: { [string]: (w: any) -> (string, string) } = {
+	flask = function(w)
+		if w.n == 1 then return "Você caiu com um Frasco cheio. Da próxima, beba!", "You fell with a full Flask. Drink it next time!" end
+		return ("Você caiu com %d Frascos cheios. Da próxima, beba!"):format(w.n), ("You fell with %d full Flasks. Drink up next time!"):format(w.n)
+	end,
+	special = function() return "Losango roxo não aceita Parry. Esquive.", "A purple diamond can't be parried. Dodge." end,
+	fake = function(w) return ("Finta pegou você %d vezes. Sem clarão branco, não aperte."):format(w.n), ("Feints got you %d times. No white flash, no press."):format(w.n) end,
+	parry = function(w) return ("Entraram %d de %d Parries. A Esquiva dá mais tempo: misture."):format(w.n, w.m), ("%d of %d Parries landed. Dodge gives you more time: mix them."):format(w.n, w.m) end,
+	weak = function(w)
+		local a, b, c = Text.get(w.a), Text.get(w.b), if w.c then Text.get(w.c) else nil
+		return ("%s apanha de %s."):format(a, b) .. (if c then (" Leve uma carta de %s."):format(c) else ""), ("%s is weak to %s."):format(a, b) .. (if c then (" Bring a %s card."):format(c) else "")
+	end,
+	ap = function(w) return ("Sobraram %d AP. Técnica bate bem mais que o ataque."):format(w.n), ("%d AP left over. Techniques hit much harder."):format(w.n) end,
+}
+local lastWhy = ""
 local function tipFor(r: any, state: any): string
+	for _, w in r.why or {} do
+		if w.k ~= lastWhy and WHY[w.k] then
+			lastWhy = w.k
+			return two(WHY[w.k](w))
+		end
+	end
+	lastWhy = ""
 	local def = r.bossId and Enemies.Bosses[r.bossId]
 	local does: { [string]: boolean } = { special = state ~= nil and state.trapUseful == true }
 	for _, combo in if def then def.combos else {} do for _, h in combo do if h.fake then does.fake = true end end end

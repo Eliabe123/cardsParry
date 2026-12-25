@@ -365,7 +365,8 @@ function C.start()
 		if not hold(0.3) then return cleanup() end
 		-- cena 2: na lagoa, o que sobra de quem foi esquecido
 		local at = V(W.Pond.center.X + 6, 3.4, W.Pond.center.Z - 2)
-		go(CFrame.lookAt(at + V(11.5, 1.4, 14.5), at + V(0, 1, 0)), CFrame.lookAt(at + V(8.4, 1.5, 11.4), at + V(0, 0.8, 0)), 7.4, 40, at)
+		-- a mira desce no fim: com a faixa de baixo mais alta que a de cima, os pés do Eco ficavam cortados
+		go(CFrame.lookAt(at + V(11.5, 1.4, 14.5), at + V(0, 0.5, 0)), CFrame.lookAt(at + V(8.4, 1.5, 11.4), at + V(0, -0.3, 0)), 7.4, 40, at)
 		local g = Instance.new("Part")
 		g.Name = "IntroEcho" g.Anchored = true g.CanCollide = false g.CanQuery = false g.CanTouch = false g.Transparency = 1 g.Size = Vector3.one g.Position = at g.Parent = workspace
 		ghost = g
