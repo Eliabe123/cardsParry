@@ -189,7 +189,8 @@ function K.sign(parent: Instance, pos: Vector3, yaw: number, lines: { string })
 	local cf = K.at(pos, yaw)
 	box(m, cf * CFrame.new(0, 2.6, 0), 0.6, 5.2, 0.6, C.woodDark, { solid = true })
 	for i, t in lines do
-		local b = box(m, cf * CFrame.new(0, 5 - i * 1.5, 0.35), 6.6, 1.3, 0.35, if i % 2 == 1 then C.woodLight else C.wood)
+		-- a tábua abraça o poste: de qualquer lado ela fica na frente dele e o nome se lê inteiro
+		local b = box(m, cf * CFrame.new(0, 5 - i * 1.5, 0), 6.6, 1.3, 0.8, if i % 2 == 1 then C.woodLight else C.wood)
 		for _, f in { Enum.NormalId.Front, Enum.NormalId.Back } do
 			local g = Instance.new("SurfaceGui") g.Face = f g.PixelsPerStud = 32 g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud g.MaxDistance = 90 g.LightInfluence = 0.25 g.Parent = b
 			local l = Instance.new("TextLabel") l.BackgroundTransparency = 1 l.Size = UDim2.fromScale(0.94, 0.8) l.Position = UDim2.fromScale(0.03, 0.1) l.Text = t l.TextScaled = true l.Font = Enum.Font.GothamBold l.TextColor3 = K.SIGN_INK l.TextStrokeColor3 = rgb(58, 36, 34) l.TextStrokeTransparency = 0.1 l.Parent = g

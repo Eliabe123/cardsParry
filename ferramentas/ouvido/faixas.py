@@ -11,7 +11,7 @@ for l in open(reg,encoding='utf-8',errors='ignore'):
         g=k.groups(); t=(int(g[0])/1000+fuso)%86400-t0
         if 1<t<len(m)/r-1:
             c=[(abs(np.log(float(g[2])/n[2])),n[0]) for n in NOMES if n[1]==g[1]]; lista.append((t,min(c)[1] if c else g[1],float(g[3])))
-D=.170; F=[250*2**(i/3) for i in range(17)]; n=int(.060*r); w=np.hanning(n); fq=np.fft.rfftfreq(4*n,1/r)
+LENTOS=('hold','gosp','bell','seal','rumble'); D=.170; F=[250*2**(i/3) for i in range(17)]; n=int(.060*r); w=np.hanning(n); fq=np.fft.rfftfreq(4*n,1/r)
 def bandas(i):
     s=m[i:i+n]
     if len(s)<n: return None
@@ -19,7 +19,7 @@ def bandas(i):
 por={}
 for t,nome,v in lista:
     if quais and nome not in quais: continue
-    i=int((t+D)*r); antes=[bandas(i-int(k*r)) for k in (.42,.36,.30,.24,.18,.12)]; dep=[bandas(i+int(k*r)) for k in (-.02,0,.02,.04,.06)]
+    i=int((t+D)*r); antes=[bandas(i-int(k*r)) for k in (.42,.36,.30,.24,.18,.12)]; dep=[bandas(i+int(k*r)) for k in ((-.02,0,.02,.04,.06) if nome not in LENTOS else (0,.04,.08,.12,.16,.20,.24))]
     if any(a is None for a in antes+dep): continue
     d=np.max(dep,axis=0)-np.max(antes,axis=0); por.setdefault(nome,[]).append((d.max(),F[int(d.argmax())],np.sort(d)[-4:].mean(),10*np.log10((m[i:i+int(.12*r)]**2).mean()+1e-12)))
 print('%-8s %5s %9s %9s %11s %9s'%('som','vezes','melhor','pior 10%','faixa (Hz)','nivel dB'))

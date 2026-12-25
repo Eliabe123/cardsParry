@@ -5,7 +5,7 @@ import sys, re, numpy as np, datetime as dt
 sys.path.insert(0, __file__.rsplit('\\',1)[0].rsplit('/',1)[0]); from ouve import le, db
 f,reg=sys.argv[1],sys.argv[2]; minimo=int(sys.argv[3]) if len(sys.argv)>3 else 5
 x,r=le(f); mono=x.mean(1); h,m,s=open(f+'.txt',encoding='ascii').read().strip().split(':'); t0=int(h)*3600+int(m)*60+float(s)
-NOMES=[('go','metal',1.35),('gosp','swoosh',.70),('cue','switch',.9),('hold','unsheath',.95),('parry','swordlunge',1.5),('perfect','electronicpingshort',1.8),('dodge','swordslash',1.9),('hit','impact_water',.8),('bell','electronicpingshort',.51),
+NOMES=[('go','metal',1.35),('gosp','swoosh',.75),('cue','Kerplunk',1.15),('cue2','SWITCH3',1.4),('hold','unsheath',.95),('parry','swordlunge',1.5),('perfect','electronicpingshort',1.8),('dodge','swordslash',1.9),('hit','impact_water',.8),('bell','electronicpingshort',.51),
  ('fake','clickfast',.6),('grunt','uuhhh',1.22),('cry','uuhhh',2.0),('growl','uuhhh',.36),('bad','uuhhh',1.0),('rumble','HalloweenThunder',1.5),('click','button',1.1),('hover','clickfast',1.6),('talk','clickfast',1.0),('break','impact_explosion_03',1.2),
  ('good','victory',1.0),('seal','bass',1.4),('reveal','electronicpingshort',1.0),('open','swoosh',1.25),('close','swoosh',.85),('page','snap',1.7),('step','action_footsteps_plastic',1.0)]
 ev=[]

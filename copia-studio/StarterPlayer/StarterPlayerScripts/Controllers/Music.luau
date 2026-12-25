@@ -18,12 +18,12 @@ local M = {}
 -- pan: lugar de cada voz, da esquerda (-1) à direita (1). As três notas do acorde se abrem; baixo e bumbo ficam no meio
 local INST: { [string]: { id: string, hz: number, vol: number, wet: boolean, voices: number, pan: { number }, echo: boolean? } } = {
 	bass = { id = "rbxasset://sounds/bass.wav", hz = 66.4, vol = 0.42, wet = false, voices = 4, pan = { 0 } },
-	bell = { id = "rbxasset://sounds/electronicpingshort.wav", hz = 919, vol = 0.62, wet = true, voices = 8, pan = { -0.12 }, echo = true },
-	pad = { id = "rbxasset://sounds/electronicpingshort.wav", hz = 919, vol = 0.34, wet = true, voices = 9, pan = { -0.7, 0, 0.7 } },
-	wood = { id = "rbxasset://sounds/button.wav", hz = 182, vol = 0.2, wet = true, voices = 6, pan = { -0.45, 0.45 } },
+	bell = { id = "rbxasset://sounds/electronicpingshort.wav", hz = 919, vol = 0.62, wet = true, voices = 8, pan = { -0.2 }, echo = true },
+	pad = { id = "rbxasset://sounds/electronicpingshort.wav", hz = 919, vol = 0.34, wet = true, voices = 9, pan = { -0.9, 0, 0.9 } },
+	wood = { id = "rbxasset://sounds/button.wav", hz = 182, vol = 0.2, wet = true, voices = 6, pan = { -0.7, 0.7 } },
 	kick = { id = "rbxasset://sounds/button.wav", hz = 182, vol = 0.5, wet = false, voices = 3, pan = { 0 } },
-	snare = { id = "rbxasset://sounds/snap.mp3", hz = 1046, vol = 0.2, wet = false, voices = 3, pan = { 0.15 } },
-	hat = { id = "rbxasset://sounds/switch.mp3", hz = 1139, vol = 0.3, wet = false, voices = 4, pan = { 0.4 } },
+	snare = { id = "rbxasset://sounds/snap.mp3", hz = 1046, vol = 0.2, wet = false, voices = 3, pan = { 0.2 } },
+	hat = { id = "rbxasset://sounds/switch.mp3", hz = 1139, vol = 0.3, wet = false, voices = 4, pan = { 0.55 } },
 }
 -- tema de cada lugar; onde não há lugar nenhum (estrada) continua o tema do último
 local PLACES: { [string]: string } = { village = "village", pond = "pond", ruins_fire = "ruins", hill = "hill", forest = "forest", meadow = "world", lair = "lair" }

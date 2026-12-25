@@ -25,8 +25,9 @@ local function build()
 	limit.Release = 0.08
 	wire(limit, out)
 	for _, n in { "Music", "Sfx", "Warn", "Place" } do buses[n] = add("AudioFader", n) end
+	buses.Music.Volume = 0.8 -- a música serve de fundo: quem manda é o aviso
 	local duck = add("AudioCompressor", "Duck")
-	duck.Threshold, duck.Ratio, duck.Attack, duck.Release = -34, 3, 0.005, 0.2
+	duck.Threshold, duck.Ratio, duck.Attack, duck.Release = -30, 1.6, 0.005, 0.25 -- de 4 a 9 dB: abaixa sem abrir buraco na música
 	wire(buses.Music, duck)
 	wire(buses.Warn, duck, "Sidechain")
 	wire(duck, limit)
