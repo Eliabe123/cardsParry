@@ -385,6 +385,39 @@ do
 end
 
 if #M.log > 0 then fails += 1 print("erros em tarefas: " .. #M.log) end
+-- ===== quem descansa na fogueira nao vira presa =====
+do
+	local s = world("descanso")
+	local p = s.join(61, { pos = V3.new(300, 3, 300) })
+	M.runFor(4)
+	local W = s.req("ReplicatedStorage/Shared/Configs/World")
+	-- uma brava ao lado de cada fogueira que fica no meio das criaturas; as outras do mapa, mansas
+	for _, id in { "ruins", "deep" } do
+		local fogo = W.Fires[id].pos
+		for _, c in s.R.WorldSpawns.creatures() do c.aggro = false end
+		p:SetAttribute("Resting", id)
+		s.go(p, fogo + V3.new(4, 3, 4))
+		local antes = #s.fights
+		local fera = s.R.WorldSpawns.spawnNow("brasinha", fogo + V3.new(10, 0, 4), 3)
+		fera.aggro = true
+		M.runFor(20)
+		check(id .. ": 20 s sentado ao lado de uma criatura brava, nenhuma luta", #s.fights == antes and p:GetAttribute("InBattle") == nil and fera.state ~= "chase", #s.fights - antes)
+		p:SetAttribute("Resting", nil)
+		fera.part.Position = V3.new(fogo.X + 9, fera.part.Position.Y, fogo.Z + 4)
+		M.runFor(4)
+		check(id .. ": levantou, tem uma folga para sair", #s.fights == antes, #s.fights - antes)
+		local veio = false
+		for _ = 1, 40 do
+			if #s.fights > antes then veio = true break end
+			if not fera.engaged then fera.part.Position = V3.new(fogo.X + 9, fera.part.Position.Y, fogo.Z + 4) end
+			M.runFor(1)
+		end
+		check(id .. ": passada a folga, a criatura volta a ser brava", veio)
+		M.runFor(60)
+		s.R.WorldSpawns.remove(fera.id)
+	end
+end
+
 -- ===== 7. ninguem e atacado lendo o resultado =====
 do
 	local s = world("lendo")

@@ -33,6 +33,7 @@ for _, view in { { 844, 390 }, { 1920, 1080 }, { 1180, 820 }, { 1024, 768 }, { 6
 		local lp = d.lp
 		for id, f in d.WorldCfg.Fires do
 			for i, p in d.all do
+				d.mods.WorldSpawns.calm(p, 60) -- a fogueira da mata fica no meio das criaturas: 1 vez em 900 alguém era puxado antes de sentar
 				local r = d.root(p) d.go(p, f.pos + V3.new(i % 3 * 3 - 3, 3, 9)) -- todos do lado de ca
 				local g = HD.rig(p == d.all[1] and d.lp or p) if g then g.humanoid.MoveDirection = V3.zero end
 				p:SetAttribute("Front", SP[i])

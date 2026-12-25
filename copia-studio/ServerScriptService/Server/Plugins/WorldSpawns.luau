@@ -55,9 +55,11 @@ local function rootOf(pl: Player): BasePart?
 	return ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
 end
 local function flat(a: Vector3, b: Vector3): number return Vector2.new(a.X - b.X, a.Z - b.Z).Magnitude end
--- quem acabou de lutar, está conversando ou ainda lê o resultado não é perseguido
+-- quem acabou de lutar, está conversando, descansa na fogueira ou ainda lê o resultado não é perseguido
 local function isSafe(pl: Player): boolean
 	local w, now = reading[pl], os.clock()
+	-- sentado na fogueira ninguém vira presa: duas das três ficam no meio das criaturas. Ao levantar, a mesma folga do fim de uma luta
+	if pl:GetAttribute("Resting") then safeUntil[pl] = math.max(safeUntil[pl] or 0, now + SAFE_SECONDS) return true end
 	if w and now >= w.from then
 		local r = rootOf(pl)
 		if r and not w.pos then w.pos = r.Position
