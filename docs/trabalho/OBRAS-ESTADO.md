@@ -1,25 +1,11 @@
-# Estado das obras paralelas (24/12/2026, 11:20)
+# Obras paralelas: juntadas (24/12/2026)
 
-O jogo no Studio é a versão 208 (`copia-studio`, commit `07235e7`). Nada das obras foi para o Studio ainda.
+As cinco obras (A luta, B1 história, B2 mundo, C dados, D telas) foram juntadas em `.obra/fundacao` e entraram no Studio às 20h: 167 scripts, versão salva 221, commit `025fab3`. As pastas `.obra/A` a `.obra/D` são só histórico e podem ser apagadas.
 
-| Obra | Pasta e ramo | Situação |
-| :--- | :--- | :--- |
-| A – luta | `.obra/A` | Servidor e tela prontos e gravados. Provas: `testes` 77, `a_regras` 77, `a_tela` 24, `a_social` 12, `liga`, `lixo`, `vigia` (só o erro da HubController 487, que é da D) |
-| B1 – história | `.obra/B1` | Servidor gravado; falta a tela |
-| B2 – mundo | `.obra/B2` | Quase tudo gravado |
-| C – dados | `.obra/C` | 1º item gravado, 35 arquivos mexidos sem gravar |
-| D – telas | `.obra/D` | Base gravada; falta o resto da lista |
+O contrato entre elas continua valendo como descrição do que cada parte promete à outra: [CONTRATO-OBRAS.md](CONTRATO-OBRAS.md).
 
-## Próximo passo
-1. Se os construtores pararam no limite, retomar o workflow (`resumeFromRunId`) ou terminar à mão a lista de cada obra em `CONTRATO-OBRAS.md`.
-2. Juntar A, C, B1, B2 e D em `.obra/fundacao`, rodar todas as bancadas, corrigir.
-3. Levar ao Studio com `ferramentas/leva_ao_studio.py` (falta: pasta de origem por parâmetro, criar script novo, apagar, ignorar `bancada/`), comparar com `soma_geral`, rodar os testes no Studio, olhar no PC e no celular, salvar e copiar para `copia-studio`.
-
-## Pedidos da obra A para as outras, na hora de juntar
-* `CutsceneController` (B1): começar os dois avisos com `if d.daily then return end` (achado 8 das telas). `CombatStarted` já manda `daily`.
-* `CombatEnded` manda `daily`, `lesson`, `retry`, `rewards.pouchSafe`, `rewards.streakLost`.
-* `TutorialService` (C): para pular no meio da aula, `Registry.CombatService.quit(player)`.
-* `WorldSpawns` (B2): criatura que persegue ignora quem está assistindo (`Registry.CombatService.watched(player)`).
-* `DataService` (C): dar um jeito de o `CombatService` gravar antes da saída (`beforeRelease`), em vez de depender da ordem dos `PlayerRemoving`.
-* Bolsa: perder custa metade (`Logic/Pouch.lose`), não tudo. Vale também no descanso (C).
-* `bancada/telas.luau`: a lista de serviços ganhou `BattleSocial`.
+| Pasta | O que é agora |
+| :--- | :--- |
+| `.obra/fundacao` | A cópia onde se mexe. Fica na frente do Studio até a próxima cola |
+| `.obra/R1` a `R4` | Revisão do código juntado: luta, mundo e história, dados e dinheiro, telas e textos |
+| `copia-studio` | O que está de fato no Studio, conferido por soma |

@@ -1,5 +1,5 @@
 --!nocheck
--- Memória do Dia: cada regra contra cada Chefe, por perfil. diario <lutas> <nível de quem joga>
+-- Memória do Dia: cada regra contra cada Chefe, por perfil. diario <lutas> <nível de quem joga> [regra campo valor ...] (só essa regra, com os números trocados)
 local process = require("@lune/process")
 local L = require("./luta")
 local T = require("./tipico")
@@ -9,6 +9,11 @@ math.randomseed(19)
 local N, LV = tonumber(process.args[1] or "40"), tonumber(process.args[2] or "10")
 local list = { { id = "(sem regra)" } }
 for _, r in Rules.Rules do table.insert(list, r) end
+local only = process.args[3]
+if only then
+	list = {}
+	for _, r in Rules.Rules do if r.id == only then table.insert(list, r) for i = 4, #process.args, 2 do (r :: any)[process.args[i]] = tonumber(process.args[i + 1]) end end end
+end
 print(("%-12s %-10s %s"):format("regra", "perfil", "Chefe 1            Chefe 2            Chefe 3     (vitórias, segundos)"))
 for _, r in list do
 	for _, pf in { "iniciante", "medio", "experiente" } do

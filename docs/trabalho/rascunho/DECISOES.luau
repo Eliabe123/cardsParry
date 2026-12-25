@@ -8,6 +8,7 @@ LUTA
  Garra: cada derrota para um Chefe dá +20% de vida contra ele, até 5 vezes. Some na vitória. Não vale na Memória do Dia. (Desligar: Combat.GritHP = 0)
  Tentar de novo: botão na tela de derrota do Chefe, com o Frasco como estava no começo. Em grupo, voltam juntos os que perderam juntos e estão livres.
  Estilo em degraus que crescem (40, 110, 210, 340, 500); golpe levado tira 30 pontos e mais 20% do total.
+ Chefe muda de fase com uma cena de 2 segundos (câmera nele, rugido, fala). Domínio também tem 1,6 s para a arena mudar. O golpe dele espera nos dois casos.
  Refletora nunca mata: deixa com 1 de vida. Break também estoura o escudo da Blindada. Elite tem +35% de vida, +25% de dano, +50% de XP.
  Esquivar sempre é seguro e lento; Parry é rápido e arriscado. Fica assim: quem tem dificuldade também vence, só demora mais.
  Em grupo, os dois primeiros ficam lado a lado e os outros dois no vão de trás. A câmera mexe menos para ninguém sair da tela.
@@ -50,10 +51,26 @@ MUNDO E TELA
  Qualquer final da primeira luta conclui a primeira luta. Pular o filme não pula a aula: pergunta "Aprender a lutar" ou "Já sei jogar".
  JOGAR mostra 3 aventuras. Nome recusado pelo filtro do Roblox não prende ninguém: o jogo segue e dá para trocar depois.
 
+SAVE, GRUPO E CONTA
+ O save é do servidor onde a pessoa está: a trava é renovada a cada gravação (cada pessoa, a cada 45 s) e solta na saída. Outro servidor espera em vez de abrir uma cópia velha.
+ Na saída, tenta gravar por até 93 s; com o servidor fechando, por 27 s. Recado de um servidor para outro fica guardado dentro do save de quem recebe.
+ Campo estragado no save custa só aquele campo. Carta de uma versão mais nova do jogo fica guardada e volta quando o servidor atualizar.
+ Nome da aventura só aparece para a dona, com até 16 letras, e passa no filtro do Roblox no máximo 1 vez por minuto.
+ Trocar de aventura leva à última fogueira dela. Banquete e prêmio do dia são por aventura; código de presente é por conta. 8 códigos errados: espera de 5 minutos.
+ Em grupo, só quem cozinha paga a refeição. Descansar não tem chave de desligar, porque o jogo depende disso.
+ Um convite de grupo por vez. Recusou, a mesma pessoa espera 60 s para convidar de novo; sem resposta, 20 s.
+ Placar do dia: uma linha por conta em cada tamanho de grupo. Vale o dia em que a luta começou. A lista tem no máximo 60 s de atraso.
+ Óleo pede 3 materiais do elemento, já guardados na fogueira.
+ Código do teste fechado: FAISCA50, vale até 31/03/2027.
+
+LOJA (desligada: Flags.Shop = false, sem produto de verdade)
+ Só passes, sem moeda paga nem caixa surpresa. Saque 2x dobra a chance de prêmio raro, mostra as chances e só aparece onde o Roblox permite. Mochila+: 80 cartas. Ganhos 2x: ouro e XP em dobro, contrato inclusive; não vale para Selo nem carta.
+ O Banquete de graça do dia conta antes do 2x pago. Título e moldura do VIP são emprestados: saem se o passe sair.
+
 SOM
- Música e efeitos feitos por código com os sons do próprio Roblox. As faixas de terceiros da loja não foram usadas, por ordem do dono.
+ Música e efeitos feitos por código com os sons do próprio Roblox. Cada região tem a sua melodia, e a trilha entra só em momentos marcados. As faixas de terceiros da loja não foram usadas, por ordem do dono.
 
 NÃO FEITO DE PROPÓSITO
- Publicar, gastar, ligar a loja (Flags.Shop = false, sem produto de verdade).
+ Publicar, gastar dinheiro ou Robux, ligar a loja.
 ]]
 return true
