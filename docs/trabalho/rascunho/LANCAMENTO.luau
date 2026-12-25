@@ -8,18 +8,18 @@ ASSINATURA CODEX:  (vazia)
 
 LINHAS DA RÉGUA. Nota só vale se a OUTRA IA der, com prova. A coluna "crítico" é de um CLAUDE em sessão separada, que não fez a obra: serve de aviso, não de nota final.
 As notas da 2ª rodada são de 25/12, ANTES do conserto dos 24 defeitos que ela achou. A 3ª rodada julga o código final.
-  1 Animações 6 a 12 quadros ...... 16 animações por código, 6 a 12 quadros cada; os 3 Chefes com desenho próprio de preparo, golpe e queda. Crítico, 2ª rodada: 8,5. Depois dela as 17 criaturas comuns ganharam preparo, golpe e susto próprios. 3ª: @N1@
-  2 Estados do personagem 12+ ..... 13 poses e 8 rostos; vistos em luta: parado, cansado, medo, tonto, caído, vitória, ataque, Parry. Crítico, 2ª rodada: 8,5; 3ª: @N2@
-  3 Parry ......................... faísca, pausa, empurrão de câmera, inimigo e carta reagem: visto em vídeo. Som em 3 camadas, medido na gravação do próprio jogo: 42 dB acima do que tocava antes (25 dB nos piores 10%). NÃO ouvido por gente. Crítico, 2ª rodada: 8,5; 3ª: @N3@
+  1 Animações 6 a 12 quadros ...... 16 animações por código, 6 a 12 quadros cada; os 3 Chefes com desenho próprio de preparo, golpe e queda. Crítico, 2ª rodada: 8,5. Depois dela as 17 criaturas comuns ganharam preparo, golpe e susto próprios. 3ª: 9.
+  2 Estados do personagem 12+ ..... 13 poses e 8 rostos; vistos em luta: parado, cansado, medo, tonto, caído, vitória, ataque, Parry. Crítico, 2ª rodada: 8,5; 3ª: 9.
+  3 Parry ......................... faísca, pausa, empurrão de câmera, inimigo e carta reagem: visto em vídeo. Som em 3 camadas, medido na gravação do próprio jogo: 42 dB acima do que tocava antes (25 dB nos piores 10%). NÃO ouvido por gente. Crítico, 2ª rodada: 8,5; 3ª: 9. Depois da nota, o sino do golpe especial e o da finta ficaram mais altos.
   4 Sons com 4 variações .......... sorteio de 200 sem repetição seguida. Cada aviso de golpe foi gravado do jogo e passa por cima da música (tabela em TESTES). NÃO ouvido por gente
-  5 Música muda com a luta ........ temas próprios por lugar, por luta e por Chefe, com parte nova em cada fase; conferências automáticas (nota certa, volume, volta). NÃO ouvida por gente. Crítico, 2ª rodada: 8,5; 3ª: @N5@
-  6 5 coisas se mexendo ........... no mapa: fumaça, folhas, água, bichos, moradores, fogo. Nas arenas: horizonte próprio de cada elemento. Visto no jogo. Crítico, 2ª rodada: 9 nas arenas e 7,5 no mapa; 3ª: @N6@
-  7 4 horários x 3 climas ......... os 12 casos fotografados na vila em 25/12; em 2 deles o clima do jogo mudou sozinho no meio da foto. Entardecer com três luzes diferentes (16h, 17h e 18h), raio com trovão. Crítico, 2ª rodada: 7; 3ª: @N7@
-  8 Interface em 3 s .............. 62 telas em 4 tamanhos, 2 idiomas e letra maior, com detector de texto cortado e botão fora da tela. Nenhuma pessoa mediu os 3 s. Crítico, 2ª rodada: 8; 3ª: @N8@
-  9 Transições com som ............ toda troca entre 0,15 e 0,35 s, com som (N3_trocas, 39 conferências). No vídeo do jogo o Menu abre em 0,20 s e fecha em 0,16 s. Crítico, 2ª rodada: 8; 3ª: @N9@
- 10 Morador reage e tem rotina .... cada um com a sua mania, visto em Play de dia e de noite. Crítico, 2ª rodada: 7,5; 3ª: @N10@
- 11 Fases do Chefe ................ ritmo, música e arena mudam nas 3 fases dos 3 Chefes; o golpe novo aparece antes com meio dano. Vista no jogo nos 3. Crítico, 2ª rodada: 8,5; 3ª: @N11@
- 12 Texto curto com personalidade . todo texto tem os 2 idiomas e cabe na tela (teste automático). Crítico, 2ª rodada: 8,5; 3ª: @N12@
+  5 Música muda com a luta ........ temas próprios por lugar, por luta e por Chefe, com parte nova em cada fase; conferências automáticas (nota certa, volume, volta). NÃO ouvida por gente. Crítico, 2ª rodada: 8,5; 3ª: 9; notas diferentes em cada fase, medidas na gravação.
+  6 5 coisas se mexendo ........... no mapa: fumaça, folhas, água, bichos, moradores, fogo. Nas arenas: horizonte próprio de cada elemento. Visto no jogo. Crítico, 2ª rodada: 9 nas arenas e 7,5 no mapa; 3ª: 9 nas arenas e 8,5 no mapa.
+  7 4 horários x 3 climas ......... os 12 casos fotografados na vila em 25/12; em 2 deles o clima do jogo mudou sozinho no meio da foto. Entardecer com três luzes diferentes (16h, 17h e 18h), raio com trovão. Crítico, 2ª rodada: 7; 3ª: 8, porque a gota da chuva não se via e a Toca Funda ficava preta de noite. Os dois foram consertados e vistos no jogo depois da nota.
+  8 Interface em 3 s .............. 62 telas em 4 tamanhos, 2 idiomas e letra maior, com detector de texto cortado e botão fora da tela. Nenhuma pessoa mediu os 3 s. Crítico, 2ª rodada: 8; 3ª: 8,5; engrenagem, avisos na frente da luta e câmera da derrota consertados depois.
+  9 Transições com som ............ toda troca entre 0,15 e 0,35 s, com som (N3_trocas, 39 conferências). No vídeo do jogo o Menu abre em 0,20 s e fecha em 0,16 s. Crítico, 2ª rodada: 8; 3ª: 8,5; o véu que cortava a tela foi consertado depois.
+ 10 Morador reage e tem rotina .... cada um com a sua mania, visto em Play de dia e de noite. Crítico, 2ª rodada: 7,5; 3ª: 9.
+ 11 Fases do Chefe ................ ritmo, música e arena mudam nas 3 fases dos 3 Chefes; o golpe novo aparece antes com meio dano. Vista no jogo nos 3. Crítico, 2ª rodada: 8,5; 3ª: 9.
+ 12 Texto curto com personalidade . todo texto tem os 2 idiomas e cabe na tela (teste automático). Crítico, 2ª rodada: 8,5; 3ª: 9.
 
 TESTES (código de 25/12/2026)
  Unidade no Studio ............... 136 passaram, 0 falharam (no servidor, em Play, 25/12 às 12h55)
