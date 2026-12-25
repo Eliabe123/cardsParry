@@ -1,5 +1,10 @@
 --!strict
 local S: { [string]: (any, Player) -> any } = {}
+-- os robôs abrem o Domínio como gente: em luta que ainda vai durar e com AP que sobre para um golpe
+local function domain(s: any): boolean
+	local cost = require(game.ReplicatedStorage.Shared.Configs.BalanceConfig).Domain.AP
+	return s.you.domain ~= nil and s.you.domain ~= false and not s.domain and s.you.ap >= cost + 1 and not s.enemy.broken and s.enemy.hp / s.enemy.maxHp > 0.3
+end
 S.data1 = function(R, pl)
 	local D = R.DataService
 	local prof = D.waitFor(pl, 10)
@@ -291,6 +296,7 @@ S.joga = function(R, pl)
 				local d
 				if y.hp / y.maxHp < 0.5 and y.flask > 0 and not y.flaskUsed then d = { action = "Flask" }
 				elseif y.overdrive >= y.overdriveMax then d = { action = "Overdrive" }
+				elseif domain(snap) then d = { action = "Domain" }
 				elseif not snap.enemy.status and y.aimShots < 1 and y.ap >= 3 then d = { action = "Aim" }
 				elseif best then d = { action = "Tech", idx = best.idx }
 				else d = { action = "Basic" } end
@@ -561,6 +567,7 @@ S.volta = function(R, pl)
 					if want and s.enemy.broken and y.seals > 0 then d = { action = "Seal" }
 					elseif y.hp / y.maxHp < 0.5 and y.flask > 0 and not y.flaskUsed then d = { action = "Flask" }
 					elseif y.overdrive >= y.overdriveMax then d = { action = "Overdrive" }
+					elseif domain(s) then d = { action = "Domain" }
 					elseif not s.enemy.status and y.aimShots < 1 and y.ap >= 3 then d = { action = "Aim" }
 					elseif best then d = { action = "Tech", idx = best.idx } else d = { action = "Basic" } end
 					d.battleId = b.id
