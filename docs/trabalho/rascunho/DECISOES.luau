@@ -5,7 +5,7 @@ LUTA
  Lutas mais longas: criatura comum perto de 1 minuto, Chefe de 3 a 8. Antes acabavam em segundos.
  Chefe tem 3 fases (66% e 33% da vida), cada uma com fala, música e arena próprias.
  Defesa da carta da frente protege o Treinador. Mira sem óleo marca (+10%); Bênção do Suporte dá +30%; o Mago detona a marca.
- Garra: cada derrota para um Chefe dá +20% de vida contra ele, até 5 vezes. Some na vitória. Não vale na Memória do Dia. (Desligar: Combat.GritHP = 0)
+ Garra: cada derrota para um Chefe dá +20% de vida contra ele, até 10 vezes (eram 5: o robô mais fraco, que acerta 1 Parry em 4, passava 4 horas sem vencer o Chefe 2 em 3 de cada 4 aventuras; com 10, vence em umas 10 tentativas. Quem vence antes da 6ª não sente diferença). Some na vitória. Não vale na Memória do Dia. (Desligar: Combat.GritHP = 0)
  Tentar de novo: botão na tela de derrota do Chefe, com o Frasco como estava no começo. Em grupo, voltam juntos os que perderam juntos e estão livres.
  Estilo em degraus que crescem (40, 110, 210, 340, 500); golpe levado tira 30 pontos e mais 20% do total.
  Chefe muda de fase com uma cena de 2 segundos (câmera nele, rugido, fala). Domínio também tem 1,6 s para a arena mudar. O golpe dele espera nos dois casos.
