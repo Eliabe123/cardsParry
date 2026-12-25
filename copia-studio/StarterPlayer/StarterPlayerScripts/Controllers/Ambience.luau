@@ -1,11 +1,13 @@
 --!strict
 -- Som do lugar: vento que muda com o clima, chuva, água da lagoa e do poço, estalo de fogueira e grilo de noite.
+-- Os marcos das trilhas também soam: a pedra furada assobia, os cata-ventos estalam e, de noite, alguém martela perto do ferreiro de pedra.
 -- Só sons que vêm com o Roblox. Em luta e em cena tudo baixa, para o aviso do golpe ficar limpo.
 local SoundService = game:GetService("SoundService")
 local RunService = game:GetService("RunService")
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
+local W = require(RS.Shared.Configs.World)
 local Sfx = require(script.Parent.Parent.Lib.Sfx)
 local lp = Players.LocalPlayer
 local A = {}
@@ -33,6 +35,8 @@ function A.start()
 	local wind, windTone = loop("Wind", "rbxasset://sounds/action_falling.ogg", 0.9, Enum.AudioFilterType.Lowpass12dB, 900)
 	local rain = loop("Rain", "rbxasset://sounds/action_falling.ogg", 3.4, Enum.AudioFilterType.Highpass12dB, 1500)
 	local water = loop("Water", "rbxasset://sounds/action_swim.mp3", 0.62, Enum.AudioFilterType.Lowpass12dB, 1800)
+	local whistle, whistleTone = loop("Whistle", "rbxasset://sounds/action_falling.ogg", 1.7, Enum.AudioFilterType.Bandpass, 1100)
+	whistleTone.Q = 7
 	-- sons soltos: estalo e grilo
 	local function shot(asset: string): AudioPlayer
 		local p = Instance.new("AudioPlayer") p.Asset = asset p.Parent = root
@@ -42,7 +46,10 @@ function A.start()
 	local crack = { shot("rbxasset://sounds/clickfast.wav"), shot("rbxasset://sounds/snap.mp3") }
 	local cricket = { shot("rbxasset://sounds/electronicpingshort.wav"), shot("rbxasset://sounds/electronicpingshort.wav") }
 	local rng = Random.new()
-	local nextCrack, nextCricket, turn = 0, 0, 0
+	local clack, anvil = shot("rbxasset://sounds/clickfast.wav"), shot("rbxasset://sounds/metal.mp3")
+	local vanes = {}
+	for i = 1, 5 do vanes[i] = W.Marks["vane" .. i].pos end
+	local nextCrack, nextCricket, turn, nextClack, nextClang = 0, 0, 0, 0, 0
 	RunService.Heartbeat:Connect(function(dt: number)
 		local t = os.clock()
 		local k = math.min(1, dt * 1.6)
@@ -61,7 +68,11 @@ function A.start()
 		rain.Volume += (((RAIN :: any)[weather] or 0) - rain.Volume) * k
 		local pond = Vector2.new(at.X - POND.X, at.Z - POND.Z).Magnitude
 		water.Volume += (1.2 * (1 - math.clamp((pond - 14) / 34, 0, 1)) - water.Volume) * k
-		A.level = { vento = wind.Volume, chuva = rain.Volume, agua = water.Volume, geral = master.Volume }
+		-- de 0 (longe) a 1 (perto)
+		local function near(p: Vector3, from: number, to: number): number return 1 - math.clamp((Vector2.new(at.X - p.X, at.Z - p.Z).Magnitude - from) / (to - from), 0, 1) end
+		whistle.Volume += (near(W.Marks.rock.pos, 10, 46) * math.clamp(gust * ((AIR :: any)[weather] or 0.35) * 5, 0.9, 4) - whistle.Volume) * k
+		whistleTone.Frequency = 760 + 620 * math.clamp(gust, 0, 1.4)
+		A.level = { vento = wind.Volume, chuva = rain.Volume, agua = water.Volume, assobio = whistle.Volume, geral = master.Volume }
 		if inFight or vol <= 0 then return end
 		if t > nextCrack then
 			nextCrack = t + rng:NextNumber(0.12, 0.7)
@@ -73,7 +84,20 @@ function A.start()
 				p.PlaybackSpeed = rng:NextNumber(0.35, 0.9) p.Volume = v * rng:NextNumber(0.05, 0.2) p.TimePosition = 0 p:Play()
 			end
 		end
+		if t > nextClack then
+			local v, fast = 0, 1
+			for i, p in vanes do local n = near(p, 5, 26) if n > v then v, fast = n, 0.8 + i * 0.4 end end
+			nextClack = t + 1.05 / (fast * (if weather == "Storm" then 3 elseif weather == "Wind" then 2.1 else 1)) -- uma pá por estalo
+			if v > 0 then clack.PlaybackSpeed = rng:NextNumber(0.5, 0.58) clack.Volume = v * 0.12 clack.TimePosition = 0 clack:Play() end
+		end
 		local clock = game.Lighting.ClockTime
+		if t > nextClang and (clock >= 19.5 or clock < 5) then
+			local v = near(W.Marks.smith.pos, 14, 62)
+			nextClang = t + (if v > 0 then rng:NextNumber(12, 30) else 2)
+			if v > 0 and rng:NextNumber() < 0.7 then
+				task.spawn(function() for i = 1, 2 do anvil.PlaybackSpeed = 0.5 - i * 0.02 anvil.Volume = v * 0.4 / i anvil.TimePosition = 0 anvil:Play() task.wait(0.62) end end)
+			end
+		end
 		if t > nextCricket and (clock >= 19.5 or clock < 5) and weather ~= "Rain" and weather ~= "Storm" then
 			nextCricket = t + rng:NextNumber(0.9, 2.4)
 			turn = turn % 2 + 1
