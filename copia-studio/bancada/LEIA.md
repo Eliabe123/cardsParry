@@ -30,3 +30,5 @@ Teste novo de uma obra: arquivo próprio, `<obra>_<assunto>.luau`. Simulação d
 - `R2_historia [de] [ate]`: a historia interrompida de todo jeito, sozinho e em grupo de 2 a 4.
 - `R2_objetivo`: todo texto do painel do objetivo cabe e aponta para onde se cumpre.
 - `R2_mapa`: peca solta no ar ou escondida dentro de outra. `R2_peso`: raios por segundo das sombras.
+
+`volta [robôs] [semente]`: a volta final inteira, do perfil zerado ao último Chefe, com o servidor e a tela de verdade no relógio falso. É o cenário `volta` do Studio, em 1 a 3 minutos de máquina por robô.

@@ -36,7 +36,9 @@ TESTES (código de 24/12/2026, noite)
      Esquivar sempre é o caminho mais seguro (80% no Chefe 3) e leva quase o dobro do tempo: aceito de propósito, ver DECISOES
  Save ............................ grava, volta, falha e tenta de novo, recusa outra sessão, sobrevive a campo estragado: PASSOU no modo de teste. DataStore de verdade: ✅ (simulado)
  Loja ............................ produto falso PASSOU (simulado). Continua DESLIGADA, sem produto de verdade
- Volta final, 3 vezes, 3 robôs ... @VOLTA@
+ Volta final, 3 vezes, 3 robôs ... ✅ (fora do Studio) 9 voltas em 24/12, do perfil zerado ao último Chefe, com servidor e tela de verdade no relógio falso: 0 erros, ninguém preso
+     Experiente: 50 a 52 min, 0 derrotas. Médio: 63 a 65 min, 0 ou 1 derrota. Iniciante: 120 a 132 min, 5 a 9 derrotas (Chefe 2 em 3 ou 4 tentativas, Chefe 3 em 3 a 5)
+     No Studio, em tempo real: @VOLTASTUDIO@
  14 dias de design ............... começou em 23/12/2026; andamento em docs/trabalho/DESIGN-14-DIAS.md
 ]]
 return false

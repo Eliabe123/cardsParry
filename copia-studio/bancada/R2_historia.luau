@@ -97,6 +97,8 @@ for seed = tonumber(args[1]) or 1, tonumber(args[2]) or 24 do
 		if d.G.C.battleOf(me) then break end
 		if not spots[id].Parent then run(7) end
 		near(me, id) run(1.5)
+		-- a consequência tardia pode começar a ser contada bem agora: a conversa espera por ela, e o teste também
+		for _ = 1, 40 do if #state() == 0 then break end run(1) end
 		local got = d.trigger(spots[id]:FindFirstChildOfClass("ProximityPrompt")) run(1.5)
 		is(got and me.attrs.Dialog ~= nil, "falar com " .. id .. " abre a conversa", ("aviso %s, morador no mapa %s, avisos %s, a %.0f passos"):format(tostring(got), tostring(spots[id].Parent ~= nil), tostring(d.PPS.Enabled), me.Character and (d.root(me).Position - spots[id].Position).Magnitude or -1))
 		local x = d.findBtn("^Sair") or d.findBtn("^Leave") if x then d.click(x) end run(2)
