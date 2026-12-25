@@ -139,16 +139,16 @@ function M.start()
 			-- quem precisa ficar à vista: o jogador, ou os dois lados do que a cena mostra
 			local film = WorldCamera.scene()
 			local side = cam.CFrame.RightVector * 3
-			local aims = if film then { film + side, film - side, film } elseif root then { root.Position } else {}
+			local aims = if film then { film + side, film - side, film } elseif root then { root.Position, table.unpack(WorldCamera.near) } else {}
 			if film then for _, c in WorldCamera.cast do table.insert(aims, c) end end
 			local ps, cfs = table.create(#swaying), table.create(#swaying)
 			for i, e in swaying do
 				local w = now * 1.3 + e.phase
 				-- folha entre a câmera e o jogador fica quase transparente
 				local q = e.base.Position - eye
-				-- perto da lente: taparia um canto inteiro da tela (a copa inteira, medida pelo chão, junto com o tronco)
+				-- perto da lente: taparia um canto inteiro da tela (a copa inteira, medida pelo chão, junto com o tronco; a bandeirinha some junto com a corda, que o Cutaway mede igual)
 				local size = e.part.Size.Magnitude
-				local hide = q.Magnitude - size * 0.5 < 9 or (size > 2.2 and root ~= nil and e.base.Position.Y > root.Position.Y + 0.8 and (q * Vector3.new(1, 0, 1)).Magnitude < Cutaway.TREE)
+				local hide = q.Magnitude - size * 0.5 < 9 or ((size > 2.2 or e.part.Name == "Flag") and root ~= nil and e.base.Position.Y > root.Position.Y + 0.8 and (q * Vector3.new(1, 0, 1)).Magnitude < Cutaway.TREE)
 				for _, a in aims do
 					local to = a - eye
 					local dir = to.Unit

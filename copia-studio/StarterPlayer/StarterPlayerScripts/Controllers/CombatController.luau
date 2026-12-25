@@ -660,9 +660,9 @@ local function placeMsg()
 	local g = gui
 	local sc = g and g:FindFirstChildOfClass("UIScale")
 	if not sc then return end
-	els.fit.MaxTextSize = math.floor(24 * UI.textK(els.banner) + 0.5)
 	local wide = workspace.CurrentCamera.ViewportSize.X / sc.Scale
 	local boss = view.enemyBoss == true
+	els.fit.MaxTextSize = math.floor((if boss then 27 else 30) * UI.textK(els.banner) + 0.5)
 	local w = if boss then math.min(math.floor(wide * 0.5) - 16, 330) else 420
 	local size = math.floor(14 * UI.textK(els.banner) + 0.5)
 	local text = els.hint.Text

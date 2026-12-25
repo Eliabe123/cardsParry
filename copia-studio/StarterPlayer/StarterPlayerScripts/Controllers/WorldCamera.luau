@@ -18,6 +18,7 @@ end
 -- Cenas curtas no mundo. Uma de cada vez: a nova toma a câmera da anterior sem corte, e C.back devolve ao jogador.
 C.subject = Vector3.zero -- o que a cena está mostrando (o Cutaway abre caminho até aqui)
 C.cast = {} :: { Vector3 } -- quem faz parte da cena, além do assunto: nunca some da frente
+C.near = {} :: { Vector3 } -- quem está ao alcance (aviso Falar ou Lutar na tela, posto pelo Interact): folha e bandeirinha não ficam na frente
 C.shot = nil :: Vector3? -- assunto do filme de abertura ou da tela de título, que têm câmera própria
 C.free = nil :: { number }? -- pedaço da tela que o Menu deixa livre: esquerda, topo, direita, fundo (0 a 1)
 local home: CFrame? = nil -- de onde o jogador estava olhando, em relação a ele

@@ -207,8 +207,8 @@ function K.bunting(parent: Instance, a: Vector3, b: Vector3, sag: number)
 		box(parent, CFrame.lookAt((p + q) / 2, q), 0.12, 0.12, (q - p).Magnitude, C.woodDark, { shadow = false })
 		local side = CFrame.lookAt((p + q) / 2, Vector3.new(q.X, (p.Y + q.Y) / 2, q.Z))
 		local col = FLAGS[(i - 1) % #FLAGS + 1]
-		box(parent, side * CFrame.new(0, -0.65, 0), 0.1, 0.9, 1.3, col, { shadow = false, tag = "Sway" })
-		box(parent, side * CFrame.new(0, -1.3, 0), 0.1, 0.5, 0.6, col, { shadow = false, tag = "Sway" })
+		box(parent, side * CFrame.new(0, -0.65, 0), 0.1, 0.9, 1.3, col, { shadow = false, tag = "Sway", name = "Flag" })
+		box(parent, side * CFrame.new(0, -1.3, 0), 0.1, 0.5, 0.6, col, { shadow = false, tag = "Sway", name = "Flag" })
 	end
 end
 

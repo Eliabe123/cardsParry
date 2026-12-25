@@ -19,6 +19,7 @@ local W = require(RS.Shared.Configs.World)
 local Cards = require(RS.Shared.Configs.Cards)
 local Enemies = require(RS.Shared.Configs.Enemies)
 local Data = require(script.Parent.DataController)
+local WorldCamera = require(script.Parent.WorldCamera)
 local T = UI.T
 local lp = Players.LocalPlayer
 local M = {}
@@ -131,8 +132,10 @@ local function place()
 	local k = if sc then sc.Scale else 1
 	local view = cam.ViewportSize / k
 	local list = {}
+	table.clear(WorldCamera.near)
 	for p, e in shown do
 		if not e.part.Parent then hide(p) continue end
+		table.insert(WorldCamera.near, e.part.Position)
 		local v = cam:WorldToViewportPoint(e.part.Position - Vector3.new(0, 1.6, 0))
 		e.btn.Visible = v.Z > 0
 		table.insert(list, { e = e, x = math.clamp(v.X / k, e.w / 2 + 8, view.X - e.w / 2 - 8), y = math.clamp(v.Y / k + 6, 70, view.Y - e.h - 10) })
@@ -171,7 +174,7 @@ function M.start()
 		-- o direcional e o pulo na tela não têm uso na luta, no filme nem no Menu
 		local pad = not (lp:GetAttribute("Arena") or lp:GetAttribute("Cinema") or lp:GetAttribute("MenuOpen") or lp:GetAttribute("Dialog"))
 		if GuiService.TouchControlsEnabled ~= pad then GuiService.TouchControlsEnabled = pad end
-		if next(shown) then place() end
+		if next(shown) then place() elseif #WorldCamera.near > 0 then table.clear(WorldCamera.near) end
 	end)
 	-- pista só existe para quem está com o contrato aberto e ainda não a achou
 	task.spawn(function()
