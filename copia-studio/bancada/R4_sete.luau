@@ -101,7 +101,7 @@ for k = 1, 20 do local at = from:Lerp(spot.Position + V3.new(3, 2, 0), k / 20) d
 taps += 1
 mark(("chegou na Mara (%d passos)"):format(dist))
 d.trigger(spot:FindFirstChildOfClass("ProximityPrompt"))
-go({ if PT then "^Aceitar contrato" else "^Accept contract" }, "aceitou o 1º contrato")
+go({ if PT then "^Vou ouvir essa voz" else "^I.ll listen to that voice" }, "aceitou o 1º contrato")
 run(5) read()
 for _, e in A.errors(d) do print("ERRO " .. e) end
 print(("total: %.0f s, %d palavras, %d toques"):format(W.clock, words, taps))

@@ -38,11 +38,15 @@ local function scene(l, npc) both(function(lang) if npc then fits("cena, morador
 local function head(t, extra) both(function(lang) fits("opcao", BOLD, t[lang] .. (extra or ""), 14, OPT, 1) end) end
 local function sub(t) both(function(lang) fits("preco", MED, t[lang], 12, OPT, 1) end) end
 for id, npc in Story.Npcs do
-	both(function(lang) talk({ pt = npc.greet.pt .. "\n(Volte no nível 5.)", en = npc.greet.en .. "\n(Come back at level 5.)" }, 4) end)
+	local soon = npc.soonLevel or { pt = "(Volte no nível %d.)", en = "(Come back at level %d.)" }
+	local function arrives(t) both(function() talk({ pt = t.pt .. "\n" .. soon.pt:format(5), en = t.en .. "\n" .. soon.en:format(5) }, 4) end) end
+	arrives(npc.greet)
+	for _, l in npc.hello do talk(l) arrives(l) end
 	talk(npc.known) talk(npc.off.contracts) talk(npc.off.friendship)
 	for _, c in npc.chat do talk(c) end
 	for _, q in npc.quests do
-		talk(q.ask, 3) talk(q.wait, 3)
+		talk(q.ask, 3) talk(q.wait, 3) head(q.offer)
+		if q.soonLevel then talk({ pt = q.soonLevel.pt:format(12), en = q.soonLevel.en:format(12) }, 3) end
 		if q.soon then talk(q.soon, 3) end
 		if q.got then narr(q.got) end
 		sub(q.task) narr({ pt = q.task.pt .. ": feito. Conte para " .. npc.name .. ".", en = q.task.en .. ": done. Go tell " .. npc.name .. "." })
@@ -57,7 +61,7 @@ for _, ct in Story.Contracts do
 	both(function(lang) fits("nome e situacao", BOLD, ct.title[lang] .. (if lang == "pt" then "   ·   Nenhuma escolha é a certa" else "   ·   No choice is the right one"), 14, 420, 1) end)
 	both(function(lang) fits("titulo da votacao", BOLD, (if lang == "pt" then "Decisão do grupo  ·  " else "Party decision  ·  ") .. ct.title[lang], 16, 380, 1) end)
 	for _, c in ct.clues do narr(c.text) for _, p in c.text.past or {} do narr(p) end end
-	narr(ct.later)
+	narr(ct.later) narr(ct.enough) narr(ct.failed) head(ct.yes) head(ct.hook)
 	local say = { pt = {}, en = {} }
 	local i = 0
 	for _, k in { "fight", "capture", "talk" } do
@@ -75,6 +79,19 @@ for _, ct in Story.Contracts do
 	for _, nat in { "nat1", "nat20" } do for _, l in ct[nat].scene do scene(l, l.who == "npc") end both(function(lang) fits("titulo da cena", MERRI, ct[nat].title[lang], 17, 380, 1) end) end
 end
 for _, t in Story.Narrator do narr(t) end
+-- cartas: o nome da técnica no botão da luta (112 de largura, 2 linhas de letra 12) e o caderno do Tito no Álbum
+local Cards = A.req("ReplicatedStorage/Shared/Configs/Cards")
+local seen = { pt = {}, en = {} }
+for id, sp in Cards.Species do
+	both(function(lang)
+		for _, t in sp.techs do
+			fits("tecnica", BOLD, t.name[lang], 12, 104, 2)
+			if seen[lang][t.name[lang]] then bad += 1 print("  NOME REPETIDO: " .. t.name[lang]) end
+			seen[lang][t.name[lang]] = true
+		end
+		if not Cards.Notes[id] then bad += 1 print("  SEM NOTA: " .. id) else fits("caderno", MED, Cards.Notes[id][lang], 13, 300, 2) end
+	end)
+end
 -- a linha do bônus no pior caso
 for _, t in { "Seu bônus: +2 Pescador  +4 Maestria", "Your bonus: +2 Fisher  +4 Mastery", "Talentos de Vitalidade ajudam aqui", "+6  ·  MariaEduardaSantos01 fala pelo grupo", "+6  ·  MariaEduardaSantos01 speaks for the group", "Sem dado hoje: vale o que você sabe" } do fits("bonus", MED, t, 12, OPT, 1) end
 for _, t in { "Vale a maioria. Empate vai para o dado.", "Majority wins. A tie goes to the die.", "4 de 4 votaram. Dá para trocar o voto.", "4 of 4 voted. You can change your vote." } do fits("votacao", MED, t, 13, 442, 1) end

@@ -54,10 +54,11 @@ local function wait(fn, s) local t = W.clock W.run(fn, s) return fn(), W.clock -
 print("== sozinho: conversa, pedido, cena de amizade e presente")
 local d = open({ players = { { level = 6, deck = { "brasinha" } } }, touch = true })
 d.near(d.me, "mara") d.talk("mara")
-is(d.dlg().Visible, "a conversa abriu") is(d.findBtn("Aceitar contrato"), "oferece o contrato") eq(d.me.attrs.Dialog, true, "os avisos do mapa param")
+is(d.dlg().Visible, "a conversa abriu") is(d.findBtn("Vou ouvir essa voz"), "oferece o contrato") eq(d.me.attrs.Dialog, true, "os avisos do mapa param")
 for _, b in d.buttons(function(_, g) return g.Name == "Story" end) do is(b.Size.Y.Offset >= 44, "botão com 44 ou mais: " .. d.textOf(b)) end
-d.click(d.findBtn("Posso ajudar")) run(0.02)
-eq(d.findBtn("Aceitar contrato"), nil, "depois do toque os outros botões apagam até a resposta")
+is(d.said("Aceitar contrato"), "embaixo, o que o botão faz")
+d.click(d.findBtn("Sente falta dos peixes")) run(0.02)
+eq(d.findBtn("Vou ouvir essa voz"), nil, "depois do toque os outros botões apagam até a resposta")
 run(0.8)
 is(d.said("carta de Água"), "ela pede a carta") d.click(d.findBtn("Pode deixar")) run(0.8)
 is(d.me.slot.friendship.mara.quest, "pedido aceito")
@@ -75,13 +76,13 @@ local done, took = wait(d.free, 30) is(done, "a cena acaba e devolve tudo") prin
 eq(d.me.slot.friendship.mara.claimed, 1, "nível 1")
 
 print("== pular a cena")
-run(1) d.me.slot.friendship.mara.claimed = 0 d.talk("mara") d.click(d.findBtn("Posso ajudar")) run(0.6) d.click(d.findBtn("Pode deixar")) run(0.6)
+run(1) d.me.slot.friendship.mara.claimed = 0 d.talk("mara") d.click(d.findBtn("Sente falta dos peixes")) run(0.6) d.click(d.findBtn("Pode deixar")) run(0.6)
 d.click(d.findBtn("Contar a novidade")) run(1.2) d.click(d.findBtn("^Pular"))
 is((wait(d.free, 3)), "Pular solta em menos de 3 s")
 
 print("== o dado: 20 com cena, epílogo e carta, um de cada vez")
 ready(d.me, "lagoa") d.G.Data.push(d.me) d.near(d.me, "mara") d.talk("mara")
-is(d.said("d20: 12 ou mais"), "o alvo está no botão") is(d.said("Talentos de Espírito"), "e de onde viria o bônus")
+is(d.said("^12%+$"), "o alvo do dado está no botão, numa peça só dele") is(d.said("Talentos de Espírito"), "e de onde viria o bônus")
 d.dice = { 20 }
 d.click(d.findBtn("Conversar e libertar")) run(1.5) is(not d.said("prende a respiração"), "a cena não conta o resultado antes do dado")
 wait(function() return d.said("prende a respiração") end, 8) is(d.said("prende a respiração"), "cena do 20") is(not d.said("O Eco mergulhou"), "o fim espera a cena")

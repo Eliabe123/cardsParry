@@ -1,0 +1,195 @@
+--!nocheck
+-- Obra N1: leitura da luta com o servidor e a tela inteiros. A aula que acende um botão de cada vez, o Selo que não acaba com ela, o Chefe
+-- inteiro entre o painel e os botões em 6 tamanhos de tela, a mensagem do golpe da vez, o Frasco que chama e o "Menos clarão".
+local process = require("@lune/process")
+local V3 = require("@lune/roblox").Vector3
+local A = require("./D_apoio")
+local W, K = A.W, A.K
+local ok, bad = 0, {}
+local d_atual
+local function check(name, cond, extra) if cond then ok += 1 else table.insert(bad, name .. (if extra ~= nil then "  -> " .. tostring(extra) else "")) end end
+local function wait(fn, secs) return W.run(fn or function() return false end, secs) end
+local function peek(d) return d.mod.CombatController.peek() end
+local function novo(o)
+	o = o or {}
+	math.randomseed(o.seed or 4)
+	local d = A.new({ players = { { level = o.level or 8, deck = o.deck or { "brasinha", "zunido", "gotinha" }, past = "cacador", tutorialDone = true } }, w = o.w, h = o.h, touch = o.touch })
+	for k, v in o.settings or {} do d.me.account.settings[k] = v end
+	d.G.Data.push(d.me)
+	wait(nil, 2)
+	return d
+end
+-- espera a próxima vez da pessoa (o estado novo leva um instante para chegar)
+local function vez(d) wait(nil, 0.8) return wait(function() return peek(d).mode == "player" and peek(d).state and not peek(d).state.you.mainDone end, 40) end
+local function luta(d, spec)
+	local spotOf, walk, b = K.arena(d.G), d.spotOf, nil
+	d.spotOf = function(id) return b and spotOf(b)(id) or walk(id) end
+	b = d.G.C.begin({ d.me }, spec)
+	vez(d)
+	return b
+end
+local function erros(name) for _, e in A.errors(d_atual) do table.insert(bad, name .. " ERRO " .. e) end table.clear(K.errors) end
+local BOTOES = { "attack", "cards", "aim", "tactic", "flask", "seal", "overdrive" }
+local function acesos(d) local t = {} for _, n in BOTOES do local b = peek(d).els["b_" .. n] if b.Visible then table.insert(t, n) end end return table.concat(t, " ") end
+
+-- ===== primeira aula =====
+do
+	local d = novo({ level = 1, deck = { "brasinha" } }) d_atual = d
+	d.me.slot.firstCaptureDone = false d.me.slot.seals = 10
+	local b = luta(d, { kind = "mob", species = "pluma", level = 1, firstStrike = true, tutorial = true })
+	check("aula, 1º turno: só o Atacar", acesos(d) == "attack", acesos(d))
+	check("aula: sem Estilo e Turno", peek(d).els.tl.Visible == false)
+	d.press("Seal") d.G.handlers.CombatAction(d.me, { action = "Seal", battleId = b.id }) wait(nil, 0.5)
+	check("aula: o Selo no 1º turno não gasta nem prende", not b.done and d.me.slot.seals == 10 and b.captured == nil, d.me.slot.seals)
+	d.press("Cards") d.press("Tactic") d.press("Aim") wait(nil, 0.4)
+	check("aula: tecla de botão escondido não faz nada", peek(d).menu == "main" and b.phase == "player", peek(d).menu)
+	d.Net.on("CombatEnemyPatternSeed", function(s) if s.nonce == "" then return end for _, h in s.hits do W.delay((h.ImpactMs - 70) / 1000, function() d.press(if b.wave == 1 then "Dodge" else "Parry") end) end end)
+	for _ = 1, 8 do if b.wave == 2 then break end vez(d) d.press("Attack") wait(function() return b.phase ~= "player" end, 5) wait(function() return b.phase == "player" end, 20) end
+	vez(d) wait(nil, 0.3)
+	check("aula, 2º inimigo: ainda só o Atacar", b.wave == 2 and acesos(d) == "attack", acesos(d))
+	b.enemy.maxHp = 9000 b.enemy.hp = 9000
+	d.G.handlers.CombatAction(d.me, { action = "Seal", battleId = b.id }) wait(nil, 0.5)
+	check("aula, 2º inimigo inteiro: o Selo ainda não abre", not b.done and d.me.slot.seals == 10)
+	d.press("Attack") wait(function() return b.phase ~= "player" end, 5) vez(d) wait(nil, 0.3)
+	check("aula: depois do Parry as Cartas estreiam", acesos(d) == "attack cards", acesos(d))
+	b.byUser[d.me.UserId].hp = 30 b.enemy.broken = true b.enemy.breakSkips = 3 d.press("Attack") vez(d) wait(nil, 0.3)
+	check("aula: quebrou, o Selo estreia; vida baixa, o Frasco também", acesos(d) == "attack cards flask seal", acesos(d))
+	d.press("Seal") wait(function() return b.done end, 10)
+	check("aula: o Selo prende o 2º", b.captured ~= nil and b.captured[d.me.UserId].species == "pluma")
+	erros("aula")
+	d = novo({ level = 8 }) d_atual = d
+	luta(d, { kind = "mob", species = "pluma", level = 1, lesson = true })
+	check("aula refeita na fogueira: nada se esconde", #acesos(d):split(" ") == #BOTOES and peek(d).els.tl.Visible ~= false, acesos(d))
+	d.G.C.leave(d.me) erros("aula refeita")
+end
+-- ===== o Chefe inteiro à vista, com o aviso, em qualquer tela =====
+for _, tela in { { 667, 375 }, { 812, 375 }, { 1067, 600 }, { 1280, 720 }, { 1920, 1080 }, { 1024, 768 } } do
+	for _, id in { "boss1", "boss2", "boss3" } do
+		local d = novo({ level = 14, w = tela[1], h = tela[2], touch = tela[1] < 900 }) d_atual = d
+		local b = luta(d, { kind = "boss", bossId = id, level = 9 })
+		wait(nil, 10)
+		b.byUser[d.me.UserId].hp = 99999
+		local part
+		for _, x in d.ws:GetDescendants() do if x.ClassName == "BillboardGui" and x.Size.X.Scale > 20 and x.Name ~= "Leaving" and x.Parent.Name ~= "PixelFx" then part = x.Parent end end
+		local size = d.G.C.battleOf(d.me).enemy.scale * 5.6
+		local seed, t0
+		d.Net.on("CombatEnemyPatternSeed", function(s) seed, t0 = s, W.clock end)
+		local nome = ("%s em %dx%d"):format(id, tela[1], tela[2])
+		local pior, baixo, lado, carta = 1e9, -1e9, 1e9, 1e9
+		local function mede(golpe)
+			local e = peek(d).els
+			local sc = e.top.Parent.Parent:FindFirstChildOfClass("UIScale").Scale
+			local painel, botoes = (6 + e.topH) * sc, tela[2] - 110 * sc
+			local c = part.Position + V3.new(0, size * 0.28, 0)
+			local alto = d.cam:WorldToViewportPoint(c + V3.new(0, size * (if golpe then 0.5 else 0.49), 0))
+			local pe = d.cam:WorldToViewportPoint(c - V3.new(0, size * 0.49, 0))
+			pior, baixo = math.min(pior, alto.Y - painel), math.max(baixo, pe.Y - botoes)
+			local eu = d.spotOf(d.me.UserId)
+			lado = math.min(lado, d.cam:WorldToViewportPoint(eu - V3.new(3, 0, 0)).X)
+			-- a carta (5,5 studs à frente da pessoa, 2,2 de meia largura) não fica atrás do Chefe na hora do bote
+			carta = math.min(carta, (part.Position.X - size * 0.42) - (eu.X + 5.5 - 0.6))
+		end
+		mede()
+		d.press("Attack") wait(function() return seed ~= nil end, 10)
+		for _, h in seed.hits do
+			for _, at in { h.CueMs + 420, h.ImpactMs - 100, h.ImpactMs + 60 } do wait(function() return (W.clock - t0) * 1000 >= at end, 20) mede(true) end
+		end
+		check(nome .. ": a cabeça e o aviso ficam abaixo do painel", pior >= -1, ("%.0f px"):format(pior))
+		check(nome .. ": o pé fica acima dos botões", baixo <= 3, ("%.0f px"):format(baixo))
+		check(nome .. ": o Treinador e a carta à vista", lado > 0 and carta > 0, ("%.0f px, %.1f studs"):format(lado, carta))
+		d.G.C.leave(d.me) erros(nome)
+	end
+end
+-- ===== em grupo de 4 o Chefe também aparece inteiro, e ninguém sai da tela =====
+for _, tela in { { 667, 375 }, { 1920, 1080 } } do
+	for _, id in { "boss1", "boss2", "boss3" } do
+		math.randomseed(4)
+		local ps = {}
+		for i = 1, 4 do ps[i] = { level = 14, deck = { "brasinha", "zunido", "gotinha" }, past = "cacador", tutorialDone = true } end
+		local d = A.new({ players = ps, w = tela[1], h = tela[2], touch = tela[1] < 900 }) d_atual = d
+		wait(nil, 2)
+		local spotOf, b = K.arena(d.G), nil
+		d.spotOf = function(uid) return b and spotOf(b)(uid) or V3.new(0, 4, 0) end
+		b = d.G.C.begin(d.all, { kind = "boss", bossId = id, level = 9 })
+		vez(d) wait(nil, 10)
+		for _, p in d.all do b.byUser[p.UserId].hp = 99999 end
+		local seed, t0
+		d.Net.on("CombatEnemyPatternSeed", function(s) if not seed then seed, t0 = s, W.clock end end)
+		local size = b.enemy.scale * 5.6
+		local e = peek(d).els
+		local sc = e.top.Parent.Parent:FindFirstChildOfClass("UIScale").Scale
+		local alto, lado = 1e9, 1e9
+		local part
+		for _, x in d.ws:GetDescendants() do if x.ClassName == "BillboardGui" and x.Size.X.Scale > 20 and x.Name ~= "Leaving" and x.Parent.Name ~= "PixelFx" then part = x.Parent end end
+		local function mede()
+			local c = part.Position + V3.new(0, size * 0.77, 0)
+			alto = math.min(alto, d.cam:WorldToViewportPoint(c).Y - (6 + e.topH) * sc)
+			for _, p in d.all do lado = math.min(lado, d.cam:WorldToViewportPoint(d.spotOf(p.UserId) - V3.new(1.8, 0, 0)).X) end
+		end
+		mede()
+		for _, p in d.all do d.G.handlers.CombatAction(p, { action = "Basic", battleId = b.id }) end
+		wait(function() return seed ~= nil end, 20)
+		if seed then for _, h in seed.hits do for _, at in { h.CueMs + 420, h.ImpactMs - 100, h.ImpactMs + 60 } do wait(function() return (W.clock - t0) * 1000 >= at end, 20) mede() end end end
+		local nome = ("grupo de 4, %s em %dx%d"):format(id, tela[1], tela[2])
+		check(nome .. ": houve golpe", seed ~= nil)
+		check(nome .. ": a cabeça e o aviso ficam abaixo do painel", alto >= -1, ("%.0f px"):format(alto))
+		check(nome .. ": os 4 Treinadores à vista", lado >= 0, ("%.0f px"):format(lado))
+		for _, p in d.all do d.G.C.leave(p) end erros(nome)
+	end
+end
+-- ===== a mensagem é sempre a do golpe da vez; golpe segurado e finta são ditos duas vezes =====
+do
+	local d = novo({ level = 9 }) d_atual = d
+	local b = luta(d, { kind = "boss", bossId = "boss2", level = 9 })
+	local me = b.byUser[d.me.UserId]
+	local E = b.enemy.def
+	local velhos, fases = E.combos, E.phases
+	E.combos, E.phases = { { { gap = 900, kind = "Normal" }, { gap = 700, kind = "Delayed", delay = 400 }, { gap = 800, kind = "Normal", fake = 450 }, { gap = 700, kind = "Normal" } } }, { { below = 1, combos = { 1 } } }
+	local seed, t0
+	d.Net.on("CombatEnemyPatternSeed", function(s) seed, t0 = s, W.clock end)
+	local function em(at) wait(function() return (W.clock - t0) * 1000 >= at end, 20) end
+	local function diz() local e = peek(d).els return e.banner.Text, e.hint.Text end
+	for volta = 1, 3 do
+		me.hp, b.enemy.hp = me.maxHp, b.enemy.maxHp
+		vez(d) wait(nil, 0.4) seed = nil d.press("Attack") wait(function() return seed ~= nil end, 10)
+		local h = seed.hits
+		em(h[1].ImpactMs - 70) d.press("Parry") wait(nil, 0.1)
+		check("Parry dito na hora", diz():find("PARRY") ~= nil, diz())
+		em(h[2].CueMs + 120)
+		local a, sub = diz()
+		if volta <= 2 then check("golpe segurado explicado", a == "SEGUROU!" and sub:find("laranja") ~= nil, a) else check("na 3ª vez já não explica: só DEFENDA!", a == "DEFENDA!" and sub == "", a) end
+		em(h[2].ImpactMs - 200)
+		if volta <= 2 then check("o JÁ! vem com o clarão, e não antes", diz() == "JÁ!", diz()) end
+		em(h[3].FakeAtMs + h[3].FakeLenMs + 60)
+		if volta <= 2 then check("finta explicada", diz() == "FINTA!", diz()) end
+		em(h[4].CueMs + 120)
+		check("golpe seguinte: DEFENDA! de novo", diz() == "DEFENDA!", diz())
+	end
+	E.combos, E.phases = velhos, fases
+	-- vida baixa: o Frasco fica dourado e a linha pequena explica, até a pessoa beber uma vez
+	vez(d) me.hp = math.floor(me.maxHp * 0.3) d.G.handlers.CombatAction(d.me, { action = "Aim", battleId = b.id }) wait(nil, 0.5)
+	local e = peek(d).els
+	check("vida baixa: o Frasco chama", e.b_flask:GetAttribute("Gold") == true and e.hint.Text:find("Frasco") ~= nil, e.hint.Text)
+	d.press("Flask") wait(nil, 0.8)
+	check("bebeu: não gasta o turno, e a dica não volta", b.phase == "player" and me.mainDone == false and d.me.slot.flags.usedFlask == true and e.b_flask:GetAttribute("Gold") == nil and not e.hint.Text:find("Frasco"), e.hint.Text)
+	d.G.C.leave(d.me) erros("mensagens")
+end
+-- ===== "Menos clarão" vale para o corpo do inimigo; sem ela, o Chefe clareia menos que uma criatura pequena =====
+do
+	local d = novo({ level = 9, settings = { reducedFlash = true } }) d_atual = d
+	luta(d, { kind = "mob", species = "pluma", level = 5 })
+	local An = d.req(d.top.Lib.SpriteAnimator)
+	check("Menos clarão liga na luta", An.calm == true)
+	local brancos = 0
+	for _, a in An.all() do a:flash(1) if a.flashing then brancos += 1 end end
+	check("nenhum corpo fica branco", brancos == 0, brancos)
+	d.G.C.leave(d.me)
+	local Gen = d.req(d.top.Lib.SpriteGen)
+	local function soma(big) local s = 0 for _, c in Gen.palette({ kind = "creature", species = "forjao", big = big }, true) do s += c.R + c.G + c.B end return s end
+	local base = 0 for _, c in Gen.palette({ kind = "creature", species = "forjao" }) do base += c.R + c.G + c.B end
+	check("no Chefe o clarão existe, e é mais fraco", soma(true) > base + 1 and soma(true) < soma(false), ("%.1f %.1f %.1f"):format(base, soma(true), soma(false)))
+	erros("clarão")
+end
+for _, m in bad do print("FALHOU  " .. m) end
+print(("N1 luta: %d ok, %d falhas"):format(ok, #bad))
+if #bad > 0 then process.exit(1) end

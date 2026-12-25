@@ -46,18 +46,49 @@ for _, id in { "pond", "ruins_fire", "hill", "forest", "meadow", "lair", "villag
 end
 attrs.Cinema = true run(6) check(M.where() == "camp", "filme toca a fogueira") attrs.Cinema = nil run(6) check(M.where() == "village", "e volta ao lugar")
 local function bass(mood, who, stage)
-	M.set(mood, who) M.setStage(stage or 1) M.setRank(6) M.setLife(0.2) run(1) local t = now run(6) local s, n = 0, 0
-	for _, p in plays do if p.t >= t and p.n == "bass" then s += p.v n += 1 end end
+	M.set(mood, who) M.setStage(stage or 1) M.setRank(6) M.setLife(0.2) run(1) local t = now run(if mood == "boss" then 22 else 6) local s, n, deep = 0, 0, 99
+	for _, p in plays do if p.t >= t and p.n == "bass" then s += p.v n += 1 deep = math.min(deep, p.v) end end
 	M.setDefense(true) run(3) M.setDefense(false) M.setLife(1) M.set("world")
-	return s / n, n
+	return s / n, n, deep -- a nota mais grave da volta inteira: as partes têm acordes diferentes, a média não serve para comparar o tom
 end
 local fire, water = bass("battle", "Fire"), bass("battle", "Water")
 check(math.abs(fire - water) > 0.02, "duas músicas de luta")
 local last = 0
 for _, who in { "tocaia", "forjao", "ventania" } do
-	local p1, n1 = bass("boss", who, 1) local p3 = bass("boss", who, 3)
+	local _, n1, p1 = bass("boss", who, 1) local _, _, p3 = bass("boss", who, 3)
 	check(p3 > p1 * 1.15, who .. " sobe na última fase") check(p1 > last, who .. " tem tom próprio") last = p1
-	print(("%s: baixo %.2f, %d notas em 6 s; fase 3 %.2f"):format(who, p1, n1, p3))
+	print(("%s: baixo %.2f, %d notas em 22 s; fase 3 %.2f"):format(who, p1, n1, p3))
+end
+-- a parte da fase entra no começo e reveza com o tema. A melodia de cada parte é outra: compara os sinos com a partitura
+do
+	local BARS = { [1] = { "boss", "boss" }, [2] = { "boss2", "boss" }, [3] = { "boss3", "boss" } }
+	local function first(name, stage) -- as 6 primeiras notas da partitura, no tom do Forjão
+		local out, s = {}, Songs[name]
+		for i = 0, s.bars * 8 - 1 do local m = s.melody[i] if m and #out < 6 then table.insert(out, m.midi + (stage - 1) * 2) end end
+		return table.concat(out, " ")
+	end
+	local function heard(t) -- a melodia sai em dupla no mesmo instante: sino e madeira. Só os sinos com madeira junto
+		local out = {}
+		for i, p in plays do if p.t > t and p.n == "bell" and #out < 6 then table.insert(out, math.floor(69 + 12 * math.log(p.v * 919 / 440, 2) + 0.5)) end end
+		return table.concat(out, " ")
+	end
+	M.set("boss", "forjao") M.setStage(1) M.setRank(1) M.setLife(1) run(3)
+	for stage = 2, 3 do
+		local s = Songs["boss" .. stage]
+		local t = now M.setStage(stage) run(5)
+		check(heard(t) == first(BARS[stage][1], stage), ("fase %d não começou com a parte dela: %s"):format(stage, heard(t)))
+		local lap = s.bars * 8 * s.step * (1 - 0.06 * (stage - 1))
+		run(lap - 5 + 0.3) t = now - 0.35 run(5)
+		check(heard(t) == first(BARS[stage][2], stage), ("fase %d: a volta seguinte devia ser o tema: %s"):format(stage, heard(t)))
+	end
+	M.set("world") M.setStage(1)
+	-- virada: sair da vida baixa traz a oitava de cima por 4 compassos, e só uma vez
+	local function count(sec) local t = now run(sec) return since(t, "bell") end
+	M.set("battle", "Fire") M.setLife(0.2) run(1) M.setLife(0.25) local quiet = count(4) M.setLife(0.5) local loud = count(4) run(4) M.setLife(0.6) local after = count(4)
+	check(loud > quiet * 1.4 and after < loud, ("virada: %d sinos antes, %d nela, %d depois"):format(quiet, loud, after))
+	M.set("world") M.set("battle", "Fire") after = count(6.88)
+	M.setLife(0.2) M.setLife(0) M.setLife(1) M.set("world") M.set("battle", "Fire") check(count(6.88) == after, "cair e começar outra luta não é virada")
+	M.set("world")
 end
 for _, v in { "victory", "defeat" } do M.set(v) run(Songs[v].bars * 8 * Songs[v].step + 1) check(M.get() == "world", v .. " volta para o mundo") end
 local lo, hi = {}, {}

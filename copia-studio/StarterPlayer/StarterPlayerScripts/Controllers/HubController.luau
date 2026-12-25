@@ -25,21 +25,25 @@ local Unlocks = require(RS.Shared.Logic.Unlocks)
 local DataC = require(script.Parent.DataController)
 local Intro = require(script.Parent.IntroController)
 local WorldCamera = require(script.Parent.WorldCamera)
+local Sense = require(Lib.WorldSense)
+local W = require(RS.Shared.Configs.World)
 local T, L = UI.T, K.L
 local lp = Players.LocalPlayer
 local H = {}
 
 local WIN_W, WIN_H, RAIL = 614, 330, 108
+local BODY = UDim2.fromOffset(6, 6) -- a página, dentro do recorte por onde ela desliza
 local HEAD = 50 -- faixa do título. No celular os botões do Roblox ficam em cima dela, e nada nosso pode ficar embaixo deles
 local WAIT = 4 -- segundos: resposta que não veio não segura botão nenhum
 local gui: ScreenGui
 local win: Frame
+local clip: Frame
 local body: Frame
 local title: TextLabel
 local chips: { TextLabel } = {}
 local levelChip: { GuiObject } = {} -- estrela e nível: saem quando a faixa está apertada
 local tabBtns: { [string]: TextButton } = {}
-local menuBtn: TextButton? = nil -- some enquanto a janela está aberta (em celular estreito cobria o X)
+local menuBtn: TextButton? = nil -- sai pelo alto enquanto a janela está aberta (em celular estreito cobria o X)
 local menuBadge: Frame? = nil
 local open = false
 local tab = "camp"
@@ -125,6 +129,26 @@ local function ask(id: string, remote: string, data: any)
 	end)
 end
 
+-- ===== Onde a pessoa está =====
+-- As mesmas contas do servidor (Core/Fires e TrainerService), um passo mais apertadas: o que aceso aqui, lá também vale.
+local STALL = Vector3.new(24, 0, -14)
+local near = { fire = false, stall = false, name = "", dist = 0 }
+local function measure(): boolean
+	local r = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not r then return false end
+	local at = r.Position
+	local best, name = math.huge, ""
+	for _, f in W.Fires do
+		local d = (f.pos + Vector3.yAxis - at).Magnitude
+		if d < best then best, name = d, Text.pick(f.name) end
+	end
+	local fire = best <= 15 or lp:GetAttribute("Resting") ~= nil
+	local stall = (Vector3.new(at.X, 0, at.Z) - STALL).Magnitude <= 19 or (Sense.npc("brasa") - at).Magnitude <= 13
+	local changed = fire ~= near.fire or stall ~= near.stall
+	near = { fire = fire, stall = stall, name = name, dist = math.floor(best * 0.28 + 0.5) }
+	return changed
+end
+
 -- ===== Desenho =====
 local invite: Frame? = nil
 local inviteNo = 0
@@ -132,15 +156,33 @@ local inviteNo = 0
 local function placeInvite()
 	if invite then invite.Visible = not busy() and not (open and tab == "party") end
 end
-local function slide(down: boolean)
-	-- a página nova chega do lado para onde o dedo foi
-	body.Position = UDim2.fromOffset(RAIL + 6, 54 + (if down then 14 else -14))
-	UI.tween(body, 0.16, { Position = UDim2.fromOffset(RAIL + 6, 54) })
+local function showBtn()
+	local b = menuBtn
+	if not b then return end
+	local on = not open and not busy() and not talking()
+	b.Active = on -- saindo, ele já não aceita toque
+	UI.show(b, on, UDim2.new(1, -108, 0, 8), UDim2.fromOffset(0, -64), busy())
 end
-local function mark(b: Instance, on: boolean, pos: UDim2)
+-- vira a página: a velha sai empurrada pela nova, que chega do lado para onde o dedo foi. Chamar antes de draw()
+local function turn(dx: number, dy: number)
+	Sfx.play("page")
+	-- digitando, draw() não redesenha: a caixa solta o teclado antes
+	local box = UserInputService:GetFocusedTextBox()
+	if box and box:IsDescendantOf(body) then box:ReleaseFocus() end
+	local far = UDim2.fromOffset(dx * (clip.Size.X.Offset + 4), dy * (clip.Size.Y.Offset + 4))
+	-- quem sai são as próprias peças, sem função: copiar tudo pesaria no celular
+	local old = UI.frame(clip, { Name = "Leaving", Size = body.Size, Position = BODY, BackgroundTransparency = 1, Interactable = false })
+	for _, c in body:GetChildren() do c.Parent = old end
+	UI.tween(old, UI.IN, { Position = BODY - far }).Completed:Once(function() old:Destroy() end)
+	UI.enter(body, far, nil, nil, BODY)
+end
+-- dentro de uma carta ou espécie?
+local function inside(): boolean return mem.card ~= nil or mem.species ~= nil end
+local deep = false -- como estava no último desenho
+local function mark(b: Instance, on: boolean, pos: UDim2?)
 	local old = b:FindFirstChild("Badge")
 	if old then old:Destroy() end
-	if on then K.badge(b, pos, 12) end
+	if on then K.dot(b, pos) end
 end
 local function rail(s: any)
 	local tabs = Rules.tabs(s, Flags.isOn)
@@ -163,7 +205,7 @@ local function rail(s: any)
 		b.BackgroundColor3 = if id == tab then K.Pick else T.panel2
 		UI.gold(b, id == tab)
 		if id == tab then title.Text = b.Text end
-		mark(b, hot[id] == true, UDim2.new(1, -44, 0, -5))
+		mark(b, hot[id] == true)
 	end
 	-- Talento esperando ou convite na mesa: a aba avisa com uma estrela
 	for id, on in { trainer = Trainer.waiting(s) and not hot.trainer, party = info.invite ~= nil } :: { [string]: boolean } do
@@ -191,12 +233,15 @@ draw = function()
 		return
 	end
 	tab = Rules.settle(Rules.tabs(s, Flags.isOn), tab)
+	measure()
 	for _, c in body:GetChildren() do c:Destroy() end
 	K.begin(body, tab)
 	local c: K.Ctx
 	c = {
 		body = body, slot = s, account = DataC.account(), settings = DataC.settings(), now = H.now(), page = pageAt[tab], mem = mem, info = info,
-		on = Flags.isOn,
+		on = Flags.isOn, near = near,
+		-- a seta do mapa (WorldHud) lê este recado
+		way = function(to) H.toggle(false) lp:SetAttribute("Way", to) end,
 		open = function(key) return Rules.open(s, key, Flags.isOn) end,
 		look = function(key) return look(s, key) end,
 		fresh = function(key) return isFresh(s, key) or showing[key] == true end,
@@ -205,11 +250,17 @@ draw = function()
 		go = function(t, p)
 			local same = t == tab and p == pageAt[t]
 			if not same then table.clear(showing) end
+			-- entrar numa carta vai para a direita, voltar vem da esquerda; entre páginas, o lado é o do botão
+			local dx = 1
+			if deep ~= inside() then dx = if deep then -1 else 1
+			else
+				local to, from = body:FindFirstChild("Page_" .. (p or "")) :: GuiObject?, body:FindFirstChild("Page_" .. (pageAt[t] or "")) :: GuiObject?
+				if to and from and to.Position.X.Offset < from.Position.X.Offset then dx = -1 end
+			end
 			tab = t
 			pageAt[t] = p
-			Sfx.play("page")
+			turn(dx, 0)
 			draw()
-			slide(true)
 		end,
 	}
 	-- página pedida que não existe (mais) cai na primeira
@@ -221,6 +272,7 @@ draw = function()
 		pageAt[tab] = c.page
 	end
 	DRAW[tab](c)
+	deep = inside()
 	rail(s) -- por último: a página pode ter acabado de marcar uma novidade como vista
 	chips[1].Text, chips[2].Text, chips[3].Text = Text.get("lv") .. " " .. s.trainer.level, Text.num(s.gold), Text.num(s.seals)
 end
@@ -232,6 +284,7 @@ end
 
 -- lugar da janela: no meio. Descansando numa tela com espaço, ela encosta à direita ou embaixo e a roda da fogueira
 -- aparece inteira no resto (WorldCamera.free). No celular a roda aparece inteira ao fechar.
+local strayed = false -- abriu em Cartas só porque a fogueira estava longe
 local GAP, RING_W, RING_H = 12, 20, 13 -- a roda, em passos
 local function place(): UDim2
 	local sc = gui:FindFirstChildOfClass("UIScale")
@@ -260,19 +313,29 @@ local function place(): UDim2
 	for _, o in levelChip do o.Visible = not tight end
 	return UDim2.fromOffset(x, y)
 end
-function H.toggle(v: boolean?)
+function H.toggle(v: boolean?, asked: boolean?)
 	local was = open
 	open = if v == nil then not open else v
-	if was ~= open then Sfx.play(if open then "open" else "close") end
-	if was and not open and not busy() then UI.leave(win, 16) end
+	if open and not was and not asked then
+		-- longe da fogueira a aba dela não tem o que fazer: o Menu abre nas Cartas, e volta à fogueira quando a pessoa volta
+		measure()
+		if tab == "camp" and not near.fire then tab, strayed = "cards", true
+		elseif strayed and near.fire and tab == "cards" then tab, strayed = "camp", false end
+	end
+	-- a janela sobe de baixo da tela e volta para lá
+	local down = UDim2.fromOffset(0, UI.view(gui).Y - win.Position.Y.Offset + 10)
+	if was and not open then
+		if busy() then Sfx.play("close") else UI.leave(win, down, nil, "close") end
+	end
 	win.Visible = open
 	lp:SetAttribute("MenuOpen", if open then true else nil)
-	if menuBtn then menuBtn.Visible = not open and not busy() and not talking() end
+	showBtn()
 	table.clear(showing)
 	if open then
-		local at = place()
-		win.Position = at + UDim2.fromOffset(0, 14)
-		UI.tween(win, 0.18, { Position = at })
+		if not was then
+			local at = place()
+			UI.enter(win, UDim2.fromOffset(0, UI.view(gui).Y - at.Y.Offset + 10), "open", nil, at)
+		end
 		draw()
 	else
 		WorldCamera.free = nil
@@ -293,7 +356,16 @@ function H.openTab(t: string)
 	else return end
 	mem.card, mem.species = nil, nil
 	table.clear(showing)
-	if open then draw() else H.toggle(true) end
+	if open then
+		turn(0, 1)
+		draw()
+	else H.toggle(true, true) end
+end
+-- um passo para trás dentro da carta ou da espécie
+local function stepBack()
+	mem.card, mem.species = nil, nil
+	turn(-1, 0)
+	draw()
 end
 
 -- ===== Convite para o grupo =====
@@ -301,7 +373,7 @@ local function closeInvite()
 	local f = invite
 	if not f then return end
 	invite = nil
-	if f.Visible then UI.leave(f, -14) end
+	if f.Visible then UI.leave(f, -165, UI.IN, "close") end
 	f:Destroy()
 end
 local function answer(accept: boolean)
@@ -323,16 +395,17 @@ local function showInvite(from: string, secs: number?)
 	local mine = inviteNo
 	info.invite = from
 	local pad = Input.mode() == "pad"
-	local f = UI.panel(gui, { Size = UDim2.fromOffset(300, if pad then 74 else 98), Position = UDim2.new(0.5, -150, 0, 36), ZIndex = 20 })
+	-- como os avisos, ela desvia do painel do objetivo em tela estreita
+	local f = UI.panel(gui, { Size = UDim2.fromOffset(300, if pad then 74 else 98), Position = UDim2.new(0.5, UI.shift(gui, 300) - 150, 0, 60), ZIndex = 20 })
 	invite = f
-	placeInvite()
 	Sfx.play("good", 0.02, 0.5)
-	UI.tween(f, 0.22, { Position = UDim2.new(0.5, -150, 0, 60) }, Enum.EasingStyle.Back)
+	UI.enter(f, UDim2.fromOffset(0, -180))
+	placeInvite()
 	UI.label(f, from .. L(" chamou você para o grupo.", " invited you to the party."), { Size = UDim2.new(1, -16, 0, 34), Position = UDim2.fromOffset(8, 6), TextSize = 14, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 21 })
 	-- no controle a plaquinha não rouba o direcional de quem está andando: o botão do Menu abre direto no convite
 	if pad then UI.label(f, L(("Aperte %s para responder."):format(Input.keyLabel("Menu")), ("Press %s to answer."):format(Input.keyLabel("Menu"))), { Size = UDim2.new(1, -16, 0, 22), Position = UDim2.fromOffset(8, 44), TextSize = 14, Font = T.fontBold, TextColor3 = T.accent, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 21 })
 	else
-		UI.button(f, L("Aceitar", "Accept"), function() answer(true) end, { Size = UDim2.fromOffset(134, 44), Position = UDim2.fromOffset(10, 46), TextSize = 14, BackgroundColor3 = Color3.fromRGB(40, 96, 62), ZIndex = 21 })
+		UI.main(UI.button(f, L("Aceitar", "Accept"), function() answer(true) end, { Size = UDim2.fromOffset(134, 44), Position = UDim2.fromOffset(10, 46), TextSize = 14, ZIndex = 21 }))
 		UI.button(f, L("Agora não", "Not now"), function() answer(false) end, { Size = UDim2.fromOffset(134, 44), Position = UDim2.fromOffset(156, 46), TextSize = 14, ZIndex = 21 })
 	end
 	-- a plaquinha não fica na frente para sempre: depois dela, o convite espera na aba Grupo até vencer
@@ -362,9 +435,8 @@ function H.start()
 			tab = id
 			mem.card, mem.species = nil, nil
 			table.clear(showing)
+			turn(0, if down then 1 else -1)
 			draw()
-			Sfx.play("page")
-			slide(down)
 		end, { Name = "Tab_" .. id, Size = UDim2.fromOffset(if id == "options" then 44 else RAIL - 8, 44), Position = if id == "options" then UDim2.new(1, -96, 0, 4) else UDim2.fromOffset(6, HEAD), TextSize = 12, Visible = false })
 		if id == "options" then
 			tabBtns[id].TextTransparency = 1
@@ -383,7 +455,8 @@ function H.start()
 		if i == 1 then levelChip = { ic, chips[i] } :: { any } end
 	end
 	UI.button(win, "X", function() H.toggle(false) end, { Size = UDim2.fromOffset(44, 44), Position = UDim2.new(1, -48, 0, 4), TextSize = 16 })
-	body = UI.frame(win, { Name = "Body", Size = UDim2.fromOffset(WIN_W - RAIL - 14, WIN_H - 58), Position = UDim2.fromOffset(RAIL + 6, 54), BackgroundTransparency = 1 })
+	clip = UI.frame(win, { Name = "Clip", Size = UDim2.fromOffset(WIN_W - RAIL - 4, WIN_H - 50), Position = UDim2.fromOffset(RAIL, 48), BackgroundTransparency = 1, ClipsDescendants = true })
+	body = UI.frame(clip, { Name = "Body", Size = UDim2.fromOffset(WIN_W - RAIL - 14, WIN_H - 58), Position = BODY, BackgroundTransparency = 1 })
 	local function toggleIfFree()
 		if busy() or not DataC.slot() or (talking() and not open) then return end
 		if invite and not open and Input.mode() == "pad" then H.openTab("party") else H.toggle() end
@@ -392,7 +465,7 @@ function H.start()
 	Input.onPressed("Cancel", function()
 		if not open or UserInputService:GetFocusedTextBox() then return end
 		-- dentro de uma carta ou espécie, voltar volta um passo
-		if mem.card or mem.species then mem.card, mem.species = nil, nil draw() else H.toggle(false) end
+		if inside() then stepBack() else H.toggle(false) end
 	end)
 	local mb = UI.button(gui, "Menu", toggleIfFree, { Size = UDim2.fromOffset(100, 44), Position = UDim2.new(1, -108, 0, 8), TextSize = 14 })
 	menuBtn = mb
@@ -412,7 +485,7 @@ function H.start()
 		end
 		-- luta, conversa ou votação que chega com o Menu aberto: o Menu sai da frente
 		if open and (b or talking()) then H.toggle(false) end
-		mb.Visible = not b and not open and not talking()
+		showBtn()
 		placeInvite()
 		if not b then task.delay(1.2, tellNew) end
 	end
@@ -421,6 +494,13 @@ function H.start()
 	-- sentou, levantou ou girou a tela: a janela vai para o lugar certo
 	local function settlePlace() if open then UI.tween(win, 0.25, { Position = place() }) end end
 	lp:GetAttributeChangedSignal("Resting"):Connect(settlePlace)
+	-- quem anda com o Menu aberto (no PC dá) vê os botões da fogueira e da banca acenderem e apagarem
+	task.spawn(function()
+		while true do
+			task.wait(0.5)
+			if open and measure() then draw() end
+		end
+	end)
 	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(settlePlace)
 	-- vários avisos de dados no mesmo instante viram um desenho só
 	local later = false
@@ -483,6 +563,7 @@ function H.start()
 		settle(function(id) return not ownReply(id) end)
 		local n = Notices.trainer(d.key, d.extra, DataC.slot())
 		if n then UI.toast(n.text, if n.bad then T.bad else T.good, n.secs) end
+		if d.key == "bought" or d.key == "upgraded" then mem.sold = d.key end -- a Dona Brasa comenta a venda
 		soon()
 	end)
 end

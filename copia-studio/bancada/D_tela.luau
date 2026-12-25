@@ -249,13 +249,13 @@ local function draw(o, buf, px, py)
 	if class == "TextBox" and text == "" then text = o.PlaceholderText or "" end
 	if (class == "TextLabel" or class == "TextButton" or class == "TextBox") and text and text ~= "" and (o.TextTransparency or 0) < 1 then
 		local name = o.Font.Name
-		local size = (if o.TextScaled then math.min(r.h, r.w / math.max(0.1, wide(text, 1, name))) else (o.TextSize or 14) * r.k)
+		local size = (if o.TextScaled then math.min(r.h, r.w / math.max(0.1, wide(text, 1, name)), if child(o, "UITextSizeConstraint") then child(o, "UITextSizeConstraint").MaxTextSize * r.k else math.huge) else (o.TextSize or 14) * r.k)
 		local cut = o.TextTruncate and o.TextTruncate.Name ~= "None" and not o.TextWrapped
 		local align = o.TextXAlignment and o.TextXAlignment.Name or "Center"
 		local s = { ("font:%.2fpx/%.2fpx '%s'"):format(size * font(name).k, size * (o.LineHeight or 1), if FILES[name] then name else "GothamMedium"), "color:" .. css(o.TextColor3, o.TextTransparency), "text-align:" .. align:lower(), "justify-content:" .. JUST[align], "align-items:" .. JUST[o.TextYAlignment and o.TextYAlignment.Name or "Center"] }
 		if not o.TextWrapped then table.insert(s, "white-space:nowrap") end
 		if o.TextStrokeTransparency and o.TextStrokeTransparency < 1 then local c = css(o.TextStrokeColor3 or roblox.Color3.new(), o.TextStrokeTransparency) table.insert(s, ("text-shadow:1px 0 %s,-1px 0 %s,0 1px %s,0 -1px %s"):format(c, c, c, c)) end
-		if stroke and class == "TextLabel" then table.insert(s, ("-webkit-text-stroke:%.1fpx %s;paint-order:stroke fill"):format((stroke.Thickness or 1) * 2 * r.k, css(stroke.Color, stroke.Transparency))) end
+		if stroke and class == "TextLabel" and stroke.Enabled ~= false then table.insert(s, ("-webkit-text-stroke:%.1fpx %s;paint-order:stroke fill"):format((stroke.Thickness or 1) * 2 * r.k, css(stroke.Color, stroke.Transparency))) end
 		table.insert(buf, '<p style="' .. table.concat(s, ";") .. '"><span' .. (if cut then ' class="c"' else "") .. ">" .. esc(text) .. "</span></p>")
 	end
 	for _, c in o:GetChildren() do draw(c, buf, r.x, r.y) end
@@ -278,5 +278,36 @@ function T.html(d, back)
 	for _, x in { 14, 66 } do table.insert(buf, ('<div style="z-index:999;left:%dpx;top:8px;width:44px;height:44px;border-radius:22px;background:rgba(18,18,21,.75)"></div>'):format(x)) end
 	table.insert(buf, '<div style="z-index:998;left:0;top:0;width:200px;height:58px;border:1px dashed rgba(255,80,80,.6);box-sizing:border-box"></div></div>')
 	return table.concat(buf)
+end
+-- O mundo atrás da interface: cada BillboardGui da luta (bonecos, aviso de golpe, números) no lugar e no tamanho em que a câmera o vê.
+-- Devolve o html para o "back" de T.html e a caixa de cada um na tela (T.seen[peça] = { x, y, w, h }).
+function T.world(d, tint)
+	T.rect, T.canvas, T.seen = {}, {}, {}
+	local cam, v = d.cam, d.cam.ViewportSize
+	local tan = math.tan(math.rad(cam.FieldOfView / 2))
+	local list = {}
+	for _, bb in d.ws:GetDescendants() do
+		local part = bb.ClassName == "BillboardGui" and bb.Enabled ~= false and bb.Parent
+		if not part or not part.Position then continue end
+		local off = bb.StudsOffset or roblox.Vector3.new()
+		local at = cam.CFrame:PointToObjectSpace(part.Position) + off
+		if -at.Z > 1 and -at.Z < 120 then table.insert(list, { bb = bb, part = part, at = at }) end
+	end
+	table.sort(list, function(a, b) return a.at.Z < b.at.Z end)
+	local buf = { ("<div style=\"inset:0;background:linear-gradient(%s)\"></div>"):format(tint or "#6d86a8,#c9b79a 45%,#5a5148 60%") }
+	for i, e in list do
+		local z = -e.at.Z
+		local k = v.Y / (2 * z * tan) -- pixels por stud nessa distância
+		local s = e.bb.Size
+		local w, h = s.X.Scale * k + s.X.Offset, s.Y.Scale * k + s.Y.Offset
+		local x, y = v.X / 2 + e.at.X * k - w / 2, v.Y / 2 - e.at.Y * k - h / 2
+		contents(e.bb, x, y, w, h, 1)
+		T.seen[e.part] = { x = x, y = y, w = w, h = h, z = z, bb = e.bb }
+		table.insert(buf, ("<div style=\"inset:0;z-index:%d\">"):format(i))
+		for _, c in e.bb:GetChildren() do draw(c, buf, 0, 0) end
+		table.insert(buf, "</div>")
+	end
+	-- a interface começa por cima de tudo isto
+	return "<div style=\"inset:0;z-index:0\">" .. table.concat(buf) .. "</div>"
 end
 return T

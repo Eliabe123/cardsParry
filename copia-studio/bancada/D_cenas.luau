@@ -2,14 +2,23 @@
 -- Obra D: as cenas que viram foto e passam pela conferência de tamanho e texto.
 -- s(slot, pl) ajusta o save antes de a tela abrir; tab/page = onde o Menu abre; depois = o que tocar; ts = tamanho da letra; en = inglês
 local K2 = require("@lune/roblox").Vector2.new
+local V3 = require("@lune/roblox").Vector3.new
+local BANCA, LONGE = { 24, 3, -8 }, { 0, 3, -60 }
 local function hub(o)
 	return function(A)
+		-- o jogo de mentira não tem raiz: sem isto a chama de pixel se apaga sozinha na foto
+		A.X.K.onNew(function(x)
+			local under = x.IsDescendantOf
+			rawset(x, "IsDescendantOf", function(_, a) if type(a) == "table" and rawget(a, "GetService") then return true end return under(x, a) end)
+		end)
 		local d = A.new({ players = { o.pl or { level = 8, deck = { "brasinha", "bolha", "zunido" }, past = "cacador" }, table.unpack(o.others or {}) }, w = o.w, h = o.h, more = function(G, D) if o.more then o.more(A, G, D) end end })
 		local me = d.me
 		if o.s then o.s(me.slot, me, d) end
 		if o.ts then me.account.settings.textScale = o.ts end
 		if o.en then me.account.settings.language = "en" end
 		d.G.Data.push(me)
+		if o.at then d.go(me, V3(table.unpack(o.at))) end
+		if o.hora then d.RS:SetAttribute("Clock", o.hora) end
 		A.wait(3)
 		d.mod.HubController.openTab(o.tab)
 		A.wait(0.4)
@@ -117,6 +126,18 @@ local function loja(y: number, en: boolean?)
 end
 
 for _, c in {
+	-- onde a pessoa está muda a tela: perto da banca, longe da fogueira
+	{ name = "banca_perto", run = hub({ tab = "shop", s = rico, at = BANCA }) },
+	{ name = "banca_noite", run = hub({ tab = "shop", s = rico, at = { 60, 3, 0 }, hora = 20 }) },
+	{ name = "banca_vendido", run = hub({ tab = "shop", s = rico, at = BANCA, depois = function(A, d) A.tap(d, "^40$") end }) },
+	{ name = "banca_ts", run = hub({ tab = "shop", s = rico, at = BANCA, ts = 1.3 }) },
+	{ name = "banca_longe_ts", run = hub({ tab = "shop", s = rico, ts = 1.3 }) },
+	{ name = "camp_longe", run = hub({ tab = "camp", s = rico, at = LONGE }) },
+	{ name = "camp_ts", run = hub({ tab = "camp", s = rico, ts = 1.3 }) },
+	{ name = "cozinha_longe", run = hub({ tab = "camp", page = "^Cozinha", s = rico, at = LONGE }) },
+	{ name = "dia_longe", run = hub({ tab = "daily", s = rico, at = LONGE }) },
+	{ name = "carta_longe", run = hub({ tab = "cards", s = dono, at = LONGE, depois = function(A, d) A.tap(d, "^Bolha") end }) },
+	{ name = "focus_longe", run = hub({ tab = "cards", s = dono, at = LONGE, depois = function(A, d) A.tap(d, "^Brasinha") A.wait(0.3) A.tap(d, "^Focus") end }) },
 	{ name = "loja_robux", run = loja(1010) },
 	{ name = "loja_chances", run = loja(1230, true) },
 	{ name = "colecao", run = hub({ tab = "cards", s = muitas }) },

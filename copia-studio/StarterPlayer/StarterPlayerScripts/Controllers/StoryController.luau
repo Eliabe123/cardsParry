@@ -11,6 +11,7 @@ local UI = require(Lib.UI)
 local Input = require(Lib.Input)
 local Sfx = require(Lib.Sfx)
 local Animator = require(Lib.SpriteAnimator)
+local Gen = require(Lib.SpriteGen)
 local Die = require(Lib.Die)
 local Icons = require(Lib.Icons)
 local CardReveal = require(Lib.CardReveal)
@@ -25,6 +26,7 @@ local Text = require(RS.Shared.Configs.Text)
 local Flags = require(RS.Shared.Configs.Flags)
 local Rules = require(RS.Shared.Logic.StoryRules)
 local FriendRules = require(RS.Shared.Logic.FriendRules)
+local Places = require(RS.Shared.Configs.World)
 local Data = require(script.Parent.DataController)
 local T = UI.T
 local lp = Players.LocalPlayer
@@ -118,8 +120,7 @@ local function closeDialog(hold: boolean?)
 		holding += 1
 		local my = holding
 		if hold then task.delay(7, function() if my == holding and not staging and not dlg.Visible then WorldCamera.back() end end) else WorldCamera.back() end
-		UI.leave(dlg, 24)
-		Sfx.play("close")
+		UI.leave(dlg, dlg.Size.Y.Offset + 16, nil, "close")
 	end
 	dlg.Visible = false curNpc = "" curSpot = nil
 	mark()
@@ -174,17 +175,9 @@ local function textHeight(s: string): number
 end
 -- uma opção: a escolha, o preço dela e, no dado, de onde vem o bônus
 local function optionRow(o: any, i: number, pick: () -> ()): number
-	local parts = string.split(o.label, "\n")
-	local h = if #parts > 2 then 62 else 44
-	local b = UI.button(dOpts, if #parts > 1 then "" else o.label, pick, { Size = UDim2.new(1, -8, 0, h), TextSize = 14, LayoutOrder = i })
-	if #parts > 1 then
-		local function row(s: string, y: number, size: number, color: Color3, font: Enum.Font)
-			UI.label(b, s, { Size = UDim2.new(1, -16, 0, size + 6), Position = UDim2.fromOffset(8, y), TextSize = size, TextColor3 = color, Font = font, TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
-		end
-		row(parts[1], 3, 14, T.text, T.fontBold)
-		row(parts[2], 22, 12, T.dim, T.font)
-		if parts[3] then row(parts[3], 39, 12, T.accent, T.font) end
-	end
+	local b = UI.button(dOpts, "", pick, { Name = "Opt_" .. o.id, LayoutOrder = i })
+	local h = Vote.face(b, o)
+	b.Size = UDim2.new(1, -8, 0, h)
 	return h
 end
 -- v: ver StoryView no contrato das obras. Sem "friend" não há corações; "answer" é o Remote que recebe a escolha ("close" só fecha).
@@ -224,7 +217,8 @@ local function showView(v: any)
 		local holder = UI.frame(dFace, { Size = UDim2.fromOffset(124, 124), Position = UDim2.new(0.5, -62, 0, 6), BackgroundTransparency = 1 })
 		C.face = Animator.new(holder, { kind = "trainer", appearance = v.app or (n and n.app) or { body = 1, hair = 1, outfit = 1, skin = 1, hairColor = 1 } }):track()
 	end
-	if C.face then C.face:play("talk") end
+	-- o rosto acompanha o que se diz: a fala pode trazer a pose dela (triste, com medo, contente)
+	if C.face then C.face:play(if v.pose and Gen.poses[v.pose] then v.pose else "talk") end
 	for _, c in dOpts:GetChildren() do if c:IsA("GuiButton") then c:Destroy() end end
 	dOpts.CanvasPosition = Vector2.zero
 	local list = 0
@@ -249,9 +243,7 @@ local function showView(v: any)
 	dlg.Size = UDim2.fromOffset(580, h)
 	if fresh then
 		frameTalk(h)
-		dlg.Position = UDim2.new(0.5, 0, 1, 16)
-		Sfx.play("open")
-		UI.tween(dlg, 0.2, { Position = UDim2.new(0.5, 0, 1, -8) })
+		UI.enter(dlg, UDim2.fromOffset(0, h + 16), "open", nil, UDim2.new(0.5, 0, 1, -8))
 	end
 end
 
@@ -407,7 +399,19 @@ function C.marks()
 		e.mark.Visible = txt ~= ""
 	end
 end
--- NPC vivo: anda quando a peça anda, olha para quem chega perto, conversa quando o diálogo está aberto
+-- NPC vivo: anda quando a peça anda, olha para quem chega perto, conversa quando o diálogo está aberto. Parado, faz o que é dele:
+-- de dia trabalha (Mara pesca, Tito escreve, Dona Brasa martela), à noite senta na fogueira com a caneca, de madrugada cochila na porta
+local WORK = { mara = "fish", tito = "write", brasa = "forge" } :: { [string]: string }
+-- para onde cada um fica virado quando trabalha: a água, a trilha e a bigorna
+local FACING = { mara = Places.Pond.center, tito = Vector3.new(0, 0, 46), brasa = Vector3.new(20, 0, -9) } :: { [string]: Vector3 }
+local function duty(id: string, e: any, at: Vector3): (string, Vector3?)
+	local doing, home = e.spot:GetAttribute("Doing"), (Places.Npcs :: any)[id]
+	if not home then return "idle", nil end
+	local function there(p: Vector3): boolean return Vector2.new(at.X - p.X, at.Z - p.Z).Magnitude < 1.2 end -- parou no caminho: fica em pé
+	if doing == "fire" then return if there(home.seat) then "rest" else "idle", Places.Fires.village.pos end
+	if doing == "home" then return if there(home.home) and not e.near then "doze" else "idle", nil end
+	return if there(home.pos) then WORK[id] or "idle" else "idle", FACING[id]
+end
 local function animateNpcs(dt: number)
 	local cam = workspace.CurrentCamera
 	local root = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -419,27 +423,39 @@ local function animateNpcs(dt: number)
 		local nxt = cur:Lerp(goal, 1 - math.exp(-9 * dt))
 		local vel = Vector3.new(goal.X - cur.X, 0, goal.Z - cur.Z)
 		if vel.Magnitude < 0.02 and math.abs(goal.Y - cur.Y) < 0.02 then nxt = goal end
-		e.view.Position = nxt
+		if nxt ~= cur then e.view.Position = nxt end
 		if e.mark.Visible then e.mark.Position = UDim2.fromScale(0.3, -0.47 + math.sin(os.clock() * 4) * 0.03) end
 		local right = cam.CFrame.RightVector
+		local function face(p: Vector3)
+			local d = (p - nxt):Dot(right)
+			if math.abs(d) > 1 then e.an:setMirror(d < 0) end
+		end
+		local base = "idle"
 		if vel.Magnitude > 0.15 then
+			e.an:setBase("idle")
 			local d = vel.Unit:Dot(right)
 			if math.abs(d) > 0.2 then e.an:setMirror(d < 0) end
 			e.an.rate = math.clamp((goal - cur).Magnitude * 9 / 7, 0.6, 1.6)
 			e.an:play("walk")
 		else
+			local talking = curNpc == id or speaker == id
+			local at: Vector3? = nil
+			if not talking and not staging then base, at = duty(id, e, nxt) end -- em conversa e em cena, de pé e olhando
+			e.an:setBase(base)
 			if e.an.pose == "walk" then e.an:play("idle") end
 			local to = root and root.Position - nxt
 			local near = to ~= nil and to.Magnitude < 14
-			if near and to then
-				local d = to:Dot(right)
-				if math.abs(d) > 1 then e.an:setMirror(d < 0) end
-				if not e.near and e.an.pose == "idle" then e.an:play("look") end -- percebeu você chegando
-			end
+			if near and not e.near and e.an.pose == base and base ~= "rest" then e.an:play("look") end -- percebeu você chegando
 			e.near = near
-			if curNpc == id or speaker == id then if e.an.pose == "idle" then e.an:play("talk") end
-			elseif e.an.pose == "talk" then e.an:play("idle")
+			if e.an.pose == base and base ~= "idle" then if at then face(at) end
+			elseif near and root then face(root.Position) end
+			if talking then if e.an.pose == "idle" then e.an:play("talk") end
+			elseif e.an.pose == "talk" or (e.an.pose == "sad" and not staging) then e.an:play("idle") -- acabou a conversa: volta ao que fazia
 			elseif os.clock() > e.look then e.look = os.clock() + math.random(6, 14) if e.an.pose == "idle" then e.an:play("look") end end
+		end
+		if id == "mara" and (e.rod ~= base or os.clock() > (e.rodAt or 0)) then -- a vara dela está fincada no cais ou na mão, nunca nas duas
+			e.rod, e.rodAt = base, os.clock() + 2 -- confere de novo: a peça do cais pode ter saído do aparelho e voltado
+			for _, p in CollectionService:GetTagged("MaraRod") do (p :: BasePart).LocalTransparencyModifier = if base == "fish" then 1 else 0 end
 		end
 	end
 end

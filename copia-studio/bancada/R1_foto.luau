@@ -53,7 +53,7 @@ if quer("especial") then
 	local d = novo({ { deck = { "zunido", "tocaia", "bolha" } } })
 	local b = luta(d, { kind = "boss", bossId = "boss2", level = 9 })
 	b.byUser[d.me.UserId].trapIdx = 2
-	b.enemy.def.phases[1].combos = { 6 }
+	b.enemy.def.phases[1].combos, b.enemy.def.phases[1].first = { 6 }, nil
 	press(d, "Attack")
 	wait(function() return peek(d).mode == "defense" end, 10) wait(nil, 0.95)
 	foto(d, "especial_com_armadilha")

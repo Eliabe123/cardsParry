@@ -69,7 +69,12 @@ s.campfire.meal = { id = "tea", untilTime = 1766600000 + math.floor(M.clock) + 6
 tell("mara", 2) X.eq(s.gold, 150, "150 de ouro") X.eq(X.last(A, ana, "CardGift").species, "anzol", "a carta abre em cena")
 s.contracts.lagoa = { state = "done", clues = {}, ending = "capture", doneAt = 0, lateShown = true }
 A.D.giveGear(ana, "relic", "lente", "teste") s.gold = 0
+A.go(ana, at.mara) X.talkTo(A, ana, "mara") X.choose(A, ana, "mara", "friend")
+X.eq(view().text, A.Story.Npcs.mara.quests[3].soonLevel.pt:format(11), "o último pedido dela espera o nível 11, e ela diz")
+X.choose(A, ana, "mara", "friend_yes") X.eq(f("mara").quest, nil, "e não dá para furar a fila")
+s.trainer.level = 11
 ask("mara")
+s.trainer.level = 3 -- quem aceitou antes de o nível mudar termina do mesmo jeito
 local WS = A.Registry().WorldSpawns
 s.firstCaptureDone = false s.seals = 5
 local c = WS.spawnNow("bolha", V3.new(200, 0, 40), 1) A.go(ana, c.part.Position + V3.new(4, 0, 0))
@@ -85,12 +90,14 @@ s.stats.parries = (s.stats.parries or 0) + 6
 tell("tito", 1)
 ask("tito")
 RS:SetAttribute("Night", false) A.go(ana, V3.new(60, 6, 48)) M.runFor(3) X.eq(f("tito").quest.n, 0, "de dia o vento tem vergonha")
-RS:SetAttribute("Night", true) M.runFor(3) X.eq(f("tito").quest.n, 1, "de noite, no morro") X.eq(X.last(A, ana, "Narrator").text, A.Story.Npcs.tito.quests[2].got.pt, "e a pessoa ouve o nome")
-RS:SetAttribute("Night", false)
+A.Lighting.ClockTime = 22 M.runFor(1) RS:SetAttribute("Night", true) M.runFor(3) X.eq(f("tito").quest.n, 1, "de noite, no morro") X.eq(X.last(A, ana, "Narrator").text, A.Story.Npcs.tito.quests[2].got.pt, "e a pessoa ouve o nome")
+A.Lighting.ClockTime = 10 RS:SetAttribute("Night", false)
 local selos = s.seals tell("tito", 2) -- com a obra C, a quinta espécie do Álbum também dá 5 Selos nesta mesma hora
 X.is(s.seals - selos == 5 or s.seals - selos == 10, "5 Selos")
 X.talkTo(A, ana, "tito") X.choose(A, ana, "tito", "friend") X.eq(view().text, A.Story.Npcs.tito.quests[3].soon.pt, "o contrato do Tito vem antes")
 s.contracts.vento = { state = "done", clues = {}, ending = "talk", doneAt = 0, lateShown = true }
+X.choose(A, ana, "tito", "friend") X.eq(view().text, A.Story.Npcs.tito.quests[3].soonLevel.pt:format(9), "depois do contrato, o nível 9")
+s.trainer.level = 9
 ask("tito")
 X.is(win("Fire", "Swift", "brasinha"), "Elite 1") X.eq(f("tito").quest.n, 1, "uma Elite") X.is(X.last(A, ana, "Narrator").text:find("1/2", 1, true), "o jogo mostra quanto falta")
 win("Fire", nil, "brasinha") X.eq(f("tito").quest.n, 1, "criatura comum não conta")
@@ -105,6 +112,9 @@ local fj = A.D.newCard("forjao", { origin = "capture" }) A.D.addCard(ana, fj, "t
 s.vanguard = s.deck[1]
 tell("brasa", 2)
 s.contracts.ruina = { state = "done", clues = {}, ending = "fight", doneAt = 0, lateShown = true }
+A.go(ana, at.brasa) s.trainer.level = 11 X.talkTo(A, ana, "brasa") X.choose(A, ana, "brasa", "friend")
+X.eq(view().text, A.Story.Npcs.brasa.quests[3].soonLevel.pt:format(12), "o da Dona Brasa espera o nível 12")
+s.trainer.level = 12
 ask("brasa")
 s.trainer.weaponLevels[s.trainer.weapon] = 2
 tell("brasa", 3)

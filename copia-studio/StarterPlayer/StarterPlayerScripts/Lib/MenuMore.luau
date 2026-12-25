@@ -12,6 +12,8 @@ local Gear = require(RS.Shared.Configs.Gear)
 local Text = require(RS.Shared.Configs.Text)
 local Settings = require(RS.Shared.Logic.SettingsRules)
 local Trainer = require(script.Parent.MenuTrainer)
+local Story = require(RS.Shared.Configs.Story)
+local WorldRules = require(RS.Shared.Logic.WorldRules)
 local T, L, nm = UI.T, K.L, K.nm
 local M = {}
 local lp = Players.LocalPlayer
@@ -55,15 +57,64 @@ local function passes(c: K.Ctx, l: Instance)
 		if tier and prize then K.fact(l, "seal", L(tier[1] .. ": " .. prize[1], tier[2] .. ": " .. prize[2]), line(r.base) .. L("\nCom o dobro: ", "\nDoubled: ") .. line(r.double)) end
 	end
 end
+-- o que ela diz de trás do balcão: onde está, o que acabou de vender, ou o que acha da sua bolsa
+local function says(c: K.Ctx): string
+	local s = c.slot
+	if not c.near.stall then
+		local clock = RS:GetAttribute("Clock")
+		local place = WorldRules.routine(if type(clock) == "number" then clock else 12)
+		if place == "fire" then return L("De noite eu atendo na fogueira. Tem sopa.", "At night I serve by the campfire. There's soup.") end
+		return L("Daqui eu não jogo nada. Vem até a banca.", "I don't throw things. Come to the stall.")
+	end
+	if c.mem.sold == "upgraded" then return L("Pronto. Se quebrar, foi você.", "Done. If it breaks, that was you.") end
+	if c.mem.sold then return L("Vendido. Devolução, só em sopa.", "Sold. Refunds in soup only.") end
+	if s.gold < B.Economy.Prices.seal then return L("Bolsa vazia? Vai lutar. Eu espero.", "Empty purse? Go fight. I'll wait.") end
+	if s.seals == 0 then return L("Sem Selo você só apanha dela. Leva um.", "With no Seal you just get hit. Take one.") end
+	return L("Olha com o olho. A mão, só com ouro.", "Look with your eyes. Hands cost gold.")
+end
+-- a dona no lugar dela: o toldo em cima, ela atrás do balcão e a fala no papel pregado na madeira
+local STALL_W, STALL_X = 158, 166
+local WOOD, DARK = Color3.fromRGB(122, 76, 52), Color3.fromRGB(78, 46, 40)
+local function keeper(c: K.Ctx)
+	local n = Story.Npcs.brasa
+	local side = UI.frame(c.body, { Name = "Keeper", Size = UDim2.fromOffset(STALL_W, K.H), BackgroundColor3 = Color3.fromRGB(44, 26, 38) })
+	for i = 0, 6 do
+		local red = i % 2 == 0
+		local cloth = UI.frame(side, { Size = UDim2.fromOffset(22, if red then 24 else 20), Position = UDim2.fromOffset(2 + i * 22, 2), BackgroundColor3 = if red then Color3.fromRGB(196, 70, 58) else Color3.fromRGB(240, 222, 190), ZIndex = 4 })
+		UI.frame(cloth, { Size = UDim2.new(1, 0, 0, 4), Position = UDim2.new(0, 0, 1, -4), BackgroundColor3 = Color3.new(), BackgroundTransparency = 0.7, ZIndex = 4 })
+	end
+	local far = not c.near.stall
+	local foot = if far then 54 else 6
+	local text = says(c)
+	local size = K.fs(13)
+	local tall = K.height(text, STALL_W - 28, 13) + 14
+	local desk = K.H - foot - tall - K.fs(13) - 14 -- a altura do balcão
+	-- do avental para baixo fica atrás do balcão; a cabeça encosta embaixo do toldo
+	local art = math.min(176, math.floor((desk - 20) / 0.72))
+	local an = K.sprite(side, { kind = "trainer", appearance = n.app }, art, UDim2.new(0.5, 0, 0, desk - math.floor(art * 0.74)), true)
+	an:play(if far then "look" else "talk")
+	UI.frame(side, { Size = UDim2.new(1, -4, 0, 8), Position = UDim2.fromOffset(2, desk), BackgroundColor3 = WOOD, ZIndex = 5 })
+	UI.frame(side, { Size = UDim2.new(1, -4, 1, -desk - 10), Position = UDim2.fromOffset(2, desk + 8), BackgroundColor3 = DARK, ZIndex = 5 })
+	UI.label(side, n.name, { Size = UDim2.new(1, -8, 0, K.fs(13)), Position = UDim2.fromOffset(4, desk + 12), Font = T.fontPixel, TextSize = math.min(size, 14), TextColor3 = T.accent, TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false, ZIndex = 6, Own = true })
+	local paper = UI.frame(side, { Size = UDim2.fromOffset(STALL_W - 12, tall), Position = UDim2.fromOffset(6, desk + 16 + K.fs(13)), BackgroundColor3 = Color3.fromRGB(240, 226, 198), ZIndex = 6 })
+	UI.px(paper, Color3.fromRGB(196, 170, 130), 2, 6)
+	K.text(paper, text, 8, 7, STALL_W - 28, 13, { TextColor3 = Color3.fromRGB(52, 32, 34), Font = T.fontBold, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 7 })
+	if far then
+		local go = UI.button(side, L("Ver o caminho", "Show the way"), function() c.way("stall") end, { Name = "Go", Size = UDim2.new(1, -12, 0, 48), Position = UDim2.new(0, 6, 1, -54), TextSize = 15, ZIndex = 7 })
+		go:SetAttribute("PadFirst", true)
+		UI.main(go)
+	end
+end
 function M.shop(c: K.Ctx)
 	local s = c.slot
 	local tr = s.trainer
-	local l = K.list(c.body, "", 0, 0, K.W, K.H)
-	local function item(head: string, sub: string, price: number, data: any, owned: boolean?, icon: string?, tone: Color3?)
-		K.row(l, head, sub, if owned then L("Já é seu", "Owned") else tostring(price), function() if not owned then c.ask("buy", "Buy", data) end end, { off = owned or s.gold < price or c.waiting("buy"), coin = not owned, icon = icon, tone = tone })
+	keeper(c)
+	local l = K.list(c.body, "", STALL_X, 0, K.W - STALL_X, K.H)
+	local open = c.near.stall
+	local function item(head: string, sub: string, price: number, data: any, owned: boolean?, icon: string?, tone: Color3?, main: boolean?)
+		K.row(l, head, sub, if owned then L("Já é seu", "Owned") else tostring(price), function() if not owned then c.ask("buy", "Buy", data) end end, { off = owned or not open or s.gold < price or c.waiting("buy"), coin = not owned, icon = icon, tone = tone, bw = 92, main = main })
 	end
-	K.row(l, L("Banca da Dona Brasa", "Dona Brasa's stall"), L("Compre perto dela. De noite ela atende na fogueira.", "Buy next to her. At night she serves by the campfire."), nil, nil, { icon = "shop" })
-	item(L("Carta de Selo", "Seal Card"), L("Captura uma criatura enfraquecida.", "Captures a weakened creature."), B.Economy.Prices.seal, { item = "seal" }, false, "seal")
+	item(L("Carta de Selo", "Seal Card"), L("Captura uma criatura enfraquecida.", "Captures a weakened creature."), B.Economy.Prices.seal, { item = "seal" }, false, "seal", nil, true)
 	local lv = Gear.weaponLevel(tr, tr.weapon)
 	local cost = Gear.UpgradeCosts[lv + 1]
 	if cost then
@@ -72,7 +123,9 @@ function M.shop(c: K.Ctx)
 	else
 		K.row(l, Trainer.weaponName(tr, tr.weapon), L("No máximo. A Dona Brasa não acha mais onde bater.", "Maxed out. Dona Brasa can't find a spot left to hammer."), nil, nil, { icon = tr.weapon })
 	end
-	for _, el in K.Elements do item(L("Óleo de ", "Oil: ") .. nm(Gear.Oils[el]), L(("Sua Mira aplica %s por 3 lutas. Só um óleo por vez."):format(Text.get(el)), ("Your Aim applies %s for 3 fights. One oil at a time."):format(Text.get(el))), B.Economy.Prices.oil, { item = "oil", element = el }, false, "oil", Cards.Elements[el]) end
+	K.section(l, L("ÓLEO: SÓ UM POR VEZ", "OIL: ONE AT A TIME"))
+	for _, el in K.Elements do item(L("Óleo de ", "Oil: ") .. nm(Gear.Oils[el]), L(("Sua Mira aplica %s por 3 lutas."):format(Text.get(el)), ("Your Aim applies %s for 3 fights."):format(Text.get(el))), B.Economy.Prices.oil, { item = "oil", element = el }, false, "oil", Cards.Elements[el]) end
+	K.section(l, L("PARA USAR", "TO WEAR"))
 	for _, id in { "sling", "bow" } do item(nm(Gear.Weapons[id].name), nm(Gear.Weapons[id].desc), B.Economy.Prices[id], { item = id }, s.flags["own_" .. id] == true, id) end
 	-- relíquia só entra na banca quando a pessoa já sabe o que é
 	if c.open("relics") then
@@ -102,7 +155,7 @@ function M.party(c: K.Ctx)
 	-- convite esperando resposta: aqui também dá para responder, inclusive com o controle
 	local inv = c.info.invite
 	if inv then
-		K.row(l, inv .. L(" chamou você!", " invited you!"), L("Quem aceita luta junto.", "Say yes and fight together."), L("Aceitar", "Accept"), function() c.info.answer(true) end, { mark = true, icon = "party" })
+		K.row(l, inv .. L(" chamou você!", " invited you!"), L("Quem aceita luta junto.", "Say yes and fight together."), L("Aceitar", "Accept"), function() c.info.answer(true) end, { main = true, icon = "party" })
 		K.row(l, L("Agora não?", "Not now?"), nil, L("Recusar", "Decline"), function() c.info.answer(false) end, { icon = "back" })
 	end
 	if #party > 1 then
@@ -125,7 +178,7 @@ function M.party(c: K.Ctx)
 	end
 	K.row(l, L("Chamar um amigo", "Invite a friend"), L("Abre a sua lista de amigos do Roblox.", "Opens your Roblox friends list."), L("Chamar", "Invite"), function()
 		task.spawn(function() if not M.inviteFriend() then UI.toast(L("Este aparelho não deixa convidar agora.", "This device can't send invites right now."), T.bad) end end)
-	end, { icon = "plus", mark = #party <= 1 and not inv })
+	end, { icon = "plus", main = #party <= 1 and not inv })
 	local others = 0
 	for _, p in Players:GetPlayers() do
 		if p ~= lp and not M.inParty(party, p) then

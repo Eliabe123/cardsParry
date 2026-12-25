@@ -51,6 +51,29 @@ local function smithy(root: Instance)
 	end
 end
 
+-- onde a Dona Brasa trabalha: bigorna pequena com ferro em brasa, e a panela de sopa que ela faz demais
+local function brasaCorner(root: Instance)
+	local m = K.model(root, "BrasaCorner")
+	local A = K.at(Vector3.new(21, 0.6, -8.2), 12)
+	box(m, A * CFrame.new(0, 0.6, 0), 1.5, 1.2, 1.5, C.woodDark)
+	box(m, A * CFrame.new(0, 1.4, 0), 0.9, 0.5, 0.8, C.iron)
+	box(m, A * CFrame.new(0, 1.85, 0), 2.2, 0.5, 1.1, shade(C.iron, 0.14))
+	box(m, A * CFrame.new(-1.35, 1.9, 0), 0.7, 0.3, 0.6, shade(C.iron, 0.14))
+	box(m, A * CFrame.new(0.1, 2.14, 0), 1.1, 0.12, 0.3, C.ember, { neon = true })
+	-- a panela no fogo baixo, com duas tigelas esperando alguém
+	local P = K.at(Vector3.new(13.6, 0.6, -15.6), -20)
+	for i = 0, 2 do box(m, P * CFrame.Angles(0, i * 2.1, 0) * CFrame.new(0, 0.25, 0.9), 1.9, 0.5, 0.5, if i == 1 then C.woodDark else C.wood) end
+	box(m, P * CFrame.new(0, 0.4, 0), 1, 0.35, 1, C.ember, { neon = true })
+	box(m, P * CFrame.new(0, 1.3, 0), 2.2, 1.2, 2.2, C.iron)
+	box(m, P * CFrame.new(0, 1.95, 0), 2.5, 0.25, 2.5, shade(C.iron, 0.16))
+	local soup = box(m, P * CFrame.new(0, 2.02, 0), 1.9, 0.2, 1.9, rgb(232, 150, 66))
+	box(m, P * CFrame.new(0.5, 2.6, 0.2) * CFrame.Angles(0, 0, -0.35), 0.2, 1.7, 0.2, C.woodLight)
+	for _, x in { -1.9, 2 } do box(m, P * CFrame.new(x, 0.35, 1.5), 0.9, 0.5, 0.9, C.cream) box(m, P * CFrame.new(x, 0.62, 1.5), 0.65, 0.06, 0.65, rgb(232, 150, 66)) end
+	local s = Instance.new("ParticleEmitter")
+	s.Name = "Fumaca" s.Texture = "rbxasset://textures/particles/smoke_main.dds" s.Color = ColorSequence.new(rgb(244, 236, 226)) s.Size = NumberSequence.new(0.8, 2.4)
+	s.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(1, 1) }) s.Lifetime = NumberRange.new(1.6, 2.6) s.Speed = NumberRange.new(1.4, 2.2) s.Rate = 3 s.Parent = soup
+end
+
 local function stall(root: Instance)
 	local m = K.model(root, "MerchantStall")
 	local B = K.face(Vector3.new(26, 0, -15), HEART)
@@ -139,7 +162,7 @@ function V.build(root: Instance)
 	K.house(root, Vector3.new(-14, 0, 56), HEART, 14, 12, straw, rgb(92, 116, 172))
 	K.house(root, Vector3.new(-39, 0, 6), HEART, 12, 12, rgb(172, 82, 96), rgb(100, 150, 104))
 	task.wait()
-	smithy(root) stall(root) well(root)
+	smithy(root) brasaCorner(root) stall(root) well(root)
 	garden(root, Vector3.new(-23, 0, 47), 40)
 	garden(root, Vector3.new(26, 0, 34), -60)
 	-- troncos em volta da fogueira
@@ -147,6 +170,8 @@ function V.build(root: Instance)
 		local r = math.rad(a)
 		K.log(root, Vector3.new(math.cos(r) * 8.6, 0, 26 + math.sin(r) * 8.6), -a + 90, 5)
 	end
+	-- um toco para cada morador sentar à noite (World.Npcs.seat)
+	for id, n in W.Npcs do box(root, K.at(Vector3.new(n.seat.X, 0.85, n.seat.Z - 0.5), #id * 23), 2, 0.6, 1.3, C.wood) end
 	-- postes e varal de bandeirinhas: abertos para o sul, que é o lado da câmera de quem está na fogueira
 	local poles = { Vector3.new(-23, 0, 33), Vector3.new(-19, 0, -6), Vector3.new(17, 0, -7), Vector3.new(25, 0, 24) }
 	for i, p in poles do
@@ -197,6 +222,25 @@ function V.pond(root: Instance)
 	for i = 0, 11 do box(dock, CFrame.new(-42, 1.55, 31.5 + i * 1.2), 4.4 + (i % 3) * 0.25, 0.4, 1.05, if i % 2 == 0 then C.woodLight else shade(C.woodLight, -0.12), { solid = true }) end
 	for _, z in { 33, 38.4, 44 } do for _, x in { -44.3, -39.7 } do box(dock, CFrame.new(x, 1.6, z), 0.6, 3.2, 0.6, C.woodDark, { solid = true }) end end
 	K.lamp(root, Vector3.new(-44.8, 0.4, 45.2), Vector3.new(-42, 0, 40))
+	-- as duas varas da Mara, fincadas lado a lado, e as duas canecas entre elas. A dela (MaraRod) some só na tela enquanto está na mão dela
+	for i, x in { -43.6, -40.4 } do
+		local wood = if i == 1 then C.woodDark else C.woodLight -- a escura e gasta é a do pai
+		local o = { tag = if i == 2 then "MaraRod" else nil, shadow = false }
+		local out = if i == 1 then -0.3 else 0.3
+		local R = CFrame.new(x, 1.75, 44.4) * CFrame.Angles(0.62, 0, -out * 0.6)
+		box(dock, CFrame.new(x, 2.1, 44.4), 0.6, 0.8, 0.6, C.stoneDark)
+		box(dock, R * CFrame.new(0, 2.4, 0), 0.26, 4.8, 0.26, wood, o)
+		box(dock, R * CFrame.new(0, 0.9, 0), 0.4, 0.9, 0.4, if i == 1 then C.red else rgb(86, 122, 178), o)
+		box(dock, R * CFrame.new(0, 6, 0), 0.16, 2.6, 0.16, shade(wood, 0.12), o)
+		local tip = (R * CFrame.new(0, 7.2, 0)).Position
+		box(dock, CFrame.new(tip.X, (tip.Y + 0.6) / 2, tip.Z), 0.08, tip.Y - 0.6, 0.08, C.cream, o)
+		box(dock, CFrame.new(tip.X, 0.75, tip.Z), 0.5, 0.5, 0.5, C.red, { tag = if i == 2 then "MaraRod" else "Sway", shadow = false }) -- boia
+	end
+	for i, x in { -42.6, -41.5 } do
+		box(dock, CFrame.new(x, 2.1, 43.2), 0.6, 0.7, 0.6, if i == 1 then C.cream else rgb(120, 170, 200))
+		box(dock, CFrame.new(x, 2.42, 43.2), 0.42, 0.1, 0.42, rgb(150, 90, 50), { shadow = false })
+		box(dock, CFrame.new(x + (if i == 1 then -0.42 else 0.42), 2.1, 43.2), 0.26, 0.34, 0.14, if i == 1 then C.cream else rgb(120, 170, 200), { shadow = false })
+	end
 	-- barco
 	local B = K.at(Vector3.new(-52, 0.5, 45), 35)
 	local boat = K.model(root, "Boat")

@@ -174,6 +174,25 @@ do
 	check("sair de assistir limpa a tela", dw.Combat.peek().active == false and count(dw, "fire", "SpectateStop") == 1)
 	over({ p })
 end
+-- ===== derrota: quem caiu fica deitado e a carta chora ao lado (obra N2) =====
+do
+	local p = G.player({ level = 1 })
+	local _, ds = start({ p }, { kind = "mob", species = "cascalho", level = 10 })
+	local d = ds[1]
+	local An = d.Animator
+	local lost
+	d.Net.on("CombatEnded", function(r) lost = r end)
+	local function think() if lost then return end if d.Combat.peek().mode == "player" then d.press("Attack") end W.delay(1, think) end
+	W.delay(2, think)
+	wait(function() return lost ~= nil end, 200)
+	wait(nil, 1.2)
+	local sad, lying = false, false
+	for _, a in An.all() do if a.base == "sad" then sad = true end if a.base == "down" then lying = true end end
+	check("derrota: a luta foi perdida", lost and lost.result == "Defeat", lost and lost.result)
+	check("derrota: a carta fica triste", sad)
+	check("derrota: quem caiu fica deitado", lying)
+	over({ p })
+end
 for _, e in K.errors do table.insert(bad, "ERRO " .. e.err .. "\n" .. tostring(e.tb)) end
 for _, m in bad do print("FALHOU  " .. m) end
 print(("tela da luta: %d ok, %d falhas"):format(ok, #bad))

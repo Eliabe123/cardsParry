@@ -4,6 +4,7 @@
 -- e as marcas no mundo ("!" em quem tem contrato, brilho nas pistas).
 local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
+local TextService = game:GetService("TextService")
 local Players = game:GetService("Players")
 local StarterGui = game:GetService("StarterGui")
 local GuiService = game:GetService("GuiService")
@@ -23,6 +24,8 @@ local Cards = require(RS.Shared.Configs.Cards)
 local CM = require(RS.Shared.Logic.CombatMath)
 local Rules = require(RS.Shared.Logic.WorldRules)
 local Friend = require(RS.Shared.Logic.FriendRules)
+local Unlocks = require(RS.Shared.Logic.Unlocks)
+local Daily = require(RS.Shared.Logic.DailyRules)
 local B = require(RS.Shared.Configs.BalanceConfig)
 local Data = require(script.Parent.DataController)
 local Interact = require(script.Parent.Interact)
@@ -77,6 +80,26 @@ local function favor(s: any, done: boolean, from: Vector3): (string?, string?, V
 	end
 	return nil, nil, nil
 end
+-- a Memória do Dia de hoje ainda paga prêmio e dá para encarar? (o dia é o do servidor: Plugins/DailyService)
+local STRETCH = 2 -- níveis acima do seu que até quem está começando ainda vence (medido: 60% ou mais em todas as regras)
+local function memory(s: any): boolean
+	if not Flags.isOn("DailyMemory") or not Unlocks.has(s, "daily") then return false end
+	local ok, now = pcall(function() return workspace:GetServerTimeNow() end)
+	local day = math.floor((if ok and type(now) == "number" and now > 1e6 then now else os.time()) / 86400)
+	return s.daily.lastClaim ~= day and s.trainer.level >= Daily.today(day).level - STRETCH
+end
+-- caminho pedido no Menu ("Ver o caminho"): a seta leva até a fogueira ou a banca. Devolve nil quando a pessoa chegou
+function H.way(to: string, from: Vector3): (string?, string?, Vector3?)
+	if to == "stall" then
+		local at = Sense.npc("brasa")
+		if flat(at, from) < 10 then return nil, nil, nil end
+		return "Dona Brasa", L("Siga a seta até a banca", "Follow the arrow to the stall"), at
+	end
+	local at, name = W.Fires.village.pos, W.Fires.village.name
+	for _, f in W.Fires do if flat(f.pos, from) < flat(at, from) then at, name = f.pos, f.name end end
+	if flat(at, from) < 10 then return nil, nil, nil end
+	return Text.pick(name), L("Siga a seta para descansar", "Follow the arrow to rest"), at
+end
 function H.goal(s: any, from: Vector3): (string?, string?, Vector3?)
 	for _, want in { "hunt", "ready", "active" } do
 		for _, cid in Story.Order do
@@ -98,7 +121,7 @@ function H.goal(s: any, from: Vector3): (string?, string?, Vector3?)
 	if ft then return ft, fs, fp end
 	for _, cid in Story.Order do
 		local ct, st = Story.Contracts[cid], s.contracts[cid]
-		if (not st or st.state == "none") and s.trainer.level >= ct.level then return L("Precisam de você", "Someone needs you"), L("Fale com ", "Talk to ") .. Story.Npcs[ct.npc].name, Sense.npc(ct.npc) end
+		if (not st or st.state == "none") and s.trainer.level >= ct.level then return if (ct :: any).hook then Text.pick((ct :: any).hook) else L("Precisam de você", "Someone needs you"), L("Fale com ", "Talk to ") .. Story.Npcs[ct.npc].name, Sense.npc(ct.npc) end
 	end
 	for _, b in BOSSES do
 		if (s.stats.bossWins[b] or 0) < 1 then
@@ -109,21 +132,23 @@ function H.goal(s: any, from: Vector3): (string?, string?, Vector3?)
 			if s.trainer.level >= need and Enemies.canFace(b, s.trainer.level, s.stats.bossWins) then return nm, L("Desafie o Chefe", "Challenge the Boss"), W.Bosses[b].pos end
 			ft, fs, fp = favor(s, false, from) -- o pedido de um amigo ocupa a espera até o próximo Chefe
 			if ft then return ft, fs, fp end
+			-- regra nova por dia e prêmio de verdade: é a melhor coisa para fazer enquanto o nível não vem
+			if memory(s) then return L("Memória do Dia", "Daily Memory"), L("Regra nova hoje, na fogueira", "New rule today, at the campfire"), fire(from) end
 			local up = ("%s %d/%d"):format(L("Nível", "Level"), s.trainer.level, need)
 			-- quem tem pedido novo; sem nenhum, onde treinar
 			for _, cid in Story.Order do
 				local npc = Story.Contracts[cid].npc
 				if Flags.isOn("Friendship") and Friend.next(s, npc) and not Friend.blocked(s, npc) then
-					return L("Fique mais forte", "Grow stronger"), up .. L(". Um pedido espera por você: ", ". A request awaits you: ") .. Story.Npcs[npc].name, Sense.npc(npc)
+					return L("O Chefe que espere", "The Boss can wait"), up .. L(". Um pedido espera por você: ", ". A request awaits you: ") .. Story.Npcs[npc].name, Sense.npc(npc)
 				end
 			end
 			local at, z = area(from, function(z) return z.level[1] <= s.trainer.level and z.top >= s.trainer.level end)
-			return L("Fique mais forte", "Grow stronger"), up .. "  " .. nm .. (if z then L(". Treino: ", ". Train at: ") .. Text.pick(z.name) else ""), at
+			return L("O Chefe que espere", "The Boss can wait"), up .. "  " .. nm .. (if z then L(". Treino: ", ". Train at: ") .. Text.pick(z.name) else ""), at
 		end
 	end
 	ft, fs, fp = favor(s, false, from)
 	if ft then return ft, fs, fp end
-	return L("Memória do Dia", "Daily Memory"), L("Lute na fogueira", "Fight at the campfire"), W.Fires.village.pos
+	return L("Memória do Dia", "Daily Memory"), if memory(s) then L("Regra nova hoje, na fogueira", "New rule today, at the campfire") else L("Lute na fogueira", "Fight at the campfire"), fire(from)
 end
 
 -- o lugar e o que esperar dele: os níveis que a pessoa vai encontrar de verdade (a área acompanha quem chega) e a hora que muda as espécies
@@ -183,7 +208,20 @@ function H.start()
 	local gui = UI.gui("WorldHud", 5)
 	UI.scaleToFit(gui, 820, 400)
 	local col = UI.frame(gui, { Size = UDim2.fromOffset(196, 134), BackgroundTransparency = 1 })
-	local function dock() local _, h = UI.topbar(gui) col.Position = UDim2.fromOffset(8, math.max(8, h + 2)) end
+	-- quando outra tela abre, o painel sai pela esquerda e volta com ela fechando. Na luta some na hora: a cortina cobre
+	local at = UDim2.new()
+	local up = true
+	local function show(on: boolean, now: boolean?)
+		up = on
+		UI.show(col, on, at, UDim2.fromOffset(-215, 0), now)
+	end
+	local function dock()
+		local _, h = UI.topbar(gui)
+		at = UDim2.fromOffset(8, math.max(8, h + 2))
+		if up then UI.tween(col, 0, { Position = at }) end
+	end
+	col.Visible = false
+	up = false
 	dock()
 	pcall(function() GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(dock) end)
 	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(function() task.defer(dock) end)
@@ -215,6 +253,8 @@ function H.start()
 	end
 	local arrow, aim = newArrow(ob, 28, UDim2.fromOffset(6, 8))
 	local ot = UI.label(ob, "", { Size = UDim2.fromOffset(152, 18), Position = UDim2.fromOffset(42, 4), Font = T.fontBold, TextSize = 13, TextColor3 = T.accent, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
+	ot:SetAttribute("TextOwn", true)
+	local titled = ""
 	local os_ = UI.label(ob, "", { Size = UDim2.fromOffset(152, 80), Position = UDim2.fromOffset(42, 22), TextSize = 12, TextYAlignment = Enum.TextYAlignment.Top })
 	-- Faro: só aparece com a carta certa no deck e com algo por perto
 	local rd = UI.panel(col, { Size = UDim2.fromOffset(196, 30), Position = UDim2.fromOffset(0, 100), BackgroundTransparency = 0.15, Visible = false })
@@ -284,18 +324,29 @@ function H.start()
 		marks[c] = { part = p, dot = dot, spark = 0 }
 	end
 
+	-- há lugar para o painel agora? No celular a faixa do narrador ocupa este canto: ele dá a vez
+	local function fit()
+		local telling = lp:GetAttribute("Telling") ~= nil
+		local fight = lp:GetAttribute("InBattle") ~= nil or lp:GetAttribute("Arena") ~= nil
+		local free = not Interact.blocked()
+		show(free and Data.slot() ~= nil and not (telling and UI.view(gui).X < 1060), fight)
+		if not free and zone.Visible then
+			zoneToken += 1
+			if not fight then UI.leave(zone, -20) end
+			zone.Visible = false
+		end
+	end
+	-- na mesma hora em que a outra tela abre ou fecha, sem esperar a volta do laço
+	for _, a in { "Dialog", "MenuOpen", "InBattle", "Arena", "Cinema", "Telling" } do lp:GetAttributeChangedSignal(a):Connect(fit) end
+
 	local lastPlace, placeAt = "", 0
 	task.spawn(function()
 		while true do
 			task.wait(0.25)
 			local s, p = Data.slot(), rootPos()
 			local free = not Interact.blocked()
-			-- no celular a faixa do narrador ocupa este canto: o painel dá a vez
 			local telling = lp:GetAttribute("Telling") ~= nil
-			local sc = gui:FindFirstChildOfClass("UIScale")
-			local tight = workspace.CurrentCamera.ViewportSize.X / (if sc then sc.Scale else 1) < 1060
-			col.Visible = free and s ~= nil and not (telling and tight)
-			if not free then zone.Visible = false end
+			fit()
 			if not s or not p then continue end
 			-- pistas
 			for _, c in CollectionService:GetTagged("Clue") do
@@ -310,10 +361,24 @@ function H.start()
 			for c, m in marks do if not c.Parent then m.part:Destroy() marks[c] = nil end end
 			if not free then continue end
 			-- objetivo
-			local a, b, g = H.goal(s, p)
+			local a, b, g = nil :: string?, nil :: string?, nil :: Vector3?
+			local way = lp:GetAttribute("Way")
+			if way then
+				a, b, g = H.way(way :: string, p)
+				if not a then lp:SetAttribute("Way", nil) end
+			end
+			if not a then a, b, g = H.goal(s, p) end
 			ob.Visible = a ~= nil and s.tutorialDone == true
 			goalPos = g
 			arrow.Visible = g ~= nil
+			-- título com voz é mais comprido que os antigos: a letra desce um ponto antes de cortar palavra
+			local sized = (a or "") .. UI.textScale
+			if sized ~= titled then
+				titled = sized
+				local px = math.floor(13 * UI.textScale + 0.5)
+				while px > 11 and TextService:GetTextSize(a or "", px, T.fontBold, Vector2.new(4000, 40)).X > 150 do px -= 1 end
+				ot.TextSize = px
+			end
 			ot.Text = a or ""
 			os_.Text = (b or "") .. (if g then ("  ·  %d m"):format(math.floor(flat(p, g) * 0.28 + 0.5)) else "")
 			-- o painel cresce com o texto: pedido de amigo passa de uma linha

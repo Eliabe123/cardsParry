@@ -180,6 +180,82 @@ do
 	check("pedido repetido em luta nao abre outra", s.fights[#s.fights] == g)
 end
 
+-- ===== 4b. a cacada de contrato tambem tem revanche na hora =====
+do
+	local s = world("cacada")
+	local p = s.join(1, { pos = V3.new(0, 3, 12) })
+	M.runFor(4)
+	for _, c in s.R.WorldSpawns.creatures() do c.aggro = false end
+	local function hunt() for _, c in s.R.WorldSpawns.creatures() do if c.ownerId == p.UserId then return c end end end
+	local slot = s.R.DataService.slot(p)
+	slot.contracts.lagoa = { state = "hunt", clues = {} }
+	M.runFor(3)
+	local c = hunt()
+	check("a primeira cacada e comum, nivel 1", c and c.species == "maresia" and c.level == 1 and c.elite == nil)
+	s.result, s.fight = "Defeat", 5
+	s.go(p, c.part.Position + V3.new(2, 0, 0))
+	press(c, p)
+	local f = s.fights[#s.fights]
+	check("cacada aceita revanche", f.spec.contract == "lagoa" and f.spec.retry == true)
+	M.runFor(6)
+	s.fire(p, "BossRetry", true) M.runFor(0.2)
+	local g = s.fights[#s.fights]
+	check("Tentar de novo abre a mesma cacada", g ~= f and g.spec.species == "maresia" and g.spec.retry == true)
+	M.runFor(6)
+	-- acabou o contrato por outro caminho: a revanche velha nao vale mais
+	s.R.WorldSpawns.remove(c.id)
+	slot.contracts.lagoa = { state = "done", clues = {}, ending = "fight", doneAt = 0 }
+	s.fire(p, "BossRetry", true) M.runFor(0.2)
+	check("cacada que acabou nao abre revanche", s.fights[#s.fights] == g)
+	local mob = list(s, "meadow")[1]
+	press(mob, p)
+	check("criatura comum continua sem revanche", s.fights[#s.fights] ~= g and s.fights[#s.fights].spec.retry == false)
+end
+
+-- ===== 4c. Elites em escada: cada poder estreia num nivel =====
+do
+	local s = world("escada")
+	local E = s.req("ReplicatedStorage/Shared/Configs/Enemies")
+	local p = s.join(1, { pos = V3.new(0, 3, 12) })
+	M.runFor(4)
+	local WS, slot = s.R.WorldSpawns, s.R.DataService.slot(p)
+	local real = s.req("ReplicatedStorage/Shared/Configs/BalanceConfig")
+	local chance, max = real.Elite.SpawnChance, real.World.MaxElites
+	real.Elite.SpawnChance, real.World.MaxElites = 1, 99
+	s.go(p, zoneOf(s, "pond").center)
+	local function kinds(lv)
+		slot.trainer.level = lv
+		local seen = {}
+		for _ = 1, 25 do
+			for _, c in list(s, "pond") do c.aggro = false WS.remove(c.id) end
+			M.runFor(2.1)
+			for _, c in list(s, "pond") do if c.elite then seen[c.elite] = true end end
+		end
+		local out = {} for _, id in E.EliteOrder do if seen[id] then table.insert(out, id) end end
+		return table.concat(out, ",")
+	end
+	check("nivel 2: nenhuma Elite", kinds(2) == "", kinds(2))
+	check("nivel 3: Veloz e Sedenta", kinds(3) == "Swift,Thirsty")
+	check("nivel 7: entram Blindada e Furiosa", kinds(7) == "Swift,Thirsty,Armored,Furious")
+	check("nivel 11: todas", #string.split(kinds(11), ",") == 6)
+	-- sobrou uma Elite de gente mais forte: ela nao persegue o novato, e sai do mapa quando ninguem olha
+	slot.trainer.level = 1
+	for _, c in list(s, "pond") do WS.remove(c.id) end
+	real.Elite.SpawnChance = 0
+	M.runFor(12)
+	local c = list(s, "pond")[1]
+	c.elite, c.aggro = "Furious", true
+	for _, x in list(s, "pond") do if x ~= c then x.aggro = false end end
+	local n = #s.fights
+	for _ = 1, 20 do c.part.Position = p.Character:FindFirstChild("HumanoidRootPart").Position + V3.new(8, -1.3, 0) M.runFor(0.25) end
+	check("Elite acima do nivel nao persegue", #s.fights == n and c.state ~= "chase")
+	s.go(p, zoneOf(s, "pond").center + V3.new(66, 3, 0))
+	c.part.Position = zoneOf(s, "pond").center - V3.new(50, 0, 0)
+	M.runFor(12)
+	check("e sai do mapa longe dos olhos", c.part.Parent == nil)
+	real.Elite.SpawnChance, real.World.MaxElites = chance, max
+end
+
 -- ===== 5. noite, tempestade e especie seguida =====
 do
 	local s = world("hora")

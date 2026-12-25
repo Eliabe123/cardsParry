@@ -159,6 +159,8 @@ make.forjao = function(K)
 end
 
 -- ===== 2. a toca: caverna fechada, costelas de um bicho antigo, placas de nomes e olhos no escuro =====
+-- Ela se fecha fase a fase: na 2ª as costelas pendem para dentro, os dentes do teto descem e a parede do fundo racha em brasa;
+-- na 3ª a parede abre e atrás dela há uma garganta que respira. Quem luta percebe que está dentro da boca.
 make.tocaia = function(K)
 	local part, at, rng, shade = K.part, K.at, K.rng, K.shade
 	part("Block", Vector3.new(420, 1, 260), CFrame.new(at(0, -0.6, -60)), rgb(50, 38, 42))
@@ -170,17 +172,23 @@ make.tocaia = function(K)
 	end)
 	-- paredes: três alturas, mais escuras em cima; nas pontas chegam perto
 	local wall = rgb(66, 50, 56)
+	local shut: { { p: BasePart, b: CFrame, side: number, far: number } } = {}
 	for i = -15, 15 do
 		local x = i * 9
 		local z = -56 + (math.abs(x) / 135) ^ 2 * 62 + rng:NextNumber(-3, 3)
 		local h = rng:NextNumber(9, 15)
-		part("Block", Vector3.new(10, h, 14), CFrame.new(at(x, h / 2 - 1, z)), K.vary(rng, wall, 0.015))
-		part("Block", Vector3.new(10, 17, 16), CFrame.new(at(x + rng:NextNumber(-2, 2), h + 7, z - 3.5)), K.vary(rng, shade(wall, -0.22), 0.012))
+		local low = part("Block", Vector3.new(10, h, 14), CFrame.new(at(x, h / 2 - 1, z)), K.vary(rng, wall, 0.015))
+		local mid = part("Block", Vector3.new(10, 17, 16), CFrame.new(at(x + rng:NextNumber(-2, 2), h + 7, z - 3.5)), K.vary(rng, shade(wall, -0.22), 0.012))
+		if math.abs(i) <= 2 then -- as cinco do meio correm para os lados
+			local side = if i == 0 then 0 elseif i < 0 then -1 else 1
+			for _, p in { low, mid } do table.insert(shut, { p = p, b = p.CFrame, side = side, far = if math.abs(i) == 2 then 0.55 else 1 }) end
+		end
 		part("Block", Vector3.new(10.4, 34, 18), CFrame.new(at(x, h + 31, z - 5 + rng:NextNumber(-1, 1))), K.vary(rng, shade(wall, -0.46), 0.01))
 	end
 	-- fundo escuro atrás de tudo, para o céu não vazar entre as pedras
 	part("Block", Vector3.new(700, 150, 2), CFrame.new(at(0, 40, -96)), shade(wall, -0.7))
 	-- teto com dentes de pedra
+	local fangs: { { p: BasePart, b: CFrame, f: number } } = {}
 	for i = -8, 8 do
 		local x = i * 13 + rng:NextNumber(-3, 3)
 		local z = rng:NextNumber(-44, -26)
@@ -188,20 +196,24 @@ make.tocaia = function(K)
 		local c = K.vary(rng, shade(wall, -0.3), 0.015)
 		for k = 1, 4 do
 			local seg = rng:NextNumber(3, 6.5)
-			part("Block", Vector3.new(w, seg, w), CFrame.new(at(x, y - seg / 2, z)) * CFrame.Angles(0, k * 0.4, 0), shade(c, k * 0.05))
+			local p = part("Block", Vector3.new(w, seg, w), CFrame.new(at(x, y - seg / 2, z)) * CFrame.Angles(0, k * 0.4, 0), if k > 2 then c:Lerp(rgb(196, 176, 150), (k - 2) * 0.36) else shade(c, k * 0.05))
+			table.insert(fangs, { p = p, b = p.CFrame, f = 0.8 + (i % 3) * 0.2 })
 			y -= seg w *= 0.62
 		end
 	end
 	part("Block", Vector3.new(260, 4, 90), CFrame.new(at(0, 46, -34)), shade(wall, -0.6))
 	-- costelas: o jogador luta dentro do que sobrou de algo enorme
 	local bone, bone2 = rgb(214, 198, 172), rgb(168, 148, 136)
+	local ribs: { { p: BasePart, b: CFrame, foot: CFrame, side: number } } = {}
 	for i = -3, 4 do
 		local x = i * 13 - 6
 		local z = -33 - math.abs(x) * 0.05
+		local foot = CFrame.new(at(x, 0, z))
 		for k = 0, 5 do
 			local a = k / 5
 			local y = 1.6 + k * 3.7
-			part("Block", Vector3.new(2.5 - a * 0.9, 4.3, 2.5 - a * 0.9), CFrame.new(at(x + math.sin(a * 2.2) * 4.6, y, z + a * a * 7)) * CFrame.Angles(a * 0.42, 0, -0.3 + a * 0.62), if k % 2 == 0 then bone else shade(bone, -0.07), if k < 3 then SHADOW else nil)
+			local p = part("Block", Vector3.new(2.5 - a * 0.9, 4.3, 2.5 - a * 0.9), CFrame.new(at(x + math.sin(a * 2.2) * 4.6, y, z + a * a * 7)) * CFrame.Angles(a * 0.42, 0, -0.3 + a * 0.62), if k % 2 == 0 then bone else shade(bone, -0.07), if k < 3 then SHADOW else nil)
+			table.insert(ribs, { p = p, b = p.CFrame, foot = foot, side = if x < 0 then 1 else -1 })
 		end
 		part("Block", Vector3.new(4.2, 2, 4), CFrame.new(at(x, 0.8, z)), bone2)
 	end
@@ -215,13 +227,37 @@ make.tocaia = function(K)
 		part("Block", Vector3.new(1.9, 0.6, 0.8), cf * CFrame.new(0, h + 0.3, 0), rgb(122, 112, 122))
 		for k = 1, 2 do part("Block", Vector3.new(1.7 - k * 0.3, 0.26, 0.1), cf * CFrame.new(0, h - k * 0.9, 0.42), rgb(66, 56, 72)) end
 	end
+	-- a garganta, escondida atrás da parede até ela abrir: anéis de carne, cada um menor e mais fundo, e a brasa lá no fim
+	local flesh = { rgb(56, 24, 36), rgb(78, 26, 36), rgb(108, 30, 36), rgb(146, 40, 36) }
+	local gullet: { { p: BasePart, o: Vector3, k: number } } = {}
+	for k = 1, 4 do
+		local z, w, h = -64 - k * 7, 34 - k * 5, 30 - k * 3.6
+		for _, q in { { 0, h, w + 8, 7 }, { 0, -1.4, w + 8, 5 }, { -w / 2 - 3, h / 2, 7, h }, { w / 2 + 3, h / 2, 7, h }, { -w / 2 + 1.4, h - 3.4, 5, 5 }, { w / 2 - 1.4, h - 3.4, 5, 5 } } do
+			local o = Vector3.new(q[1] - 2, q[2], z)
+			table.insert(gullet, { p = part("Block", Vector3.new(q[3], q[4], 6), CFrame.new(at(o.X, o.Y, o.Z)), flesh[k]), o = o, k = k })
+		end
+	end
+	local pit = part("Block", Vector3.new(16, 18, 1), CFrame.new(at(-2, 8, -94.4)), rgb(60, 16, 26), NEON)
+	-- dentes de baixo, enterrados atrás da plataforma: sobem na 2ª e na 3ª fase
+	local lower: { { p: BasePart, b: CFrame, f: number } } = {}
+	for i = -6, 6 do
+		local x = i * 8.4 - 2
+		local z = -36 - (1 - math.abs(i) / 6) * 8
+		local h = 9 + (i % 2) * 3
+		for k = 0, 2 do
+			local p = part("Block", Vector3.new(4.6 - k * 1.4, h / 3 + 0.2, 4 - k * 1.2), CFrame.new(at(x, -h + h / 6 + k * h / 3, z)), shade(bone, -0.16 + k * 0.08))
+			table.insert(lower, { p = p, b = p.CFrame, f = h })
+		end
+	end
 	-- cogumelos que dão a luz da caverna
+	local shrooms: { { cap: BasePart, tip: BasePart, a: Color3, b: Color3, l: PointLight } } = {}
 	for i, q in { { -40, -14, 1.6 }, { -33, -26, 1.1 }, { 39, -12, 1.5 }, { 30, -27, 1.2 }, { -52, -24, 2.2 }, { 54, -26, 2 }, { 4, -31, 1 } } do
 		local c, pos = q[3], at(q[1], 0, q[2])
 		part("Block", Vector3.new(0.8, 2.4, 0.8) * c, CFrame.new(pos + Vector3.new(0, 1.2 * c, 0)), rgb(226, 210, 190))
 		local cap = part("Block", Vector3.new(3, 1, 3) * c, CFrame.new(pos + Vector3.new(0, 2.7 * c, 0)), if i % 2 == 0 then rgb(60, 170, 150) else rgb(196, 104, 30), NEON)
-		part("Block", Vector3.new(1.7, 0.6, 1.7) * c, CFrame.new(pos + Vector3.new(0, 3.5 * c, 0)), if i % 2 == 0 then rgb(110, 214, 190) else rgb(226, 146, 60), NEON)
+		local tip = part("Block", Vector3.new(1.7, 0.6, 1.7) * c, CFrame.new(pos + Vector3.new(0, 3.5 * c, 0)), if i % 2 == 0 then rgb(110, 214, 190) else rgb(226, 146, 60), NEON)
 		local l = Instance.new("PointLight") l.Color = cap.Color:Lerp(Color3.new(1, 1, 1), 0.2) l.Range = 22 l.Brightness = 1.8 l.Parent = cap
+		table.insert(shrooms, { cap = cap, tip = tip, a = cap.Color, b = tip.Color, l = l })
 	end
 	-- um furo no teto: feixe de luz com poeira
 	for k = 0, 2 do part("Block", Vector3.new(10 - k * 3, 52, 6 - k * 2), CFrame.new(at(-9, 22, -14)) * CFrame.Angles(0, 0, 0.2), rgb(255, 236, 190), { Transparency = 0.965, Material = Enum.Material.Neon }) end
@@ -235,8 +271,38 @@ make.tocaia = function(K)
 		local function eye(dx: number): BasePart return part("Block", Vector3.new(1.3 * s, 1 * s, 0.4), CFrame.new(at(x + dx * s, y, z)), rgb(255, 214, 84), { Material = Enum.Material.Neon, Transparency = 1 }) end
 		table.insert(eyes, { a = eye(-1.1), b = eye(1.1), t = rng:NextNumber(0, 6), need = if i <= 5 then 2 else 3 })
 	end
-	local fallAt = 0
-	return function(now, _, stage)
+	local fallAt, close, breath, lastWarm, lastRib = 0, 0, 0, -1, -1
+	local dead, hot = rgb(40, 30, 38), rgb(226, 74, 40)
+	return function(now, dt, stage)
+		-- close: 0 aberta, 1 na 2ª fase, 2 na 3ª. Teto, chão e parede só andam durante a virada
+		local goal = stage - 1
+		if math.abs(goal - close) > 0.004 then
+			close += (goal - close) * (1 - math.exp(-1.7 * dt))
+			if math.abs(goal - close) <= 0.004 then close = goal end
+			for _, q in fangs do K.move(q.p, q.b - Vector3.new(0, close * 6.4 * q.f, 0)) end
+			for _, q in lower do K.move(q.p, q.b + Vector3.new(0, close * 0.5 * q.f, 0)) end
+			-- a rocha do fundo treme, racha (2ª) e abre (3ª)
+			local gap = 2.2 * math.min(close, 1) + math.max(0, close - 1) * 10
+			for _, q in shut do K.move(q.p, q.b + Vector3.new(q.side * gap * q.far, if q.side == 0 then -math.max(0, close - 0.7) * 26 else 0, 0)) end
+			for _, m in shrooms do
+				local k = math.clamp(close / 2, 0, 1)
+				m.cap.Color = m.a:Lerp(dead, k) m.tip.Color = m.b:Lerp(dead, k * 0.9) m.l.Brightness = 1.8 * (1 - k)
+			end
+		end
+		-- as costelas sobem e descem bem devagar: a caverna respira desde o começo
+		if now - lastRib > 0.066 then
+			lastRib = now
+			local lift = math.sin(now * 1.2) * math.rad(1.6)
+			for _, q in ribs do K.move(q.p, q.foot * CFrame.Angles(close * 0.11, 0, -q.side * (close * math.rad(11) + lift)) * q.foot:ToObjectSpace(q.b)) end
+		end
+		-- a garganta também: 1 vez a cada 4 s
+		if close > 0.1 and now - lastWarm > 0.066 then
+			lastWarm = now
+			breath = 0.5 + 0.5 * math.sin(now * 1.6)
+			local power = math.clamp(close / 2, 0, 1)
+			pit.Color = rgb(60, 16, 26):Lerp(hot, power * (0.45 + 0.4 * breath))
+			if close > 1 then for _, q in gullet do K.move(q.p, CFrame.new(at(-2 + (q.o.X + 2) * (1 - breath * 0.05 * q.k), q.o.Y + (if q.o.Y > 8 then -breath * q.k * 0.5 else 0), q.o.Z))) end end
+		end
 		for _, e in eyes do
 			local on = stage >= e.need and (now + e.t) % 5.2 > 0.22
 			local tr = if on then 0 else 1

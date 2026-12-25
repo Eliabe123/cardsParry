@@ -125,7 +125,7 @@ T.da_para_defender_so_pelo_som = function()
 	end
 	-- reação de gente: 0,20 a 0,30 s
 	for _, reaction in { 200, 250, 300 } do
-		for id, def in Enemies.Bosses do for n, combo in def.combos do blind(combo, reaction, id .. " " .. tostring(n)) end end
+		for id, def in Enemies.Bosses do for n, combo in def.combos do blind(combo, reaction, id .. " " .. tostring(n)) end for n, ph in def.phases do if ph.first then blind(ph.first, reaction, id .. " mostra da fase " .. n) end end end
 		local rng = Random.new(5)
 		for class in Pat.Rhythms do for _ = 1, 40 do blind(Pat.generateMob(rng, B.Enemies.CommonMob, { class = class, tricky = true }), reaction, class) end end
 	end

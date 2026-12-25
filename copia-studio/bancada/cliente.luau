@@ -193,6 +193,9 @@ function K.device(G, pl, all, opts)
 	D.cam = cam
 	local workspaceM = opts.workspace or inst("Workspace")
 	rawset(workspaceM, "CurrentCamera", cam)
+	-- move muitas peças de uma vez (cenário da luta); D.moved conta quantas
+	D.moved = 0
+	rawset(workspaceM, "BulkMoveTo", function(_, parts, cfs) assert(#parts == #cfs, "BulkMoveTo: listas de tamanhos diferentes") D.moved += #parts for i, p in parts do p.CFrame = cfs[i] end end)
 	D.workspace = workspaceM
 	local pg = inst("PlayerGui") pg.Name = "PlayerGui"
 	D.pg = pg
@@ -213,6 +216,7 @@ function K.device(G, pl, all, opts)
 	local UIS = inst("UserInputService")
 	UIS.PreferredInput = if opts.touch then Enum.PreferredInput.Touch else Enum.PreferredInput.KeyboardAndMouse
 	rawset(UIS, "GetStringForKeyCode", function() return "" end)
+	rawset(UIS, "GetImageForKeyCode", function() return "" end)
 	rawset(UIS, "GetFocusedTextBox", function() local b = K.focused return if b and b.Parent then b else nil end)
 	local RunS = { IsStudio = function() return K.studio == true end, RenderStepped = K.Render, Heartbeat = K.Render, IsClient = function() return true end }
 	local rs = G.W.node("ReplicatedStorage", "ReplicatedStorage", nil)

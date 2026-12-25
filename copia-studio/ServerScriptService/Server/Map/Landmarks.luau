@@ -120,7 +120,7 @@ local function oldTree(root: Instance)
 		local l = t(p[1], p[2], 1.8, 1.1, 1.4, 1.1, LAMP, { tag = "NightLight" })
 		if i % 2 == 1 then K.light(l, C.warm, 24, 1.3).Enabled = false end
 	end
-	for i, x in { -14, -10.6, -6.4, 6.2, 10.6, 15 } do t(x, 16 - (i % 3) * 0.8, 3 - (i % 2) * 2.4, 0.35, 6 + (i % 3) * 1.4, 0.35, shade(green, if i % 2 == 0 then -0.15 else 0.05), { tag = "Sway" }) end -- cipós
+	for i, x in { -14, -10.6, -6.4, 6.2, 10.6, 15 } do t(x, (if x > 0 then 17.1 else 16) - (i % 3) * 0.8, 3 - (i % 2) * 2.4, 0.35, 6 + (i % 3) * 1.4, 0.35, shade(green, if i % 2 == 0 then -0.15 else 0.05), { tag = "Sway" }) end -- cipós
 	t(0, 24, 0, 22, 5, 20, green, { tag = "Sway" }) t(-10, 21, 3, 13, 4.4, 12, shade(green, -0.14), { tag = "Sway" }) t(10.6, 22, 1, 13, 4.6, 12, shade(green, 0.07), { tag = "Sway" }) t(1, 28.4, -1, 15, 4.6, 14, shade(green, 0.15), { tag = "Sway" })
 	for i, p in { { -10, 14 }, { 11, 13 }, { 15, 4 }, { -15, 5 } } do K.mushroom(m, o + Vector3.new(p[1], 0.35, p[2]), 0.9 + (i % 2) * 0.5, TEAL, true) end
 end

@@ -32,15 +32,17 @@ function R.next(slot: any, npc: string): (any, number)
 	local lv = R.level(slot, npc) + 1
 	return n and (n :: any).quests[lv], lv
 end
--- por que ainda não dá para pedir: "level" (Treinador novo demais), "contract" (o contrato dele vem antes) ou nil
+-- por que ainda não dá para pedir: "contract" (o contrato dele vem antes), "level" (Treinador novo demais) ou nil
 function R.blocked(slot: any, npc: string): string?
 	local q = R.next(slot, npc)
 	if not q then return nil end
-	if q.level and slot.trainer.level < q.level then return "level" end
 	if q.after then
 		local st = slot.contracts[q.after]
 		if not st or st.state ~= "done" then return "contract" end
 	end
+	-- pedido já aceito não trava: quem aceitou antes de a regra do nível mudar termina normalmente
+	local f = slot.friendship[npc]
+	if q.level and slot.trainer.level < q.level and not (type(f) == "table" and f.quest) then return "level" end
 	return nil
 end
 local function bestWeapon(slot: any): number

@@ -72,6 +72,9 @@ T.chefes_tem_tres_fases_e_usam_todos_os_combos = function()
 		local last = 2
 		for i, ph in b.phases do
 			eq(ph.below < last, true, id .. " fases em ordem") last = ph.below
+			-- a mostra da novidade é mais curta que os combos da fase, e a fase nova sempre tem uma
+			if i > 1 then eq(ph.first ~= nil, true, id .. " mostra da fase") end
+			if ph.first then for _, c in ph.combos do eq(#ph.first < #b.combos[c], true, id .. " mostra mais curta") end end
 			for _, c in ph.combos do eq(b.combos[c] ~= nil, true, id .. " combo existe") used[c] = true end
 			if i > 1 then eq(ph.line ~= nil and #ph.line.pt > 0 and #ph.line.en > 0, true, id .. " fala da fase") end
 		end

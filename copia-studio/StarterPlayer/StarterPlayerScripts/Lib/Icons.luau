@@ -60,6 +60,9 @@ local MORE: { [string]: { string } } = {
 	roast = { "............", "....kkkkk...", "..kkoooookk.", ".kootttttook", ".koottttootk", ".kootttttotk", "..kkoootttk.", ".kwkkkkkkk..", "kwwwk.......", ".kwwk.......", "..kk........", "............" },
 	tea = { "....w..w....", "...w..w.....", "....w..w....", "............", "kkkkkkkkk...", "kllllllwkkk.", "kwttttttkwwk", "kwwwwwwwk.wk", "kwwwwwwlkwwk", ".kwwwwlkkkk.", "..kkkkkk....", ".kkkkkkkk..." },
 	oil = { "....kkkk....", "....kttk....", "....kwwk....", "..kkkwwkkk..", ".kwwwwwwwwk.", ".kweeeeeewk.", ".kwewweeewk.", ".kwewweeewk.", ".kweeeeeewk.", ".kwwwwwwwwk.", "..kkkkkkkk..", "............" },
+	-- falar e ir embora (janela da conversa)
+	talk = { "............", ".kkkkkkkkkk.", "kwwwwwwwwwwk", "kwwwwwwwwwwk", "kwbbwbbwbbwk", "kwbbwbbwbbwk", "kwwwwwwwwwwk", "kwwwwwwwwwwk", ".kkwwkkkkkk.", "..kwwk......", "..kwk.......", "...k........" },
+	exit = { "kkkkkkk.....", "ktttttk.....", "ktTTTtk.kk..", "ktTTTtk.kwk.", "ktTTTtkkkwwk", "ktTyTtkwwwwk", "ktTTTtkwwwwk", "ktTTTtkkkwwk", "ktTTTtk.kwk.", "ktTTTtk.kk..", "ktttttk.....", "kkkkkkk....." },
 	north = { ".....kk.....", "....kyyk....", "...kyyyyk...", "..kyyyyyyk..", ".kyyyyyyyyk.", "kkkkyyyykkkk", "...kyyyok...", "...kyyyok...", "...kyyyok...", "...kyyyok...", "...kooook...", "....kkkk...." },
 	northeast = { "...kkkkkkkkk", "...kyyyyyyyk", "...kyyyyyyyk", "....kkyyyyyk", "....kyyyyyyk", "...kyyyokyyk", "..kyyyok.kyk", ".kyyyok..kyk", "kyyyok...kkk", "kyyok.......", ".kok........", "..k........." },
 }

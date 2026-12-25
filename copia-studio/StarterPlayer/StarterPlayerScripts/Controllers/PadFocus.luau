@@ -15,7 +15,7 @@ function P.usable(b: GuiObject): boolean
 	if not b:IsA("GuiButton") or not b.Selectable or not b.Active or b.AbsoluteSize.X < 20 then return false end
 	local at: Instance? = b
 	while at and not at:IsA("LayerCollector") do
-		if at:IsA("GuiObject") and not at.Visible then return false end
+		if at:IsA("GuiObject") and (not at.Visible or at.Name == "Leaving") then return false end -- Leaving = a tela que está indo embora
 		at = at.Parent
 	end
 	return at ~= nil and (at :: ScreenGui).Enabled

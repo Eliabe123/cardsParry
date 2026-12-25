@@ -5,6 +5,7 @@ local RunService = game:GetService("RunService")
 local Lighting = game:GetService("Lighting")
 local TweenService = game:GetService("TweenService")
 local Boss = require(script.Parent.BossArena)
+local Horizon = require(script.Parent.ArenaHorizon)
 local S = {}
 
 type Theme = { ground: Color3, patch: Color3, stone: Color3, stone2: Color3, rune: Color3, far: Color3, mid: Color3, tint: Color3, prop: string, air: string }
@@ -54,6 +55,9 @@ local function vary(rng: Random, c: Color3, k: number): Color3
 	return Color3.new(math.clamp(c.R + d, 0, 1), math.clamp(c.G + d, 0, 1), math.clamp(c.B + d, 0, 1))
 end
 local function swing(p: BasePart, amp: number, phase: number) table.insert(sway, { part = p, base = p.CFrame, phase = phase, amp = amp }) end
+-- tudo que se mexe no quadro entra nesta lista e vai ao motor numa chamada só
+local movers: { BasePart }, moves: { CFrame } = {}, {}
+local function move(p: BasePart, cf: CFrame) local n = #movers + 1 movers[n] = p moves[n] = cf end
 local INK = rgb(30, 22, 52)
 local function shade(c: Color3, d: number): Color3 return if d >= 0 then c:Lerp(Color3.new(1, 1, 1), d) else c:Lerp(INK, -d) end
 -- pinta o chão em células; iguais na mesma linha viram uma peça só (mesmo traço do mapa)
@@ -332,9 +336,10 @@ function S.build(center: Vector3, element: string, isBoss: boolean, seedText: st
 	local at = function(x: number, y: number, z: number): Vector3 return center + Vector3.new(x, y, z) end
 
 	local tick: ((number, number, number) -> ())? = nil
+	local horizon: ((number, number) -> ())? = nil
 	if own then
 		hideBase(true)
-		tick = Boss.build(lair :: string, { part = part, paint = paint, shade = shade, vary = vary, swing = swing, at = at, rng = rng, emitter = emitter, SMOKE = SMOKE, SPARK = SPARK, calm = calm })
+		tick = Boss.build(lair :: string, { part = part, paint = paint, shade = shade, vary = vary, swing = swing, at = at, rng = rng, emitter = emitter, SMOKE = SMOKE, SPARK = SPARK, calm = calm, move = move })
 	else
 	-- chão do ambiente em manchas de pixel
 	part("Block", Vector3.new(460, 1, 300), CFrame.new(at(0, -0.44, -60)), theme.ground, { Material = Enum.Material.Plaster })
@@ -372,32 +377,13 @@ function S.build(center: Vector3, element: string, isBoss: boolean, seedText: st
 	-- camada 1: peças grandes logo atrás e nas pontas
 	local make = PROPS[theme.prop]
 	for i = 0, 8 do
+		if i == 4 then continue end -- bem no meio fica o vão por onde se vê o horizonte
 		local a = math.rad(196 + i * 18.5)
 		local r = 40 + rng:NextNumber(0, 9)
 		make(rng, at(math.cos(a) * r * 1.25, -0.2, math.sin(a) * r), rng:NextNumber(0.95, 1.35))
 	end
-	-- camada 2: fileira do meio, mais apagada
-	for i = 0, 10 do
-		local x = -105 + i * 21 + rng:NextNumber(-6, 6)
-		local w, h = rng:NextNumber(26, 40), rng:NextNumber(12, 21)
-		local z = -82 - rng:NextNumber(0, 14)
-		local c = vary(rng, theme.mid:Lerp(theme.far, 0.35), 0.025)
-		for k = 0, 2 do part("Block", Vector3.new(w * (1 - k * 0.24), h * 0.2, 20 - k * 4), CFrame.new(at(x + k * 1.4, h * (0.1 + k * 0.18), z)), shade(c, k * 0.06)) end
-	end
-	-- camada 3: montanhas em degraus no horizonte, com o topo na luz
-	for i = 0, 7 do
-		local x = -190 + i * 54 + rng:NextNumber(-12, 12)
-		local w, h = rng:NextNumber(50, 78), rng:NextNumber(30, 54)
-		local col = vary(rng, theme.far, 0.02)
-		local y = -1
-		for k = 1, 6 do
-			local seg = h * (0.27 - k * 0.028)
-			part("Block", Vector3.new(w, seg, 30 - k * 2), CFrame.new(at(x + rng:NextNumber(-1, 1) * 1.6, y + seg / 2, -150)), if k >= 5 then col:Lerp(theme.tint, 0.55) else shade(col, -0.06 + k * 0.03))
-			y += seg - 0.2
-			w *= 0.72
-		end
-	end
-
+	-- atrás delas, o horizonte deste elemento (ArenaHorizon): cada um com o seu desenho e o que se mexe nele
+	horizon = Horizon.build(if Horizon.has(element) then element else "Wind", { part = part, shade = shade, vary = vary, swing = swing, at = at, rng = rng, move = move, calm = calm, low = low })
 	end
 	-- braseiros dos dois lados: luz viva no rosto de quem luta
 	for _, x in { -27, 27 } do
@@ -424,24 +410,28 @@ function S.build(center: Vector3, element: string, isBoss: boolean, seedText: st
 	local t = Instance.new("ColorCorrectionEffect") t.Name = "ArenaTint" t.TintColor = theme.tint t.Parent = Lighting
 	tint = t
 
-	local t0, lastFlame, lastRune = os.clock(), 0, 0
+	local t0, lastFlame, lastRune, lastFar = os.clock(), 0, 0, -1
+	local farStep = if low then 0.12 else 0.05 -- o fundo anda em passos: ninguém nota e o celular respira
 	conn = RunService.RenderStepped:Connect(function(dt)
 		local now = os.clock() - t0
-		for _, s in sway do s.part.CFrame = s.base + Vector3.new(math.sin(now * (0.8 + stage * 0.25) + s.phase) * s.amp * (0.7 + stage * 0.3), 0, 0) end
+		table.clear(movers) table.clear(moves)
+		for _, s in sway do move(s.part, s.base + Vector3.new(math.sin(now * (0.8 + stage * 0.25) + s.phase) * s.amp * (0.7 + stage * 0.3), 0, 0)) end
 		-- as runas respiram; na última fase do Boss, mais forte e mais depressa (sempre abaixo de 3 vezes por segundo)
 		local k = 0.5 + 0.5 * math.sin(now * (1.2 + stage * 0.9))
 		local lit = if dom then dom.theme else theme
 		local col = lit.rune:Lerp(lit.stone2, 0.55 - 0.35 * k)
 		if now - lastRune > 0.07 then lastRune = now for _, p in runes do p.Color = col end end
 		if tick then tick(now, dt, stage) end
+		if horizon and now - lastFar >= farStep then lastFar = now horizon(now, stage) end
 		if now - lastFlame > 0.09 then lastFlame = now drawFlames(now) end
 		for _, l in lights do l.Brightness = 1.4 + 0.35 * math.sin(now * 7 + l.Range) * math.sin(now * 3.1) end
 		if #debris > 0 then
 			lift += ((stage - 1) * 5.5 - lift) * (1 - math.exp(-2.2 * dt))
 			for _, d in debris do
-				d.part.CFrame = CFrame.new(d.base + Vector3.new(0, lift * (0.7 + (d.phase % 4) * 0.2) + (if lift > 0.3 then math.sin(now * 1.3 + d.phase) * 0.6 else 0), 0)) * CFrame.Angles(d.phase + now * 0.12 * (stage - 1), d.phase * 2 + now * 0.2 * (stage - 1), d.phase)
+				move(d.part, CFrame.new(d.base + Vector3.new(0, lift * (0.7 + (d.phase % 4) * 0.2) + (if lift > 0.3 then math.sin(now * 1.3 + d.phase) * 0.6 else 0), 0)) * CFrame.Angles(d.phase + now * 0.12 * (stage - 1), d.phase * 2 + now * 0.2 * (stage - 1), d.phase))
 			end
 		end
+		if #movers > 0 then workspace:BulkMoveTo(movers, moves, Enum.BulkMoveMode.FireCFrameChanged) end
 	end)
 end
 

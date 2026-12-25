@@ -32,3 +32,7 @@ Teste novo de uma obra: arquivo próprio, `<obra>_<assunto>.luau`. Simulação d
 - `R2_mapa`: peca solta no ar ou escondida dentro de outra. `R2_peso`: raios por segundo das sombras.
 
 `volta [robôs] [semente]`: a volta final inteira, do perfil zerado ao último Chefe, com o servidor e a tela de verdade no relógio falso. É o cenário `volta` do Studio, em 1 a 3 minutos de máquina por robô.
+
+## Leitura da luta (obra N1)
+- `N1_luta`: a aula que acende um botao de cada vez, o Selo travado no comeco, o Chefe inteiro entre o painel e os botoes (6 telas, e grupo de 4), a mensagem do golpe da vez, o Frasco que chama e o Menos clarao.
+- `FOTO=N1_foto bash A_foto.sh <saida> [boss1|boss2|boss3|aula|faixa|numeros|combo|final] [w] [h]`: a luta com os bonecos e os avisos na camera de verdade. `EN=1`, `TS=1.3` e `PAD=1` mudam idioma, letra e controle.

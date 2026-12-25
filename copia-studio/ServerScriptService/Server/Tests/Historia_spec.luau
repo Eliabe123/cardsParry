@@ -54,6 +54,32 @@ function T.dado_do_empate_e_justo()
 	end
 end
 
+-- ===== a fala de chegada =====
+function T.chegada_cada_fala_na_sua_vez()
+	local base = { losses = 0, bosses = 0, level = 5 }
+	local function ctx(more: any): any local c = table.clone(base) :: any for k, v in more do c[k] = v end return c end
+	local f: any = {}
+	eq(Rules.hello("mara", ctx({}), f), nil, "sem novidade vale a de sempre")
+	eq(Rules.hello("mara", ctx({ weather = "Rain", doing = "fire", element = "Water" }), f), "rain", "o tempo vem antes da carta e da fogueira")
+	eq(Rules.hello("mara", ctx({ weather = "Wind", element = "Water" }), f), "front", "a carta da frente dela")
+	eq(Rules.hello("tito", ctx({ element = "Water" }), f), nil, "carta que não é a dele")
+	eq(Rules.hello("brasa", ctx({ doing = "home" }), f), "home", "de madrugada") eq(Rules.hello("brasa", ctx({ doing = "work" }), f), nil, "no trabalho")
+	local all = ctx({ losses = 2, bosses = 2, level = 10, weather = "Storm" })
+	local got = {}
+	for _ = 1, 6 do local k = Rules.hello("brasa", all, f) Rules.helloSaid(f, k, all) table.insert(got, k or "-") end
+	eq(table.concat(got, " "), "lost boss2 lv10 storm - storm", "cada notícia uma vez; o tempo nunca duas seguidas")
+	eq(Rules.hello("brasa", ctx({ losses = 3, bosses = 2, level = 10 }), f), "lost", "perdeu de novo")
+	Rules.helloSaid(f, nil, ctx({ losses = 0, bosses = 3 }))
+	eq(Rules.hello("brasa", ctx({ losses = 1, bosses = 3, level = 10 }), f), "lost", "venceu, a conta zerou, e a derrota seguinte conta")
+end
+function T.chegada_todo_morador_tem_todas()
+	for id, n in Story.Npcs :: any do
+		for _, k in Rules.HelloOrder do local l = n.hello[k] if not l or #l.pt == 0 or #l.en == 0 then error(id .. ": falta a fala " .. k) end end
+		for lv, q in n.quests do if not q.offer then error(id .. " " .. lv .. ": falta a pergunta do botão") end end
+	end
+	for cid, ct in Story.Contracts :: any do for _, k in { "hook", "yes", "enough", "failed" } do if not ct[k] or #ct[k].pt == 0 or #ct[k].en == 0 then error(cid .. ": falta " .. k) end end end
+end
+
 -- ===== votação =====
 function T.maioria_empate_e_voto_trocado()
 	local b = Box.new({ "fight", "capture", "talk" })
@@ -148,6 +174,7 @@ function T.nove_missoes_e_nove_cenas()
 			if not KINDS[q.need.kind] then error(at .. ": tipo de missão desconhecido") end
 			if q.need.species and not Cards.Species[q.need.species] then error(at .. ": espécie que não existe") end
 			if (q.level or q.after) and not q.soon then error(at .. ": falta a fala de quando ainda não dá") end
+			if q.level and q.after and not (q.soonLevel and q.soonLevel.pt:find("%%d") and q.soonLevel.en:find("%%d")) then error(at .. ": falta a fala que diz o nível") end
 			if q.after and not (Story.Contracts :: any)[q.after] then error(at .. ": contrato que não existe") end
 			if #q.scene + 1 < 3 or #q.scene + 1 > 4 then error(at .. ": cena curta tem 3 ou 4 falas, com a do presente") end
 			for _, l in q.scene do
@@ -206,12 +233,16 @@ function T.missoes_de_cozinhar_defender_vencer_e_melhorar()
 	s.friendship.brasa = { points = 4, claimed = 2, lastTalk = 5 }
 	eq(Friend.blocked(s, "brasa"), "contract", "o contrato vem antes") eq(Friend.start(s, "brasa"), false, "não aceita antes")
 	s.contracts.ruina = { state = "done", clues = {} }
+	eq(Friend.blocked(s, "brasa"), "level", "depois do contrato, o nível") eq(Friend.start(s, "brasa"), false, "não aceita antes do nível")
+	s.trainer.level = 12
 	eq(Friend.start(s, "brasa"), true, "agora aceita")
+	s.trainer.level = 5 eq(Friend.blocked(s, "brasa"), nil, "pedido já aceito não trava")
 	s.trainer.weaponLevels.bow = 1 eq(Friend.ready(s, "brasa", 0), false, "nível 1")
 	s.trainer.weaponLevels.bow = 2 eq(Friend.ready(s, "brasa", 0), true, "nível 2 em qualquer arma")
 end
 function T.missoes_de_capturar_visitar_e_elites()
 	local s = slotOf()
+	s.trainer.level = 11
 	s.contracts.lagoa = { state = "done", clues = {} } s.contracts.vento = { state = "done", clues = {} }
 	s.friendship.mara = { points = 6, claimed = 2, lastTalk = 5 }
 	eq(Friend.count(s, "mara", { kind = "capture", species = "bolha" }), false, "antes de aceitar não conta")

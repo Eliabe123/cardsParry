@@ -39,8 +39,7 @@ function A._stage(self: Animator): Frame
 end
 
 function A._build(self: Animator, v: string, e: string, p: number, white: boolean): Frame
-	-- carta não tem pose de corpo: o desenho dela só muda com rosto e fase
-	if self.spec.kind == "creature" then v = "" end
+	v = Gen.body(self.spec, v)
 	local key = ("%s:%s:%d:%s"):format(v, e, p, tostring(white))
 	local done = self.cache[key]
 	if done then
@@ -78,7 +77,7 @@ local function forget(an: any) for i = #leaving, 1, -1 do if leaving[i].an == an
 
 function A._show(self: Animator)
 	self.born = nil
-	local def = Gen.poses[self.pose]
+	local def = Gen.poseOf(self.spec, self.pose)
 	local k = def.keys[self.frame] or def.keys[1]
 	local e = k.e or "open"
 	if self.blink and self.pose == "idle" and (self.frame == 6 or self.frame == 7) then e = "blink" end
@@ -95,12 +94,14 @@ function A._show(self: Animator)
 	self.current = f
 	-- transformação em volta do pé: o centro do palco sai de cima do pé conforme a altura e a inclinação
 	local dir = if self.mirror then -1 else 1
-	local w, h, r = k.w or 1, k.h or 1, (k.r or 0) * dir
+	local grid = Gen.grid(self.spec, k.v or "stand", e, k.p or 1)
+	local big = #grid / Gen.size(self.spec) -- folha maior (golpe de Chefe): mesmo tamanho de pixel, mesmo pé
+	local w, h, r = (k.w or 1) * big, (k.h or 1) * big, (k.r or 0) * dir
 	local a = math.rad(r)
 	-- inclinado, o canto de baixo entraria no chão: sobe até o ponto mais baixo encostar (y = altura desse ponto)
 	local low, ra = 0, math.rad(k.r or 0)
 	if ra ~= 0 then
-		for _, q in Pixel.edge(Gen.grid(self.spec, k.v or "stand", e, k.p or 1)) do low = math.max(low, math.sin(ra) * q[1] * w + math.cos(ra) * q[2] * h) end
+		for _, q in Pixel.edge(grid) do low = math.max(low, math.sin(ra) * q[1] * w + math.cos(ra) * q[2] * h) end
 	end
 	-- vai no desenho da vez, não no palco: assim os guardados não são recalculados a cada quadro
 	f.Size = UDim2.fromScale(w, h)
@@ -110,8 +111,8 @@ end
 
 function A.play(self: Animator, pose: string, onDone: (() -> ())?)
 	if pose == "idle" then pose = self.base end
-	local def = Gen.poses[pose]
-	if not def then pose = self.base def = Gen.poses[pose] end
+	local def = Gen.poseOf(self.spec, pose)
+	if not def then pose = self.base def = Gen.poseOf(self.spec, pose) end
 	if self.pose == pose and def.loop then return end
 	self.pose = pose
 	self.frame = 1
@@ -144,9 +145,13 @@ function A.setMirror(self: Animator, m: boolean)
 end
 -- desenha antes da hora, um por quadro, para o toque do Parry não criar nada; white prepara também o clarão
 function A.warm(self: Animator, names: { string }, white: boolean?)
+	if Gen.poseOf(self.spec, "stunned") ~= Gen.poses.stunned and table.find(names, "windup") then
+		names = table.clone(names) -- Chefe: a queda da Postura também tem desenho só dele
+		table.insert(names, "stunned")
+	end
 	task.spawn(function()
 		local kinds: { boolean } = if white then { false, true } else { false }
-		for _, name in names do for _, k in Gen.poses[name].keys do for _, w in kinds do
+		for _, name in names do for _, k in Gen.poseOf(self.spec, name).keys do for _, w in kinds do
 			if not self.holder.Parent then return end
 			local n = #self:_stage():GetChildren()
 			self:_build(k.v or "stand", k.e or "open", k.p or 1, w)
@@ -154,7 +159,8 @@ function A.warm(self: Animator, names: { string }, white: boolean?)
 		end end end
 	end)
 end
-function A.flash(self: Animator, secs: number) self.hurtFlash = secs self.flashing = true self:_show() end
+A.calm = false -- opção "Menos clarão": nenhum corpo fica branco
+function A.flash(self: Animator, secs: number) if A.calm then return end self.hurtFlash = secs self.flashing = true self:_show() end
 
 function A.fade(self: Animator, dt: number)
 	if self.hurtFlash <= 0 then return end
@@ -164,7 +170,7 @@ end
 
 function A.update(self: Animator, dt: number)
 	self:fade(dt)
-	local def = Gen.poses[self.pose]
+	local def = Gen.poseOf(self.spec, self.pose)
 	if self.held then return end
 	self.t += if self.pose == "walk" then dt * self.rate else dt -- o passo acompanha a velocidade de quem anda
 	local step = 1 / def.fps
@@ -261,7 +267,7 @@ RunService.RenderStepped:Connect(function()
 			e.due = 0
 		else
 			local origin = e.ad.Position
-			local k = Gen.poses[e.an.pose].keys[e.an.frame]
+			local k = Gen.poseOf(e.an.spec, e.an.pose).keys[e.an.frame]
 			if cam and k then -- a sombra vai junto no bote, no recuo e na queda
 				local r = k.r or 0
 				local x = (k.x or 0) + (if math.abs(r) > 45 then math.sin(math.rad(r)) * 12 else 0) -- deitado: no meio do corpo

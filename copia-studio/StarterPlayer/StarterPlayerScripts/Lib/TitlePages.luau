@@ -48,13 +48,22 @@ local function clear(gui: Instance, l: TextLabel)
 	fit()
 	for _, k in { "Text", "TextSize" } do l:GetPropertyChangedSignal(k):Connect(fit) end
 end
--- véu escuro, título e frase: a base das páginas
-local function page(gui: Instance, dim: number, head: string, line: string?): Frame
+-- véu escuro, título e frase: a base das páginas. O véu escurece parado e o que se lê chega de fora (from).
+-- Devolve a página e o quadro onde as peças dela moram.
+P.RIGHT, P.LEFT = UDim2.fromScale(1, 0), UDim2.fromScale(-1, 0)
+local function page(gui: Instance, dim: number, head: string, line: string?, from: UDim2?): (Frame, Frame)
 	local f = UI.frame(gui, { Name = "TitlePage", Size = UDim2.fromScale(1, 1), BackgroundColor3 = T.bg, BackgroundTransparency = 1, Active = true, ZIndex = 8 }) -- Active: o toque não passa para o que está atrás
-	UI.tween(f, 0.25, { BackgroundTransparency = dim })
-	clear(gui, UI.label(f, head, { Size = UDim2.new(1, 0, 0, 32), Position = UDim2.new(0, 0, 0.5, -168), TextSize = 24, Font = T.fontBold, TextXAlignment = MID }))
-	if line then clear(gui, UI.label(f, line, { Size = UDim2.new(1, -40, 0, 20), Position = UDim2.new(0, 20, 0.5, -137), TextSize = 14, TextColor3 = T.dim, TextXAlignment = MID })) end
-	return f
+	UI.tween(f, UI.IN, { BackgroundTransparency = dim })
+	local c = UI.frame(f, { Name = "Hold", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
+	clear(gui, UI.label(c, head, { Size = UDim2.new(1, 0, 0, 32), Position = UDim2.new(0, 0, 0.5, -168), TextSize = 24, Font = T.fontBold, TextXAlignment = MID }))
+	if line then clear(gui, UI.label(c, line, { Size = UDim2.new(1, -40, 0, 20), Position = UDim2.new(0, 20, 0.5, -137), TextSize = 14, TextColor3 = T.dim, TextXAlignment = MID })) end
+	UI.enter(c, from or P.RIGHT, "open")
+	return f, c
+end
+-- a página velha ainda cobre enquanto a nova escurece: sem isto o mapa piscava entre as duas
+local function out(f: Frame)
+	UI.leave(f, P.LEFT)
+	f:Destroy()
 end
 local function put(parent: Instance, spec: any, size: number, pos: UDim2)
 	local h = UI.frame(parent, { Size = UDim2.fromOffset(size, size), Position = pos, BackgroundTransparency = 1, ZIndex = 3 })
@@ -65,10 +74,10 @@ end
 -- ===== As três aventuras =====
 -- o: get() devolve a conta; enter(id, criar?) devolve o texto do problema, ou nil quando entrou; back()
 function P.adventures(gui: Instance, o: { get: () -> any, onChange: (() -> ()) -> (() -> ()), enter: (string, boolean) -> string?, back: () -> () }): Frame
-	local f = page(gui, 0.3, L("Qual aventura?", "Which adventure?"), nil)
-	local says = UI.label(f, "", { Size = UDim2.new(1, -40, 0, 20), Position = UDim2.new(0, 20, 0.5, -137), TextSize = 14, TextColor3 = T.dim, TextXAlignment = MID })
+	local f, c0 = page(gui, 0.3, L("Qual aventura?", "Which adventure?"), nil)
+	local says = UI.label(c0, "", { Size = UDim2.new(1, -40, 0, 20), Position = UDim2.new(0, 20, 0.5, -137), TextSize = 14, TextColor3 = T.dim, TextXAlignment = MID })
 	clear(gui, says)
-	local hold = UI.frame(f, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
+	local hold = UI.frame(c0, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
 	local opening: string? = nil
 	local draw: () -> ()
 	local function choose(id: string, create: boolean)
@@ -126,7 +135,7 @@ function P.adventures(gui: Instance, o: { get: () -> any, onChange: (() -> ()) -
 				line(L("Nova aventura", "New adventure"), 120, 24, { TextSize = 18, Font = T.fontBold })
 				line(L("Outro Treinador, do começo. As suas ficam guardadas.", "Another Trainer, from the start. Yours stay safe."), 144, 36, { TextSize = 12, TextColor3 = T.dim })
 			end
-			local foot = UI.frame(b, { Size = UDim2.new(1, -20, 0, 34), Position = UDim2.new(0, 10, 1, -44), BackgroundColor3 = if here then Color3.fromRGB(150, 84, 34) else T.bg, ZIndex = 3 })
+			local foot = UI.frame(b, { Size = UDim2.new(1, -20, 0, 34), Position = UDim2.new(0, 10, 1, -44), BackgroundColor3 = if here then T.main else T.bg, ZIndex = 3 })
 			UI.px(foot, if here then T.accent else T.line, 2, 3)
 			UI.label(foot, if opening == a.id then "..." else go, { Size = UDim2.fromScale(1, 1), TextSize = 15, Font = T.fontBold, TextXAlignment = MID, ZIndex = 5 })
 			if opening and opening ~= a.id then UI.off(b, true) end
@@ -136,7 +145,7 @@ function P.adventures(gui: Instance, o: { get: () -> any, onChange: (() -> ()) -
 	local stop = o.onChange(function() if f.Parent then draw() end end)
 	f.Destroying:Once(stop)
 	local function leave() if not opening then o.back() end end
-	local exit = UI.button(f, L("Voltar", "Back"), leave, { Name = "BackBtn", Size = UDim2.fromOffset(140, 44), Position = UDim2.new(0.5, -70, 0.5, 120), TextSize = 15 })
+	local exit = UI.button(c0, L("Voltar", "Back"), leave, { Name = "BackBtn", Size = UDim2.fromOffset(140, 44), Position = UDim2.new(0.5, -70, 0.5, 120), TextSize = 15 })
 	UI.cap(exit, "back", "mid", 18)
 	Input.backs(exit, leave)
 	return f
@@ -144,14 +153,14 @@ end
 
 -- ===== Pular o filme não pula a aula =====
 function P.lesson(gui: Instance, done: (boolean) -> ()): Frame
-	local f = page(gui, 0.25, L("Já sabe lutar?", "Do you know how to fight?"), L("A luta aqui é na hora certa. A aula leva 1 minuto.", "Fighting here is all about timing. The lesson takes 1 minute."))
+	local f, c0 = page(gui, 0.25, L("Já sabe lutar?", "Do you know how to fight?"), L("A luta aqui é na hora certa. A aula leva 1 minuto.", "Fighting here is all about timing. The lesson takes 1 minute."))
 	local sent = false
 	local function card(i: number, icon: string, head: string, sub: string, learn: boolean)
-		local b = UI.button(f, "", function()
+		local b = UI.button(c0, "", function()
 			if sent then return end
 			sent = true
 			Sfx.play("good", 0.02, 0.5)
-			f:Destroy()
+			out(f)
 			done(learn)
 		end, { Size = UDim2.fromOffset(240, 168), Position = UDim2.new(0.5, (i - 1) * 256 - 248, 0.5, -90), BackgroundColor3 = if learn then K.Pick else T.panel2 })
 		Icons.put(b, icon, 60, UDim2.new(0.5, -30, 0, 18), 3)
@@ -184,12 +193,12 @@ function P.create(gui: Instance, o: { slot: () -> any, account: () -> any, onCha
 	-- o save nasce com um nome qualquer: quem escolhe é a pessoa, e o ponto de partida é o nome dela
 	local first = if s0.name:match("^Treinador") then Players.LocalPlayer.DisplayName else s0.name
 	local name = Rules.name(first)
-	local f = page(gui, 0.2, L("Quem é você?", "Who are you?"), nil)
-	local side = UI.frame(f, { Size = UDim2.fromOffset(196, 236), Position = UDim2.new(0.5, -290, 0.5, -126), BackgroundColor3 = T.bg, ZIndex = 2 })
+	local f, c0 = page(gui, 0.2, L("Quem é você?", "Who are you?"), nil)
+	local side = UI.frame(c0, { Size = UDim2.fromOffset(196, 236), Position = UDim2.new(0.5, -290, 0.5, -126), BackgroundColor3 = T.bg, ZIndex = 2 })
 	UI.px(side, T.edge)
 	local art = UI.frame(side, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
 	local tag = UI.label(side, name, { Size = UDim2.new(1, -12, 0, 26), Position = UDim2.new(0, 6, 1, -34), TextSize = 17, Font = T.fontBold, TextXAlignment = MID, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 4 })
-	local right = UI.frame(f, { Size = UDim2.fromOffset(372, 236), Position = UDim2.new(0.5, -82, 0.5, -126), BackgroundTransparency = 1, ZIndex = 2 })
+	local right = UI.frame(c0, { Size = UDim2.fromOffset(372, 236), Position = UDim2.new(0.5, -82, 0.5, -126), BackgroundTransparency = 1, ZIndex = 2 })
 	UI.label(right, L("SEU NOME NESTA AVENTURA", "YOUR NAME IN THIS ADVENTURE"), { Size = UDim2.new(1, 0, 0, 16), TextSize = 12, Font = T.fontBold, TextColor3 = T.accent })
 	local says = UI.label(right, "", { Size = UDim2.fromOffset(270, 16), Position = UDim2.fromOffset(100, 0), TextSize = 12, Font = T.fontBold, TextColor3 = Color3.fromRGB(255, 160, 150), TextXAlignment = Enum.TextXAlignment.Right })
 	local box = K.field(right, 0, 18, 372, L("Toque e escreva", "Tap and type"), name, 16, function(text)
@@ -247,30 +256,40 @@ function P.create(gui: Instance, o: { slot: () -> any, account: () -> any, onCha
 			if not d then UI.toast(L("O nome não foi agora. Troque em Menu, Treinador, Visual.", "The name didn't go through. Change it in Menu, Trainer, Look."), T.bad, 4) end
 		end
 		Sfx.play("good", 0.02, 0.6)
-		f:Destroy()
+		out(f)
 		done()
 	end
-	ok = UI.button(f, L("Pronto", "Done"), function() task.spawn(finish) end, { Size = UDim2.fromOffset(372, 50), Position = UDim2.new(0.5, -82, 0.5, 74), TextSize = 19, BackgroundColor3 = Color3.fromRGB(150, 84, 34), ZIndex = 3 })
-	UI.gold(ok, true)
+	ok = UI.button(c0, L("Pronto", "Done"), function() task.spawn(finish) end, { Size = UDim2.fromOffset(372, 50), Position = UDim2.new(0.5, -82, 0.5, 74), TextSize = 19, ZIndex = 3 })
+	UI.main(ok)
 	ok:SetAttribute("PadFirst", true)
 	return f
 end
 
 -- ===== O passado: três versões de você =====
 function P.past(gui: Instance, slot: any, done: (string) -> ()): Frame
-	local f = page(gui, 0.35, L("Quem você era antes?", "Who were you before?"), L("Você acordou sem memória. Só isto ficou.", "You woke up with no memory. Only this remained."))
+	-- a pergunta desce do alto e as três lembranças sobem do chão, uma depois da outra
+	local f = page(gui, 0.35, L("Quem você era antes?", "Who were you before?"), L("Você acordou sem memória. Só isto ficou.", "You woke up with no memory. Only this remained."), UDim2.fromScale(0, -0.5))
 	local cw, gap = 186, 12
+	local picked = false
 	for i, id in Story.PastOrder do
 		local p = Story.Past[id]
 		local x = (i - 2) * (cw + gap) - cw / 2
-		local b = UI.button(f, "", function()
-			if not f.Parent then return end
+		local b: TextButton
+		b = UI.button(f, "", function()
+			if picked or not f.Parent then return end
+			picked = true
 			Sfx.play("good", 0.02, 0.6)
+			-- a lembrança escolhida acende antes de a página ir embora
+			b.BackgroundColor3 = K.Pick
+			UI.gold(b, true)
+			task.wait(0.12)
+			if not f.Parent then return end
+			UI.leave(f, UDim2.fromScale(0, -1), UI.IN, "close")
 			f:Destroy()
 			done(id)
-		end, { Size = UDim2.fromOffset(cw, 256), Position = UDim2.new(0.5, x, 0.5, -60) })
+		end, { Size = UDim2.fromOffset(cw, 256), Position = UDim2.new(0.5, x, 0.5, -104), ZIndex = 2 })
 		if i == 1 then b:SetAttribute("PadFirst", true) end
-		UI.tween(b, 0.3 + i * 0.06, { Position = UDim2.new(0.5, x, 0.5, -104) }, Enum.EasingStyle.Back)
+		UI.enter(b, UDim2.fromScale(0, 0.85), nil, 0.18 + i * 0.04)
 		local look = table.clone(slot.trainer.appearance)
 		look.prop = p.prop
 		put(b, { kind = "trainer", appearance = look }, 112, UDim2.new(0.5, -56, 0, 8))

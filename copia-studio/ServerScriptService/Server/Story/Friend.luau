@@ -33,7 +33,7 @@ function F.option(pl: Player, slot: any, npc: string): Option
 		if Rules.ready(slot, npc, os.time()) then return { id = "friend", label = C.text({ pt = "Contar a novidade", en = "Share the news" }, pl) } end
 		return { id = "friend", label = C.text({ pt = "Sobre o seu pedido", en = "About your request" }, pl) .. (if total > 1 then ("  %d/%d"):format(have, total) else "") }
 	end
-	return { id = "friend", label = C.text({ pt = "Posso ajudar em algo?", en = "Can I help with something?" }, pl) }
+	return { id = "friend", label = C.text(q.offer or { pt = "Posso ajudar em algo?", en = "Can I help with something?" }, pl) }
 end
 
 local function back(pl: Player): Option return { id = "back", label = C.text({ pt = "Voltar", en = "Back" }, pl) } end
@@ -80,7 +80,8 @@ function F.answer(pl: Player, slot: any, npc: string, opt: string): (string?, { 
 	if opt == "friend_yes" then
 		if Rules.start(slot, npc) then Data.touch(pl) C.say(pl, goal, C.text({ pt = "Pedido: " .. n.name, en = "Request: " .. n.name }, pl)) end
 	elseif opt ~= "friend" then return nil, nil end
-	if Rules.blocked(slot, npc) then return C.text(q.soon or n.greet, pl), { chat(pl), back(pl) } end
+	local why = Rules.blocked(slot, npc)
+	if why then return if why == "level" and q.soonLevel then C.text(q.soonLevel, pl):format(q.level) else C.text(q.soon or n.greet, pl), { chat(pl), back(pl) } end
 	if not f.quest then
 		return C.text(q.ask, pl), { { id = "friend_yes", label = C.text({ pt = "Pode deixar", en = "Leave it to me" }, pl) .. "\n" .. goal }, back(pl) }, nil
 	end

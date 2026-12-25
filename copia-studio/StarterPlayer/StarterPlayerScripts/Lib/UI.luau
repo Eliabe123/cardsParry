@@ -9,7 +9,7 @@ UI.T = {
 	accent = Color3.fromRGB(240, 190, 90), text = Color3.fromRGB(242, 236, 224), dim = Color3.fromRGB(170, 164, 190),
 	good = Color3.fromRGB(110, 220, 140), bad = Color3.fromRGB(235, 90, 90), parry = Color3.fromRGB(110, 220, 255),
 	dodge = Color3.fromRGB(255, 205, 100), trap = Color3.fromRGB(190, 120, 255), break_ = Color3.fromRGB(255, 150, 60),
-	edge = Color3.fromRGB(112, 102, 158), line = Color3.fromRGB(62, 56, 90), ink = Color3.fromRGB(12, 9, 20),
+	main = Color3.fromRGB(150, 84, 34), edge = Color3.fromRGB(112, 102, 158), line = Color3.fromRGB(62, 56, 90), ink = Color3.fromRGB(12, 9, 20),
 	font = Enum.Font.GothamMedium, fontBold = Enum.Font.GothamBold, fontPixel = Enum.Font.Arcade,
 }
 local T = UI.T
@@ -168,18 +168,18 @@ function UI.button(parent: Instance, text: string, onClick: (() -> ())?, props: 
 	b.MouseButton1Up:Connect(function() press(false) end)
 	b.MouseEnter:Connect(function() over = b.Active UI.tint(b, edge()) end)
 	b.MouseLeave:Connect(function() over = false press(false) UI.tint(b, edge()) end)
-	-- sons de interface (Régua: transição com som); Sfx é carregado sob demanda para a UI não depender dele no boot
-	local function sfx(name: string)
-		local ok, S = pcall(function() return require(script.Parent.Sfx) end)
-		if ok then S.play(name, 0.05) end
-	end
-	b.MouseEnter:Connect(function() if b.Active then sfx("hover") end end)
-	b.Activated:Connect(function() sfx("click") end)
+	b.MouseEnter:Connect(function() if b.Active then UI.sound("hover") end end)
+	b.Activated:Connect(function() UI.sound("click") end)
 	if onClick then b.Activated:Connect(onClick) end
 	return b
 end
 -- destaque dourado: escolhido ou recomendado
 function UI.gold(b: Instance, on: boolean) b:SetAttribute("Gold", if on then true else nil) end
+-- o botão principal: um só por tela, mais claro que todos os outros e com a moldura de ouro
+function UI.main(b: TextButton)
+	b.BackgroundColor3 = T.main
+	UI.gold(b, true)
+end
 -- desligado: um véu escuro por cima de tudo (texto, ícone e moldura)
 function UI.off(b: TextButton, off: boolean)
 	b.Active = not off
@@ -238,7 +238,9 @@ function UI.bar(parent: Instance, color: Color3, props: { [string]: any }?)
 	UI.frame(fill, { BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.68, Size = UDim2.fromScale(1, 0.34) })
 	UI.frame(fill, { BackgroundColor3 = Color3.new(), BackgroundTransparency = 0.78, Size = UDim2.fromScale(1, 0.26), Position = UDim2.fromScale(0, 0.74) })
 	if u == 2 then for i = 1, 3 do UI.frame(inn, { BackgroundColor3 = T.ink, BackgroundTransparency = 0.62, Size = UDim2.new(0, 2, 1, 0), Position = UDim2.new(i / 4, -1, 0, 0), ZIndex = 3 }) end end
-	local lab = UI.label(bg, "", { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, TextSize = 11, Font = T.fontBold, TextStrokeTransparency = 0.55, TextStrokeColor3 = T.ink, ZIndex = 5 })
+	-- número com contorno cheio: letra clara em cima de verde, laranja ou azul claro não se lia
+	local lab = UI.label(bg, "", { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, TextSize = if bg.Size.Y.Offset >= 14 then 12 else 11, Font = T.fontBold, ZIndex = 5 })
+	local rim: UIStroke? = nil
 	local obj = {}
 	local now, turn = 0, 0 -- na primeira vez nada se perdeu: não há rastro
 	function obj.set(frac: number, animate: boolean?)
@@ -255,20 +257,66 @@ function UI.bar(parent: Instance, color: Color3, props: { [string]: any }?)
 		end
 		now = frac
 	end
-	function obj.text(s: string) lab.Text = s end
+	-- dark = letra escura em cima de barra clara: essa não leva contorno, que borrava
+	function obj.text(s: string, dark: boolean?)
+		if s ~= "" and not rim then rim = UI.new("UIStroke", lab, { Color = T.ink, Thickness = 1.5, LineJoinMode = Enum.LineJoinMode.Round }) end
+		lab.Text = s
+		lab.TextColor3 = if dark then T.bg else T.text
+		if rim then rim.Enabled = not dark end
+	end
 	obj.frame = bg
 	obj.fill = fill
 	return obj
 end
--- a janela sai deslizando e sumindo: quem anda é uma cópia sem função, então o jogo já está livre
-function UI.leave(f: GuiObject, by: number, secs: number?)
+-- sons de interface; Sfx é carregado sob demanda para a UI não depender dele no boot
+function UI.sound(name: string)
+	local ok, S = pcall(function() return require(script.Parent.Sfx) end)
+	if ok then S.play(name, 0.05) end
+end
+
+-- ===== Troca de tela: uma peça só para todas =====
+-- Quem chega vem de fora do lugar (enter), quem sai vai embora por onde veio (leave), e o que mora na tela entra e sai de cena (show).
+-- Régua: movimento de 0,15 a 0,35 s e som, na ida e na volta. O toque nunca espera: a tela nova já aceita toque enquanto chega,
+-- e a que sai é uma cópia sem função.
+UI.IN, UI.OUT = 0.22, 0.18
+-- tamanho da tela em pixels de projeto
+function UI.view(gui: Instance): Vector2
+	local sc = gui:FindFirstChildOfClass("UIScale")
+	return workspace.CurrentCamera.ViewportSize / (if sc then sc.Scale else 1)
+end
+local homes: { [GuiObject]: UDim2 } = setmetatable({} :: any, { __mode = "k" }) -- para onde vai quem ainda está chegando
+-- away = de onde ela vem, contado do lugar final; at = lugar final (se não disser, onde ela está)
+function UI.enter(f: GuiObject, away: UDim2, sound: string?, secs: number?, at: UDim2?)
+	local goal = at or homes[f] or f.Position
+	homes[f] = goal
+	f.Position = goal + away
+	f.Visible = true
+	if sound then UI.sound(sound) end
+	UI.tween(f, secs or UI.IN, { Position = goal }).Completed:Once(function() homes[f] = nil end)
+end
+function UI.leave(f: GuiObject, away: number | UDim2, secs: number?, sound: string?)
 	local cg = Instance.new("CanvasGroup")
-	cg.Name = "Leaving" cg.BackgroundTransparency = 1 cg.Size = UDim2.fromScale(1, 1) cg.Interactable = false cg.ZIndex = f.ZIndex
+	cg.Name = "Leaving" cg.BackgroundTransparency = 1 cg.Size = UDim2.fromScale(1, 1) cg.Interactable = false cg.ZIndex = f.ZIndex cg.GroupTransparency = 0
 	local g = f:Clone() :: GuiObject
 	g.Visible = true
 	g.Parent = cg
 	cg.Parent = f.Parent
-	UI.tween(cg, secs or 0.18, { GroupTransparency = 1, Position = UDim2.fromOffset(0, by) }).Completed:Once(function() cg:Destroy() end)
+	if sound then UI.sound(sound) end
+	UI.tween(cg, secs or UI.OUT, { GroupTransparency = 1, Position = if type(away) == "number" then UDim2.fromOffset(0, away) else away }).Completed:Once(function() cg:Destroy() end)
+end
+-- now = sem movimento: a cortina da luta já cobre a tela
+local shown: { [GuiObject]: { on: boolean } } = setmetatable({} :: any, { __mode = "k" })
+function UI.show(f: GuiObject, on: boolean, at: UDim2, away: UDim2, now: boolean?)
+	local was = shown[f]
+	if was and was.on == on then return end
+	local mine = { on = on }
+	shown[f] = mine
+	if on then
+		if not f.Visible then f.Position = at + away end
+		f.Visible = true
+		UI.tween(f, if now then 0 else UI.IN, { Position = at })
+	elseif now or not f.Visible then f.Visible = false
+	else UI.tween(f, UI.OUT, { Position = at + away }).Completed:Once(function() if shown[f] == mine then f.Visible = false end end) end
 end
 function UI.tween(inst: Instance, t: number, props: { [string]: any }, style: Enum.EasingStyle?): Tween
 	local tw = TweenService:Create(inst, TweenInfo.new(t, style or Enum.EasingStyle.Quad, Enum.EasingDirection.Out), props)
@@ -279,14 +327,12 @@ end
 local toastGui: ScreenGui? = nil
 local TOAST_W = 300
 local toasts: { { f: Frame, h: number, text: string } } = {}
--- em tela estreita os botões do Roblox invadem o centro: o aviso anda para a direita o quanto precisar
-local function toastShift(): number
-	local g = toastGui
-	if not g then return 0 end
-	local sc = g:FindFirstChildOfClass("UIScale")
-	local wide = workspace.CurrentCamera.ViewportSize.X / (if sc then sc.Scale else 1)
-	return math.clamp(math.max(UI.topbar(g) + 6, 208) - (wide / 2 - TOAST_W / 2), 0, math.max(0, wide / 2 - TOAST_W / 2 - 6)) -- 208: o painel do mapa acaba antes
+-- em tela estreita os botões do Roblox e o painel do mapa invadem o centro: o que mora no alto anda para a direita o quanto precisar
+function UI.shift(gui: Instance, w: number): number
+	local wide = UI.view(gui).X
+	return math.clamp(math.max(UI.topbar(gui) + 6, 208) - (wide - w) / 2, 0, math.max(0, (wide - w) / 2 - 6)) -- 208: o painel do mapa acaba antes
 end
+local function toastShift(): number return if toastGui then UI.shift(toastGui, TOAST_W) else 0 end
 local function placeToasts()
 	local y = 10
 	for _, t in toasts do

@@ -167,10 +167,11 @@ local function tidySlot(slot: any)
 	for _, c in slot.contracts do
 		if not STATES[c.state] then c.state = "none" end
 		fill(c, { clues = {} }) only(c.clues, "boolean")
-		maybe(c, { choices = "table", ending = "string", doneAt = "number", lateShown = "boolean", outcome = "table" })
+		maybe(c, { choices = "table", ending = "string", doneAt = "number", lateShown = "boolean", heard = "boolean", outcome = "table" })
 	end
 	for _, f in slot.friendship do
-		fill(f, { points = 0, claimed = 0, lastTalk = 0 }) maybe(f, { talks = "number", quest = "table" })
+		fill(f, { points = 0, claimed = 0, lastTalk = 0 }) maybe(f, { talks = "number", quest = "table", hello = "string", losses = "number", said = "table" })
+		if f.said then only(f.said, "boolean") end
 		if f.quest then fill(f.quest, { lv = 0, n = 0, base = 0 }) end
 	end
 	-- Carta de espécie que esta versão do jogo não conhece (o dono voltou uma versão): fica guardada à parte e volta sozinha quando a espécie existir.

@@ -71,7 +71,7 @@ local function noRisk(spec: any): boolean return spec.tutorial == true or spec.l
 local function techCost(p: any, t: any): number
 	local v = vanguard(p)
 	local cost = if has(p, "economia") and t.ap >= 3 then t.ap - 1 else t.ap
-	if v and v.nodes.golpe and not v.golpeUsed then cost -= 1 end -- Golpe Forte: a 1ª técnica desta carta na luta
+	if v and v.nodes.golpe and not v.golpeUsed then cost -= 1 end -- Mão Pesada: a 1ª técnica desta carta na luta
 	return math.max(1, cost)
 end
 local function techList(p: any): { any }
@@ -92,6 +92,13 @@ local function stageOf(e: any): number
 	return n
 end
 
+-- Primeira aula: o Selo só abre com o 2º inimigo quebrado ou fraco. No 1º turno ele prendia na hora e a pessoa ia para o mapa sem
+-- ter visto Esquiva, Parry, técnica nem Quebra. A tela e o professor leem este mesmo sim ou não (sealOk)
+local function sealReady(b: any): boolean
+	local e = b.enemy
+	if e.isBoss then return false end
+	return not b.spec.tutorial or (b.wave ~= 1 and (e.broken or e.hp < e.maxHp * B.Lesson.SealBelow))
+end
 local function stylePts(p: any, n: number) p.style = math.clamp(p.style + n * (p.styleGain or 1), 0, B.Style.Steps[#B.Style.Steps] + 60) end
 local function snapshot(b: any, p: any): any
 	local e = b.enemy
@@ -116,7 +123,7 @@ local function snapshot(b: any, p: any): any
 		id = b.id, turn = b.turn, phase = b.phase, timeLeft = math.max(0, (b.deadlineAt or 0) - now()),
 		enemy = { name = e.name, species = e.species, element = e.element, hp = e.hp, maxHp = e.maxHp, posture = e.posture, maxPosture = e.maxPosture, broken = e.broken, shield = e.shield, shieldMax = e.shieldMax, elite = e.elite, isBoss = e.isBoss, level = e.level, status = e.status and e.status.element, statusTurns = e.status and e.status.turns, weakKnown = p.weakKnown, weak = if p.weakKnown then e.weak else nil, scale = e.scale, stage = stageOf(e), bossId = e.bossId },
 		you = { hp = p.hp, maxHp = p.maxHp, ap = p.ap, overdrive = p.overdrive, overdriveMax = B.Combat.OverdriveMax, flask = p.flask, flaskUsed = p.flaskUsed, shield = p.shield, boon = p.boon, grit = p.grit, aimShots = p.aimShots, aimMax = B.Combat.FreeAimMaxShots, mainDone = p.mainDone, downed = p.downed, seals = if b.spec.lesson then 1 else slot and slot.seals or 0, techs = techList(p), deck = deck, trap = p.trapIdx ~= nil, weapon = p.weapon, qte = p.qte ~= nil, revives = p.revivesLeft, domain = p.canDomain and b.wave == nil, weaponName = Gear.Weapons[p.weapon].name, instinct = front ~= nil and front.instinct == true, apex = front ~= nil and front.apex ~= nil },
-		wave = b.wave, streak = b.streak, away = p.away, trapUseful = e.hasSpecial == true, daily = b.spec.daily == true, rule = b.rule and b.rule.id, me = p.userId,
+		wave = b.wave, teach = b.spec.tutorial == true, sealOk = sealReady(b), streak = b.streak, away = p.away, trapUseful = e.hasSpecial == true, daily = b.spec.daily == true, rule = b.rule and b.rule.id, me = p.userId,
 		others = others, style = { rank = CM.rankOf(p.style), pts = p.style, frac = CM.rankFrac(p.style), idx = CM.rankIndex(p.style) },
 		captureChance = chance, group = #b.participants, domain = if b.domain then { element = b.domain.element, turns = b.domain.turns } else nil,
 	}
@@ -612,7 +619,7 @@ local function doFlask(b: any, p: any)
 	heal = Mods.apply("flaskHeal", p.sources, p, heal)
 	p.hp = math.min(p.maxHp, p.hp + math.floor(heal))
 	local slot = Data.slot(p.player)
-	if slot then slot.campfire.flask = p.flask Data.touch(p.player) end
+	if slot then slot.campfire.flask = p.flask slot.flags.usedFlask = true Data.touch(p.player) end -- a dica da vida baixa só aparece para quem nunca bebeu
 	fx(b, { type = "heal", target = p.userId, amount = math.floor(heal) })
 	push(b)
 end
@@ -728,7 +735,7 @@ resolveTech = function(b: any, p: any, techIdx: number, qteOk: boolean, cost: nu
 		end
 	end
 	if not overdrive then
-		-- Focus: Golpe Forte (a 1ª técnica) e Instinto (depois de aparar o combo inteiro)
+		-- Focus: Mão Pesada (a 1ª técnica) e Instinto (depois de aparar o combo inteiro)
 		if p.golpeNow then hit.posture += B.Focus.FirstTechPosture end
 		if v.instinct then v.instinct = false hit.extra *= B.Focus.InstinctDamage end
 	end
@@ -797,7 +804,7 @@ end
 
 local function doSeal(b: any, p: any)
 	local e = b.enemy
-	if e.isBoss then return end
+	if not sealReady(b) then return end
 	local slot = Data.slot(p.player)
 	if b.spec.lesson and slot then
 		-- aula de novo: Selo de treino, que não gasta nem dá carta; prende se o inimigo estiver quebrado ou fraco
@@ -895,6 +902,7 @@ end
 local function pickCombo(b: any): { Pat.HitDef }
 	local e = b.enemy
 	local combo: { Pat.HitDef }
+	b.firstLook = false
 	if b.wave then
 		-- aula: um golpe por vez; o segundo inimigo passa a dar dois no 3º ataque
 		b.taught = (b.taught or 0) + 1
@@ -903,8 +911,12 @@ local function pickCombo(b: any): { Pat.HitDef }
 		return combo
 	end
 	if e.isBoss then
-		local phase = e.def.phases[stageOf(e)]
-		combo = e.def.combos[phase.combos[b.rng:NextInteger(1, #phase.combos)] ]
+		-- o primeiro ataque de cada fase mostra o golpe novo antes de cobrar (Configs/Enemies: first)
+		local st = stageOf(e)
+		local phase = e.def.phases[st]
+		if phase.first and b.shownStage ~= st then combo, b.firstLook = phase.first, true
+		else combo = e.def.combos[phase.combos[b.rng:NextInteger(1, #phase.combos)] ] end
+		b.shownStage = st
 	else
 		combo = Pat.generateMob(b.rng, e.tier, { class = Cards.Species[e.species].class, extraHits = e.mod.extraHits, tricky = e.mod.tricky, calm = e.level <= B.Combat.CalmUntil })
 	end
@@ -935,6 +947,7 @@ local function resolveEnemyPhase(b: any)
 	local drank: { [number]: boolean } = {} -- Sedenta: um golpe cura uma vez, acerte 1 ou 4 pessoas
 	local hitDmg = e.hit * (1 + (b.heat or 0)) * (if b.rule and b.rule.enemyHit then b.rule.enemyHit else 1)
 	if b.domain and b.domain.element == "Earth" then hitDmg *= B.Domain.Earth end
+	if b.firstLook then hitDmg *= B.Combat.FirstLook end
 	if e.mod.fury then e.furious = math.min(5, e.furious + 1) hitDmg *= (1 + e.mod.fury * e.furious) end
 	for _, p in b.participants do
 		if not p.downed and not p.gone and p.sinceToken ~= b.seedToken then
@@ -962,6 +975,8 @@ local function resolveEnemyPhase(b: any)
 					if triedParry then p.stats.parryTries = (p.stats.parryTries or 0) + 1 end -- só para a métrica: quantos Parries foram tentados
 					-- para a dica da derrota: o que esta pessoa anda errando
 					if triedParry and h.Telegraph == "SpecialTrap" then p.stats.purple = (p.stats.purple or 0) + 1 end
+					if triedDodge then p.stats.dodgeTries = (p.stats.dodgeTries or 0) + 1 end
+					if h.Kind == "Delayed" then p.stats.held = (p.stats.held or 0) + 1 end
 					if h.FakeAtMs then
 						for _, pr in presses do
 							if pr.AtMs >= h.FakeAtMs and pr.AtMs <= h.FakeAtMs + (h.FakeLenMs or 0) + 60 then p.stats.fakes = (p.stats.fakes or 0) + 1 break end
@@ -993,6 +1008,7 @@ local function resolveEnemyPhase(b: any)
 					local slot = Data.slot(p.player) if slot then slot.stats.parries += 1 end
 				elseif r == "PerfectDodge" then
 					p.stats.perfect += 1
+					p.stats.dodges, p.stats.dodgeTries = (p.stats.dodges or 0) + 1, (p.stats.dodgeTries or 0) + 1
 					p.perfectDodges += 1
 					if p.perfectDodges % B.Combat.PerfectDodgesPerAP == 0 then addAP(p, 1) end
 					local post = Mods.apply("perfectDodgePosture", p.sources, p, B.Combat.PerfectDodgePosture)
@@ -1000,6 +1016,7 @@ local function resolveEnemyPhase(b: any)
 					hitEnemy(b, p, { kind = "dodge", atk = 0, power = 0, posture = post })
 				elseif r == "Dodge" then
 					-- sem dano, sem ganho
+					p.stats.dodges, p.stats.dodgeTries = (p.stats.dodges or 0) + 1, (p.stats.dodgeTries or 0) + 1
 				end
 				if dmg > 0 then
 					-- a Defesa da Vanguarda protege o Treinador: é o papel do Tanque
@@ -1336,7 +1353,14 @@ finish = function(b: any, result: string, extra: any?)
 			msg.retry = again and p.couldFace -- quem só veio ajudar volta quando o dono da luta chamar
 			if msg.result == "Defeat" then
 				local front = vanguard(p)
-				msg.why = DefeatTip.reasons({ flask = p.flask, ap = p.ap, parries = p.stats.parries, parryTries = p.stats.parryTries or 0, purple = p.stats.purple or 0, fakes = p.stats.fakes or 0, mine = if front then Cards.Species[front.species].element else nil, foe = e.element })
+				local st = p.stats
+				local slot = Data.slot(p.player)
+				local team, owned = {}, {}
+				for _, c in p.deck do if c ~= front then table.insert(team, { species = c.species, element = Cards.Species[c.species].element }) end end
+				for _, c in if slot then slot.cards else {} do owned[Cards.Species[c.species].element] = true end
+				msg.why = DefeatTip.reasons({ flask = p.flask, ap = p.ap, parries = st.parries, parryTries = st.parryTries or 0, dodges = st.dodges or 0, dodgeTries = st.dodgeTries or 0,
+					purple = st.purple or 0, fakes = st.fakes or 0, held = st.held or 0, elite = e.elite, streak = b.streak,
+					mine = if front then Cards.Species[front.species].element else nil, foe = e.element, team = team, owned = owned })
 			end
 			Router.send("CombatEnded", p.player, msg)
 			byPlayer[p.player] = nil

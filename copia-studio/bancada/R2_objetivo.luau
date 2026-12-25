@@ -34,7 +34,8 @@ local function look(where, mayWait)
 		local l = lines(MED, b .. (if g then "  ·  999 m" else ""), 12, 152)
 		longest = math.max(longest, l)
 		if l > LINHAS then bad += 1 print(("  FALHOU: %d linhas: %s"):format(l, b)) end
-		if F.em(BOLD, a) * 13 > 152 then bad += 1 print("  FALHOU: titulo cortado: " .. a) end
+		if F.em(BOLD, a) * 11 > 150 then -- a letra desce de 13 até 11 antes de cortar
+			 bad += 1 print("  FALHOU: titulo cortado: " .. a) end
 	end
 	Text.lang = "pt"
 end

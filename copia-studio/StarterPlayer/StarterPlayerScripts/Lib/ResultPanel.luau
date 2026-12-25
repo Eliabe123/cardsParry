@@ -39,17 +39,28 @@ local WHY: { [string]: (w: any) -> (string, string) } = {
 	fake = function(w) return ("Finta pegou você %d vezes. Sem clarão branco, não aperte."):format(w.n), ("Feints got you %d times. No white flash, no press."):format(w.n) end,
 	parry = function(w) return ("Entraram %d de %d Parries. A Esquiva dá mais tempo: misture."):format(w.n, w.m), ("%d of %d Parries landed. Dodge gives you more time: mix them."):format(w.n, w.m) end,
 	weak = function(w)
-		local a, b, c = Text.get(w.a), Text.get(w.b), if w.c then Text.get(w.c) else nil
-		return ("%s apanha de %s."):format(a, b) .. (if c then (" Leve uma carta de %s."):format(c) else ""), ("%s is weak to %s."):format(a, b) .. (if c then (" Bring a %s card."):format(c) else "")
+		local a, b, c, s = Text.get(w.a), Text.get(w.b), if w.c then Text.get(w.c) else nil, w.s and Cards.Species[w.s]
+		return ("%s apanha de %s."):format(a, b) .. (if s then (" Troque por %s."):format(s.name.pt) elseif c then (" Você tem carta de %s: leve."):format(c) else ""),
+			("%s is weak to %s."):format(a, b) .. (if s then (" Swap to %s."):format(s.name.en) elseif c then (" You own a %s card: bring it."):format(c) else "")
 	end,
+	-- o poder da Elite, com o nome na frente: "Sedenta: cura a cada golpe que você deixa passar."
+	elite = function(w)
+		local e = Enemies.Elites[w.a]
+		return e.pt .. ": " .. e.tip.pt:sub(1, 1):lower() .. e.tip.pt:sub(2), e.en .. ": " .. e.tip.en:sub(1, 1):lower() .. e.tip.en:sub(2)
+	end,
+	streak = function(w)
+		return ("Sequência de %d: ela batia %d%% mais forte. Descansar na fogueira zera isso."):format(w.n, w.m), ("Streak of %d: it was hitting %d%% harder. Resting at a campfire resets that."):format(w.n, w.m)
+	end,
+	held = function(w) return ("O quadrado laranja pegou você %d vezes. Ele segura o golpe: espere o clarão."):format(w.n), ("The orange square got you %d times. It holds the hit: wait for the flash."):format(w.n) end,
+	dodge = function(w) return ("Entraram %d de %d Esquivas. Espere a forma fechar em cima dele."):format(w.n, w.m), ("%d of %d Dodges landed. Wait for the shape to close in."):format(w.n, w.m) end,
 	ap = function(w) return ("Sobraram %d AP. Técnica bate bem mais que o ataque."):format(w.n), ("%d AP left over. Techniques hit much harder."):format(w.n) end,
 }
 local lastWhy = ""
-local function tipFor(r: any, state: any): string
+local function tipFor(r: any, state: any): (string, string?)
 	for _, w in r.why or {} do
 		if w.k ~= lastWhy and WHY[w.k] then
 			lastWhy = w.k
-			return two(WHY[w.k](w))
+			return two(WHY[w.k](w)), w.k
 		end
 	end
 	lastWhy = ""
@@ -146,12 +157,17 @@ function P.show(gui: Instance, r: any, o: Opts): Frame
 		if tr and tr.level < B.Progression.MaxLevel then
 			local need = CM.xpForLevel(tr.level)
 			local ups = rw.levelUps or 0
-			local bar = UI.bar(f, T.parry, { Position = UDim2.fromOffset(PAD, y), Size = UDim2.new(1, -2 * PAD, 0, 16), ZIndex = 51 })
+			-- o nível à esquerda e quanto falta à direita, fora da barra: dentro dela a letra clara sumia no azul
+			local row = UI.frame(f, { Size = UDim2.new(1, -2 * PAD, 0, 16), Position = UDim2.fromOffset(PAD, y), BackgroundTransparency = 1, ZIndex = 51 })
+			UI.label(row, Text.get("lv") .. " " .. tr.level, { Size = UDim2.fromScale(0.5, 1), Font = T.fontBold, TextSize = 14, TextWrapped = false, ZIndex = 52 })
+			UI.label(row, ("%d / %d"):format(tr.xp, need), { Size = UDim2.fromScale(0.5, 1), Position = UDim2.fromScale(0.5, 0), Font = T.fontBold, TextSize = 14, TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 52 })
+			enter(row)
+			y += 18
+			local bar = UI.bar(f, T.parry, { Position = UDim2.fromOffset(PAD, y), Size = UDim2.new(1, -2 * PAD, 0, 12), ZIndex = 51 })
 			bar.set(if ups > 0 then 0 else math.clamp((tr.xp - rw.xp) / need, 0, 1), false)
-			bar.text((Text.get("lv") .. " %d    %d / %d"):format(tr.level, tr.xp, need))
 			task.delay(0.8, function() if f.Parent then bar.set(tr.xp / need) if ups > 0 then Sfx.play("perfect") Sfx.play("good") end end end)
 			enter(bar.frame)
-			y += 24
+			y += 20
 		end
 		-- o que foi para a bolsa: desenho e quantidade
 		local loot: { { any } } = {}
@@ -180,7 +196,8 @@ function P.show(gui: Instance, r: any, o: Opts): Frame
 		local en = o.state and o.state.enemy
 		local left = if en then math.max(1, math.floor(en.hp / en.maxHp * 100 + 0.5)) else nil
 		say(if left and left <= 60 then two(("Faltou só %d%% da vida dele."):format(left), ("Only %d%% of its health was left."):format(left)) else two("A fogueira ainda está acesa.", "The campfire is still burning."), T.text, 16)
-		if (rw.streakLost or 0) > 1 then say(two(("Sua Sequência de %d acabou aqui."):format(rw.streakLost), ("Your Streak of %d ends here."):format(rw.streakLost)), T.bad, 14) end
+		local tip, why = tipFor(r, o.state)
+		if (rw.streakLost or 0) > 1 and why ~= "streak" then say(two(("Sua Sequência de %d acabou aqui."):format(rw.streakLost), ("Your Streak of %d ends here."):format(rw.streakLost)), T.bad, 14) end
 		if rw.grit then
 			local pct = B.Combat.GritHP * rw.grit * 100 + 0.5
 			box("heart", two(("Garra: +%d%% de vida contra este Chefe"):format(pct), ("Grit: +%d%% health against this Boss"):format(pct)), T.good, 34)
@@ -190,7 +207,10 @@ function P.show(gui: Instance, r: any, o: Opts): Frame
 			box("shop", if r.retry then two(("Bolsa em risco: %d. Vença a revanche e ela volta inteira."):format(n), ("Pouch at risk: %d. Win the rematch to keep it all."):format(n))
 				else two(("Sua bolsa ficou lá: %d. Vença essa criatura para trazer tudo; em outra luta, metade se perde."):format(n), ("Your pouch stayed there: %d. Beat this creature to get it all; in another fight, half is lost."):format(n)), T.break_, if r.retry then 38 else 52)
 		end
-		say(tipFor(r, o.state), T.parry, 14)
+		say(tip, T.parry, 14)
+		-- sem revanche na hora e com o Frasco gasto, a 2ª tentativa saía pior que a 1ª e nada dizia o porquê
+		local camp = o.slot and o.slot.campfire
+		if not r.retry and not r.lesson and camp and camp.flask == 0 then say(two("Frasco vazio: descanse na fogueira, é de graça.", "Flask empty: rest at a campfire, it's free."), T.accent, 14, true) end
 	end
 	y += 4
 	if o.retry then
@@ -209,6 +229,10 @@ function P.show(gui: Instance, r: any, o: Opts): Frame
 	end
 	y += 46 + 14
 	f.Size = UDim2.fromOffset(W, y)
+	-- celular com muita novidade: o painel encolhe um pouco em vez de encostar em cima e embaixo
+	local up = gui:FindFirstChildOfClass("UIScale")
+	local room = workspace.CurrentCamera.ViewportSize.Y / (if up then up.Scale else 1) - 14
+	if y > room then UI.new("UIScale", f, { Scale = math.max(0.86, room / y) }) end
 	UI.tween(f, 0.3, { Position = UDim2.new(1, -W - 16, 0.5, 0) }, Enum.EasingStyle.Back)
 	return f
 end

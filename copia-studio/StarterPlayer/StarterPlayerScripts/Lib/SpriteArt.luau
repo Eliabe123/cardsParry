@@ -7,21 +7,22 @@ local A = {}
 -- material m (1..5), tom t (1 claro .. 4 escuro) -> caractere
 local CH = { { "a", "b", "c", "d" }, { "e", "f", "g", "h" }, { "i", "j", "l", "m" }, { "n", "p", "q", "r" }, { "s", "t", "u", "v" } }
 
-type Ctx = { n: number, m: { { number } }, t: { { number } }, s: { { string } } }
-local function new(n: number): Ctx
+-- ox, oy: folga à esquerda e em cima. Os desenhos de golpe dos Chefes cabem numa folha maior sem mudar as contas (BossSprites)
+export type Ctx = { n: number, ox: number, oy: number, m: { { number } }, t: { { number } }, s: { { string } } }
+local function new(n: number, ox: number?, oy: number?): Ctx
 	local m: { { number } }, t: { { number } }, s: { { string } } = {}, {}, {}
 	for y = 1, n do
 		m[y], t[y], s[y] = table.create(n, 0), table.create(n, 0), table.create(n, "")
 	end
-	return { n = n, m = m, t = t, s = s }
+	return { n = n, ox = ox or 0, oy = oy or 0, m = m, t = t, s = s }
 end
 local function put(c: Ctx, x: number, y: number, mat: number, tone: number)
-	x, y = math.floor(x + 0.5), math.floor(y + 0.5)
+	x, y = math.floor(x + c.ox + 0.5), math.floor(y + c.oy + 0.5)
 	if x >= 2 and x <= c.n - 1 and y >= 2 and y <= c.n then c.m[y][x] = mat c.t[y][x] = tone c.s[y][x] = "" end
 end
 -- pixel especial (olho, brilho): caractere direto
 local function sp(c: Ctx, x: number, y: number, ch: string)
-	x, y = math.floor(x + 0.5), math.floor(y + 0.5)
+	x, y = math.floor(x + c.ox + 0.5), math.floor(y + c.oy + 0.5)
 	if x >= 1 and x <= c.n and y >= 1 and y <= c.n then c.s[y][x] = ch if c.m[y][x] == 0 then c.m[y][x] = 9 end end
 end
 local function toneOf(v: number): number
@@ -32,7 +33,7 @@ end
 local function ell(c: Ctx, cx: number, cy: number, rx: number, ry: number, mat: number, edge: boolean?)
 	if edge then
 		for y = 1, c.n do for x = 1, c.n do
-			local nx, ny = (x - cx) / (rx + 0.9), (y - cy) / (ry + 0.9)
+			local nx, ny = (x - c.ox - cx) / (rx + 0.9), (y - c.oy - cy) / (ry + 0.9)
 			if nx * nx + ny * ny <= 1 and c.m[y][x] ~= 0 then c.t[y][x] = 4 c.s[y][x] = "" end
 		end end
 	end
@@ -64,7 +65,7 @@ local function poly(c: Ctx, pts: { number }, mat: number, edge: boolean?, flat: 
 	end end
 	if edge then
 		for _, p in cells do for _, d in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
-			local x, y = p[1] + d[1], p[2] + d[2]
+			local x, y = p[1] + d[1] + c.ox, p[2] + d[2] + c.oy
 			if x >= 1 and x <= c.n and y >= 1 and y <= c.n and c.m[y][x] ~= 0 then c.t[y][x] = 4 c.s[y][x] = "" end
 		end end
 	end
@@ -88,7 +89,7 @@ local function eyes(c: Ctx, x: number, y: number, gap: number, e: string, glow: 
 	local K = if glow then "G" else "K"
 	for i, ex in { x, x + gap } do
 		if glow then for yy = y - 1, y + 3 do for xx = ex - 1, ex + 2 do
-			local xi, yi = math.floor(xx + 0.5), math.floor(yy + 0.5)
+			local xi, yi = math.floor(xx + c.ox + 0.5), math.floor(yy + c.oy + 0.5)
 			local corner = (xx == ex - 1 or xx == ex + 2) and (yy == y - 1 or yy == y + 3)
 			if not corner and xi >= 1 and xi <= c.n and yi >= 1 and yi <= c.n and c.m[yi][xi] ~= 0 then sp(c, xx, yy, "K") end
 		end end end
@@ -104,6 +105,12 @@ local function eyes(c: Ctx, x: number, y: number, gap: number, e: string, glow: 
 		elseif e == "dizzy" then
 			local x0 = if i == 1 then ex - 1 else ex
 			sp(c, x0, y, K) sp(c, x0 + 2, y, K) sp(c, x0 + 1, y + 1, K) sp(c, x0, y + 2, K) sp(c, x0 + 2, y + 2, K)
+		elseif e == "sad" then
+			-- pálpebra caída para fora, sobrancelha que sobe no meio e uma lágrima
+			sp(c, ex, y + 1, K) sp(c, ex + 1, y + 1, K) sp(c, ex, y + 2, K) sp(c, ex + 1, y + 2, K)
+			sp(c, ex + (if i == 1 then 1 else 0), y - 1, "K") sp(c, ex + (if i == 1 then 0 else 1), y, "K")
+			sp(c, ex + (if i == 1 then 1 else 0), y + 1, "W")
+			if i == 1 then sp(c, ex, y + 3, "C") sp(c, ex, y + 4, "C") end
 		elseif e == "scared" then
 			for dy = 0, 2 do sp(c, ex, y + dy, "W") sp(c, ex + 1, y + dy, "W") end
 			sp(c, ex + 1, y + 1, "K")
@@ -123,6 +130,7 @@ end
 local function mouth(c: Ctx, x: number, y: number, e: string)
 	if e == "angry" or e == "hurt" or e == "scared" or e == "say" then
 		sp(c, x, y, "K") sp(c, x + 1, y, "K") sp(c, x, y + 1, "R") sp(c, x + 1, y + 1, "R")
+	elseif e == "sad" then sp(c, x - 1, y + 1, "K") sp(c, x, y, "K") sp(c, x + 1, y, "K") sp(c, x + 2, y + 1, "K")
 	elseif e == "happy" then sp(c, x - 1, y, "K") sp(c, x, y + 1, "K") sp(c, x + 1, y + 1, "K") sp(c, x + 2, y, "K")
 	else sp(c, x, y, "K") sp(c, x + 1, y, "K") end
 end
@@ -133,7 +141,9 @@ local function flame(c: Ctx, x: number, y: number, h: number, ph: number, mat: n
 end
 
 -- ============ espécies: materiais 1 corpo, 2 segundo, 3 brilho/energia, 4 terceiro ============
-type Def = { n: number, pal: { { number } }, shiny: { number }?, draw: (Ctx, string, number) -> () }
+-- acts = desenhos de corpo inteiro por pose (só os Chefes têm), numa folha de big x big com o pé no mesmo lugar
+type Draw = (Ctx, string, number) -> ()
+type Def = { n: number, pal: { { number } }, shiny: { number }?, draw: Draw, big: number?, acts: { [string]: Draw }? }
 local D: { [string]: Def } = {}
 
 -- Raposinha de brasa: orelhas pontudas, cauda de chama
@@ -214,12 +224,13 @@ end }
 -- Baiacu-bolha: esfera transparente com nadadeiras e brilho grande
 D.bolha = { n = 24, pal = { { 128, 214, 240 }, { 236, 252, 255 }, { 255, 158, 190 }, { 54, 130, 186 } }, draw = function(c, e, ph)
 	local s = if ph == 2 then 1 else 0
-	poly(c, { 3, 13, 1, 9 + s, 1.6, 17 - s, 4, 15 }, 3) poly(c, { 21, 13, 23.4, 9 + s, 23, 17 - s, 20, 15 }, 3)
-	poly(c, { 9, 5, 12, 1.4, 15.4, 5 }, 3)
-	ell(c, 12, 13.4, 9, 9, 4) ell(c, 12, 13.2, 8, 8, 1) ell(c, 12.6, 17.4, 5.4, 3.6, 2)
-	ell(c, 7.4, 8.4, 1.8, 1.2, 2) sp(c, 7, 8, "W") sp(c, 8, 8, "W") sp(c, 5, 11, "W")
-	eyes(c, 8, 10.6, 7, e) mouth(c, 12, 15, e) sp(c, 6, 14, "P") sp(c, 7, 14, "P") sp(c, 17, 14, "P") sp(c, 18, 14, "P")
-	line(c, 9, 23, 10, 22, 3, 3, 2) line(c, 14, 22, 15, 23, 3, 3, 2)
+	poly(c, { 7, 12, 1.4, 7.6 + s, 3, 13.4, 1.4, 19.4 - s, 7, 15.4 }, 3) -- cauda em leque
+	-- espinhos em volta: é um baiacu
+	for _, q in { { 6.4, 8, 5, 2, 10.4, 5.6 }, { 11.4, 5, 13.4, 0, 15.8, 5 }, { 16.6, 5.4, 22, 2, 20.6, 8.6 }, { 20.6, 10.4, 25, 11, 20.6, 15 }, { 19.6, 16, 23.6, 21.6, 16, 20.4 }, { 7.4, 17, 4.6, 22.6, 11, 20.6 } } do poly(c, q, 4) end
+	ell(c, 13.4, 13.4, 8, 7.8, 4) ell(c, 13.4, 13.2, 7, 6.9, 1) ell(c, 14, 17, 4.8, 3, 2)
+	ell(c, 9.4, 9, 1.8, 1.2, 2) sp(c, 9, 8, "W") sp(c, 10, 8, "W") sp(c, 7, 11, "W")
+	eyes(c, 10, 10.6, 6, e) mouth(c, 13, 15, e) sp(c, 8, 14, "P") sp(c, 9, 14, "P") sp(c, 18, 14, "P") sp(c, 19, 14, "P")
+	line(c, 11, 22, 11, 23, 3, 3, 2) line(c, 15, 22, 15, 23, 3, 3, 2)
 end }
 
 -- Peixe-isca: bocarra com dentes e lanterninha na ponta da vara
@@ -310,13 +321,19 @@ end }
 
 -- Funil de vento com olhos no miolo escuro
 D.redemunho = { n = 24, pal = { { 160, 220, 206 }, { 232, 252, 246 }, { 255, 236, 140 }, { 58, 74, 104 } }, draw = function(c, e, ph)
-	local s = if ph == 2 then 1 else -1
-	ell(c, 12 - s, 22, 2, 1.4, 4) ell(c, 12 + s, 19.6, 3.6, 1.9, 1, true) ell(c, 12 - s, 16.6, 5.6, 2.5, 2, true)
-	ell(c, 12 + s * 0.6, 12.8, 7.6, 3.4, 1, true) ell(c, 12, 8, 10, 5, 1, true)
-	ell(c, 12, 8.6, 7.4, 3.6, 4)
-	eyes(c, 8, 7.2, 6, e, true)
-	ell(c, 12, 3.8, 6, 1.4, 2) line(c, 2, 5 - s, 4, 3 - s, 2, 1) line(c, 20, 3 + s, 22, 5 + s, 2, 1)
-	if ph == 2 then sp(c, 2, 14, "Q") sp(c, 3, 13, "Q") sp(c, 21, 17, "Q") else sp(c, 21, 13, "Q") sp(c, 22, 14, "Q") sp(c, 3, 18, "Q") end
+	local s = if ph == 2 then 1 else 0
+	-- quatro voltas que se soltam para os lados e o pé torto: de longe é um funil, nunca uma mancha
+	poly(c, { 9, 19, 15, 18.6, 12.6, 21, 8 + s, 23.8, 9, 21 }, 4)
+	poly(c, { 8.6, 15.6, 17, 14.6, 21.6, 16 + s, 17, 18.6, 11, 19 }, 2, true)
+	poly(c, { 17.6, 11, 17, 14, 11, 15.4, 5, 14.4, 0.8, 11 - s, 6.4, 11.4 }, 1, true)
+	ell(c, 12.4, 7.6, 9, 4.2, 1, true)
+	-- pontas da volta de cima: uma sobe, a outra chicoteia
+	poly(c, { 4, 8.6, 1.2, 6, 1.4 + s, 1.8, 4, 4.4, 8, 4.4 }, 2) poly(c, { 17, 4.4, 20, 3.6, 23.8, 5 - s, 22, 8.6, 19, 10 }, 2)
+	ell(c, 12.4, 8, 6.8, 3.2, 4)
+	eyes(c, 9, 6.4, 6, e, true)
+	line(c, 8, 2 + s, 14, 2 + s, 2, 1) line(c, 10, 1 + s, 12, 1 + s, 2, 2)
+	line(c, 6, 13, 12, 14, 2, 1) line(c, 13, 17, 17, 16, 1, 2)
+	if ph == 2 then sp(c, 2, 16, "Q") sp(c, 3, 15, "Q") sp(c, 21, 20, "Q") else sp(c, 22, 12, "Q") sp(c, 23, 13, "Q") sp(c, 4, 19, "Q") end
 end }
 
 -- Cervo-tempestade (Boss 3, mítico): galhada em coroa, juba de nuvem
@@ -362,13 +379,15 @@ end }
 
 -- Geodo aberto: casca de pedra, cristais por dentro
 D.geodo = { n = 24, pal = { { 102, 92, 108 }, { 236, 210, 255 }, { 190, 104, 246 }, { 66, 54, 84 } }, draw = function(c, e, ph)
-	poly(c, { 6, 13, 3.6, 7, 6.4, 3.6, 9, 9 }, 3) poly(c, { 9, 11, 9.6, 3, 12.4, 1.2, 15, 4, 14.6, 11 }, 3, true) poly(c, { 15, 11, 18, 4.4, 21, 6.6, 18.6, 13 }, 3, true)
-	line(c, 11, 4, 11, 9, 2, 1) line(c, 6, 6, 7, 10, 2, 1) line(c, 18, 7, 17, 10, 2, 1)
-	poly(c, { 1.6, 17, 3, 11, 6, 13, 9, 10.6, 12.4, 13, 15.6, 10.6, 18.4, 13, 21.6, 11, 23, 17, 20, 22.4, 16, 23.6, 8, 23.6, 4, 22.4 }, 1, true)
-	ell(c, 12.2, 17, 5.8, 4, 4)
-	eyes(c, 8, 15.4, 7, e, true)
-	sp(c, 4, 19, "Q") sp(c, 20, 18, "Q") sp(c, 5, 15, "U")
-	if ph == 2 then sp(c, 12, 2, "W") sp(c, 20, 6, "W") sp(c, 3, 5, "U") else sp(c, 5, 5, "W") sp(c, 13, 5, "W") sp(c, 21, 3, "U") end
+	-- três cristais bem separados, cada um para um lado: o vão entre eles desce até a casca
+	poly(c, { 4.6, 15, 1.4, 8.6, 1.8, 4, 5.4, 7.6, 8, 14 }, 3) poly(c, { 10.2, 14, 9.4, 6, 12.4, 0.2, 15.4, 6, 14.6, 14 }, 3) poly(c, { 17.4, 14, 19.4, 10, 23.6, 6.6, 23.2, 10.6, 20.6, 15 }, 3)
+	line(c, 11, 5, 11, 11, 2, 1) line(c, 3, 7, 5, 11, 2, 1) line(c, 21, 9, 20, 11, 2, 1)
+	poly(c, { 5, 23.6, 5, 20, 10, 20, 10, 23.6 }, 4) poly(c, { 14.6, 23.6, 14.6, 20, 19.6, 20, 19.6, 23.6 }, 4)
+	poly(c, { 1.4, 18, 3, 13.4, 6, 15, 8.6, 15, 10.4, 13, 14.4, 13, 16, 15, 19, 14.8, 21.6, 13.4, 23.4, 18, 20.6, 21.6, 16.6, 22, 8, 22, 3.8, 21.6 }, 1, true)
+	ell(c, 12.2, 17.8, 5.8, 3.2, 4)
+	eyes(c, 8, 16, 7, e, true)
+	sp(c, 4, 18, "Q") sp(c, 20, 17, "Q") sp(c, 21, 19, "U")
+	if ph == 2 then sp(c, 12, 3, "W") sp(c, 22, 8, "W") sp(c, 7, 3, "U") else sp(c, 2, 6, "W") sp(c, 13, 6, "W") sp(c, 19, 4, "U") end
 end }
 
 -- Toupeira-bocarra (Boss 2, mítico): meio enterrada, mandíbula e garras
@@ -392,6 +411,7 @@ D.tocaia = { n = 32, pal = { { 112, 78, 72 }, { 238, 222, 190 }, { 255, 122, 74 
 end }
 
 A.Species = D
+A.pen = { put = put, sp = sp, ell = ell, poly = poly, line = line, eyes = eyes, flame = flame } -- os pincéis, para BossSprites
 D.chispa.shiny = { 96, 208, 255 } D.pilha.shiny = { 96, 230, 170 }
 
 local function finish(c: Ctx): { string }
@@ -414,13 +434,27 @@ local function finish(c: Ctx): { string }
 end
 
 local cache: { [string]: { string } } = {}
-function A.creature(id: string, expr: string, ph: number): { string }
-	local key = id .. expr .. ph
+-- a pose que esta espécie sabe desenhar ("" = só o desenho de sempre)
+function A.act(id: string, v: string?): string
+	local d = D[id]
+	return if v and d and d.acts and d.acts[v] then v else ""
+end
+function A.creature(id: string, expr: string, ph: number, v: string?): { string }
+	local act = A.act(id, v)
+	local key = id .. expr .. ph .. act
 	local g = cache[key]
 	if g then return g end
 	local d = D[id] or D.brasinha
-	local c = new(d.n)
-	d.draw(c, expr, ph)
+	local c: Ctx
+	if act ~= "" then
+		local big = d.big or d.n -- A.act já garantiu que acts existe
+		c = new(big, (big - d.n) / 2, big - d.n)
+		local draw = (d.acts :: any)[act]
+		draw(c, expr, ph)
+	else
+		c = new(d.n)
+		d.draw(c, expr, ph)
+	end
 	local made = finish(c)
 	cache[key] = made
 	return made
@@ -468,26 +502,37 @@ local function crossbow(c: Ctx, x: number, y: number, loaded: boolean)
 	for k = -3, 3 do sp(c, x + (if loaded then math.abs(k) else 3), y + k, "W") end
 	if loaded then sp(c, x + 6, y, "Y") sp(c, x + 7, y, "Y") end
 end
--- v: stand walk1..walk4 aim fire guard cheer cast talk crouch kneel
+-- vara de pescar: bend = quanto o peixe puxa a ponta. A linha cai reta da ponta até a água
+local function rod(c: Ctx, x: number, y: number, bend: number, down: number)
+	line(c, x - 3, y + 3, x + 4, y - 6, 5, 2) line(c, x + 4, y - 6, x + 6, y - 11 + bend, 5, 1) line(c, x + 6, y - 11 + bend, x + 7, y - 11 + bend * 2, 5, 1)
+	for yy = y - 10 + bend * 2, down do sp(c, x + 7, yy, "W") end
+end
+-- v: stand walk1..walk4 aim fire guard cheer cast talk crouch kneel · fall (caído) sit mug (sentado) · fish pull write write2 forge strike (trabalho dos moradores)
 function A.trainerGrid(look: Look, v: string, e: string, ph: number): { string }
 	local c = new(TN)
 	local s = if ph == 2 then 1 else 0
-	local bob = if v == "kneel" then 3 elseif v == "crouch" then 2 else 0
+	local sat = v == "sit" or v == "mug" or v == "write" or v == "write2"
+	local bob = if sat then 4 elseif v == "kneel" then 3 elseif v == "crouch" then 2 else 0
 	-- capa curta atrás (balança com ph)
-	if look.leaves then
+	if v == "fall" then poly(c, { 9, 15, 7.4, 23, 9, 24, 12, 22 }, 3, false, 4) -- estendida embaixo de quem caiu
+	elseif look.leaves then
 		-- Manto de Folhas: a capa termina em pontas, como folhas penduradas
 		poly(c, { 9, 15 + bob, 3 - s, 20 + bob, 5 - s, 21 + bob, 3 - s, 24 + bob - s, 6, 23.6 + bob, 6.4, 26 + bob, 9, 23.6 + bob, 12, 24 + bob }, 3, false, 4)
 	else poly(c, { 9, 15 + bob, 5 - s, 23 + bob - s, 8, 24 + bob, 12, 22 + bob }, 3, false, 4) end
 	-- braço de trás
 	if v == "cheer" then line(c, 9, 17, 5, 11, 3, 3, 2) ell(c, 5.4, 9.8, 1.2, 1.2, 1)
-	elseif v ~= "aim" and v ~= "fire" then line(c, 9, 17 + bob, 7, 20 + bob, 3, 3, 2) ell(c, 7.4, 21 + bob, 1.2, 1.1, 1) end
+	elseif v ~= "aim" and v ~= "fire" and v ~= "fall" and v ~= "strike" and v ~= "forge" then line(c, 9, 17 + bob, 7, 20 + bob, 3, 3, 2) ell(c, 7.4, 21 + bob, 1.2, 1.1, 1) end
 	-- pernas
 	if v == "walk1" then leg(c, 10, 0, -2) leg(c, 14, 1, 2)
 	elseif v == "walk2" then leg(c, 11, 2, 0) leg(c, 14, 0, 0)
 	elseif v == "walk3" then leg(c, 12, 1, 4) leg(c, 12, 0, -4)
 	elseif v == "walk4" then leg(c, 11, 0, 0) leg(c, 14, 2, 0)
-	elseif v == "aim" or v == "fire" or v == "guard" then leg(c, 9, 0, -1) leg(c, 15, 0, 1)
+	elseif v == "aim" or v == "fire" or v == "guard" or v == "strike" or v == "forge" then leg(c, 9, 0, -1) leg(c, 15, 0, 1)
 	elseif v == "kneel" then line(c, 10, 25, 6, 26, 4, 3, 2) line(c, 10, 26, 6, 27, 4, 3, 2) poly(c, { 3, 27.6, 3, 24.4, 6, 24.4, 6, 27.6 }, 5) leg(c, 16, 0, 2)
+	elseif v == "fall" then -- uma perna esticada, o joelho da outra no ar
+		leg(c, 10, 0, 0) line(c, 15, 21, 19, 22, 4, 2, 2) line(c, 15, 22, 19, 23, 4, 3, 2) line(c, 18, 23, 15, 26, 4, 3, 2) poly(c, { 14, 27.6, 14, 24.8, 17, 24.8, 18.6, 26, 18.6, 27.6 }, 5)
+	elseif sat then -- joelho dobrado para a frente, sola no chão
+		line(c, 11, 25, 17, 25, 4, 4, 2) line(c, 11, 26, 18, 26, 4, 4, 2) poly(c, { 16, 27.6, 16, 25, 19, 25, 20.6, 26.2, 20.6, 27.6 }, 5)
 	else leg(c, 10, 0, 0) leg(c, 14, 0, 0) end
 	-- tronco: casaco, cinto, fivela
 	poly(c, { 8.6, 23 + bob, 9.4, 15 + bob, 18, 15 + bob, 18.8, 23 + bob }, if look.leaves then 5 else 3, true)
@@ -549,6 +594,38 @@ function A.trainerGrid(look: Look, v: string, e: string, ph: number): { string }
 		line(c, 17, 17, 21, 13, 3, 1, 2)
 		for y = 4, 11 do for x = 21, 26 do sp(c, x, y, if y == 4 or y == 11 or x == 21 or x == 26 then "Y" else "O") end end
 		sp(c, 23, 7, "W") sp(c, 24, 7, "W") sp(c, 23, 8, "W") sp(c, 24, 8, "W") ell(c, 22.4, 12.4, 1.3, 1.3, 1)
+	elseif v == "fall" then line(c, 17, 17, 20, 18, 3, 1, 2) line(c, 20, 18, 20, 21, 3, 2, 2) ell(c, 20.4, 22, 1.2, 1.2, 1)
+	elseif sat then
+		-- a outra perna por cima, com o joelho alto
+		line(c, 13, 25, 18, 22, 4, 1, 2) line(c, 13, 26, 18, 23, 4, 3, 2) line(c, 19, 23, 21, 26, 4, 2, 2) poly(c, { 20, 27.6, 20, 25, 23, 25, 24.8, 26.2, 24.8, 27.6 }, 5, true)
+		if v == "sit" then line(c, 17, 20, 18, 21, 3, 1, 2) ell(c, 19.4, 21.6, 1.2, 1.1, 1)
+		elseif v == "mug" then
+			line(c, 17, 20, 20, 19, 3, 1, 2) ell(c, 20.6, 19, 1.2, 1.2, 1)
+			for y = 16, 20 do for x = 21, 24 do sp(c, x, y, if y == 16 then "O" elseif x == 24 then "M" else "N") end end
+			sp(c, 25, 17, "M") sp(c, 26, 18, "M") sp(c, 25, 19, "M")
+			sp(c, 22 + s, 14, "W") sp(c, 23 - s, 12, "W") -- fumacinha
+		else
+			-- caderno aberto no joelho; o lápis anda de um lado ao outro
+			for y = 18, 22 do for x = 18, 25 do sp(c, x, y, if y == 22 or x == 25 then "M" elseif x == 22 then "M" else "N") end end
+			for i = 0, (if v == "write2" then 2 else 1) do sp(c, 19 + i, 19, "K") sp(c, 23 + i % 2, 19 + i // 2 * 2, "K") sp(c, 19 + i, 21, "K") end
+			local px = if v == "write2" then 23 else 20
+			line(c, 16, 20, 18, 21, 3, 1, 2)
+			sp(c, px, 21 - s, "K") sp(c, px + 1, 20 - s, "Y") sp(c, px + 2, 19 - s, "Y") sp(c, px + 3, 18 - s, "O") ell(c, px + 2.6, 20.6 - s, 1.2, 1.1, 1)
+		end
+	elseif v == "fish" or v == "pull" then
+		line(c, 16, 17, 18, 18, 3, 1, 2) line(c, 16, 18, 18, 19, 3, 3, 2)
+		if v == "fish" then rod(c, 20, 17, s, 23) sp(c, 27, 24, "R") sp(c, 26, 25, "Q") sp(c, 25, 25, "Q")
+		else -- fisgou: a ponta verga e um peixinho sai da água
+			rod(c, 20, 15, 3, 15) for i, q in { { 26, 26 }, { 25, 27 }, { 25, 27 }, { 25, 27 }, { 26, 26 }, { 25, 27 } } do for x = q[1], q[2] do sp(c, x, 15 + i + s, if x == 25 then "Q" else "C") end end sp(c, 25, 17 + s, "K") sp(c, 24, 23, "Q") sp(c, 27, 24, "Q")
+		end
+		ell(c, 18.6, 18, 1.3, 1.3, 1)
+	elseif v == "forge" then -- marreta no alto, atrás da cabeça; a pinça segura o ferro
+		line(c, 9, 17, 6, 11, 3, 3, 2) line(c, 7, 11, 4, 5, 5, 2) poly(c, { 1.6, 6, 1.6, 1.6, 8.4, 1.6, 8.4, 6 }, 4, true) line(c, 2, 2, 7, 2, 4, 1) ell(c, 6.4, 10, 1.3, 1.3, 1)
+		line(c, 17, 18, 20, 20, 3, 1, 2) line(c, 21, 21, 23, 22, 4, 2) line(c, 23, 23, 27, 23, 3, 2) for x = 23, 26 do sp(c, x, 23, if x < 25 then "O" else "Y") end ell(c, 21, 20.6, 1.2, 1.2, 1)
+	elseif v == "strike" then
+		line(c, 16, 17, 20, 18, 3, 1, 2) line(c, 16, 18, 20, 19, 3, 3, 2) line(c, 20, 18, 24, 19, 5, 2) poly(c, { 22.6, 22, 22.6, 16.4, 27, 16.4, 27, 22 }, 4, true) line(c, 23, 17, 26, 17, 4, 1) ell(c, 20.6, 18.4, 1.3, 1.3, 1)
+		for x = 22, 27 do sp(c, x, 23, if x % 2 == 0 then "Y" else "O") end
+		sp(c, 21, 21 - s, "Y") sp(c, 20, 19 - s * 2, "O") sp(c, 27, 14 - s, "Y") sp(c, 24, 13 - s, "O")
 	elseif v == "talk" then line(c, 17, 18, 21, 16 - s, 3, 1, 2) ell(c, 22, 15 - s, 1.2, 1.2, 1)
 	else
 		line(c, 18, 17 + bob, 19, 20 + bob, 3, 2, 2)

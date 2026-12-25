@@ -19,13 +19,59 @@ local elementColor: { [string]: Color3 } = {
 	Fire = Color3.fromRGB(240, 110, 60), Water = Color3.fromRGB(70, 150, 235), Lightning = Color3.fromRGB(245, 215, 70),
 	Wind = Color3.fromRGB(150, 225, 190), Earth = Color3.fromRGB(150, 110, 70),
 }
--- Técnicas por classe (2 por carta). kind: damage | heal | buff | shield | react
+-- Técnicas por classe (2 por carta): id, AP, força e tipo. kind: damage | heal | buff | shield | react
 local classTechs: { [string]: { { any } } } = {
-	Tank = { { "wall", "Muralha", "Wall", 2, 70, "shield" }, { "charge", "Investida", "Charge", 3, 115, "damage" } },
-	Duelist = { { "slash", "Corte", "Slash", 2, 100, "damage" }, { "flurry", "Estocada Dupla", "Double Thrust", 3, 150, "damage" } },
-	Mage = { { "bolt", "Sopro", "Gust", 2, 110, "damage" }, { "burst", "Explosão", "Burst", 4, 190, "react" } },
-	Support = { { "mend", "Cura", "Mend", 2, 0, "heal" }, { "boon", "Bênção", "Boon", 2, 0, "buff" } },
-	Trapper = { { "snare", "Laço", "Snare", 2, 95, "damage" }, { "pop", "Estouro", "Pop", 3, 135, "damage" } },
+	Tank = { { "wall", 2, 70, "shield" }, { "charge", 3, 115, "damage" } },
+	Duelist = { { "slash", 2, 100, "damage" }, { "flurry", 3, 150, "damage" } },
+	Mage = { { "bolt", 2, 110, "damage" }, { "burst", 4, 190, "react" } },
+	Support = { { "mend", 2, 0, "heal" }, { "boon", 2, 0, "buff" } },
+	Trapper = { { "snare", 2, 95, "damage" }, { "pop", 3, 135, "damage" } },
+}
+-- O nome das duas técnicas de cada carta: { 1ª pt, 1ª en, 2ª pt, 2ª en }. O nome diz quem bateu; id, AP, força e tipo vêm da classe.
+local techNames: { [string]: { string } } = {
+	brasinha = { "Rabo de Fogo", "Fire Tail", "Dois Botes", "Twin Pounce" },
+	fagulha = { "Pingo de Cera", "Wax Drip", "Chapéu em Chamas", "Hat Ablaze" },
+	forjao = { "Porta de Fornalha", "Furnace Door", "Bigorna Solta", "Loose Anvil" },
+	lume = { "Luz de Cabeceira", "Night Light", "Pavio Novo", "Fresh Wick" },
+	gotinha = { "Florete d'Água", "Water Rapier", "Pingo Duplo", "Double Drip" },
+	maresia = { "Sal no Olho", "Salt in the Eye", "Onda Comprida", "Long Wave" },
+	bolha = { "Bolha de Colo", "Cuddle Bubble", "Riso Solto", "Giggle Fit" },
+	anzol = { "Isca Falsa", "Fake Bait", "Puxão", "Big Tug" },
+	zunido = { "Fio de Ferrão", "Stinger Wire", "Zum!", "Bzzt!" },
+	pedraio = { "Para-raios", "Lightning Rod", "Pedra que Corre", "Rolling Bolt" },
+	chispa = { "Choque de Meia", "Sock Shock", "Cinco Pontas", "Five Points" },
+	pilha = { "Aperto de Mão", "Handshake", "Carga Extra", "Extra Charge" },
+	pluma = { "Pena Afiada", "Sharp Quill", "Bica e Volta", "Peck and Back" },
+	rajada = { "Brisa Mansa", "Soft Breeze", "Vento nas Costas", "Wind at Your Back" },
+	redemunho = { "Olho do Funil", "Funnel's Eye", "Devolve Tudo", "Spit It Back" },
+	ventania = { "Juba de Nuvem", "Cloud Mane", "Galhada", "Antler Charge" },
+	cascalho = { "Casco Fechado", "Shut Shell", "Ladeira Abaixo", "Downhill" },
+	raiz = { "Espinho no Pé", "Thorny Step", "Raiz Dupla", "Twin Root" },
+	geodo = { "Caco de Cristal", "Crystal Shard", "Racha ao Meio", "Crack Open" },
+	tocaia = { "Chão Falso", "False Floor", "Bocada", "One Big Bite" },
+}
+-- Caderno do Tito: uma linha por criatura, no Álbum, depois da 1ª captura
+local notes: { [string]: { pt: string, en: string } } = {
+	brasinha = { pt = "Dorme enrolada no próprio rabo. Já queimou três tapetes.", en = "Sleeps curled in its own tail. Three rugs burned so far." },
+	fagulha = { pt = "O chapéu derrete quando ela mente. Derrete muito.", en = "Its hat melts when it lies. It melts a lot." },
+	forjao = { pt = "Ronca igual martelo. Dona Brasa diz que é música.", en = "Snores like a hammer. Dona Brasa calls it music." },
+	lume = { pt = "Tem medo do escuro. Por isso nunca apaga.", en = "Afraid of the dark. That's why it never goes out." },
+	gotinha = { pt = "Duela com poça. Perde às vezes.", en = "Duels puddles. Sometimes loses." },
+	maresia = { pt = "Se você cheirar sal, ela já passou.", en = "If you smell salt, it already went by." },
+	bolha = { pt = "Dizem que solta bolha quando está feliz. Fiz careta a tarde toda. Nada.", en = "They say it blows bubbles when it's happy. I made faces all afternoon. Nothing." },
+	anzol = { pt = "Pesca a si mesmo quando está com tédio.", en = "Fishes for itself when it's bored." },
+	zunido = { pt = "Sabe zunir meu nome. O da minha mãe não.", en = "Can hum my name. Not my mom's, though." },
+	pedraio = { pt = "Levou um raio e gostou. Agora espera outro.", en = "Got hit by lightning and liked it. Now it waits for more." },
+	chispa = { pt = "Penteei uma vez. Meu pente dá choque até hoje.", en = "Combed it once. My comb still gives shocks." },
+	pilha = { pt = "Aperta a mão de todo mundo. Não aperte.", en = "Shakes everyone's hand. Don't." },
+	pluma = { pt = "Cumprimenta antes do duelo. Depois não tem dó.", en = "Bows before a duel. Then shows no mercy." },
+	rajada = { pt = "Dormia no chapéu do meu avô. Ainda procura o chapéu.", en = "Used to sleep in Grandpa's hat. Still looks for the hat." },
+	redemunho = { pt = "Engoliu meu lápis. Devolveu apontado.", en = "Swallowed my pencil. Gave it back sharpened." },
+	ventania = { pt = "Quando ela passa, a página vira sozinha.", en = "When it goes by, the page turns by itself." },
+	cascalho = { pt = "Apostei corrida. Empatamos. Eu parei para lanchar.", en = "We raced. We tied. I stopped for a snack." },
+	raiz = { pt = "Se puxar, grita. Se não puxar, também.", en = "Pull it and it screams. Don't pull it, same." },
+	geodo = { pt = "Só se abre à noite. Eu também só conto segredo à noite.", en = "Only opens up at night. I only tell secrets at night too." },
+	tocaia = { pt = "Desenhei de longe. Bem de longe. De casa.", en = "Drew it from far away. Very far. From home." },
 }
 local passives: { [string]: string } = {
 	Tank = "ThickSkin", Duelist = "ParryStreak", Mage = "ElementalFocus", Support = "Warmth", Trapper = "CheapTraps",
@@ -82,8 +128,9 @@ for _, r in raw do
 	local m = classMod[cls]
 	local rm = rarityMult[rar]
 	local techs = {}
-	for _, t in classTechs[cls] do
-		table.insert(techs, { id = id .. "_" .. t[1], name = { pt = t[2], en = t[3] }, ap = t[4], power = math.floor(t[5] * (0.9 + rm * 0.1)), kind = t[6], qte = t[6] ~= "heal" and t[6] ~= "buff" })
+	for k, t in classTechs[cls] do
+		local tn = techNames[id]
+		table.insert(techs, { id = id .. "_" .. t[1], name = { pt = tn[k * 2 - 1], en = tn[k * 2] }, ap = t[2], power = math.floor(t[3] * (0.9 + rm * 0.1)), kind = t[4], qte = t[4] ~= "heal" and t[4] ~= "buff" })
 	end
 	Cards[id] = {
 		id = id, name = { pt = pt, en = en }, element = el, class = cls, rarity = rar,
@@ -95,7 +142,7 @@ for _, r in raw do
 	table.insert(order, id)
 end
 
-local C = { Species = Cards, Order = order, Starter = "brasinha", Elements = elementColor, Passives = passiveText, FieldText = fieldText }
+local C = { Species = Cards, Order = order, Starter = "brasinha", Elements = elementColor, Passives = passiveText, FieldText = fieldText, Notes = notes }
 function C.passiveOf(id: string): any return passiveText[Cards[id].passive or "Trap"] end
 function C.get(id: string): Species return Cards[id] end
 function C.byElement(el: string): { Species } local o = {} for _, id in order do if Cards[id].element == el then table.insert(o, Cards[id]) end end return o end

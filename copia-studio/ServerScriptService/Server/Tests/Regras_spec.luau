@@ -228,8 +228,19 @@ T["dica da derrota fala do que a pessoa fez"] = function()
 	if keys({ parries = 3, parryTries = 6 }) ~= "" then error("metade certa não é erro") end
 	if keys({ parries = 0, parryTries = 3 }) ~= "" then error("três tentativas é pouco para julgar") end
 	if keys({ purple = 2, fakes = 3 }) ~= "special fake" then error("roxo e finta") end
-	if keys({ mine = "Wind", foe = "Fire" }) ~= "weak" or Tip.reasons(f({ mine = "Wind", foe = "Fire" }))[1].c ~= "Water" then error("Vento apanha de Fogo, e quem vence Fogo é Água") end
+	-- só manda usar carta que a pessoa tem
+	local windy = Tip.reasons(f({ mine = "Wind", foe = "Fire", owned = { Wind = true, Water = true } }))[1]
+	if windy == nil or windy.k ~= "weak" or windy.c ~= "Water" then error("Vento apanha de Fogo, e quem vence Fogo é Água, que está na coleção") end
+	if keys({ mine = "Wind", foe = "Fire", owned = { Wind = true } }) ~= "" then error("sem carta melhor não há o que mandar") end
+	local team = { { species = "brasinha", element = "Fire" }, { species = "gotinha", element = "Water" } }
+	if Tip.reasons(f({ mine = "Wind", foe = "Fire", team = team, owned = { Water = true } }))[1].s ~= "gotinha" then error("a carta certa já está no baralho: diz o nome dela") end
+	if Tip.reasons(f({ mine = "Wind", foe = "Fire", team = { team[1] } }))[1].s ~= "brasinha" then error("sem quem vença, troca por quem não apanha") end
 	if keys({ mine = "Water", foe = "Fire" }) ~= "" then error("com vantagem não há o que dizer") end
+	-- o poder da Elite e a Sequência derrubam gente: a tela diz qual foi e quanto pesou
+	if keys({ elite = "Thirsty", purple = 3 }) ~= "elite special" then error("Elite vem antes do golpe errado") end
+	if keys({ streak = 3 }) ~= "" or Tip.reasons(f({ streak = 7 }))[1].m ~= 84 then error("Sequência de 7 bate 84% mais forte; até 3 não pesa") end
+	if keys({ dodges = 1, dodgeTries = 5 }) ~= "dodge" or keys({ dodges = 3, dodgeTries = 5 }) ~= "" then error("quem só esquiva também recebe dica") end
+	if keys({ held = 3 }) ~= "held" or keys({ held = 2 }) ~= "" then error("golpe segurado") end
 	if keys({ flask = 1, ap = 9, parries = 0, parryTries = 9 }) ~= "flask parry ap" then error("ordem de importância") end
 end
 return T

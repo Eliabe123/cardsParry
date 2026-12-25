@@ -3,6 +3,7 @@
 -- botão de defesa e chega nele exatamente na hora do golpe. O 1º inimigo ensina a Esquiva; o 2º, Parry, AP, técnica, Break e captura.
 local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TextService = game:GetService("TextService")
 local Lib = script.Parent.Parent.Lib
 local UI = require(Lib.UI)
 local Input = require(Lib.Input)
@@ -59,7 +60,8 @@ function M.start()
 					local en = s.enemy
 					local first = s.wave == 1
 					-- o Break é a hora de capturar; se ele demorar, com metade da vida já serve
-					local weak = not first and (en.broken or en.hp < en.maxHp * 0.45)
+					-- na primeira aula quem diz se o Selo já abriu é o servidor
+					local weak = if s.teach then s.sealOk == true else not first and (en.broken or en.hp < en.maxHp * 0.45)
 					if p.menu == "cards" then
 						target = e.sub
 						text = L("Escolha uma técnica. Ela gasta AP.", "Pick a technique. It spends AP.")
@@ -68,9 +70,9 @@ function M.start()
 						target = e.b_seal
 						text = if en.broken then L("QUEBROU! Ele perde a vez. Use um Selo: a primeira captura nunca falha.", "BROKEN! It loses its turn. Use a Seal: the first capture never fails.")
 							else L("Ele está fraco! Use um Selo: a primeira captura nunca falha.", "It's weak! Use a Seal: the first capture never fails.")
-					elseif p.menu == "main" and not first and parries > 0 and not usedTech and s.you.ap >= 2 then
+					elseif p.menu == "main" and not first and e.b_cards.Visible and (parries > 0 or s.teach) and not usedTech and s.you.ap >= 2 then
 						target = e.b_cards
-						text = L("O Parry deu AP. Gaste numa técnica da sua carta.", "Parry gave you AP. Spend it on a card technique.")
+						text = if parries > 0 then L("O Parry deu AP. Gaste numa técnica da sua carta.", "Parry gave you AP. Spend it on a card technique.") else L("Você juntou AP. Gaste numa técnica da sua carta.", "You saved up AP. Spend it on a card technique.")
 					elseif p.menu == "main" then
 						target = e.b_attack
 						text = if first then (if dodges > 0 then L("Boa! Agora é sua vez: ataque.", "Nice! Now it's your turn: attack.") else L("Ataque! Ele perde vida.", "Attack! It loses health."))
@@ -146,12 +148,14 @@ function M.start()
 				local left = (e.b_attack.AbsolutePosition.X - zero.AbsolutePosition.X) / sc.Scale
 				local bottom = view.Y - 4
 				local wide = left - W - 26 > 262
+				-- com a fileira de cima vazia (começo da aula), o balão senta em cima do próprio botão que ele manda apertar
+				local above = not wide and p.mode == "player" and p.menu == "main" and (target == e.b_cards or target == e.b_attack) and not (e.b_flask.Visible or e.b_seal.Visible or e.b_overdrive.Visible)
 				-- na tela estreita ele fica no alto à esquerda, em cima do painel de Estilo: ali não tapa o Treinador
 				-- e nunca passa por cima da vida do inimigo: em tela quase quadrada ele fica mais fino e mais alto
 				local free = (e.top.AbsolutePosition.X - zero.AbsolutePosition.X) / sc.Scale - 16
 				local w = if wide then W else math.clamp(free, 150, 224)
 				local h = if wide then H elseif w < 200 then 84 else 62
-				local top = if wide then math.min(o.Y + z.Y / 2 - h / 2, bottom - h) else (e.tl.AbsolutePosition.Y - zero.AbsolutePosition.Y) / sc.Scale
+				local top = if wide then math.min(o.Y + z.Y / 2 - h / 2, bottom - h) else e.tlY or 6
 				box.Size = UDim2.fromOffset(w, h)
 				txt.TextSize = if wide then 15 else 14
 				-- botão da fileira de baixo: a seta taparia o botão de cima, então quem aponta é uma moldura dourada
@@ -161,7 +165,14 @@ function M.start()
 					rs.Color, rs.Transparency = T.accent, 0.2 + swing / 20
 					ring.Visible = true
 				end
-				if wide and o.X - left < 6 then
+				if above then
+					-- frase curta, balão baixo: assim ele não encosta no pé do inimigo
+					local tall = TextService:GetTextSize(text, txt.TextSize, txt.Font, Vector2.new(W - 20, 1000)).Y + 20
+					box.Size = UDim2.fromOffset(W, tall)
+					box.Position = UDim2.fromOffset(math.min(o.X - 4, view.X - W - 8), o.Y - tall - 20)
+					arrow.Position = UDim2.fromOffset(o.X + z.X / 2 - 14, o.Y - 20 + swing)
+					arrow.Visible = true
+				elseif wide and o.X - left < 6 then
 					box.Position = UDim2.fromOffset(left - w - 26 + swing, top)
 					tip.Position = UDim2.fromOffset(left - 24 + swing, top + h / 2 - 14)
 					tip.Visible = true

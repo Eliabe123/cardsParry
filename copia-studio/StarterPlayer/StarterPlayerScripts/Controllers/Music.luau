@@ -1,8 +1,9 @@
 --!strict
 -- Música do jogo: as partituras estão em Lib/Songs e tocam sobre sons que já vêm com o Roblox, afinados nota por nota.
 -- Humores: world (calmo: cada lugar tem o seu tema, que toca uma vez e descansa; de noite mais lento e ralo), battle (duas músicas, pelo elemento do inimigo),
--- boss (cada Chefe com o seu tom, passo e baixo; sobe de tom e de peso a cada fase), victory e defeat (vinhetas).
--- Na hora de se defender a melodia e o prato param, para o aviso do golpe ficar limpo. Com pouca vida o som abafa e o coração bate.
+-- boss (cada Chefe com o seu tom, passo e baixo; sobe de tom e de peso a cada fase, e a fase nova traz uma parte nova), victory e defeat (vinhetas).
+-- Na hora de se defender a melodia e o prato param, para o aviso do golpe ficar limpo. Com pouca vida o som abafa e o coração bate;
+-- quando a pessoa volta, quatro compassos com a oitava de cima e o prato cheio: a virada.
 -- O Rank de Estilo soma camadas: D só o essencial, C o prato, B a segunda voz, A a caixa em dobro, S a oitava de cima, SS o brilho.
 local SoundService = game:GetService("SoundService")
 local RunService = game:GetService("RunService")
@@ -35,6 +36,9 @@ local mood, low, stage, defending, rank = "world", false, 1, false, 1
 local kind = "" -- elemento da criatura ou espécie do Chefe da luta
 local here, wanted, since, rest = "village", "village", 0, 0
 local at = 0 -- colcheia da partitura
+local lap = 0 -- voltas desde que a fase do Chefe começou: par = a parte da fase, ímpar = o tema
+local TURN = 32 -- virada: 4 compassos
+local turn = 0 -- colcheias que faltam da virada
 local running = false
 local bus: { fader: AudioFader, filter: AudioFilter, wet: AudioFader, dry: AudioFader }? = nil
 local pool: { [string]: { list: { AudioPlayer }, i: number } } = {}
@@ -84,6 +88,7 @@ local function boss_(): any return BOSS[kind] or BOSS.forjao end
 local function songNow(): any
 	if mood == "world" then return (Songs :: any)[here] end
 	if mood == "battle" and SECOND[kind] then return Songs.battle2 end
+	if mood == "boss" and stage > 1 and lap % 2 == 0 then return (Songs :: any)["boss" .. stage] or Songs.boss end
 	return (Songs :: any)[mood]
 end
 local function play(song: any, i: number)
@@ -113,7 +118,7 @@ local function play(song: any, i: number)
 		if pos == 2 or pos == 6 then note("snare", 78, if defending then 0.55 else 1) end
 		if boss and stage >= 3 and pos % 4 == 3 then note("kick", 47, 0.7) end -- última fase: o tambor corre
 		-- o prato usa o mesmo clique do aviso de golpe: na defesa ele se cala
-		if not defending and (if rank >= 5 then true elseif rank >= 2 then pos % 2 == 1 else pos % 4 == 3) then note("hat", 92, rng:NextNumber(0.5, 0.9) * (if pos % 2 == 1 then 1 else 0.5)) end
+		if not defending and (if rank >= 5 or turn > 0 then true elseif rank >= 2 then pos % 2 == 1 else pos % 4 == 3) then note("hat", 92, rng:NextNumber(0.5, 0.9) * (if pos % 2 == 1 then 1 else 0.5)) end
 		if rank >= 4 and not defending and (pos == 3 or pos == 7) then note("snare", 78, if pos == 7 then 0.6 else 0.35) end
 		if mel and not defending then
 			note("bell", mel.midi + up, 0.95)
@@ -124,7 +129,7 @@ local function play(song: any, i: number)
 				for _, n in chord do for _, oct in { 0, 12, 24 } do local v = n + oct if v < mel.midi - 1 and (not under or v > under) then under = v end end end
 				if under then note("wood", under + up, 0.7) end
 			end
-			if rank >= 5 then note("bell", mel.midi + up + 12, 0.4) end
+			if rank >= 5 or turn > 0 then note("bell", mel.midi + up + 12, if turn > 0 then 0.55 else 0.4) end
 		end
 		if rank >= 6 and not defending and pos % 2 == 1 then note("bell", chord[(pos + bar) % 3 + 1] + up + 24, 0.28) end
 	elseif mood == "victory" or mood == "defeat" then
@@ -142,7 +147,7 @@ function M.set(m: string, who: string?)
 	if m == mood then return end
 	if m == "world" then rest = os.clock() + 1 end
 	mood = m
-	at = 0 -- cada humor começa do começo da frase
+	at, lap, turn = 0, 0, 0 -- cada humor começa do começo da frase
 	defending = false
 	rank = 1
 end
@@ -153,9 +158,16 @@ function M.place(id: string?)
 	if to and to ~= wanted then wanted = to since = os.clock() end
 end
 function M.where(): string return here end
-function M.setStage(n: number) stage = n end
+function M.setStage(n: number)
+	if n ~= stage and mood == "boss" then at, lap = 0, 0 end -- a parte nova entra junto com o rugido
+	stage = n
+end
 function M.setRank(n: number) rank = n end -- 1 = D ... 6 = SS
-function M.setLife(frac: number) low = frac < 0.3 and frac > 0 end
+function M.setLife(frac: number)
+	if low and frac >= 0.3 then turn = TURN end
+	low = frac < 0.3 and frac > 0
+	if low then turn = 0 end
+end
 -- hora da defesa: só baixo e bateria
 function M.setDefense(on: boolean) defending = on end
 
@@ -189,12 +201,15 @@ function M.start()
 		due = if t - due > 0.25 then t + step else due + step -- relógio absoluto: o ritmo não atrasa com a tela lenta
 		if at >= song.bars * 8 then
 			at = 0
+			lap += 1
 			if mood == "victory" or mood == "defeat" then mood = "world" rest = t + 7 return end
 			-- o tema do lugar descansa entre uma volta e outra: o som do lugar também é música
 			if mood == "world" and here ~= "camp" then rest = t + rng:NextNumber(30, 55) * (if isNight() then 1.3 else 1) return end
+			song = songNow() -- no Chefe, a volta seguinte pode ser outra parte
 		end
 		if vol > 0 then play(song, at) end
 		at += 1
+		turn = math.max(0, turn - 1)
 	end)
 end
 return M

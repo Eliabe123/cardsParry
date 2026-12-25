@@ -19,7 +19,7 @@ local Net = require(RS.Shared.NetClient)
 local Data = require(script.Parent.DataController)
 local W = {}
 type View = {
-	part: Part, an: any, bb: BillboardGui, label: TextLabel, tip: TextLabel?, zzz: TextLabel?, tint: Color3, elite: any?, light: PointLight?, ring: Part?,
+	part: Part, an: any, bb: BillboardGui, label: TextLabel, tip: TextLabel?, zzz: TextLabel?, tint: Color3, elite: any?, species: string, boss: boolean, light: PointLight?, ring: Part?,
 	hidden: boolean, foreign: boolean, engaged: boolean, leaving: boolean, alert: boolean, asleep: boolean, drinking: boolean, nextFx: number, tagFor: () -> string, conns: { RBXScriptConnection },
 }
 local views: { [BasePart]: View } = {}
@@ -32,6 +32,19 @@ local FLAT = CFrame.Angles(0, 0, math.rad(90)) -- cilindro deitado no chão
 local function myLevel(): number
 	local me = Data.slot()
 	return if me then me.trainer.level else 1
+end
+
+-- carta que falta na coleção: a placa avisa de longe. No começo quase tudo falta, então só vale com 4 espécies registradas
+local FEW = 4
+local lacking, count = {} :: { [string]: boolean }, 0
+local function fresh(species: string): boolean return count >= FEW and lacking[species] == true end
+local function album(): string
+	local me = Data.slot()
+	table.clear(lacking)
+	count = 0
+	if not me then return "" end
+	for id in Cards.Species do if (me.album.captured[id] or 0) > 0 then count += 1 else lacking[id] = true end end
+	return tostring(count)
 end
 
 local function attach(src: BasePart, born: boolean)
@@ -51,7 +64,7 @@ local function attach(src: BasePart, born: boolean)
 	bb.Parent = view
 	-- o nível acompanha o jogador até o teto da área, então o nome é refeito quando ele sobe
 	local function tagFor(): string
-		local tag = Text.pick(sp.name) .. "  " .. Text.get("lv") .. " " .. Enemies.wildLevel((src:GetAttribute("Level") :: number?) or 1, src:GetAttribute("Top") :: number?, myLevel())
+		local tag = (if not src:GetAttribute("Boss") and fresh(species) then (if Text.lang == "en" then "NEW  ·  " else "NOVA  ·  ") else "") .. Text.pick(sp.name) .. "  " .. Text.get("lv") .. " " .. Enemies.wildLevel((src:GetAttribute("Level") :: number?) or 1, src:GetAttribute("Top") :: number?, myLevel())
 		if src:GetAttribute("Boss") then tag = "★ " .. tag end
 		if kind then tag = Sense.eliteName(kind) .. "\n" .. tag end
 		return tag
@@ -62,7 +75,7 @@ local function attach(src: BasePart, born: boolean)
 		TextXAlignment = Enum.TextXAlignment.Center, TextScaled = true, Font = UI.T.fontBold, TextColor3 = tint, TextStrokeTransparency = 0.3, Visible = false,
 	})
 	local v: View = {
-		part = view, an = an, bb = bb, label = label, tint = tint, elite = elite, hidden = false, foreign = Sense.foreign(src),
+		part = view, an = an, bb = bb, label = label, tint = tint, elite = elite, species = species, boss = src:GetAttribute("Boss") ~= nil, hidden = false, foreign = Sense.foreign(src),
 		engaged = src:GetAttribute("Engaged") == true, leaving = src:GetAttribute("Leaving") == true, alert = src:GetAttribute("Alert") == true,
 		asleep = src:GetAttribute("Asleep") == true, drinking = src:GetAttribute("Drinking") == true, nextFx = 0, tagFor = tagFor, conns = {},
 	}
@@ -126,13 +139,14 @@ function W.start()
 		Fx.less = less or Data.settings().reducedFlash == true
 		for _, v in views do if v.light then v.light.Enabled = not less and not v.hidden and not v.leaving end end
 	end)
-	-- subiu de nível ou trocou de idioma: o nome das criaturas acompanha
+	-- subiu de nível, trocou de idioma ou ganhou carta nova: o nome das criaturas acompanha
+	album()
 	local lastKey = ""
 	task.spawn(function()
 		while true do
 			task.wait(0.3)
 			owners()
-			local key = myLevel() .. Text.lang
+			local key = myLevel() .. Text.lang .. "/" .. album()
 			if key ~= lastKey then
 				lastKey = key
 				for _, v in views do
@@ -182,7 +196,7 @@ function W.start()
 			local named = not film and not v.leaving and dist < NEAR_NAME
 			if v.label.Visible ~= named then v.label.Visible = named end
 			if named then
-				local color = if v.alert then ALERT else v.tint
+				local color = if v.alert then ALERT elseif v.elite == nil and not v.boss and fresh(v.species) then UI.T.accent else v.tint
 				if v.label.TextColor3 ~= color then v.label.TextColor3 = color end
 			end
 			if v.tip then

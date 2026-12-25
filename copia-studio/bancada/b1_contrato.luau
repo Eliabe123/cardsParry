@@ -38,7 +38,7 @@ X.is(X.opt(v, "end_talk"):find("Sem bônus aqui", 1, true), "sem atributo, o bot
 A.dice = { 1 }
 X.choose(A, ana, "mara", "end_capture") X.eq(st("remo").state, "ready", "final que não existe não vale")
 X.choose(A, ana, "mara", "end_talk") M.runFor(5)
-X.eq(X.count(A, ana, "StoryScene"), 0, "sem cena própria") X.is(X.last(A, ana, "Narrator").text:find("Falhou"), "o narrador cuida")
+X.eq(X.count(A, ana, "StoryScene"), 0, "sem cena própria") X.eq(X.last(A, ana, "Narrator").text, A.Story.Narrator.failed.pt, "sem fala própria de falha, vale a do narrador")
 X.eq(st("remo").state, "hunt", "o 1 vira luta")
 local h = X.hunted(A, "remo") X.eq(#h, 1, "a criatura do contrato apareceu")
 A.D.slot(ana).firstCaptureDone = false
@@ -51,4 +51,18 @@ A.go(ana, V3.new(2, 3, 28)) M.runFor(3)
 X.eq(X.last(A, ana, "StoryLate") and X.last(A, ana, "StoryLate").id, "remo", "a consequência tardia usa a fogueira da vila")
 A.go(ana, MARA) X.talkTo(A, ana, "mara")
 X.eq(X.last(A, ana, "StoryView").text, A.Story.Npcs.mara.greet.pt, "sem fala de depois, ela cumprimenta") X.is(X.opt(X.last(A, ana, "StoryView"), "friend"), "e a amizade segue")
+
+-- ===== a fala de chegada muda com o que aconteceu =====
+local mine, hi = A.D.slot(ana), A.Story.Npcs.mara.hello
+local function says(want, why) X.talkTo(A, ana, "mara") X.eq(X.last(A, ana, "StoryView").text, want.pt, why) return X.last(A, ana, "StoryView") end
+local usual = A.Story.Npcs.mara.greet
+local RS = A.node("ReplicatedStorage")
+mine.stats.bossWins, mine.stats.bossLosses, mine.trainer.level = {}, {}, 5
+RS:SetAttribute("Weather", "Rain")
+says(hi.rain, "chuva")
+X.choose(A, ana, "mara", "back") X.eq(X.last(A, ana, "StoryView").text, hi.rain.pt, "voltar, dentro da conversa, repete a mesma fala")
+mine.stats.bossLosses.boss1 = 1 says(hi.lost, "derrota para o Chefe vem antes da chuva") says(hi.rain, "a mesma derrota não volta")
+mine.stats.bossLosses.boss1, mine.stats.bossWins.boss1 = 0, 1 says(hi.boss1, "o Chefe caiu") says(hi.rain, "e isso ela só diz uma vez")
+mine.stats.bossWins.boss2, mine.stats.bossWins.boss3 = 1, 1 X.eq(says(hi.boss3, "o Chefe mais novo cala os antigos").pose, "look", "a tela recebe o gesto")
+RS:SetAttribute("Weather", "Clear") says(usual, "sem novidade, a fala de sempre")
 X.done("b1_contrato", { A })

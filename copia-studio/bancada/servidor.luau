@@ -258,7 +258,7 @@ function M.server(name, o)
 			game = game, workspace = ws, script = byPath(path), require = function(n) return req(n) end, task = taskShim, os = osShim, Random = RandomShim,
 			warn = function(...) table.insert(srv.warns, table.concat({ ... }, " ")) if o.verbose then print("   [" .. name .. " warn]", ...) end end,
 			print = function(...) table.insert(srv.prints, table.concat({ ... }, " ")) end,
-			Vector3 = V3, Vector2 = roblox.Vector2, CFrame = roblox.CFrame, Color3 = roblox.Color3, UDim2 = roblox.UDim2, Enum = Enum,
+			Vector3 = V3, Vector2 = roblox.Vector2, CFrame = roblox.CFrame, Color3 = roblox.Color3, UDim2 = roblox.UDim2, Enum = Enum, ColorSequence = roblox.ColorSequence, NumberSequence = roblox.NumberSequence, NumberSequenceKeypoint = roblox.NumberSequenceKeypoint, NumberRange = roblox.NumberRange,
 			Instance = { new = function(c) return new(c) end }, RaycastParams = { new = function() return {} end }, OverlapParams = { new = function() return {} end },
 		}, { __index = getfenv and getfenv(0) or _G })
 		local fn = luau.load(src[path] or error("sem arquivo " .. path), { debugName = path, environment = env })

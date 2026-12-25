@@ -25,6 +25,8 @@ export type Ctx = {
 	go: (tab: string, page: string?) -> (), draw: () -> (), close: () -> (),
 	ask: (id: string, remote: string, data: any) -> (), -- pede ao servidor e segura o botão até a resposta, no máximo 4 s
 	waiting: (id: string) -> boolean,
+	near: { fire: boolean, stall: boolean, name: string, dist: number }, -- dá para usar a fogueira e a banca daqui? name e dist: a fogueira mais perto
+	way: (to: string) -> (), -- fecha o Menu e a seta do mapa leva até lá ("fire" ou "stall")
 	mem: { [string]: any }, -- memória da tela (some ao fechar)
 	info: { [string]: any }, -- o que chegou do servidor: grupo, Memória do Dia
 }
@@ -45,6 +47,7 @@ function K.fs(size: number): number return math.floor(size * big + 0.5) end
 function K.big(): number return big end
 function K.next(): number order += 1 return order end
 function K.wide(text: string, size: number, bold: boolean?): number return TextService:GetTextSize(text, K.fs(size), if bold then T.fontBold else T.font, Vector2.new(4000, 100)).X end
+function K.height(text: string, w: number, size: number, bold: boolean?): number return TextService:GetTextSize(text, K.fs(size), if bold == false then T.font else T.fontBold, Vector2.new(w, 4000)).Y end
 -- texto na largura dada; devolve a altura que ele ocupou. max = no máximo tantas linhas (o resto vira "...")
 function K.text(parent: Instance, text: string, x: number, y: number, w: number, size: number, props: { [string]: any }?, max: number?): (TextLabel, number)
 	local font = props and props.Font or T.font
@@ -89,13 +92,20 @@ function K.badge(parent: Instance, pos: UDim2, z: number?): Frame
 	return f
 end
 
+-- na aba e na página basta um ponto: a palavra fica só na linha ou na carta que é nova
+function K.dot(parent: Instance, pos: UDim2?, z: number?): Frame
+	local f = UI.frame(parent, { Name = "Badge", Size = UDim2.fromOffset(10, 10), Position = pos or UDim2.new(1, -12, 0, 2), BackgroundColor3 = T.accent, ZIndex = z or 12 })
+	UI.stroke(f, T.ink, 2)
+	return f
+end
+
 -- ===== Linha: desenho, título, explicação e um botão à direita =====
--- opts: icon, tone, species, look (Treinador), on, mark, off, coin, bw (largura do botão), fresh, tint (cor do título), min (altura)
+-- opts: icon, tone, species, look (Treinador), on, mark, main (o botão principal da tela), off, coin, bw (largura do botão), fresh, tint (cor do título), min (altura)
 function K.row(parent: Instance, head: string, sub: string?, btn: string?, cb: (() -> ())?, opts: any?): Frame
 	local o = opts or {}
 	local w = widthOf(parent)
 	local r = UI.frame(parent, { BackgroundColor3 = if o.on then K.Warm else T.panel2, LayoutOrder = K.next() })
-	UI.px(r, if o.on or o.mark then T.accent else T.line)
+	UI.px(r, if o.on or o.mark or (o.main and not o.off) then T.accent else T.line)
 	local x = 12
 	if o.icon or o.species or o.look then x = if o.icon then 54 else 62 end
 	local bw = if btn then o.bw or 110 else 0
@@ -119,7 +129,11 @@ function K.row(parent: Instance, head: string, sub: string?, btn: string?, cb: (
 		Animator.new(UI.frame(r, { Size = UDim2.fromOffset(46, 46), Position = UDim2.new(0, 8, 0.5, -23), BackgroundTransparency = 1 }), { kind = "trainer", appearance = o.look } :: any)
 	end
 	if btn then
-		local b = UI.button(r, btn, cb, { Name = "Go", Size = UDim2.fromOffset(bw, 44), Position = UDim2.new(1, -bw - 4, 0.5, -22), TextSize = 13, TextWrapped = not o.coin })
+		local b = UI.button(r, btn, cb, { Name = "Go", Size = UDim2.fromOffset(bw, if o.main then 48 else 44), Position = UDim2.new(1, -bw - 4, 0.5, if o.main then -24 else -22), TextSize = if o.main then 15 else 13, TextWrapped = not o.coin })
+		if o.main then
+			b:SetAttribute("PadFirst", true)
+			if not o.off then UI.main(b) end
+		end
 		if o.coin then UI.cap(b, "coin", "mid", 18) end
 		if o.off then UI.off(b, true) end
 		if o.mark and not o.off then UI.gold(b, true) end
@@ -148,6 +162,10 @@ function K.section(parent: Instance, text: string, fresh: boolean?)
 	if fresh then K.badge(f, UDim2.fromOffset(K.wide(text, 12, true) + 10, 2)) end
 	f.Size = UDim2.fromOffset(w, h + 5)
 end
+-- isto só se faz na fogueira e ela está longe: diz qual é, a que distância, e o botão principal da tela vira o caminho
+function K.camp(parent: Instance, c: Ctx, head: string)
+	K.row(parent, head, ("%s  ·  %d m"):format(c.near.name, c.near.dist), L("Ver o caminho", "Show the way"), function() c.way("fire") end, { icon = "north", main = true, bw = math.min(158, math.floor(K.fs(15) * 8.4)) })
+end
 function K.note(parent: Instance, text: string, color: Color3?)
 	local w = widthOf(parent)
 	local f = UI.frame(parent, { BackgroundTransparency = 1, LayoutOrder = K.next() })
@@ -167,7 +185,7 @@ function K.pages(c: Ctx, list: { Page }, x: number?, w: number?): number
 		local b = UI.button(c.body, L(p.pt, p.en), function() if p.id ~= c.page then c.go(tab, p.id) end end, { Name = "Page_" .. p.id, Size = UDim2.fromOffset(each, 44), Position = UDim2.fromOffset(x0 + (i - 1) * (each + gap), 0), TextSize = 13, BackgroundColor3 = if on then K.Pick else T.panel2 })
 		UI.cap(b, p.icon, "mid", 18)
 		UI.gold(b, on)
-		if p.fresh then K.badge(b, UDim2.new(1, -46, 0, -6), 12) end
+		if p.fresh then K.dot(b) end
 	end
 	return 50
 end

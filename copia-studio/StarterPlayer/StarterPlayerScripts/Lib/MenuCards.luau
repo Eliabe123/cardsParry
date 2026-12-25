@@ -39,6 +39,7 @@ local function cardPage(c: K.Ctx, l: ScrollingFrame, u: string)
 	local card = s.cards[u]
 	local sp = Cards.Species[card.species]
 	local inDeck, lead = Ops.inDeck(s, u), s.vanguard == u
+	if not c.near.fire then K.camp(l, c, L("Deck: só na fogueira", "Deck: campfire only")) end
 	local acts = UI.frame(l, { BackgroundTransparency = 1, LayoutOrder = K.next() })
 	local n = 0
 	local function act(text: string, cb: () -> (), on: boolean, gold: boolean?): TextButton
@@ -48,11 +49,13 @@ local function cardPage(c: K.Ctx, l: ScrollingFrame, u: string)
 		if not on then UI.off(b, true) end
 		return b
 	end
-	act(if inDeck then L("Tirar do deck", "Remove from deck") else L("Pôr no deck", "Add to deck"), function() sendDeck(s, u, not inDeck) end, true, not inDeck)
-	act(if lead then L("★ Entra primeiro", "★ Goes first") else L("Entrar primeiro", "Go first"), function() if not lead then sendDeck(s, u, true, u) end end, inDeck and not lead)
+	local fire = c.near.fire
+	local put = act(if inDeck then L("Tirar do deck", "Remove from deck") else L("Pôr no deck", "Add to deck"), function() sendDeck(s, u, not inDeck) end, fire, not inDeck and fire)
+	if not inDeck and fire then UI.main(put) end
+	act(if lead then L("★ Entra primeiro", "★ Goes first") else L("Entrar primeiro", "Go first"), function() if not lead then sendDeck(s, u, true, u) end end, inDeck and not lead and fire)
 	if c.open("fusion") then
 		local new = c.look("fusion")
-		local b = act(L("Fundir repetida: +1", "Fuse duplicate: +1"), function() c.ask("fuse", "CardFuse", { uuid = u }) end, Ops.bestCopy(s, u) ~= nil and not c.waiting("fuse"))
+		local b = act(L("Fundir repetida: +1", "Fuse duplicate: +1"), function() c.ask("fuse", "CardFuse", { uuid = u }) end, fire and Ops.bestCopy(s, u) ~= nil and not c.waiting("fuse"))
 		if new then K.badge(b, UDim2.new(1, -46, 0, -6), 24) end
 	end
 	local gold = Ops.ReleaseGold[sp.rarity] or 0
@@ -68,7 +71,7 @@ local function cardPage(c: K.Ctx, l: ScrollingFrame, u: string)
 		c.mem.card = nil
 		Net.fire("CardRelease", { uuid = u })
 		c.draw()
-	end, (Ops.canRelease(s, u)))
+	end, fire and (Ops.canRelease(s, u)))
 	acts.Size = UDim2.fromOffset(322, math.ceil(n / 2) * 50 - 6)
 	local pa = Cards.passiveOf(card.species)
 	K.fact(l, "star", Text.upper(nm(pa.name)), nm(pa.desc))
@@ -89,7 +92,7 @@ local function cardPage(c: K.Ctx, l: ScrollingFrame, u: string)
 			local _, done = Rules.learn(s, id)
 			if done or card.relic == id then
 				local on = card.relic == id
-				K.row(l, nm(Gear.Relics[id].name), nm(Gear.Relics[id].desc), if on then L("Tirar", "Remove") else L("Usar", "Use"), function() c.ask("relic", "SetRelicPassive", { uuid = u, relic = if on then false else id }) end, { icon = id, on = on, bw = 72, off = c.waiting("relic") or full })
+				K.row(l, nm(Gear.Relics[id].name), nm(Gear.Relics[id].desc), if on then L("Tirar", "Remove") else L("Usar", "Use"), function() c.ask("relic", "SetRelicPassive", { uuid = u, relic = if on then false else id }) end, { icon = id, on = on, bw = 72, off = c.waiting("relic") or full or not c.near.fire })
 			end
 		end
 		if full then K.note(l, L("Duas cartas já carregam uma passiva. Tire de uma delas.", "Two cards already carry a passive. Remove one first.")) end
@@ -105,6 +108,7 @@ local function focusPage(c: K.Ctx, l: ScrollingFrame, u: string)
 	local sync = Ops.sync(card)
 	local cur: { [string]: string } = table.clone(card.focus or {})
 	local left = Focus.points(sync) - Focus.spent(cur)
+	if not c.near.fire then K.camp(l, c, L("Focus: só na fogueira", "Focus: campfire only")) end
 	K.note(l, L(("Pontos livres: %d de %d. Desfazer um galho custa 50 de ouro."):format(left, Focus.points(sync)), ("Free points: %d of %d. Undoing a branch costs 50 gold."):format(left, Focus.points(sync))), if left > 0 then T.good else T.dim)
 	local names = { root = L("RAIZ", "ROOT"), A = L("RAMO A", "BRANCH A"), B = L("RAMO B", "BRANCH B"), apex = L("ÁPICE", "APEX") }
 	for _, br in Focus.Order do
@@ -133,11 +137,18 @@ local function focusPage(c: K.Ctx, l: ScrollingFrame, u: string)
 			local _, h1 = K.text(b, nm(p.name), 8, 6, if on then 122 else 142, 13, { Font = T.fontBold, ZIndex = 3 })
 			local desc = nm(p.desc)
 			if br == "apex" then desc = nm(Focus.ApexNames[sp.class][k]) .. ": " .. desc end
-			local _, h2 = K.text(b, desc, 8, 7 + h1, 142, 11, { TextColor3 = if on then T.text else T.dim, ZIndex = 3 })
+			-- trancado é justamente o que a pessoa quer ler para decidir: sem véu, com a letra um ponto maior
+			local shut = why ~= nil and not on
+			local _, h2 = K.text(b, desc, 8, 7 + h1, 142, if shut then 12 else 11, { TextColor3 = if on then T.text else T.dim, ZIndex = 3 })
 			if on then Icons.put(b, "check", 18, UDim2.new(1, -26, 0, 5), 4) end
 			tall = math.max(tall, h1 + h2 + 16)
 			if on then UI.gold(b, true) end
-			if (why and not on) or c.waiting("focus") then UI.off(b, true) end
+			if shut or not c.near.fire then
+				b.Active = false
+				b.AutoButtonColor = false
+				if not on then b.BackgroundColor3 = T.bg end
+			end
+			if c.waiting("focus") then UI.off(b, true) end
 			cells[i] = b
 		end
 		for _, b in cells do b.Size = UDim2.fromOffset(158, tall) end

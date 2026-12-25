@@ -84,13 +84,13 @@ do
 	stop({ plain })
 	begin({ strong }, { kind = "mob", species = "gotinha", level = 10 })
 	local c2 = strong.state.you.techs[1].ap
-	check("Golpe Forte: 1ª técnica 1 AP mais barata", c2 == math.max(1, c1 - 1), c1 .. " / " .. c2)
+	check("Mão Pesada: 1ª técnica 1 AP mais barata", c2 == math.max(1, c1 - 1), c1 .. " / " .. c2)
 	local po = strong.state.enemy.posture
 	while strong.state.you.ap < c2 do act(strong, "Basic") defend(strong, "Dodge") untilPlayer(strong) po = strong.state.enemy.posture end
 	act(strong, "Tech", { idx = 1 })
 	if strong.qte then answerQTE(strong, true) end
 	W.run(function() return strong.state.you.mainDone or strong.over ~= nil or strong.state.phase ~= "player" end, 10)
-	check("Golpe Forte: gasto na 1ª vez", strong.over ~= nil or strong.state.you.techs[1].ap == c1, strong.over or strong.state.you.techs[1].ap)
+	check("Mão Pesada: gasto na 1ª vez", strong.over ~= nil or strong.state.you.techs[1].ap == c1, strong.over or strong.state.you.techs[1].ap)
 	stop({ strong })
 end
 do -- Coração Firme segura uma vez, até o fim do combo
@@ -228,6 +228,26 @@ do
 		check("Domínio: trancado no nível 3", a.state.you.domain == false)
 		act(a, "Domain")
 		check("Domínio: pedido antes da hora não gasta nada", b.domain == nil and b.byUser[a.UserId].ap == ap and b.phase == "player")
+		stop({ a })
+	end
+	do -- cada fase mostra a novidade uma vez, machucando metade, antes de cobrar
+		local a = who({ level = 8 })
+		local b = begin({ a }, { kind = "boss", bossId = "boss2", level = 9 })
+		local me, e = b.byUser[a.UserId], b.enemy
+		local function took() -- apanha do ataque inteiro; devolve quantos golpes e quanto doeu cada um
+			me.hp, me.shield, a.seed = me.maxHp, 0, nil
+			local from, t = #a.log + 1, b.turn
+			act(a, "Wait") W.run(function() return a.seed ~= nil end, 10)
+			local n = #a.seed.hits
+			defend(a, nil) untilPlayer(a, t + 1)
+			return n, hits(a, from)[1]
+		end
+		for st, ph in e.def.phases do
+			if st > 1 then e.hp = math.floor(e.maxHp * ph.below) end
+			local n1, d1 = took() local n2, d2 = took()
+			check(("mostra da fase %d: combo curto, com meio dano"):format(st), n1 == #ph.first and math.abs(d1 / d2 - G.B.Combat.FirstLook) < 0.02, ("%d golpes de %s, depois %d de %s"):format(n1, tostring(d1), n2, tostring(d2)))
+			check(("mostra da fase %d: uma vez só"):format(st), n2 > #ph.first, n2)
+		end
 		stop({ a })
 	end
 	do -- o Chefe muda de fase: a cena só passa com a rodada fechada, uma vez por fase, e o golpe dele espera

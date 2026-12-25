@@ -9,6 +9,7 @@ local Shared = RS.Shared
 local Story = require(Shared.Configs.Story)
 local Flags = require(Shared.Configs.Flags)
 local Talents = require(Shared.Configs.Talents)
+local Cards = require(Shared.Configs.Cards)
 local Dice = require(Shared.Logic.Dice)
 local Rules = require(Shared.Logic.StoryRules)
 local FriendRules = require(Shared.Logic.FriendRules)
@@ -33,7 +34,6 @@ local hunts: { [Player]: { [string]: any } } = {} -- criatura do contrato de cad
 local live: { [Player]: any } = {} -- a aventura que já foi retomada
 local emitPast: ((...any) -> ())? = nil
 local emitFinished: ((...any) -> ())? = nil
-local FAILED = { pt = "Falhou. Outro caminho se abre: a luta.", en = "It failed. Another path opens: the fight." }
 local ENDINGS = { "fight", "capture", "talk" }
 
 local function L(t: any, pl: Player): string return C.text(t, pl) end
@@ -104,21 +104,45 @@ end
 local huntReady: () -> boolean
 local ensureHunt: (pl: Player, cid: string) -> ()
 
-local function send(pl: Player, slot: any, npc: string, text: string, opts: { Option }, title: string?, note: string?)
+-- pose = o gesto do rosto ao lado da fala; sem ela a tela usa o de sempre
+local function send(pl: Player, slot: any, npc: string, text: string, opts: { Option }, title: string?, note: string?, pose: string?)
 	table.insert(opts, { id = "close", label = L({ pt = "Sair", en = "Leave" }, pl) })
 	local on = Friend.on()
 	Router.send("StoryView", pl, {
-		npc = npc, name = (Story.Npcs :: any)[npc].name, text = text, title = title, note = note, options = opts,
+		npc = npc, name = (Story.Npcs :: any)[npc].name, text = text, title = title, note = note, options = opts, pose = pose,
 		friend = if on then FriendRules.level(slot, npc) else nil, points = if on then FriendRules.state(slot, npc).points else nil,
 	})
 end
-local function view(pl: Player, npc: string)
+-- O que o morador diz quando não há contrato para tratar. O fim do contrato dele vem antes, uma vez; depois, o que mudou no mundo e na pessoa.
+-- arrived = a pessoa acabou de chegar: "Voltar", dentro da conversa, repete a mesma fala
+local greeting: { [Player]: { npc: string, line: any } } = {}
+local function hello(pl: Player, slot: any, npc: string, arrived: boolean?, usual: any, fresh: boolean): any
+	local now = greeting[pl]
+	if not arrived and now and now.npc == npc then return now.line end
+	local n = (Story.Npcs :: any)[npc]
+	local losses, bosses = 0, 0
+	for _, k in slot.stats.bossLosses do losses += k end
+	for _, k in slot.stats.bossWins do if k > 0 then bosses += 1 end end
+	local card = slot.cards[slot.vanguard or ""]
+	local doing: string? = nil
+	for _, p in CollectionService:GetTagged("NpcSpot") do if p:GetAttribute("NpcId") == npc then doing = p:GetAttribute("Doing") :: string? end end
+	local f = FriendRules.state(slot, npc)
+	local ctx = { losses = losses, bosses = bosses, level = slot.trainer.level, weather = RS:GetAttribute("Weather") :: string?, doing = doing, element = if card then Cards.Species[card.species].element else nil }
+	local key = if fresh then nil else Rules.hello(npc, ctx, f)
+	if not fresh then Rules.helloSaid(f, key, ctx) Data.touch(pl) end
+	local line = if key then n.hello[key] else usual
+	greeting[pl] = { npc = npc, line = line }
+	return line
+end
+local function view(pl: Player, npc: string, arrived: boolean?)
 	local slot = Data.slot(pl)
 	local n = (Story.Npcs :: any)[npc]
 	if not slot or not n then return end
 	local opts: { Option } = {}
 	local text = L(n.greet, pl)
+	local pose: string? = nil
 	local title: string?, note: string? = nil, nil -- nome do contrato e, ao lado, em que pé ele está
+	local function say(line: any) text, pose = L(line, pl), line.pose end
 	local cid = Rules.pick(slot, npc)
 	local deciding = false
 	if cid and not contractsOn() then
@@ -130,9 +154,13 @@ local function view(pl: Player, npc: string)
 			if slot.trainer.level >= ct.level then
 				title = L(ct.title, pl)
 				text = L(ct.intro, pl)
-				table.insert(opts, { id = "accept", label = L({ pt = "Aceitar contrato", en = "Accept contract" }, pl) })
+				-- em cima, o que a pessoa responde; embaixo, o que o botão faz
+				local accept = L({ pt = "Aceitar contrato", en = "Accept contract" }, pl)
+				table.insert(opts, { id = "accept", label = if ct.yes then L(ct.yes, pl) .. "\n" .. accept else accept })
 			else
-				text ..= "\n" .. L({ pt = ("(Volte no nível %d.)"):format(ct.level), en = ("(Come back at level %d.)"):format(ct.level) }, pl)
+				-- a primeira visita é o cumprimento; depois ele comenta o que mudou, e o que falta de nível vem junto, na voz dele
+				say(hello(pl, slot, npc, arrived, n.greet, slot.friendship[npc] == nil))
+				text ..= "\n" .. L(n.soonLevel or { pt = "(Volte no nível %d.)", en = "(Come back at level %d.)" }, pl):format(ct.level)
 			end
 		elseif st.state == "active" then
 			local n0 = 0 for _ in st.clues do n0 += 1 end
@@ -143,7 +171,8 @@ local function view(pl: Player, npc: string)
 			deciding = true
 			title = L(ct.title, pl)
 			note = L({ pt = "Nenhuma escolha é a certa", en = "No choice is the right one" }, pl)
-			text = L(Rules.byPast(ct.ready, slot.trainer.past), pl)
+			say(Rules.byPast(ct.ready, slot.trainer.past))
+			pose = pose or ct.ready.pose
 			local team = voters(pl, cid) -- com o grupo por perto, o número do botão já é o da votação
 			for _, k in ENDINGS do if ct.endings[k] then table.insert(opts, { id = "end_" .. k, label = endingLabel(pl, team, cid, k) }) end end
 		elseif st.state == "rolling" then
@@ -157,11 +186,12 @@ local function view(pl: Player, npc: string)
 		else
 			-- tudo resolvido: cada final tem a sua fala; a do narrador aparece na hora em que o contrato acaba
 			local e = ct.endings[st.ending or ""]
-			text = L(e and e.after or n.greet, pl)
+			say(hello(pl, slot, npc, arrived, e and e.after or n.greet, not st.heard))
+			st.heard = true
 		end
 	end
 	if not deciding then table.insert(opts, Friend.option(pl, slot, npc)) end
-	send(pl, slot, npc, text, opts, title, note)
+	send(pl, slot, npc, text, opts, title, note, pose)
 end
 S.view = view
 
@@ -263,7 +293,7 @@ local function settle(team: { Player }, cid: string)
 		if o.ok then finish(pl, cid, o.k)
 		else table.insert(lost, pl) end
 	end
-	for _, pl in lost do C.say(pl, L(FAILED, pl)) end
+	for _, pl in lost do C.say(pl, L(contract(cid).failed or Story.Narrator.failed, pl)) end
 	for _, pl in lost do startHunt(pl, cid) end
 end
 -- conversar: um dado só para o grupo, à vista de todos, com o bônus de quem tem o maior
@@ -408,7 +438,7 @@ function S.investigate(pl: Player, cid: string, i: number)
 		st.clues[key] = true
 		local n = 0 for _ in st.clues do n += 1 end
 		Router.send("ClueFound", o, { text = L(Rules.byPast(ct.clues[i].text, slot.trainer.past), o), n = n, total = #ct.clues, by = if o ~= pl then pl.DisplayName else nil })
-		if n >= #ct.clues then st.state = "ready" narrate(o, "ready") end
+		if n >= #ct.clues then st.state = "ready" C.say(o, L(ct.enough or Story.Narrator.ready, o)) end
 		Data.touch(o)
 	end
 end
@@ -437,6 +467,7 @@ end
 -- as criaturas desta pessoa saem do mapa; quem dividia a caçada ganha outra no segundo seguinte
 local function forget(pl: Player)
 	live[pl] = nil
+	greeting[pl] = nil
 	Vote.leave(pl)
 	for cid in table.clone(hunts[pl] or {}) do dropHunt(pl, cid) end
 	hunts[pl] = nil
@@ -538,7 +569,7 @@ function S.start()
 			if not (Story.Npcs :: any)[id] then continue end
 			local pp = prompt(p, (Story.Npcs :: any)[id].name, 0, 12)
 			pp.Parent = p
-			pp.Triggered:Connect(function(pl) if not pl:GetAttribute("InBattle") and C.near(pl, p.Position, TALK_RADIUS) then view(pl, id) end end)
+			pp.Triggered:Connect(function(pl) if not pl:GetAttribute("InBattle") and C.near(pl, p.Position, TALK_RADIUS) then view(pl, id, true) end end)
 		end
 		for cid, ct in Story.Contracts do
 			for i, clue in ct.clues do

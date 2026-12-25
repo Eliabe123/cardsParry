@@ -1,5 +1,5 @@
 --!strict
--- Gestos do mapa: sentar na fogueira, acenar, dançar, dormir e beber água.
+-- Gestos do mapa: sentar na fogueira, acenar, dançar, dormir, beber água, e o trabalho dos três moradores.
 -- Mesmo formato de SpritePoses (x para a frente, y para baixo; w e h esticam a partir do pé; r inclina). Se a arte ganhar um gesto com o
 -- mesmo nome em SpritePoses, vale o de lá.
 local Gen = require(script.Parent.SpriteGen)
@@ -7,8 +7,39 @@ type Key = { v: string?, e: string?, p: number?, x: number?, y: number?, w: numb
 local P: { [string]: { fps: number, loop: boolean, keys: { Key } } } = {
 	-- sentado, olhando o fogo: respira devagar e pisca de vez em quando
 	sit = { fps = 5, loop = true, keys = {
-		{ v = "kneel", h = 0.94, w = 1.02 }, { v = "kneel", h = 0.95, w = 1.02 }, { v = "kneel", p = 2, h = 0.97, w = 1.01 }, { v = "kneel", p = 2, h = 0.98 }, { v = "kneel", p = 2, h = 0.98, r = 1 }, { v = "kneel", p = 2, e = "blink", h = 0.97, r = 1 },
-		{ v = "kneel", p = 2, h = 0.96, w = 1.01 }, { v = "kneel", e = "happy", h = 0.94, w = 1.02 }, { v = "kneel", e = "happy", h = 0.93, w = 1.03 }, { v = "kneel", h = 0.93, w = 1.03, r = -1 },
+		{ v = "sit" }, { v = "sit", h = 1.01 }, { v = "sit", p = 2, h = 1.025, w = 0.99 }, { v = "sit", p = 2, h = 1.03, w = 0.99 }, { v = "sit", p = 2, h = 1.03, w = 0.99, r = 1 }, { v = "sit", p = 2, e = "blink", h = 1.02, r = 1 },
+		{ v = "sit", p = 2, h = 1.01 }, { v = "sit", e = "happy", h = 0.995 }, { v = "sit", e = "happy", h = 0.985, w = 1.01 }, { v = "sit", h = 0.985, w = 1.01, r = -1 },
+	} },
+	-- morador na fogueira: segura a caneca, sopra, dá um gole de olho fechado e gosta
+	rest = { fps = 5, loop = true, keys = {
+		{ v = "mug" }, { v = "mug", h = 1.01 }, { v = "mug", p = 2, h = 1.025, w = 0.99 }, { v = "mug", p = 2, h = 1.03, w = 0.99 }, { v = "mug", h = 1.02 }, { v = "mug", h = 1 }, { v = "mug", p = 2, h = 0.99, w = 1.01 }, { v = "mug", p = 2, e = "blink", h = 0.985, w = 1.01 },
+		{ v = "mug", h = 1 }, { v = "mug", h = 1.02 }, { v = "mug", p = 2, h = 1.03, w = 0.99 }, { v = "mug", p = 2, h = 1.02 }, { v = "mug", e = "blink", h = 1.01, r = -3 }, { v = "mug", e = "blink", h = 1.01, r = -7 }, { v = "mug", e = "blink", p = 2, h = 1.01, r = -8 }, { v = "mug", e = "blink", p = 2, h = 1, r = -4 },
+		{ v = "mug", e = "happy", h = 0.98, w = 1.01 }, { v = "mug", e = "happy", h = 1 }, { v = "mug", e = "happy", p = 2, h = 1.02 }, { v = "mug", e = "happy", p = 2, h = 1.01 },
+	} },
+	-- de madrugada, na porta de casa: cochila sentado, cabeceia e acorda um instante
+	doze = { fps = 4, loop = true, keys = {
+		{ v = "sit", e = "blink", h = 0.98, r = 2 }, { v = "sit", e = "blink", h = 1, r = 2 }, { v = "sit", e = "blink", h = 1.02, r = 3 }, { v = "sit", e = "blink", h = 1.02, r = 4 }, { v = "sit", e = "blink", h = 1, r = 5 }, { v = "sit", e = "blink", h = 0.98, r = 7 }, { v = "sit", e = "blink", h = 0.96, r = 10 }, { v = "sit", h = 1.02, r = 0 },
+		{ v = "sit", e = "blink", h = 1.01, r = 0 }, { v = "sit", e = "blink", h = 0.99, r = 1 },
+	} },
+	-- ===== o trabalho de cada morador =====
+	-- Mara: espera, a linha treme, puxa, o peixinho aparece, solta de volta
+	fish = { fps = 6, loop = true, keys = {
+		{ v = "fish" }, { v = "fish" }, { v = "fish", h = 1.01 }, { v = "fish", h = 1.02 }, { v = "fish", h = 1.02 }, { v = "fish", h = 1.01 }, { v = "fish" }, { v = "fish", h = 0.99 }, { v = "fish", e = "blink", h = 0.99 }, { v = "fish" }, { v = "fish", h = 1.01 }, { v = "fish", h = 1.02 }, { v = "fish", h = 1.02 }, { v = "fish", h = 1.01 },
+		{ v = "fish", h = 0.99, r = 2 }, { v = "fish", p = 2, h = 0.98, r = 4 }, { v = "fish", h = 0.98, r = 3 }, { v = "fish", p = 2, h = 0.95, w = 1.03, r = 5 }, { v = "pull", e = "angry", h = 0.93, w = 1.04, r = -4 }, { v = "pull", e = "angry", p = 2, h = 1.04, w = 0.98, r = -9 },
+		{ v = "pull", e = "happy", h = 1.03, w = 0.99, r = -6 }, { v = "pull", e = "happy", p = 2, h = 1, r = -5 }, { v = "pull", e = "happy", h = 1.01, r = -5 }, { v = "pull", e = "happy", p = 2, h = 1, r = -4 }, { v = "fish", h = 0.96, w = 1.02, r = 3 }, { v = "fish", h = 1.01 },
+	} },
+	-- Tito: escreve, para, pensa olhando para cima, tem uma ideia e escreve depressa
+	write = { fps = 7, loop = true, keys = {
+		{ v = "write" }, { v = "write", p = 2 }, { v = "write2" }, { v = "write2", p = 2 }, { v = "write", r = 1 }, { v = "write", p = 2, r = 1 }, { v = "write2", r = 1 }, { v = "write2", p = 2, r = 1 },
+		{ v = "write2", h = 1.02, r = -3 }, { v = "write2", h = 1.03, r = -5 }, { v = "write2", h = 1.03, r = -5 }, { v = "write2", e = "blink", h = 1.03, r = -5 }, { v = "write2", h = 1.03, r = -5 }, { v = "write2", h = 1.02, r = -5 }, { v = "write2", e = "happy", y = -0.8, h = 1.05, w = 0.98, r = -2 }, { v = "write2", e = "happy", h = 0.97, w = 1.02, r = 2 },
+		{ v = "write", e = "happy", p = 2, r = 3 }, { v = "write2", e = "happy", r = 3 }, { v = "write", e = "happy", p = 2, r = 3 }, { v = "write2", e = "happy", p = 2, r = 3 }, { v = "write", r = 2 }, { v = "write", p = 2, r = 1 },
+	} },
+	-- Dona Brasa: três marteladas com peso, olha a peça e recomeça
+	forge = { fps = 9, loop = true, keys = {
+		{ v = "forge", h = 1.02 }, { v = "forge", h = 1.05, w = 0.98, r = -5 }, { v = "forge", h = 1.05, w = 0.98, r = -7 }, { v = "strike", e = "angry", h = 0.92, w = 1.05, r = 6 }, { v = "strike", e = "angry", p = 2, h = 0.95, w = 1.03, r = 5 }, { v = "strike", p = 2, h = 0.98, r = 3 },
+		{ v = "forge", h = 1.02 }, { v = "forge", h = 1.05, w = 0.98, r = -7 }, { v = "strike", e = "angry", h = 0.92, w = 1.05, r = 6 }, { v = "strike", e = "angry", p = 2, h = 0.95, w = 1.03, r = 5 }, { v = "strike", p = 2, h = 0.98, r = 3 },
+		{ v = "forge", h = 1.02 }, { v = "forge", h = 1.07, w = 0.97, r = -9 }, { v = "strike", e = "angry", h = 0.89, w = 1.08, r = 7 }, { v = "strike", e = "angry", p = 2, h = 0.93, w = 1.05, r = 6 }, { v = "strike", p = 2, h = 0.98, r = 4 },
+		{ v = "strike", h = 1, r = 5 }, { v = "strike", h = 1, r = 6 }, { v = "strike", e = "blink", h = 1, r = 6 }, { v = "strike", h = 1.01, r = 6 }, { v = "strike", h = 1.01, r = 5 }, { v = "forge", e = "happy", h = 1.01 }, { v = "forge", e = "happy", h = 1.02 }, { v = "forge", h = 1.01 }, { v = "forge", h = 1 },
 	} },
 	-- aceno: agacha, estica o braço e balança três vezes
 	wave = { fps = 9, loop = false, keys = {

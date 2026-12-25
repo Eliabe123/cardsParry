@@ -1,5 +1,5 @@
 --!strict
--- As 16 animações, iguais para cartas e Treinador. Régua: 6 a 12 quadros, com antecipação, golpe e volta.
+-- As animações, iguais para cartas e Treinador. Régua: 6 a 12 quadros, com antecipação, golpe e volta.
 -- Cada quadro = um desenho (v pose do corpo do Treinador, e rosto, p fase 1|2 de chama/asa/capa) + transformação do sprite inteiro.
 -- Assim há poucos desenhos em memória (leve no celular) e muitos quadros na tela.
 -- x para a FRENTE e y para BAIXO, em pixels de uma grade de 24; w,h esticam a partir do pé; r inclina para a frente, em graus, girando no pé.
@@ -71,10 +71,16 @@ local P: { [string]: Pose } = {
 		{ v = "kneel", e = "dizzy", x = -1.2, h = 0.93, r = -7 }, { v = "kneel", e = "dizzy", x = -0.6, h = 0.91, w = 1.02, r = -4 }, { v = "kneel", e = "dizzy", p = 2, h = 0.9, w = 1.03 }, { v = "kneel", e = "dizzy", p = 2, x = 0.6, h = 0.91, w = 1.02, r = 4 },
 		{ v = "kneel", e = "dizzy", p = 2, x = 1.2, h = 0.93, r = 7 }, { v = "kneel", e = "dizzy", x = 0.6, h = 0.91, w = 1.02, r = 4 }, { v = "kneel", e = "dizzy", h = 0.9, w = 1.03 }, { v = "kneel", e = "dizzy", x = -0.6, h = 0.91, w = 1.02, r = -4 },
 	} },
-	-- caiu: tomba para trás, quica e fica no chão
+	-- a carta quando o Treinador cai: murcha, enxuga o choro e continua ali do lado
+	sad = { fps = 7, loop = true, keys = {
+		{ v = "crouch", e = "sad", h = 0.885, w = 1.03, r = 4 }, { v = "crouch", e = "sad", h = 0.875, w = 1.03, r = 6 }, { v = "crouch", e = "sad", h = 0.865, w = 1.04, r = 6 }, { v = "crouch", e = "sad", h = 0.875, w = 1.03, r = 6 },
+		{ v = "crouch", e = "sad", h = 0.905, w = 1.01, r = 4 }, { v = "crouch", e = "sad", h = 0.945, w = 0.99, r = 2 }, { v = "crouch", e = "sad", h = 0.905, w = 1.02, r = 4 }, { v = "crouch", e = "sad", h = 0.935, w = 1, r = 2 }, -- soluço
+		{ v = "crouch", e = "sad", h = 0.895, w = 1.02, r = 4 }, { v = "crouch", e = "blink", h = 0.885, w = 1.02, r = 4 }, { v = "crouch", e = "blink", h = 0.885, w = 1.03, r = 6 },
+	} },
+	-- caiu: tomba para trás, quica e fica estendido no chão, de barriga para cima
 	down = { fps = 14, loop = false, hold = true, keys = {
-		{ v = "crouch", e = "hurt", x = -1, h = 0.94, w = 1.04, r = -8 }, { v = "crouch", e = "hurt", p = 2, x = 1, y = -1.5, r = -24 }, { v = "kneel", e = "hurt", p = 2, x = 5, y = -2, r = -50 }, { v = "kneel", e = "hurt", x = 8, y = -0.6, r = -76 },
-		{ v = "kneel", e = "blink", x = 9, r = -90 }, { v = "kneel", e = "blink", x = 9, y = -1.6, r = -86 }, { v = "kneel", e = "blink", x = 9, r = -90 },
+		{ v = "crouch", e = "hurt", x = -1, h = 0.94, w = 1.04, r = -8 }, { v = "crouch", e = "hurt", p = 2, x = 1, y = -1.5, r = -24 }, { v = "fall", e = "hurt", x = 5, y = -2.6, r = -52 }, { v = "fall", e = "hurt", x = 8, y = -0.8, r = -78 },
+		{ v = "fall", e = "hurt", x = 9, r = -90, h = 0.97, w = 0.94 }, { v = "fall", e = "blink", x = 9, y = -1.8, r = -82 }, { v = "fall", e = "blink", x = 9, y = -0.6, r = -85 }, { v = "fall", e = "blink", x = 9, r = -87 },
 	} },
 	-- conversar
 	talk = { fps = 9, loop = true, keys = {

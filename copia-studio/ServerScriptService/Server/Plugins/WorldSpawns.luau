@@ -33,17 +33,17 @@ local READ_SECONDS, STEPPED = 30, 3 -- os 6 s só começam quando a pessoa anda:
 local TICK = 2 -- de quanto em quanto tempo as vagas são conferidas
 local LEAVE_SECONDS = 1.2 -- a criatura que vai embora encolhe na tela antes de sumir
 local OWN_REACH = 12 -- no mesmo canto do mapa: o botão de uma abre a caçada da pessoa
--- por área: hora de volta de cada vaga vencida, hora em que a espécie prometida pode voltar, trocas que faltam na virada
-type ZoneState = { waiting: { number }, promisedAt: number, swaps: number, moment: string }
+-- por área: hora de volta de cada vaga vencida, hora em que a espécie prometida pode voltar, trocas que faltam na virada, poderes de Elite já liberados
+type ZoneState = { waiting: { number }, promisedAt: number, swaps: number, moment: string, powers: number }
 local zoneState: { [string]: ZoneState } = {}
 local zoneById: { [string]: any } = {}
 for _, z in W.Zones do
 	zoneById[z.id] = z
-	zoneState[z.id] = { waiting = {}, promisedAt = 0, swaps = 0, moment = "day" }
+	zoneState[z.id] = { waiting = {}, promisedAt = 0, swaps = 0, moment = "day", powers = 0 }
 end
 local safeUntil: { [Player]: number } = {}
 local reading: { [Player]: { from: number, pos: Vector3? } } = {} -- quem acabou de lutar e ainda não saiu do lugar
-local lost: { [Player]: { c: any, at: number } } = {} -- última derrota para um Chefe do mapa, para a revanche na hora
+local lost: { [Player]: { c: any, at: number } } = {} -- última derrota para um Chefe do mapa ou numa caçada de contrato, para a revanche na hora
 local RETRY_SECONDS = 180
 local LIFT = Vector3.new(0, 1.7, 0) -- do chão ao meio da peça da criatura
 
@@ -172,6 +172,19 @@ local function meant(c: any, pl: Player): any?
 	return shared
 end
 
+-- Para quem a área cria Elite: o nível mais baixo e o mais alto de quem está nela. Área vazia: o mais alto do servidor
+local function levelsIn(zone: any): (number, number)
+	local lo, hi, top = math.huge, 0, 1
+	for _, pl in Players:GetPlayers() do
+		local r, lv = rootOf(pl), levelOf(pl)
+		top = math.max(top, lv)
+		if r and flat(r.Position, zone.center) < zone.radius + 15 then lo, hi = math.min(lo, lv), math.max(hi, lv) end
+	end
+	if hi == 0 then return top, top end
+	return lo, hi
+end
+local function eliteFrom(id: string): number return Enemies.Elites[id].from or 1 end
+
 local startEncounter: (players: { Player }, c: any, first: boolean) -> boolean
 
 -- forced: criatura de contrato ou de teste. Não entra na conta de Elites do mapa nem persegue ninguém.
@@ -183,8 +196,11 @@ local function makeCreature(zone: any, speciesId: string, boss: string?, forced:
 	if not Flags.isOn("Elites") then elite = nil
 	elseif forced then elite = forced.elite
 	elseif not boss and eliteCount < B.World.MaxElites and rng:NextNumber() < B.Elite.SpawnChance then
-		elite = Enemies.EliteOrder[rng:NextInteger(1, #Enemies.EliteOrder)]
-		eliteCount += 1
+		local pool = Enemies.elitesFor((levelsIn(zone))) -- antes do nível 3 não há nenhuma: nasce criatura comum
+		if #pool > 0 then
+			elite = pool[rng:NextInteger(1, #pool)]
+			eliteCount += 1
+		end
 	end
 	local pos = if boss then Vector3.new(W.Bosses[boss].pos.X, Ground.y(W.Bosses[boss].pos.X, W.Bosses[boss].pos.Z, 8), W.Bosses[boss].pos.Z) else groundPoint(zone, 24)
 	local p = Instance.new("Part")
@@ -269,9 +285,9 @@ startEncounter = function(players: { Player }, c: any, first: boolean): boolean
 	local Combat = Registry.CombatService
 	if not Combat or c.engaged or c.leaving then return false end
 	local spec
-	-- retry: Chefe do mapa sempre aceita "Tentar de novo"; a revanche também, por isso vale em toda luta com ele
+	-- retry: Chefe do mapa e caçada de contrato sempre aceitam "Tentar de novo"; a revanche também, por isso vale em toda luta com eles
 	if c.boss then spec = { kind = "boss", bossId = c.boss, level = c.level, retry = true }
-	else spec = { kind = "mob", species = c.species, level = levelFor(c, players), elite = if Flags.isOn("Elites") then c.elite else nil, firstStrike = first, contract = c.part:GetAttribute("ContractId") } end
+	else spec = { kind = "mob", species = c.species, level = levelFor(c, players), elite = if Flags.isOn("Elites") then c.elite else nil, firstStrike = first, contract = c.part:GetAttribute("ContractId"), retry = c.ownerId ~= nil } end
 	-- Boss é de cada jogador ou grupo, sem fila: ele continua no mapa para os outros. Criatura comum fica reservada.
 	if not c.boss then
 		c.engaged = true
@@ -290,10 +306,10 @@ startEncounter = function(players: { Player }, c: any, first: boolean): boolean
 			local ok, err = pcall(c.extraOnEnd, result, battle)
 			if not ok then warn("[WorldSpawns] fim de contrato: " .. tostring(err)) end
 		end
-		if c.boss then
+		if c.boss or c.ownerId then
 			for _, pl in crew do lost[pl] = if result == "Defeat" then { c = c, at = os.clock() } else nil end
-			return
 		end
+		if c.boss then return end
 		c.engaged = false
 		if c.part.Parent then
 			c.prompt.Enabled = true
@@ -360,6 +376,8 @@ end
 function S.retry(pl: Player): boolean
 	local l = lost[pl]
 	if not l or os.clock() - l.at > RETRY_SECONDS or pl:GetAttribute("InBattle") then return false end
+	-- a caçada acabou, o dono saiu do servidor ou o grupo se desfez: não há mais revanche
+	if creatures[l.c.id] ~= l.c or not belongs(l.c, pl) then lost[pl] = nil return false end
 	local crew = {}
 	for _, o in team(pl) do
 		local ol = lost[o]
@@ -375,6 +393,10 @@ local function tend(z: any)
 	local on, elites = Flags.isOn("Creatures"), Flags.isOn("Elites")
 	local mom = moment()
 	if mom ~= st.moment then st.moment = mom st.swaps = math.ceil(z.cap / 2) end
+	local _, best = levelsIn(z)
+	-- chegou quem já conhece mais poderes de Elite: metade da área se renova fora da vista, senão a novidade só viria depois de muita luta
+	local powers = #Enemies.elitesFor(best)
+	if elites and powers > st.powers then st.powers = powers st.swaps = math.max(st.swaps, math.ceil(z.cap / 2)) end
 	local weights = Rules.table(z, mom)
 	for i = #st.waiting, 1, -1 do if st.waiting[i] <= now then table.remove(st.waiting, i) end end
 	-- pessoas na área: as que andam nela e as que lutam com criatura dela (o corpo delas está na arena)
@@ -406,6 +428,12 @@ local function tend(z: any)
 	-- sobra (a área esvaziou) ou virada de hora: troca uma por vez, só longe dos olhos
 	local over = #free > cap
 	for _, c in free do
+		-- Elite que sobrou de gente mais forte: ninguém daqui conhece esse poder ainda
+		if c.elite and not c.forced and eliteFrom(c.elite) > best and c.state ~= "chase" and not watched(c.part.Position, B.Map.SwapDistance) then
+			destroyCreature(c.id)
+			spawnInZone(z)
+			return
+		end
 		if c.elite or c.species == promised or c.state == "chase" then continue end
 		local misfit = (weights[c.species] or 0) <= 0
 		if (over or misfit or st.swaps > 0) and not watched(c.part.Position, B.Map.SwapDistance) then
@@ -486,7 +514,8 @@ function S.start()
 					c.waitUntil = 0
 					continue
 				end
-				if c.aggro and pl and dist < AGGRO_RANGE and c.state ~= "chase" then c.state = "chase" part:SetAttribute("Alert", true) part:SetAttribute("Drinking", nil) end
+				-- Elite acima do nível da pessoa não vai atrás dela: só luta com ela quem quiser
+				if c.aggro and pl and dist < AGGRO_RANGE and c.state ~= "chase" and not (c.elite and eliteFrom(c.elite) > levelOf(pl)) then c.state = "chase" part:SetAttribute("Alert", true) part:SetAttribute("Drinking", nil) end
 				if c.state == "chase" and pl then
 					local r = rootOf(pl) :: BasePart
 					local dir = (Vector3.new(r.Position.X, pos.Y, r.Position.Z) - pos)

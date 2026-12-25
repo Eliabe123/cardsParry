@@ -104,6 +104,16 @@ S.boss = song(0.195, {
 	{ "D2", "A3 D4 F4", "F5:3 A5:1 F5:2 D5:2" }, { "A2", "A3 C4 E4", "E5:4 C5:2 A4:2" }, { "Bb2", "Bb3 D4 F4", "Bb4:2 D5:2 F5:4" }, { "E2", "G#3 B3 E4", "E5:4 G#5:4" },
 	{ "A2", "A3 C4 E4", "A4:2 A4:1 C5:1 E5:2 D5:1 C5:1" }, { "F2", "A3 C4 F4", "A4:2 A4:1 C5:1 F5:2 E5:1 D5:1" }, { "Bb2", "Bb3 D4 F4", "Bb4:2 Bb4:1 D5:1 F5:2 D5:2" }, { "E2", "G#3 B3 E4", "B4:2 G#4:2 E5:4" },
 })
+-- Chefe, 2ª fase: o mesmo motivo (mi, fá, mi) quebra e tropeça. Cada fase alterna a sua parte com o tema
+S.boss2 = song(0.195, {
+	{ "A2", "A3 C4 E4", "E5:1 F5:1 E5:1 -:1 E5:1 F5:1 E5:2" }, { "Bb2", "Bb3 D4 F4", "D5:1 F5:1 D5:1 -:1 Bb4:2 D5:2" }, { "F2", "A3 C4 F4", "C5:1 F5:1 A5:2 F5:2 C5:2" }, { "E2", "G#3 B3 E4", "B4:1 E5:1 G#5:2 E5:4" },
+	{ "D2", "A3 D4 F4", "F5:1 A5:1 F5:1 -:1 D5:2 F5:2" }, { "A2", "A3 C4 E4", "E5:1 C5:1 E5:1 -:1 A4:2 C5:2" }, { "Bb2", "Bb3 D4 F4", "Bb4:1 D5:1 F5:2 D5:2 F5:2" }, { "E2", "G#3 B3 D4", "E5:2 D5:1 B4:1 G#4:4" },
+})
+-- Chefe, 3ª fase: a melodia sobe e segura, e o tambor corre embaixo
+S.boss3 = song(0.195, {
+	{ "A2", "A3 C4 E4", "A5:6 G5:2" }, { "F2", "A3 C4 F4", "F5:6 E5:2" }, { "Bb2", "Bb3 D4 F4", "D5:2 F5:2 A5:4" }, { "E2", "G#3 B3 E4", "G#5:6 E5:2" },
+	{ "D2", "A3 D4 F4", "A5:4 F5:2 D5:2" }, { "A2", "A3 C4 E4", "E5:4 C5:2 A4:2" }, { "Bb2", "Bb3 D4 F4", "F5:2 E5:1 F5:1 D5:4" }, { "E2", "G#3 B3 D4", "E5:2 G#5:2 B5:4" },
+})
 S.victory = song(0.15, {
 	{ "C2", "C4 E4 G4", "G4:1 C5:1 E5:1 G5:3 E5:1 G5:1" }, { "F2", "C4 F4 A4", "A5:3 G5:1 F5:2 A5:2" }, { "G2", "B3 D4 G4", "G5:3 F5:1 D5:2 B4:2" }, { "C2", "C4 E4 G4", "C5:8" },
 })
@@ -111,5 +121,5 @@ S.victory = song(0.15, {
 S.defeat = song(0.3, {
 	{ "A2", "A3 C4 E4", "E5:3 D5:1 C5:4" }, { "F2", "A3 C4 F4", "C5:3 B4:1 A4:4" }, { "D2", "A3 D4 F4", "F5:2 E5:2 D5:4" }, { "A2", "A3 C4 E4", "E5:3 B4:1 C5:4" },
 })
-S.All = { "world", "village", "pond", "ruins", "hill", "forest", "camp", "lair", "battle", "battle2", "boss", "victory", "defeat" }
+S.All = { "world", "village", "pond", "ruins", "hill", "forest", "camp", "lair", "battle", "battle2", "boss", "boss2", "boss3", "victory", "defeat" }
 return S

@@ -83,7 +83,12 @@ local function stage(covered: boolean): any
 		if over then return end
 		over = true
 		WorldCamera.shot = nil
-		for _, d in g:GetChildren() do if d:IsA("GuiObject") and d ~= st.dark then d.Visible = false end end
+		for _, d in g:GetChildren() do
+			if d:IsA("GuiObject") and d ~= st.dark and d.Name ~= "Leaving" and d.Visible then
+				if blend then UI.leave(d, UDim2.fromScale(-1, 0)) end -- puxada para uma luta: a cortina dela já cobre
+				d.Visible = false
+			end
+		end
 		local r = root()
 		if blend and r then
 			if (WorldCamera.home(r).Position - cam.CFrame.Position).Magnitude > 70 then
@@ -146,7 +151,7 @@ local function askPast()
 			for _, w in watch do w:Disconnect() end
 			lp:SetAttribute("Dialog", nil)
 			asking = false
-			UI.toast(L("Bem-vindo à Vila do Lume! Siga a seta: alguém precisa de você.", "Welcome to Ember Village! Follow the arrow: someone needs you."), T.good, 5)
+			UI.toast(L("Vila do Lume. Siga a seta: a Mara trouxe duas varas hoje.", "Ember Village. Follow the arrow: Mara brought two rods today."), T.good, 5)
 		end)
 		hide() -- o nome pode ter respondido já no meio da luta
 	end)
@@ -202,17 +207,28 @@ local function title(st: any, first: string?)
 	-- o boneco e a carta da cena acompanham a aventura escolhida e o visual
 	local stop = DataC.onChange(function(s) if st.scene and s and s.slot then st.scene.set(s.slot) end end)
 	menu.Destroying:Once(function() stop() pulled:Disconnect() end)
+	-- o nome do jogo e os botões saem pela esquerda, a página entra pela direita; Voltar desfaz o mesmo caminho
+	local AWAY = UDim2.fromScale(-0.7, 0)
+	local logoAt, menuAt = logo.frame.Position, menu.Position
+	local function face(on: boolean, now: boolean?)
+		UI.show(logo.frame, on, logoAt, AWAY, now)
+		UI.show(menu, on, menuAt, AWAY, now)
+	end
 	local tried = 0 -- toques no visual: o último é o que vale
 	local function back()
+		UI.leave(sub, Pages.RIGHT, nil, "close")
 		for _, c in sub:GetChildren() do c:Destroy() end
 		local mine = tried
 		task.delay(1.5, function() if st.scene and mine == tried then st.scene.wear(nil) end end) -- daqui em diante vale o que o servidor gravou
-		sub.Visible = false menu.Visible = true logo.frame.Visible = true
+		sub.Visible = false
+		face(true)
 		titleShot(14)
 	end
-	local function open(withBack: boolean)
-		menu.Visible = false logo.frame.Visible = false sub.Visible = true
-		if not withBack then return end
+	local function open(withBack: boolean, now: boolean?)
+		face(false, now)
+		sub.Visible = true
+		if not withBack then return end -- a página das aventuras chega sozinha (TitlePages)
+		UI.enter(sub, Pages.RIGHT, "open", nil, UDim2.new())
 		local b = UI.button(sub, L("Voltar", "Back"), back, { Name = "BackBtn", Size = UDim2.fromOffset(140, 44), Position = UDim2.new(0, 52, 1, -58), TextSize = 16, ZIndex = 7 })
 		UI.cap(b, "back", "mid", 18)
 		Input.backs(b, back)
@@ -240,6 +256,7 @@ local function title(st: any, first: string?)
 		local s = DataC.slot()
 		if not s or Rules.current(DataC.account()) ~= id then return L("Não deu para trocar agora. Tente de novo.", "Couldn't switch right now. Try again.") end
 		if not s.tutorialDone and Flags.isOn("Tutorial") then
+			UI.leave(sub, Pages.LEFT)
 			for _, c in sub:GetChildren() do c:Destroy() end
 			Pages.lesson(sub, function(learn: boolean) task.spawn(lesson, st, learn) end)
 			return nil
@@ -251,16 +268,17 @@ local function title(st: any, first: string?)
 			task.wait(0.15)
 			local r = root()
 		until here or (r and (r.Position - fire.pos).Magnitude < 20) or os.clock() - w0 > 1.5
+		Sfx.play("close")
 		st.close(true)
 		if not s.tutorialDone then Net.fire("TutorialStart", { skip = true }) end
 		if s.trainer.past == "" then task.spawn(askPast) end
 		return nil
 	end
-	local function adventures()
-		open(false)
+	local function adventures(now: boolean?)
+		open(false, now)
 		Pages.adventures(sub, { get = DataC.account, onChange = DataC.onChange, enter = enter, back = back })
 	end
-	item(1, L("JOGAR", "PLAY"), Color3.fromRGB(150, 84, 34), function()
+	item(1, L("JOGAR", "PLAY"), T.main, function()
 		Sfx.play("good", 0.02, 0.5)
 		adventures()
 	end):SetAttribute("PadFirst", true)
@@ -301,8 +319,8 @@ local function title(st: any, first: string?)
 		end
 		UI.label(sub, table.concat(lines, "\n"), { Size = UDim2.fromOffset(330, 220), Position = UDim2.fromOffset(52, 60), TextSize = 16, LineHeight = 1.25, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 7 })
 	end)
-	if first == "adventures" then adventures() end
-	st.fade(1, 0.5)
+	if first == "adventures" then adventures(true) end
+	st.fade(1, 0.35)
 	if first ~= "adventures" then
 		logo.slam()
 		Sfx.play("parry")
@@ -413,8 +431,9 @@ function C.start()
 		local logo = Logo.new(gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), ZIndex = 45 })
 		logo.slam()
 		Sfx.play("parry") Sfx.play("break_", 0, 0.5)
-		line(L("Você é um Treinador. Proteja-os.", "You are a Trainer. Protect them."))
+		line(L("Você é Treinador. Lembre deles.", "You are a Trainer. Remember them."))
 		hold(2.2)
+		UI.leave(logo.frame, -40)
 		logo.frame:Destroy()
 	end
 
@@ -435,11 +454,13 @@ function C.start()
 		top.Visible, bot.Visible = true, true
 		local skip = UI.button(g, L("Pular", "Skip"), function() skipped = true end, { Size = UDim2.fromOffset(92, 44), Position = UDim2.new(1, -104, 1, -58), TextSize = 14, ZIndex = 46 })
 		film()
+		-- as faixas do filme se abrem, cada uma para o seu lado
+		for o, by in { [skip] = 90, [bot] = 90, [lore] = 90, [top] = -50 } :: { [any]: number } do UI.leave(o, by) end
 		skip:Destroy()
 		top.Visible, bot.Visible, lore.Visible = false, false, false
 		-- pular o filme não pula a aula: a pessoa diz se já sabe
 		if skipped and Flags.isOn("Tutorial") then
-			dark.Visible = false
+			task.spawn(st.fade, 1, 0.25)
 			Pages.lesson(g, function(learn: boolean) task.spawn(lesson, st, learn) end)
 			return
 		end

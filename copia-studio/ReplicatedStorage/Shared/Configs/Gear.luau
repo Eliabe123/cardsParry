@@ -2,9 +2,9 @@
 -- Armas (mudam a Mira Livre e o ataque básico) e Relíquias (até 2). Textos em pt/en.
 local G = {}
 G.Weapons = {
-	crossbow = { id = "crossbow", name = { pt = "Besta de Ferro", en = "Iron Crossbow" }, aimPower = 100, aimPosture = 10, basicMult = 1.0, statusBonus = 0, desc = { pt = "Tiro firme e certeiro.", en = "Steady, accurate shot." } },
-	sling = { id = "sling", name = { pt = "Funda Veloz", en = "Swift Sling" }, aimPower = 70, aimPosture = 14, basicMult = 0.9, statusBonus = 1, desc = { pt = "Tiros leves que quebram a Postura e prolongam estados.", en = "Light shots that break Posture and prolong statuses." } },
-	bow = { id = "bow", name = { pt = "Arco Curto", en = "Short Bow" }, aimPower = 85, aimPosture = 12, basicMult = 1.1, statusBonus = 0, desc = { pt = "Equilibrado, com ataque básico forte.", en = "Balanced, with a strong basic attack." } },
+	crossbow = { id = "crossbow", name = { pt = "Besta de Ferro", en = "Iron Crossbow" }, aimPower = 100, aimPosture = 10, basicMult = 1.0, statusBonus = 0, desc = { pt = "Chuta o ombro. O alvo sofre mais.", en = "Kicks your shoulder. The target has it worse." } },
+	sling = { id = "sling", name = { pt = "Funda Veloz", en = "Swift Sling" }, aimPower = 70, aimPosture = 14, basicMult = 0.9, statusBonus = 1, desc = { pt = "Pedrinha chata: gasta a Postura e estica os estados.", en = "Annoying pebbles: they wear down Posture and stretch statuses." } },
+	bow = { id = "bow", name = { pt = "Arco Curto", en = "Short Bow" }, aimPower = 85, aimPosture = 12, basicMult = 1.1, statusBonus = 0, desc = { pt = "Bate melhor de perto. O arco, sim.", en = "Hits best up close. Yes, the bow." } },
 }
 -- Melhorar a arma com a Dona Brasa: é para onde vai o ouro de quem joga muito. Cada arma tem o seu nível.
 G.UpgradeCosts = { 120, 280, 600, 1100, 1800 }

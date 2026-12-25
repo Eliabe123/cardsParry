@@ -3,9 +3,11 @@
 -- com a carta da frente do deck ao lado. Todos veem. É só desenho: o corpo de verdade continua onde a pessoa parou.
 -- Quem senta vê a roda inteira, de frente. Fechar o menu não levanta: levanta quem anda, conversa ou entra em luta.
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local RS = game:GetService("ReplicatedStorage")
 local Lib = script.Parent.Parent.Lib
 local UI = require(Lib.UI)
+local Sfx = require(Lib.Sfx)
 local Animator = require(Lib.SpriteAnimator)
 require(Lib.WorldPoses)
 local W = require(RS.Shared.Configs.World)
@@ -103,6 +105,7 @@ local function sit(p: Player, fire: string, rig: any)
 	-- anda até o lugar e só então senta
 	local secs = math.clamp((goal - from).Magnitude / 16, 0.2, 0.7)
 	an:play("walk")
+	if p == Players.LocalPlayer then Sfx.play("step", 0.1) end
 	UI.tween(part, secs, { Position = goal })
 	task.delay(secs, function()
 		if campers[p] ~= c then return end
@@ -111,17 +114,40 @@ local function sit(p: Player, fire: string, rig: any)
 		setBeast(c, p:GetAttribute("Front"))
 	end)
 end
+-- levantar é o caminho de volta: o boneco anda do banco até onde o corpo está. Em luta, saída ou renascimento é na hora
+local RISE = 0.2
 local function rise(p: Player)
 	local c = campers[p]
 	if not c then return end
 	campers[p] = nil
+	local rig = c.rig
 	c.app:Disconnect()
-	c.unplate()
 	dropBeast(c)
-	c.an:untrack()
-	c.part:Destroy()
-	if c.rig.seat == c.an then c.rig.seat = nil end
-	if c.rig.bb.Parent then c.rig.bb.Enabled = true end
+	local function done()
+		c.unplate()
+		c.an:untrack()
+		c.part:Destroy()
+		-- sentou de novo nesse meio tempo: quem manda agora é o desenho novo
+		if rig.seat ~= c.an then return end
+		rig.seat = nil
+		if rig.bb.Parent then rig.bb.Enabled = true end
+	end
+	local far = if rig.root.Parent then (rig.root.Position - c.part.Position).Magnitude else math.huge
+	if not p.Parent or not rig.bb.Parent or p:GetAttribute("InBattle") ~= nil or far > REACH * 1.5 then return done() end
+	c.an:setBase("idle")
+	c.an:play("walk")
+	if p == Players.LocalPlayer then Sfx.play("step", 0.1) end
+	local from, t0 = c.part.Position, os.clock()
+	local conn: RBXScriptConnection
+	conn = RunService.RenderStepped:Connect(function()
+		local k = math.clamp((os.clock() - t0) / RISE, 0, 1)
+		local there = rig.root.Parent ~= nil and p:GetAttribute("InBattle") == nil
+		if there then c.part.Position = from:Lerp(rig.root.Position, k) end -- o corpo pode estar andando
+		if k >= 1 or not there then
+			conn:Disconnect()
+			done()
+		end
+	end)
 end
 
 -- o que tem de caber na tela: o fogo e, de cada um da roda, dos pés ao nome, e a criatura
@@ -159,35 +185,35 @@ end
 function M.start()
 	folder = Instance.new("Folder") folder.Name = "CampCircle" folder.Parent = workspace
 	Players.PlayerRemoving:Connect(rise)
-	task.spawn(function()
-		while true do
-			task.wait(0.25)
-			local cam = workspace.CurrentCamera
-			if not cam then continue end
-			for p in campers do if not p.Parent then rise(p) end end
-			local asleep = Rules.habit((RS:GetAttribute("Clock") :: number?) or 12) == "sleep"
-			for _, p in Players:GetPlayers() do
-				local fire = p:GetAttribute("Resting")
-				local f = if type(fire) == "string" then W.Fires[fire] else nil
-				local rig = HD.rig(p)
-				local here = f ~= nil and rig ~= nil and rig.root.Parent ~= nil and p:GetAttribute("InBattle") == nil
-					and (rig.root.Position - f.pos).Magnitude < REACH and (cam.CFrame.Position - f.pos).Magnitude < SEE
-				local c = campers[p]
-				-- renasceu, foi para outra fogueira ou levantou
-				if c and (not here or c.rig ~= rig or c.fire ~= fire) then rise(p) c = nil end
-				if not here then continue end
-				if not c then sit(p, fire :: string, rig) continue end
-				if c.an.base == "sit" then setBeast(c, p:GetAttribute("Front")) end
-				-- de frente para o fogo, de qualquer lado que a câmera olhe
-				local d = (f.pos - c.at):Dot(cam.CFrame.RightVector)
-				if math.abs(d) > 1 then
-					c.an:setMirror(d < 0)
-					if c.beast then c.beast.an:setMirror(d < 0) end
-				end
-				if c.beast then c.beast.an:setBase(if asleep then "sleep" else "idle") end
+	local function look()
+		local cam = workspace.CurrentCamera
+		if not cam then return end
+		for p in campers do if not p.Parent then rise(p) end end
+		local asleep = Rules.habit((RS:GetAttribute("Clock") :: number?) or 12) == "sleep"
+		for _, p in Players:GetPlayers() do
+			local fire = p:GetAttribute("Resting")
+			local f = if type(fire) == "string" then W.Fires[fire] else nil
+			local rig = HD.rig(p)
+			local here = f ~= nil and rig ~= nil and rig.root.Parent ~= nil and p:GetAttribute("InBattle") == nil
+				and (rig.root.Position - f.pos).Magnitude < REACH and (cam.CFrame.Position - f.pos).Magnitude < SEE
+			local c = campers[p]
+			-- renasceu, foi para outra fogueira ou levantou
+			if c and (not here or c.rig ~= rig or c.fire ~= fire) then rise(p) c = nil end
+			if not here then continue end
+			if not c then sit(p, fire :: string, rig) continue end
+			if c.an.base == "sit" then setBeast(c, p:GetAttribute("Front")) end
+			-- de frente para o fogo, de qualquer lado que a câmera olhe
+			local d = (f.pos - c.at):Dot(cam.CFrame.RightVector)
+			if math.abs(d) > 1 then
+				c.an:setMirror(d < 0)
+				if c.beast then c.beast.an:setMirror(d < 0) end
 			end
-			mine()
+			if c.beast then c.beast.an:setBase(if asleep then "sleep" else "idle") end
 		end
-	end)
+		mine()
+	end
+	-- a própria pessoa senta e levanta no mesmo instante; os outros, na próxima olhada
+	Players.LocalPlayer:GetAttributeChangedSignal("Resting"):Connect(look)
+	task.spawn(function() while true do task.wait(0.25) look() end end)
 end
 return M

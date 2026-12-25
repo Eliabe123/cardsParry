@@ -70,6 +70,9 @@ local function detail(c: K.Ctx, id: string, y: number)
 	else K.fact(l, "lock", L("FRAQUEZA: ???", "WEAKNESS: ???"), L("Acerte com o elemento certo para descobrir.", "Hit it with the right element to find out."), { dim = true, tint = T.dim }) end
 	if got > 0 then K.fact(l, "clock", L("RITMO DOS GOLPES", "ATTACK RHYTHM"), nm(Pattern.Rhythms[sp.class].text))
 	else K.fact(l, "lock", L("RITMO DOS GOLPES: ???", "ATTACK RHYTHM: ???"), if wild then L("Capture uma para aprender o ritmo.", "Capture one to learn its rhythm.") else L("Tenha esta carta para aprender o ritmo.", "Own this card to learn its rhythm."), { dim = true, tint = T.dim }) end
+	-- o que o Tito anotou dela: só para quem já a tem
+	local note = got > 0 and (Cards :: any).Notes and (Cards :: any).Notes[id]
+	if note then K.fact(l, "pencil", L("CADERNO DO TITO", "TITO'S NOTEBOOK"), nm(note), { on = true }) end
 	K.fact(l, "north", L("ONDE ACHAR", "WHERE TO FIND"), whereFrom(id))
 	-- a mesma conta do sorteio (Logic/Drops); com o Banquete valendo, já dobrada
 	if wild and c.on("Drops") then

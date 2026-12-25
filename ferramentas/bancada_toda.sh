@@ -4,7 +4,7 @@ B="$1/bancada"; shift
 cd "$B" || exit 1
 L=~/.rokit/tool-storage/lune-org/lune/0.11.2/lune.exe
 T=$(mktemp -d)
-TESTES=("testes" "a_regras" "a_tela" "a_social" "liga" "luta_uma" "b1_grupo" "b1_telas" "b1_amizade" "b1_contrato" "b1_textos" "b1_aperto" "B2_criaturas" "B2_mapa" "B2_mundo" "B2_telas" "c_aventuras" "c_chaves" "c_dados" "c_grupo" "D_telas" "D_inteiro" "lixo" "vigia 1 6" "musica" "promessas" "revisao" "R1_regras" "R1_tela" "R1_aula 60" "R1_servidor 400 5" "R2_streaming" "R2_cena" "R2_roda" "R2_sentado" "R2_objetivo" "R2_mapa" "R2_historia 1 12" "R3_abuso" "R3_caos" "R3_chances" "R3_chaves" "R3_ganancia" "R3_lento" "R3_lotado" "R3_saves" "R4_controle" "R4_sete quieto")
+TESTES=("testes" "a_regras" "a_tela" "a_social" "liga" "luta_uma" "b1_grupo" "b1_telas" "b1_amizade" "b1_contrato" "b1_textos" "b1_aperto" "B2_criaturas" "B2_mapa" "B2_mundo" "B2_telas" "c_aventuras" "c_chaves" "c_dados" "c_grupo" "D_telas" "D_inteiro" "lixo" "vigia 1 6" "musica" "promessas" "revisao" "R1_regras" "R1_tela" "R1_aula 60" "R1_servidor 400 5" "R2_streaming" "R2_cena" "R2_roda" "R2_sentado" "R2_objetivo" "R2_mapa" "R2_historia 1 12" "R3_abuso" "R3_caos" "R3_chances" "R3_chaves" "R3_ganancia" "R3_lento" "R3_lotado" "R3_saves" "R4_controle" "R4_sete quieto" "N1_luta" "N2_vivos" "N3_trocas" "N3_lugar" "N3_levanta")
 [ $# -gt 0 ] && TESTES=("$@")
 n=0
 for t in "${TESTES[@]}"; do

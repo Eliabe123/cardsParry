@@ -43,6 +43,16 @@ local rules: { [string]: (any, number) -> boolean } = {
 	daily = function(s, lv) return lv >= 6 or (s.stats.bossWins.boss1 or 0) >= 1 end,
 	learn = function(s, _) for _, n in s.trainer.relicUse or {} do if n >= B.Relics.LearnWins then return true end end return false end,
 }
+-- Cada poder de Elite que chega depois do guia do Álbum abrir é uma descoberta: "NOVO: Elite Furiosa. Fica mais forte a cada turno."
+local Enemies = require(script.Parent.Parent.Configs.Enemies)
+for _, id in Enemies.EliteOrder do
+	local e = Enemies.Elites[id]
+	if e.from <= 3 then continue end -- estas estreiam junto com o guia
+	local key = "elite_" .. id
+	U.Items[key] = { name = { pt = "Elite " .. e.pt, en = e.en .. " Elite" }, tip = e.tip }
+	table.insert(U.Order, key)
+	rules[key] = function(_, lv) return lv >= e.from end
+end
 -- slot = a aventura (SlotData). Chave desconhecida conta como liberada.
 function U.has(slot: any, key: string): boolean
 	local r = rules[key]
