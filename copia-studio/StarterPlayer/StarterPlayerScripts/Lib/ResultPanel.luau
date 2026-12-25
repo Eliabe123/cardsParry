@@ -114,7 +114,7 @@ local function news(r: any, rw: any): { { any } }
 	if rw.pouchSafe then table.insert(out, { two("Revanche! A bolsa voltou inteira.", "Payback! Your pouch is safe."), T.good }) end
 	if rw.prize then table.insert(out, { two(("1ª vitória do dia: +%d de ouro, +%d Selos"):format(rw.prize.gold, rw.prize.seals), ("First win today: +%d gold, +%d Seals"):format(rw.prize.gold, rw.prize.seals)), T.accent })
 	elseif r.daily then table.insert(out, { two("Memória do Dia: veja o placar na fogueira", "Daily Memory: see the campfire board"), T.text }) end
-	if (rw.streak or 0) > 1 then table.insert(out, { two(("Sequência de %d: criaturas mais bravas, prêmio maior"):format(rw.streak), ("Streak of %d: angrier creatures, bigger prize"):format(rw.streak)), T.text }) end
+	if (rw.streak or 0) > 1 then table.insert(out, { if rw.streak == 2 then two("Sequência de 2: criaturas mais bravas, prêmio maior", "Streak of 2: angrier creatures, bigger prize") else two("Sequência de " .. rw.streak, "Streak of " .. rw.streak), T.text }) end -- a explicação só na primeira vez
 	if rw.oilLeft then table.insert(out, { if rw.oilLeft > 0 then two(("Óleo: mais %d %s"):format(rw.oilLeft, if rw.oilLeft == 1 then "luta" else "lutas"), ("Oil: %d %s left"):format(rw.oilLeft, if rw.oilLeft == 1 then "fight" else "fights")) else two("O óleo acabou", "The oil ran out"), T.dim }) end
 	return out
 end
@@ -246,7 +246,9 @@ function P.show(gui: Instance, r: any, o: Opts): Frame
 		-- quanto faltou, o que a derrota deu, o que está em risco e uma dica: perder precisa dar vontade de tentar de novo
 		local en = o.state and o.state.enemy
 		local left = if en then math.max(1, math.floor(en.hp / en.maxHp * 100 + 0.5)) else nil
-		say(if left and left <= 60 then two(("Faltou só %d%% da vida dele."):format(left), ("Only %d%% of its health was left."):format(left)) else two("A fogueira ainda está acesa.", "The campfire is still burning."), T.text, 16)
+		-- "só" é para quem chegou perto: com metade da vida de pé, soava como deboche
+		say(if left and left <= 25 then two(("Faltou só %d%% da vida dele."):format(left), ("Only %d%% of its health was left."):format(left))
+			elseif left and left <= 60 then two(("Você tirou %d%% da vida dele."):format(100 - left), ("You took %d%% of its health."):format(100 - left)) else two("A fogueira ainda está acesa.", "The campfire is still burning."), T.text, 16)
 		local tip, why = tipFor(r, o.state)
 		if (rw.streakLost or 0) > 1 and why ~= "streak" then say(two(("Sua Sequência de %d acabou aqui."):format(rw.streakLost), ("Your Streak of %d ends here."):format(rw.streakLost)), T.bad, 14) end
 		if rw.grit then

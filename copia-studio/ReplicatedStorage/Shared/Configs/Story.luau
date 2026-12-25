@@ -400,9 +400,9 @@ S.Past = { -- o passado muda falas e pistas, dá bônus no d20 em certos contrat
 S.PastOrder = { "cacador", "pescador", "ferreiro" }
 S.Narrator = {
 	-- frase de reserva para contrato que não tem cena própria de 1 ou de 20
-	nat1 = { pt = "O dado rola e cai na fresta do chão. Um 1. Até o destino ri.", en = "The die rolls into a crack. A 1. Even fate laughs." },
-	nat20 = { pt = "O dado brilha no ar. Um 20. As memórias respondem a você.", en = "The die glows midair. A 20. The memories answer you." },
-	accept = { pt = "Um novo fio na teia das memórias esquecidas.", en = "A new thread in the web of forgotten memories." },
+	nat1 = { pt = "Um 1. O dado caiu na fresta do chão.", en = "A 1. The die fell through a crack." },
+	nat20 = { pt = "Um 20! Até quem duvidava bateu palma.", en = "A 20! Even the doubters clapped." },
+	accept = { pt = "Siga a seta. Tem gente que viu alguma coisa.", en = "Follow the arrow. Somebody saw something." },
 	ready = { pt = "Você sabe o bastante. Agora é decidir.", en = "You know enough. Now to decide." },
 	failed = { pt = "Não deu na conversa. Agora é na luta.", en = "Talking didn't do it. Now it's a fight." },
 }

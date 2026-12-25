@@ -44,6 +44,7 @@ end
 local function plant(cx: number, cz: number): Clump?
 	local x, z = (cx + 0.15 + hash(cx, cz, 1) * 0.7) * CELL, (cz + 0.15 + hash(cx, cz, 2) * 0.7) * CELL
 	local b = W.biome(x, z)
+	if b == "grass" and W.biome(x, z, 24) == "peak" then b = "peak" end -- a beira da subida já é seca: nada de flor ao lado da neve
 	local d = DENSITY[b]
 	if not d or hash(cx, cz, 3) > d[1] or x * x + (z - 10) ^ 2 < 54 * 54 or W.pathGap(x, z) < 1.4 then return nil end
 	for _, q in W.Bosses do if (x - q.pos.X) ^ 2 + (z - q.pos.Z) ^ 2 < 34 * 34 then return nil end end

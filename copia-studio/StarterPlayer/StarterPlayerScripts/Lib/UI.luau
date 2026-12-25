@@ -302,7 +302,11 @@ function UI.leave(f: GuiObject, away: number | UDim2, secs: number?, sound: stri
 	g.Parent = cg
 	cg.Parent = f.Parent
 	if sound then UI.sound(sound) end
-	UI.tween(cg, secs or UI.OUT, { GroupTransparency = 1, Position = if type(away) == "number" then UDim2.fromOffset(0, away) else away }).Completed:Once(function() cg:Destroy() end)
+	local by = if type(away) == "number" then UDim2.fromOffset(0, away) else away
+	-- página com véu (Hold = o miolo dela): só o miolo viaja. O véu apaga parado, senão corta a tela numa linha reta
+	local hold = g:FindFirstChild("Hold") :: GuiObject?
+	if hold then UI.tween(hold, secs or UI.OUT, { Position = hold.Position + by }) end
+	UI.tween(cg, secs or UI.OUT, if hold then { GroupTransparency = 1 } else { GroupTransparency = 1, Position = by }).Completed:Once(function() cg:Destroy() end)
 end
 -- now = sem movimento: a cortina da luta já cobre a tela
 local shown: { [GuiObject]: { on: boolean } } = setmetatable({} :: any, { __mode = "k" })
@@ -365,6 +369,8 @@ function UI.toast(text: string, color: Color3?, secs: number?)
 	placeToasts()
 	task.delay(math.max(secs or 2.2, 1.2 + lines * 1.1), closeToast, t)
 end
+-- luta, cena do Chefe ou Menu abrindo: o aviso que ainda estava na tela sai da frente
+function UI.clearToasts() for _, t in table.clone(toasts) do closeToast(t) end end
 -- Canto de cima à esquerda é dos botões do Roblox. Devolve a largura e a altura que eles ocupam, em pixels de projeto.
 function UI.topbar(gui: Instance): (number, number)
 	local sc = gui:FindFirstChildOfClass("UIScale")

@@ -52,7 +52,13 @@ function A._build(self: Animator, v: string, e: string, p: number, white: boolea
 		pal = Gen.palette(self.spec, white)
 		self.pals[pk] = pal
 	end
-	local f = Pixel.render(Gen.grid(self.spec, v, e, p), pal, self:_stage(), self.mirror)
+	local grid = Gen.grid(self.spec, v, e, p)
+	local f = Pixel.render(grid, pal, self:_stage(), self.mirror)
+	-- já nasce do tamanho e no lugar em que vai aparecer: o motor pinta o primeiro quadro com a medida de quando o desenho foi guardado,
+	-- e um golpe em folha maior aparecia pela metade por um instante
+	local big = #grid / Gen.size(self.spec)
+	f.Size = UDim2.fromScale(big, big)
+	f.Position = UDim2.fromScale(0.5, 1 - big / 2)
 	f.Visible = false
 	self.cache[key] = f
 	self.side[f] = self.mirror

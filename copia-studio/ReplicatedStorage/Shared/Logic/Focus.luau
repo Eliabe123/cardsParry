@@ -5,8 +5,8 @@ local F = {}
 -- node = efeito próprio na luta (CombatService liga "focus_<node>" quando a carta está em campo); desc é o texto da tela.
 F.Branches = {
 	root = { cost = 2, minSync = 50, requires = nil, picks = {
-		a = { name = { pt = "Pele Dura", en = "Tough Skin" }, hp = 0.08, desc = { pt = "+8% de vida.", en = "+8% health." } },
-		b = { name = { pt = "Dente Afiado", en = "Sharp Tooth" }, atk = 0.06, desc = { pt = "+6% de ataque.", en = "+6% attack." } } } },
+		a = { name = { pt = "Dorme na Pedra", en = "Sleeps on Rocks" }, hp = 0.08, desc = { pt = "+8% de vida.", en = "+8% health." } },
+		b = { name = { pt = "Morde Primeiro", en = "Bites First" }, atk = 0.06, desc = { pt = "+6% de ataque.", en = "+6% attack." } } } },
 	A = { cost = 3, minSync = 70, requires = "root", picks = {
 		a = { name = { pt = "Fôlego Longo", en = "Long Breath" }, hp = 0.12, node = "folego", desc = { pt = "+12% de vida. Ao entrar em campo, cura 10% da sua vida (1 vez por luta).", en = "+12% health. On entering the field, heals 10% of your health (once per fight)." } },
 		b = { name = { pt = "Mão Pesada", en = "Heavy Hand" }, atk = 0.10, node = "golpe", desc = { pt = "+10% de ataque. A 1ª técnica dela na luta custa 1 AP a menos e tira 10 a mais de Postura.", en = "+10% attack. Its first technique of the fight costs 1 AP less and deals 10 extra Posture." } } } },

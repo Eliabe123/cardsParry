@@ -336,6 +336,7 @@ function H.toggle(v: boolean?, asked: boolean?)
 	table.clear(showing)
 	if open then
 		if not was then
+			UI.clearToasts() -- o aviso tapava as abas; o que ele dizia está aqui dentro, com a marca de novo
 			local at = place()
 			UI.enter(win, UDim2.fromOffset(0, UI.view(gui).Y - at.Y.Offset + 10), "open", nil, at)
 		end
@@ -485,6 +486,7 @@ function H.start()
 	local function busyChanged()
 		local b = busy()
 		if b then
+			UI.clearToasts()
 			settle(function(id) return id == "dailygo" or id == "lesson" end)
 		end
 		-- luta, conversa ou votação que chega com o Menu aberto: o Menu sai da frente

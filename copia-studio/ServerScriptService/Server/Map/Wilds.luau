@@ -264,6 +264,8 @@ function M.burrow(root: Instance)
 		local p = o + Vector3.new(math.cos(a) * 29, 0.3, math.sin(a) * 29)
 		if W.pathGap(p.X, p.Z) > 5 then if i % 3 == 0 then K.crystal(c, p, 1.4, rgb(240, 140, 30)) else K.rock(c, p, rng:NextNumber(1.8, 3), rk) end end
 	end
+	-- dois braseiros na entrada, um de cada lado da trilha: de noite a clareira era um buraco preto
+	for _, a in { 170, 242 } do brazier(c, o + Vector3.new(math.cos(math.rad(a)) * 20, 0.6, math.sin(math.rad(a)) * 20), rgb(240, 140, 30)) end
 	-- ossos antigos
 	for _, q in { { -12, 10, 30 }, { 8, -14, 80 }, { -6, -18, 140 } } do
 		local cf = K.at(o + Vector3.new(q[1], 0.9, q[2]), q[3])
@@ -320,6 +322,7 @@ function M.peak(root: Instance)
 		local p = o + Vector3.new(rng:NextNumber(-70, 70), 0.3, rng:NextNumber(-48, 70))
 		if (p - o).Magnitude > 40 and W.pathGap(p.X, p.Z) > 5 then K.rock(c, p, rng:NextNumber(1.6, 3.2), st, SNOW) end
 	end
+	K.sign(root, Vector3.new(-62, 0.4, -191), 75, { "Pico da Tormenta" }) -- onde a trilha se separa da do 1º Chefe
 end
 
 -- paredão em volta do vale: ninguém sai do mapa e o fim do chão nunca aparece

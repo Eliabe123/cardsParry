@@ -246,7 +246,7 @@ do
 	local btn = peek(d).els.qteBtn
 	wait(nil, 0.3) check("risco fora do verde: espere", btn.Text == "Espere o verde", btn.Text)
 	wait(nil, 0.55) check("risco no verde: AGORA!", btn.Text == "AGORA!" and btn:GetAttribute("Gold") == true, btn.Text)
-	wait(nil, 0.4) check("passou do verde: não manda mais", btn.Text == "Espere o verde", btn.Text)
+	wait(nil, 0.4) check("passou do verde: não manda mais, e diz que passou", btn.Text == "Passou!", btn.Text)
 	wait(nil, 1)
 	local function soltos() local k = 0 for _, x in d.ws:GetDescendants() do if x.Name == "Popup" then k += 1 end end return k end
 	d.me.hear("CombatJuiceFeedback", { type = "damage", target = "enemy", amount = 864, kind = "tech" }) wait(nil, 0.5)
@@ -257,6 +257,63 @@ do
 	C.cinema(false, true) d.me.hear("CombatJuiceFeedback", { type = "damage", target = "enemy", amount = 1, kind = "tech" }) wait(nil, 0.5)
 	check("depois da cena os números voltam", soltos() == 1, soltos())
 	d.G.C.leave(d.me) erros("botão e cena")
+end
+-- ===== o que saiu da frente: o aviso de novidade quando a luta abre, e o resto do golpe quando o inimigo avisa =====
+do
+	local d = novo({ level = 9 }) d_atual = d
+	local function avisos() local k = 0 local g = d.pg:FindFirstChild("Toasts") for _, x in if g then g:GetDescendants() else {} do if x.ClassName == "TextLabel" and x.Text == "aviso de teste" then k += 1 end end return k end
+	d.UI.toast("aviso de teste", nil, 60) wait(nil, 0.5)
+	check("o aviso aparece no mapa", avisos() == 1, avisos())
+	local b = luta(d, { kind = "mob", species = "pluma", level = 9 })
+	check("a luta abre e o aviso sai", avisos() == 0, avisos())
+	-- o desenho guardado já nasce na medida em que aparece: em folha maior, ele surgia pela metade por um instante
+	local miudos, folhas = 0, 0
+	for _, an in d.req(d.top.Lib.SpriteAnimator).all() do
+		if an.spec.species == "pluma" then
+			for key, f in an.cache do if key:find("^aim") or key:find("^fire") then folhas += 1 if f.Size.Y.Scale < 1.2 then miudos += 1 end end end
+		end
+	end
+	check("golpe em folha maior: nenhum desenho guardado pela metade", folhas > 0 and miudos == 0, miudos .. " de " .. folhas)
+	b.byUser[d.me.UserId].hp, b.byUser[d.me.UserId].maxHp = 9999, 9999
+	b.enemy.maxHp = 90000 b.enemy.hp = 90000
+	local seed, t0
+	d.Net.on("CombatEnemyPatternSeed", function(s) if not seed then seed, t0 = s, W.clock end end)
+	d.press("Attack") wait(function() return seed ~= nil end, 10)
+	local h = seed.hits
+	local function em(at) wait(function() return (W.clock - t0) * 1000 >= at end, 20) end
+	em(h[1].CueMs - 450)
+	d.me.hear("CombatJuiceFeedback", { type = "damage", target = "enemy", amount = 864, kind = "tech" })
+	local function letra() for _, x in d.ws:GetDescendants() do if x.ClassName == "TextLabel" and x.Text == "864" then return x.TextTransparency or 0 end end return nil end
+	em(h[1].CueMs - 60) check("antes do aviso o número está inteiro", letra() == 0, letra())
+	em(h[1].CueMs + 260) check("no aviso ele já saiu da frente", (letra() or 1) > 0.95, letra())
+	d.G.C.leave(d.me) erros("saiu da frente")
+end
+-- ===== na derrota aparecem os dois: quem caiu e quem venceu, à esquerda do painel =====
+do
+	for _, tela in { { "computador", 1734, 762 }, { "celular", 844, 390 }, { "celular pequeno", 667, 375 }, { "tablet", 1024, 768 } } do
+		for _, spec in { { kind = "mob", species = "pluma", level = 9 }, { kind = "boss", bossId = "boss3", level = 9 } } do
+			local d = novo({ level = 9, w = tela[2], h = tela[3], touch = tela[2] < 900 }) d_atual = d
+			local b = luta(d, spec)
+			local corpo
+			for _, x in d.ws:GetDescendants() do if x.ClassName == "BillboardGui" and x.Name == "Sprite" and x.Parent.Name ~= "PixelFx" and x.Parent.Position.X > d.spotOf(d.me.UserId).X + 9 then corpo = x end end
+			local eu, ele, size = d.spotOf(d.me.UserId), corpo.Parent.Position, corpo.Size.X.Scale / 2.4
+			b.byUser[d.me.UserId].hp = 1
+			d.press("Attack") wait(function() return b.done end, 40) wait(nil, 4)
+			local painel
+			for _, x in d.pg:GetDescendants() do if x.ClassName == "TextLabel" and (x.Text == "Derrota" or x.Text == "DERROTA") then painel = x.Parent end end
+			local nome = tela[1] .. ", " .. (spec.species or spec.bossId)
+			local sc = painel and painel.Parent:FindFirstChildOfClass("UIScale")
+			local beira = tela[2] - 346 * (if sc then sc.Scale else 1)
+			local a, z = d.cam:WorldToViewportPoint(eu - V3.new(2.4, 0, 0)), d.cam:WorldToViewportPoint(ele + V3.new(size * 0.42, 0, 0))
+			check(nome .. ": quem caiu cabe na tela", painel ~= nil and a.X > 0, math.floor(a.X))
+			-- celular pequeno: até 24 px do braço dele atrás do painel; tela quadrada: a câmera fica em quem caiu
+			if tela[1] == "tablet" then d.G.C.leave(d.me) erros(nome) continue end
+			check(nome .. ": quem venceu fica à esquerda do painel", z.X < beira + 24, ("%d de %d"):format(z.X, beira))
+			local topo = d.cam:WorldToViewportPoint(ele + V3.new(0, size * 0.9, 0))
+			check(nome .. ": a cabeça dele não sai da tela", topo.Y > -4, math.floor(topo.Y))
+			d.G.C.leave(d.me) erros(nome)
+		end
+	end
 end
 -- ===== a dica da derrota: a mesma nunca sai duas vezes seguidas enquanto houver outra verdadeira =====
 do

@@ -20,9 +20,9 @@ local lib: { [string]: { id: string, pitch: number, vol: number, exact: boolean?
 	hold = { id = "rbxasset://sounds/unsheath.wav", pitch = 0.95, vol = 1.1, exact = true, pan = 0.35, from = 0.2 }, -- a lâmina sai devagar: ele está segurando
 	go = { id = "rbxasset://sounds/metal.mp3", pitch = 1.35, vol = 1.8, exact = true, pan = 0.35 }, -- "já!": o golpe vem, aperte
 	gosp = { id = "rbxasset://sounds/swoosh.wav", pitch = 0.75, vol = 3, exact = true, pan = 0.35, from = 0.08 }, -- "já!" do golpe especial: saia daí
-	bell1 = { id = "rbxasset://sounds/electronicpingshort.wav", pitch = 0.5, vol = 2.2, exact = true, pan = 0.3 },
-	bell2 = { id = "rbxasset://sounds/electronicpingshort.wav", pitch = 0.53, vol = 1.9, exact = true, pan = 0.3 },
-	fake = { id = "rbxasset://sounds/clickfast.wav", pitch = 0.6, vol = 1.6, pan = 0.2 },
+	bell1 = { id = "rbxasset://sounds/electronicpingshort.wav", pitch = 0.5, vol = 3, exact = true, pan = 0.3 },
+	bell2 = { id = "rbxasset://sounds/electronicpingshort.wav", pitch = 0.53, vol = 2.6, exact = true, pan = 0.3 },
+	fake = { id = "rbxasset://sounds/clickfast.wav", pitch = 0.6, vol = 2.1, pan = 0.2 },
 	-- vozes curtas, tiradas de um grito só em tons diferentes
 	grunt = { id = "rbxasset://sounds/uuhhh.mp3", pitch = 1.22, vol = 0.32, pan = -0.3 }, -- o Treinador leva um golpe
 	cry = { id = "rbxasset://sounds/uuhhh.mp3", pitch = 2.0, vol = 0.4 }, -- a carta chama (o tom muda com a espécie)

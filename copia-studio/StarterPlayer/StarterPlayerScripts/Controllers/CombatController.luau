@@ -112,6 +112,7 @@ local function keepOnScreen(cam: Camera, pos: Vector3, text: string, big: boolea
 	return pos + cam.CFrame.RightVector * (x - at.X) * studs - cam.CFrame.UpVector * (y - at.Y) * studs
 end
 local recent: { Lanes.Text } = {}
+local floating: { [Part]: { l: TextLabel, rim: Instance } } = {} -- os que estão na tela agora
 local function popup(worldPos: Vector3, text: string, color: Color3, big: boolean?)
 	if view.film then return end -- na cena do Chefe não há interface: um número solto ali não conta nada
 	local p = Instance.new("Part")
@@ -149,7 +150,8 @@ local function popup(worldPos: Vector3, text: string, color: Color3, big: boolea
 	end)
 	TweenService:Create(l, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 0.7), { TextTransparency = 1 }):Play()
 	TweenService:Create(rim, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 0.7), { Transparency = 1 }):Play()
-	task.delay(1.1, function() p:Destroy() end)
+	floating[p] = { l = l, rim = rim }
+	task.delay(1.1, function() floating[p] = nil p:Destroy() end)
 end
 local function userRig(userId: number): { anim: any, root: BasePart?, card: any? }?
 	for _, p in Players:GetPlayers() do
@@ -1251,6 +1253,15 @@ local function explain(kind: string, i: number): boolean
 	else say(two("FINTA!", "FEINT!"), T.text, if Animator.calm then two("Nada em volta dele? Não aperte.", "Nothing around it? Don't press.") else two("Sem clarão, não aperte.", "No flash, no press.")) end
 	return true
 end
+-- o inimigo avisou: número e nome do golpe da pessoa saem da frente. Eles duram 1,1 s e o primeiro aviso chega em 0,6 s
+local function hushPopups()
+	for _, q in floating do
+		UI.tween(q.l, 0.15, { TextTransparency = 1 })
+		UI.tween(q.rim, 0.15, { Transparency = 1 })
+	end
+	table.clear(floating)
+	table.clear(recent)
+end
 local function warnHit(name: string, i: number)
 	local an = view.enemyAn
 	if name == "fake" then Sfx.play("fake") if an then an:play("windup") end
@@ -1263,10 +1274,11 @@ local function warnHit(name: string, i: number)
 	elseif name == "dodge" then Sfx.play("gosp")
 	else
 		Sfx.play(name)
+		if i == 1 then hushPopups() end
 		if an then an:play("windup") end
 		local look = CUE[name]
 		if tells[i] then tells[i].destroy() end
-		tells[i] = Fx.tell(look[1], look[2], (view.enemySize or 5) * (if view.enemyBoss then 1.35 else 1.55)) -- em volta do Chefe, um aviso maior saía da tela
+		tells[i] = Fx.tell(look[1], look[2], (view.enemySize or 5) * (if not view.enemyBoss then 1.55 elseif name == "hold" then 1.2 else 1.35)) -- em volta do Chefe, um aviso maior saía da tela, e o canto do quadrado entrava atrás do PARRY
 		-- golpe novo, mensagem nova: o "PARRY! +1 AP" do anterior ficava aceso até o fim do combo
 		local said = name == "special" or defense.view or defense.told == i
 		if not said and not (name == "hold" and explain("hold", i)) then say(L("defend"), T.bad) end
@@ -1504,14 +1516,14 @@ local function cardStrip(ev: any, title: string, sub: string?, color: Color3, ba
 	if odStrip then odStrip:Destroy() odStrip = nil end
 	-- no alto à esquerda, logo abaixo do painel do inimigo: no meio da tela ela tapava o Treinador e a carta bem na hora em que a carta brilha
 	local y = 14 + (els.topH or 70)
-	local f = UI.panel(gui :: ScreenGui, { Size = UDim2.new(0.46, 0, 0, 66), Position = UDim2.new(-0.75, 0, 0, y), Rotation = -3, BackgroundColor3 = back, ZIndex = 30 })
+	local f = UI.panel(gui :: ScreenGui, { Size = UDim2.new(0.46, 0, 0, 58), Position = UDim2.new(-0.75, 0, 0, y), Rotation = -3, BackgroundColor3 = back, ZIndex = 30 })
 	odStrip = f
 	if sub then
-		UI.label(f, sub, { Size = UDim2.new(1, -96, 0, 27), Position = UDim2.fromOffset(90, 34), Font = T.fontBold, TextSize = 13, TextColor3 = T.text, ZIndex = 31 })
+		UI.label(f, sub, { Size = UDim2.new(1, -110, 0, 25), Position = UDim2.fromOffset(104, 30), Font = T.fontBold, TextSize = 13, TextColor3 = T.text, ZIndex = 31 })
 	end
-	local name = UI.label(f, title, { Size = UDim2.new(1, -102, 0, if sub then 28 else 66), Position = UDim2.fromOffset(90, if sub then 5 else 0), Font = T.fontBold, TextSize = 28, TextScaled = true, TextColor3 = color, TextWrapped = false, ZIndex = 31 })
+	local name = UI.label(f, title, { Size = UDim2.new(1, -116, 0, if sub then 28 else 58), Position = UDim2.fromOffset(104, if sub then 3 else 0), Font = T.fontBold, TextSize = 28, TextScaled = true, TextColor3 = color, TextWrapped = false, ZIndex = 31 })
 	UI.new("UITextSizeConstraint", name, { MaxTextSize = fitSize(name, if sub then 28 else 34), MinTextSize = 14 })
-	local hold = UI.frame(f, { Size = UDim2.fromOffset(54, 54), Position = UDim2.fromOffset(18, 6), BackgroundTransparency = 1, ZIndex = 31 })
+	local hold = UI.frame(f, { Size = UDim2.fromOffset(54, 54), Position = UDim2.fromOffset(18, 2), BackgroundTransparency = 1, ZIndex = 31 })
 	Animator.new(hold, { kind = "creature", species = ev.species, shiny = ev.shiny == true }):track():play("attack")
 	Sfx.play("cry", 0.02, 1.6, voiceOf(ev.species) * 0.85)
 	UI.tween(f, 0.25, { Position = UDim2.new(-0.02, 0, 0, y) }, Enum.EasingStyle.Back)
@@ -1655,7 +1667,7 @@ onFx = function(ev: any)
 		-- com óleo na arma o tiro sai com a cor do elemento
 		local oil = ev.status and Cards.Elements[ev.status]
 		if r and r.root and to then Fx.bolt(r.root.Position + Vector3.new(2, 0.4, 0.5), to, if oil then ev.status else "Aim", oil or T.accent, 0.13) end
-	elseif ty == "reaction" then say(L("reaction"), T.accent) popup(enemyPos + Vector3.new(0, if view.enemyBoss then -5 else 3, 0), L("reaction"), T.accent, true) Sfx.play("perfect") flashScreen(T.accent, 0.35)
+	elseif ty == "reaction" then popup(enemyPos + Vector3.new(0, if view.enemyBoss then -5 else 3, 0), L("reaction"), T.accent, true) Sfx.play("perfect") flashScreen(T.accent, 0.35)
 	elseif ty == "counter" then lookFor("big", 0.8) say(if ev.group then L("groupCounter") else L("counter"), T.parry) Sfx.play("break_") flashScreen(T.parry, 0.5)
 	elseif ty == "overdrive" then
 		sparks(T.accent, 20, enemySparkPos())
@@ -1666,7 +1678,7 @@ onFx = function(ev: any)
 	elseif ty == "domain" then
 		-- a carta lembra de casa: faixa com o nome e o efeito, e a arena muda
 		local col = elColor(ev.element)
-		cardStrip(ev, Text.pick(Domains[ev.element].name), Text.pick(Domains[ev.element].text), col:Lerp(Color3.new(1, 1, 1), 0.25), col:Lerp(T.ink, 0.78), B.Domain.Scene)
+		cardStrip(ev, Text.pick(Domains[ev.element].name), Text.pick(Domains[ev.element].text), col:Lerp(Color3.new(1, 1, 1), 0.5), col:Lerp(T.ink, 0.78), B.Domain.Scene)
 		Scene.domain(ev.element)
 		local s = DOMAIN_SOUND[ev.element]
 		if s then Sfx.play(s[1], 0.03, s[3], s[2]) end
@@ -1960,12 +1972,30 @@ local function onEnded(r: any)
 		end)
 	end
 	-- a câmera vai até quem luta; o painel fica do outro lado, sem tapar ninguém
+	-- na derrota cabem os dois: quem caiu e quem venceu, de pé, até a beira do painel
+	local function lostShot(at: Vector3): CFrame?
+		local foe = view.enemyHome :: Vector3?
+		if win or not foe or not gui then return nil end
+		local v = workspace.CurrentCamera.ViewportSize
+		local sc = gui:FindFirstChildOfClass("UIScale")
+		local free = math.clamp(1 - 362 * (if sc then sc.Scale else 1) / math.max(1, v.X), 0.4, 0.75) -- a parte da tela que o painel deixa livre
+		local size = view.enemySize or 5
+		local left, right = at.X - 3.4, foe.X + size * 0.5
+		local wide = (right - left) / free
+		local k = 2 * math.tan(math.rad(workspace.CurrentCamera.FieldOfView / 2))
+		local d = math.max(wide / (k * v.X / math.max(1, v.Y)), (size * 1.25 + 4) / k, 17.5)
+		if d > 48 then return nil end -- tela quadrada: os dois juntos ficariam miúdos; vale a câmera de perto, em quem caiu
+		d = math.min(d, 42)
+		local x = left + d * k * v.X / math.max(1, v.Y) / 2
+		return CFrame.lookAt(Vector3.new(x + 1.5, at.Y + 3.2, at.Z + d), Vector3.new(x, at.Y + math.max(0.4, size * 0.32), at.Z))
+	end
 	task.delay(0.75 + lag, function()
 		if not active or battleId ~= mine then return end
 		hideHud()
 		local at = view["spot_" .. eyeId]
 		local low = workspace.CurrentCamera.ViewportSize.Y < 500 -- no celular o painel toma meia tela
-		if at then dolly({ cf = if low then CFrame.lookAt(at + Vector3.new(11.4, 2.8, 20), at + Vector3.new(10.4, 0.2, 0)) else CFrame.lookAt(at + Vector3.new(9.5, 2.6, 17.5), at + Vector3.new(8, 0.4, 0)), k = 0 }, 1, 0.7) end
+		local both = if at then lostShot(at) else nil
+		if at then dolly({ cf = if both then both elseif low then CFrame.lookAt(at + Vector3.new(11.4, 2.8, 20), at + Vector3.new(10.4, 0.2, 0)) else CFrame.lookAt(at + Vector3.new(9.5, 2.6, 17.5), at + Vector3.new(8, 0.4, 0)), k = 0 }, 1, 0.7) end
 	end)
 	local function summary()
 		if not active or battleId ~= mine or not gui then return end
@@ -2153,6 +2183,7 @@ local function onStarted(info: any)
 			els.qteMark.Position = UDim2.new(math.clamp(ms / qte.duration, 0, 1), -3, -0.2, 0)
 			local hot = math.abs(ms - qte.target) <= qte.window
 			if hot ~= (qte.hot == true) then qte.hot = hot qteHot(hot) end
+			if not qte.late and ms > qte.target + qte.window then qte.late = true els.qteBtn.Text = two("Passou!", "Too late!") end -- não vem outro verde
 			if ms > qte.duration then qteSend(qte.duration + 1) end
 		end
 	end)

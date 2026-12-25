@@ -19,12 +19,12 @@ local Net = require(RS.Shared.NetClient)
 local Data = require(script.Parent.DataController)
 local W = {}
 type View = {
-	part: Part, an: any, bb: BillboardGui, label: TextLabel, tip: TextLabel?, zzz: TextLabel?, tint: Color3, elite: any?, species: string, boss: boolean, light: PointLight?, ring: Part?,
+	part: Part, an: any, bb: BillboardGui, label: TextLabel, zzz: TextLabel?, tint: Color3, elite: any?, species: string, boss: boolean, light: PointLight?, ring: Part?,
 	hidden: boolean, foreign: boolean, engaged: boolean, leaving: boolean, alert: boolean, asleep: boolean, drinking: boolean, nextFx: number, tagFor: () -> string, conns: { RBXScriptConnection },
 }
 local views: { [BasePart]: View } = {}
 local ALERT = Color3.fromRGB(255, 90, 90)
-local NEAR_NAME, NEAR_TIP, NEAR_FX = 60, 26, 70 -- passos: nome, dica da Elite, brilho em volta
+local NEAR_NAME, NEAR_FX = 60, 70 -- passos: nome, brilho em volta (a dica da Elite mora no botão Lutar)
 local folder: Folder
 local lp = Players.LocalPlayer
 local FLAT = CFrame.Angles(0, 0, math.rad(90)) -- cilindro deitado no chão
@@ -80,8 +80,6 @@ local function attach(src: BasePart, born: boolean)
 		asleep = src:GetAttribute("Asleep") == true, drinking = src:GetAttribute("Drinking") == true, nextFx = 0, tagFor = tagFor, conns = {},
 	}
 	if elite then
-		-- de perto, a dica diz o que esperar dela antes de a luta começar
-		v.tip = UI.label(an.holder, Text.pick(elite.tip), { Size = UDim2.new(2.2, 0, 0.1, 0), Position = UDim2.new(-0.6, 0, -0.11, 0), TextXAlignment = Enum.TextXAlignment.Center, TextScaled = true, TextStrokeTransparency = 0.3, Visible = false })
 		local l = Instance.new("PointLight") l.Color = elite.color l.Range = 22 l.Brightness = 2.5 l.Enabled = not Sense.less() l.Parent = view
 		local ring = Instance.new("Part") ring.Name = "Aura" ring.Anchored = true ring.CanCollide = false ring.CanQuery = false ring.CanTouch = false ring.CastShadow = false
 		ring.Shape = Enum.PartType.Cylinder ring.Size = Vector3.new(0.2, size * 0.9, size * 0.9) ring.Color = elite.color ring.Material = Enum.Material.Neon ring.Transparency = 0.5
@@ -151,7 +149,6 @@ function W.start()
 				lastKey = key
 				for _, v in views do
 					v.label.Text = v.tagFor()
-					if v.tip and v.elite then v.tip.Text = Text.pick(v.elite.tip) end
 				end
 			end
 		end
@@ -199,10 +196,6 @@ function W.start()
 			if named then
 				local color = if v.alert then ALERT elseif v.elite == nil and not v.boss and fresh(v.species) then UI.T.accent else v.tint
 				if v.label.TextColor3 ~= color then v.label.TextColor3 = color end
-			end
-			if v.tip then
-				local show = named and dist < NEAR_TIP
-				if v.tip.Visible ~= show then v.tip.Visible = show end
 			end
 			-- dormindo: "z z z" que cresce e recomeça
 			local snore = v.asleep and named

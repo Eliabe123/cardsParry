@@ -153,7 +153,7 @@ end
 
 -- o lugar e o que esperar dele: os níveis que a pessoa vai encontrar de verdade (a área acompanha quem chega) e a hora que muda as espécies
 function H.place(p: Vector3, level: number): (string?, string?)
-	for id, b in W.Bosses do if flat(p, b.pos) < 38 then return Text.pick(b.name), L("Território de Chefe", "Boss territory") end end
+	for id, b in W.Bosses do if flat(p, b.pos) < 38 then return Text.pick(b.name), Text.pick(b.sub) end end
 	if flat(p, W.Village.center) < W.Village.radius then return Text.pick(W.Village.name), L("Aqui ninguém ataca você", "Nobody attacks you here") end
 	local best, bk = nil :: any, 1
 	for _, z in W.Zones do local k = flat(p, z.center) / z.radius if k < bk then best, bk = z, k end end
