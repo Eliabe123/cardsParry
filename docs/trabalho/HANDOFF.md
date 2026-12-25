@@ -1,3 +1,10 @@
+# ONDE PAROU (25/12/2026, 03h18)
+
+* Quatro críticos deram nota ao jogo (`docs/trabalho/critica-25-12/`) e quatro obras consertaram: N1 luta, N2 arte, N3 telas, N4 história. Tudo juntado sem conflito em `.obra/fundacao`, ramo `fundacao`, commit `d9c7d40`. Mais os marcos das trilhas, lampiões que acendem antes, noite azul e som dos marcos (meus), que já estão no Studio.
+* No Studio (Edit) está o código da soma `174083736` (salvo na versão 237, menos dois números de volume). O código novo está sendo colado, em 19 partes, na pasta de espera `ServerStorage.cardsParryNovo`, que não roda. Partes em `.obra/partes3`.
+* **Próximo passo:** 1) se a colagem parou no meio, rodar de novo o workflow `cola-no-studio` com `desde` = a próxima parte; 2) rodar `.obra/partes3/troca.luau` no Studio (Edit); 3) conferir a soma com `python ferramentas/soma_geral.py C:/cardsParry/.obra/fundacao`; 4) espelhar em `copia-studio`, commit, salvar; 5) Play e os testes de unidade; 6) olhar a lista "Conferir no Studio" de `OBRAS-ESTADO.md` e o campo `conferir_no_studio` do resultado do workflow `wf_82c8a950-9cb`; 7) as outras 2 voltas com os 3 robôs e 1 hora de robô; 8) HANDOFF, LANCAMENTO e DECISOES dentro do Studio.
+* Bancada inteira no código juntado: `bancada-junta2.txt` no rascunho da sessão (rodando às 03h18).
+
 # ONDE PAROU (24/12/2026, 23h28, CLAUDE: as 5 horas acabaram, renovam 25/12 01:50)
 Em Play desde as 22h20, sem parar: a volta final com os 3 robôs. Resultado em `ReplicatedStorage:GetAttribute("FxVolta")`, no servidor. Uma foto da janela do Studio a cada 3 s vai para a pasta temporária `voltafotos` (`ferramentas/fotos_studio.ps1`; folha com `ferramentas/folha_studio.py`).
 
