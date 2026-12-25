@@ -1,5 +1,5 @@
 # Ícone (3 versões, 512x512) e capas (3 versões, 1920x1080) do jogo, feitos só com a arte do próprio jogo.
-# uso (nesta pasta): lune run dump_capas ; python capas.py
+# uso: na bancada, lune run capas <esta pasta>/bonecos.json ; nesta pasta, python capas.py
 import json, math, random
 import numpy as np, cv2
 S = json.load(open("bonecos.json", encoding="utf-8"))
@@ -15,8 +15,8 @@ def steps(c, fn, ramp):
         for x in range(w):
             v = min(max(fn(x, y), 0), 0.9999) * (len(ramp) - 1)
             i = int(v); c[y, x] = ramp[min(i + (1 if v - i > BAYER[y % 4, x % 4] else 0), len(ramp) - 1)]
-def sprite(name): 
-    s = S[name]; g = s["grid"]; h, w = len(g), max(len(r) for r in g)
+def sprite(name):
+    s = S.get(name) or S[name + "_stand"]; g = s["grid"]; h, w = len(g), max(len(r) for r in g)
     a = np.zeros((h, w, 4), np.uint8)
     for y, r in enumerate(g):
         for x, ch in enumerate(r):
@@ -104,7 +104,7 @@ def icon_a():  # Brasinha atrás da carta, faísca do Parry
     blit(c, sprite("brasinha_angry"), 14, 33, 1, rim=(255, 244, 200)); star(c, 24, 7, 7); save(c, "icone_a.png", 18, 512)
 def icon_b():  # Treinador defendendo o golpe do Forjão
     c = canvas(40, 40); steps(c, lambda x, y: 1 - math.hypot(x - 24, y - 16) / 34, NIGHT)
-    a = sprite("forjao_angry"); blit(c, a, 31, 36, 1, tint=(40, 20, 60), amt=0.45, rim=(255, 120, 70)); blit(c, sprite("t1"), 13, 39, 1, rim=(255, 255, 255)); star(c, 24, 14, 9); save(c, "icone_b.png", 13, 512)
+    a = sprite("forjao_angry"); blit(c, a, 31, 36, 1, tint=(40, 20, 60), amt=0.45, rim=(255, 120, 70)); blit(c, sprite("t1_guard_angry"), 14, 39, 1, rim=(255, 255, 255)); star(c, 25, 15, 9); save(c, "icone_b.png", 13, 512)
 def icon_c():  # Brasinha saltando de dentro da carta
     c = canvas(40, 40); steps(c, lambda x, y: 1 - math.hypot(x - 20, y - 18) / 27, NIGHT); rays(c, 20, 18, (84, 72, 160), (130, 108, 200), 12, 0.3)
     card(c, 6, 4, 28, 34, 0.12); blit(c, sprite("brasinha_happy"), 20, 35, 1, rim=(255, 255, 255)); star(c, 33, 8, 6); save(c, "icone_c.png", 13, 512)
@@ -123,27 +123,27 @@ def hills(c, y0, col, rng, hmin, hmax, step=7):
         for xx in range(x, min(x + w, c.shape[1])):
             for y in range(y0 - h, y0): put(c, xx, y, col)
         x += w
-def capa_1():  # o Parry contra o Forjão
+def capa_1():  # o Parry contra o Forjão: o Treinador na frente, o Chefe enorme atrás da faísca
     rng = random.Random(4); c = canvas(160, 90); steps(c, lambda x, y: 1 - math.hypot((x - 92) * 0.8, y - 42) / 74, FIRE)
     hills(c, 62, (70, 26, 60), rng, 8, 26); hills(c, 62, (46, 18, 50), rng, 3, 14)
-    rays(c, 88, 46, (255, 150, 66), (255, 206, 110), 18, 0.2, fade=60)
+    rays(c, 88, 46, (255, 150, 66), (255, 206, 110), 18, 0.2, fade=64)
     floor(c, 62, (92, 44, 62), (78, 36, 58), (255, 176, 74))
-    shadow(c, 124, 84, 30, 4, (44, 20, 44)); shadow(c, 47, 84, 13, 3, (44, 20, 44)); shadow(c, 20, 86, 11, 3, (44, 20, 44))
-    blit(c, sprite("forjao_angry"), 124, 85, 2, rim=(255, 206, 110))
-    blit(c, sprite("t1"), 47, 85, 1, rim=(255, 250, 230)); blit(c, sprite("brasinha_angry"), 20, 87, 1, rim=(255, 250, 230))
-    star(c, 80, 52, 22); embers(c, 90, [(255, 226, 120), (255, 150, 60), (255, 255, 255)], rng, (0, 0, 160, 66))
-    logo(c, 5, 5, 2); save(c, "capa_1_parry.png", 12)
+    shadow(c, 126, 84, 38, 5, (44, 20, 44)); blit(c, sprite("forjao_angry"), 127, 86, 3, rim=(255, 206, 110))
+    shadow(c, 53, 87, 22, 4, (44, 20, 44)); shadow(c, 18, 88, 13, 3, (44, 20, 44))
+    blit(c, sprite("t1_guard_angry"), 54, 89, 2, rim=(255, 250, 230)); blit(c, sprite("brasinha_angry"), 17, 89, 1, rim=(255, 250, 230))
+    star(c, 84, 56, 26); embers(c, 110, [(255, 226, 120), (255, 150, 60), (255, 255, 255)], rng, (0, 0, 160, 66))
+    logo(c, 5, 4, 2); save(c, "capa_1_parry.png", 12)
 def capa_2():  # quatro amigos contra o Ventania
     rng = random.Random(9); c = canvas(160, 90); steps(c, lambda x, y: 1 - math.hypot((x - 116) * 0.8, y - 34) / 80, WIND)
-    hills(c, 60, (24, 74, 92), rng, 6, 22); hills(c, 60, (16, 50, 74), rng, 2, 12)
-    for i in range(16):  # rajadas
-        y = rng.randrange(6, 58); x = rng.randrange(0, 130); n = rng.randrange(8, 26)
+    hills(c, 56, (24, 74, 92), rng, 6, 22); hills(c, 56, (16, 50, 74), rng, 2, 12)
+    for i in range(18):  # rajadas
+        y = rng.randrange(6, 54); x = rng.randrange(0, 130); n = rng.randrange(8, 26)
         for k in range(n): put(c, x + k, y + (1 if k > n * 0.7 else 0), (226, 250, 236))
-    floor(c, 60, (52, 110, 96), (44, 98, 92), (210, 240, 200))
-    shadow(c, 126, 82, 28, 4, (20, 52, 62)); blit(c, sprite("ventania_angry"), 126, 80, 2, rim=(236, 255, 240))
-    for n, x, y in (("t3", 58, 76), ("t4", 18, 76), ("t2", 40, 86), ("t1", 74, 88)):
+    floor(c, 56, (52, 110, 96), (44, 98, 92), (210, 240, 200))
+    shadow(c, 120, 74, 34, 5, (20, 52, 62)); blit(c, sprite("ventania_angry"), 121, 76, 2, rim=(236, 255, 240))
+    for n, x, y in (("t3", 60, 72), ("t4", 16, 72), ("t2", 38, 82), ("t1_guard_angry", 82, 86)):
         shadow(c, x, y - 1, 11, 2, (24, 62, 66)); blit(c, sprite(n), x, y, 1, rim=(250, 255, 250))
-    logo(c, 5, 4, 2); save(c, "capa_2_amigos.png", 12)
+    star(c, 98, 62, 9); logo(c, 5, 4, 2); save(c, "capa_2_amigos.png", 12)
 def capa_3():  # a fogueira com as criaturas em volta
     rng = random.Random(2); c = canvas(160, 90); steps(c, lambda x, y: 1 - math.hypot((x - 80) * 0.62, (y - 62)) / 62, [(16, 14, 44), (30, 26, 76), (74, 44, 98), (170, 84, 84), (255, 176, 90)])
     embers(c, 46, [(255, 255, 255), (190, 190, 240)], rng, (0, 0, 160, 34)); hills(c, 50, (24, 20, 58), rng, 4, 18)
@@ -159,7 +159,7 @@ def capa_3():  # a fogueira com as criaturas em volta
             half = rad * (1 - (abs(y + rad * 0.4) / (rad * 1.7)) ** 1.5) if abs(y + rad * 0.4) < rad * 1.7 else 0
             for x in range(-int(half), int(half) + 1): put(c, 80 + x, 80 + y, col)
     for x in range(-10, 11): put(c, 80 + x, 83, (86, 50, 44)); put(c, 80 + x, 84, (60, 34, 40))
-    blit(c, sprite("t1_feliz"), 63, 88, 1, rim=(255, 226, 160)); blit(c, sprite("brasinha_happy"), 99, 88, 1, flip=True, rim=(255, 226, 160))
+    blit(c, sprite("t1_cheer_happy"), 63, 88, 1, rim=(255, 226, 160)); blit(c, sprite("brasinha_happy"), 99, 88, 1, flip=True, rim=(255, 226, 160))
     logo(c, 47, 3, 2); save(c, "capa_3_fogueira.png", 12)
 for f in (icon_a, icon_b, icon_c, capa_1, capa_2, capa_3): f()
 fig = np.zeros((1080 // 3 + 256, 1920, 3), np.uint8)

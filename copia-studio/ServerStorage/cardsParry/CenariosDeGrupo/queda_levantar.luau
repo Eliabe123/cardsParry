@@ -36,7 +36,7 @@ return function(js)
 	local t0 = os.clock()
 	while b.phase ~= "player" and os.clock() - t0 < 20 do task.wait(0.2) end
 	local q = {}
-	for i, p in js do q[i] = b.byUser[p.UserId] end
+	for i, p in js do q[i] = b.byUser[p.UserId] p:SetAttribute("DevBotQTE", true) p:SetAttribute("DevBot", "parry") p:SetAttribute("DevBotP", 1) end
 	q[1].maxHp = 1000000 q[1].hp = 1000000
 	local function derrubar(x) x.downed = true x.hp = 0 x.mainDone = true end
 	derrubar(q[2]) derrubar(q[3]) derrubar(q[4])
@@ -55,9 +55,11 @@ return function(js)
 	t0 = os.clock()
 	while b.turn == turno and not b.done and os.clock() - t0 < 120 do task.wait(0.2) end
 	if b.turn == turno then return false, "turno nao virou" end
-	task.wait(0.3)
-	local esperaAP = math.min(B.Combat.MaxAP, apAntes + B.Combat.TurnStartAP + B.Coop.LastBreathAP)
-	if q[1].ap ~= esperaAP then return false, ("AP %d, esperado %d (antes %d)"):format(q[1].ap, esperaAP, apAntes) end
+	-- Último Fôlego: quem caiu acerta um toque na barra e quem tem menos AP ganha 1 (o robô do cliente toca por eles)
+	local minimo = math.min(B.Combat.MaxAP, apAntes + B.Combat.TurnStartAP + B.Coop.LastBreathAP)
+	t0 = os.clock()
+	while q[1].ap < minimo and b.turn == turno + 1 and os.clock() - t0 < 6 do task.wait(0.1) end
+	if q[1].ap < minimo then return false, ("AP %d, esperado %d ou mais (antes %d)"):format(q[1].ap, minimo, apAntes) end
 	-- termina a luta com o único de pé
 	e.hp = math.max(1, math.floor(e.maxHp * 0.02))
 	t0 = os.clock()

@@ -34,6 +34,42 @@
 
 # PARTE 1 — LANÇAMENTO
 
+## Situação da Parte 1 (24/12/2026, 21h50, CLAUDE)
+
+Como ler: **Código** = pronto e dentro do Studio. **Prova automática** = teste que rodou e passou, com o nome dele. **Visto** = olhado no Studio, em imagem ou vídeo. "Simulado" = testado do jeito mais parecido possível, porque o teste de verdade precisa de gente ou do jogo publicado. A nota da REGUA e o "aprovado" são da outra IA, que ainda não apareceu.
+
+| Issue | Código | Prova automática | Visto no Studio | Falta |
+| :--- | :--- | :--- | :--- | :--- |
+| #00 Ligar o kit | sim, trocado: o jogo mora no Studio e a cópia no git | `confere.sh` e `bancada_toda.sh` fazem o papel do CI | — | nada |
+| #01 Base e chaves | sim | `Core_spec`, `Fundacao_spec`, `lixo` | abre sem erro vermelho | nada |
+| #43 Parry | sim | `Combat_spec`, `liga`, `vigia` | aula e lutas, 24/12 | gente de verdade (simulado com robôs) |
+| #04 Visual HD-2D | sim | `lixo`, fotos `A_foto` | 24/12, de dia, de noite e na chuva | celular de verdade (simulado: iPhone 7 do Studio) |
+| #06 Turno do jogador | sim | `Combat_spec`, `Luta_spec`, `a_regras` | 24/12 | nada |
+| #07 Turno do inimigo | sim | `a_regras`, `Luta_spec` | 24/12 | nada |
+| #08 Break, Domínio, Overdrive | sim | `a_regras`, `regras_vivas` 9 de 9 | 24/12 (Domínio do Fogo no Chefe 1) | nada |
+| Portão de Diversão | — | simuladores: ver `CONVERSA.md` e `LANCAMENTO` | — | gente de verdade (simulado com robôs) |
+| #45 Luta em grupo | sim | `b1_grupo`, `c_grupo` | janelas de verdade no Studio, 24/12: `primeiro_turno`, `convite_luta`, `saida_real`, `revanche_grupo`, `grupo_novo` (entrar no meio, Domínio, líder sai na defesa, assistir) | 3 grupos de amigos (simulado) |
+| #02 Save | sim | `Dados_spec`, `c_dados`, `c_aventuras` | no Studio o save é de mentira | DataStore de verdade, só depois de publicar |
+| #44 Fogueira | sim | `c_dados`, `Mundo_spec` | 24/12 | nada |
+| #10 Criaturas e captura | sim | `Mundo_spec`, `B2_criaturas` | 24/12 | nada |
+| #47 Álbum e Elites | sim | `b1_telas`, `elites` (simulador) | 23/12 | nada |
+| #03 Deck | sim | `Deck_spec` | 23/12 | nada |
+| #25 Elementos e classes | sim | `Regras_spec` (todos os pares) | — | nada |
+| #09 Focus e Sync | sim | `Deck_spec`, `estrategias dominio` | 23/12 | nada |
+| #11 Treinador e talentos | sim | `Regras_spec`, `estrategias talentos` | 23/12 | nada |
+| #34 Contratos | sim | `Historia_spec`, `b1_contrato` | contrato da lagoa inteiro, 24/12 | nada |
+| #28 Amizade | sim | `b1_amizade` | uma cena, 24/12 | ver as outras 8 cenas |
+| #35 d20, Passado, Narrador | sim | `Historia_spec`, `b1_contrato` | dado e passado, 24/12 | nada |
+| #33 Mundo vivo e cenas | sim | `B2_mundo`, `B2_mapa` | dia, noite, chuva e 6 cenas de Chefe | nada |
+| #05 Abertura, título, aula | sim | `D_inteiro`, `D_telas` | primeira vez inteira, 24/12 | título (segunda vez) no jogo juntado |
+| #46 Formar grupo | sim | `Party_spec`, `c_grupo`, `a_social` | janelas de verdade no Studio, 24/12 | convite de amigo do Roblox, só publicado |
+| #42 Memória do Dia | sim | `Regras_spec`, `diario` (simulador) | 23/12 | placar entre servidores, só publicado |
+| #20 Loja | sim, desligada por chave | `loja_falsa`, `a_regras` (1 milhão de sorteios) | 23/12, com produto falso | IDs de verdade (gastar está fora do que posso) |
+| #37 Prova de qualidade | ficha com números de robô | `robos_diversao`, `variedade_boss1`, `soak` | 1 h de robô em 23/12 e em 24/12 | nota da outra IA; volta final 3 vezes |
+| #38 Gráfico | sim | fotos lado a lado | ver `DESIGN-14-DIAS.md` | nota da outra IA |
+| #39 Áudio | sim, tudo feito por código ou do catálogo oficial | `musica` (3.027 checagens) | volumes medidos | ouvido humano |
+| #40 Teste fechado | métricas, códigos, guia `OPERACAO.md` | `c_chaves`, `c_dados` | — | publicar (está fora do que posso) |
+
 ## 1.1 Ligar o projeto
 
 **Só avança quando:** O projeto abre no Studio e o CI fica verde.

@@ -31,6 +31,8 @@ return function(js)
 	local before = {}
 	for _, p in js do local s = D.slot(p) before[p] = { wins = s.stats.wins, gold = s.gold } end
 	local WS, C = R.WorldSpawns, R.CombatService
+	-- os dois se defendem (antes ninguém defendia, e depois do ajuste de força a luta era perdida)
+	for _, p in js do p:SetAttribute("DevBot", "parry") p:SetAttribute("DevBotP", 0.8) p:SetAttribute("DevBotQTE", true) end
 	local c = WS.spawnNow("pluma", base + Vector3.new(10, 0, 0), 1)
 	if not WS.startEncounter(g, c.id, true) then return false, "luta nao comecou" end
 	task.wait(2)

@@ -9,4 +9,6 @@ Feitos só com a arte do próprio jogo, por código. Nada foi enviado ao Roblox:
 
 **Por que o A:** em 64 px, ainda se lê a raposa brava e a faísca. No B, o Forjão vira mancha. No C, a carta some.
 
-**Refazer:** nesta pasta, `lune run dump_capas` e depois `python capas.py`. Mudou um boneco em `arte/sprites/SpriteArt.luau`? As imagens mudam junto.
+**Refazer:** na pasta da bancada, `lune run capas C:/cardsParry/arte/divulgacao/bonecos.json` (tira os bonecos do código do jogo). Depois, nesta pasta, `python capas.py`. Mudou um boneco no jogo? As imagens mudam junto.
+
+Refeitas em 24/12/2026 com o Treinador novo. Na capa 1, o Treinador e o Chefe ficaram maiores, para dar para ler no tamanho pequeno da lista de jogos.
