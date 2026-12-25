@@ -1,10 +1,12 @@
 --!strict
 -- Música do jogo: as partituras estão em Lib/Songs e tocam sobre sons que já vêm com o Roblox, afinados nota por nota.
--- Humores: world (calmo; de noite mais lento e ralo), battle, boss (sobe de tom e de peso a cada fase), victory (vinheta).
+-- Humores: world (calmo: cada lugar tem o seu tema, que toca uma vez e descansa; de noite mais lento e ralo), battle (duas músicas, pelo elemento do inimigo),
+-- boss (cada Chefe com o seu tom, passo e baixo; sobe de tom e de peso a cada fase), victory e defeat (vinhetas).
 -- Na hora de se defender a melodia e o prato param, para o aviso do golpe ficar limpo. Com pouca vida o som abafa e o coração bate.
 -- O Rank de Estilo soma camadas: D só o essencial, C o prato, B a segunda voz, A a caixa em dobro, S a oitava de cima, SS o brilho.
 local SoundService = game:GetService("SoundService")
 local RunService = game:GetService("RunService")
+local lp = game:GetService("Players").LocalPlayer
 local Lib = script.Parent.Parent.Lib
 local Sfx = require(Lib.Sfx)
 local Songs = require(Lib.Songs)
@@ -20,7 +22,18 @@ local INST: { [string]: { id: string, hz: number, vol: number, wet: boolean, voi
 	snare = { id = "rbxasset://sounds/snap.mp3", hz = 1046, vol = 0.2, wet = false, voices = 3 },
 	hat = { id = "rbxasset://sounds/switch.mp3", hz = 1139, vol = 0.3, wet = false, voices = 4 },
 }
+-- tema de cada lugar; onde não há lugar nenhum (estrada) continua o tema do último
+local PLACES: { [string]: string } = { village = "village", pond = "pond", ruins_fire = "ruins", hill = "hill", forest = "forest", meadow = "world", lair = "lair" }
+local SECOND = { Water = true, Lightning = true, Wind = true } -- elementos que lutam com a segunda música
+-- cada Chefe com o seu peso. key = tom, step = passo, drive = desenho do baixo
+local BOSS: { [string]: { key: number, step: number, drive: { number } } } = {
+	forjao = { key = 0, step = 1, drive = { 0, 0, 12, 0, 7, 0, 12, 7 } }, -- martelo na bigorna
+	tocaia = { key = -3, step = 1.12, drive = { 0, 0, 0, 12, 0, 0, 7, 0 } }, -- passos pesados debaixo da terra
+	ventania = { key = 2, step = 0.92, drive = { 0, 7, 12, 7, 0, 7, 12, 19 } }, -- vento que não para
+}
 local mood, low, stage, defending, rank = "world", false, 1, false, 1
+local kind = "" -- elemento da criatura ou espécie do Chefe da luta
+local here, wanted, since, rest = "village", "village", 0, 0
 local at = 0 -- colcheia da partitura
 local running = false
 local bus: { fader: AudioFader, filter: AudioFilter, wet: AudioFader, dry: AudioFader }? = nil
@@ -67,24 +80,34 @@ local function chirp()
 	task.spawn(function() for k = 1, n do note("bell", base + (if k % 2 == 0 then 3 else 0), 0.16) task.wait(rng:NextNumber(0.07, 0.14)) end end)
 end
 
-local DRIVE = { 0, 0, 12, 0, 7, 0, 12, 7 } -- baixo da luta, uma nota por colcheia
+local function boss_(): any return BOSS[kind] or BOSS.forjao end
+local function songNow(): any
+	if mood == "world" then return (Songs :: any)[here] end
+	if mood == "battle" and SECOND[kind] then return Songs.battle2 end
+	return (Songs :: any)[mood]
+end
 local function play(song: any, i: number)
 	local bar, pos = math.floor(i / 8) % song.bars + 1, i % 8
 	local chord, root = song.chords[bar], song.bass[bar]
 	local mel = song.melody[i % (song.bars * 8)]
 	if mood == "world" then
-		local night = isNight()
-		if pos == 0 then for _, n in chord do note("pad", n, if night then 0.75 else 0.9) end note("bass", root, 0.75) end
-		if pos == 4 and not night then note("bass", root + 7, 0.5) end
-		if mel then note("bell", mel.midi + (if night then 12 else 0), if night then 0.42 else 0.85) end
+		local st: Songs.Style = song.style
+		local night = not st.inside and isNight()
+		if pos == 0 then for _, n in chord do note("pad", n, st.pad * (if night then 0.83 else 1)) end note("bass", root, st.low) end
+		if pos == 4 and st.fifth and not night then note("bass", root + 7, st.low * 0.66) end
+		if mel then
+			if st.lead == "bell" then note("bell", mel.midi + st.shift + (if night and st.shift < 12 then 12 else 0), (if night then 0.42 else 0.85) * (if st.shift >= 12 then 0.6 else 1))
+			else note("wood", mel.midi + st.shift, 1.3) note("bell", mel.midi + st.shift, if night then 0.2 else 0.32) end
+		end
 		-- arpejo de madeira: some de noite e não disputa com a melodia
-		if not night and (pos % 2 == 1 or song.melody[(bar - 1) * 8] == nil) then note("wood", chord[(pos * 2 + bar) % 3 + 1] + 12, if mel then 0.35 else 0.6) end
-		if not night and os.clock() > nextChirp then nextChirp = os.clock() + rng:NextNumber(7, 16) chirp() end
+		if st.arp > 0 and not night and (pos % 2 == 1 or song.melody[(bar - 1) * 8] == nil) then note("wood", chord[(pos * 2 + bar) % 3 + 1] + 12, st.arp * (if mel then 0.6 else 1)) end
+		if st.anvil and bar % 2 == 1 and (pos == 0 or pos == 3) then note("hat", 80, 0.35) note("bell", 97, 0.08) end
 	elseif mood == "battle" or mood == "boss" then
 		local boss = mood == "boss"
-		local up = if boss then (stage - 1) * 2 else 0 -- cada fase do Chefe sobe um tom
+		local who = boss_()
+		local up = if boss then who.key + (stage - 1) * 2 else 0 -- cada fase do Chefe sobe um tom
 		if pos == 0 then for _, n in chord do note("pad", n + up, 0.8) end end
-		local b = root + DRIVE[pos + 1] + up
+		local b = root + (if boss then who else BOSS.forjao).drive[pos + 1] + up
 		if boss or not defending or pos % 2 == 0 then note("bass", b, if pos % 4 == 0 then 1 else 0.6) end
 		if pos == 0 or pos == 4 or (pos == 3 and not defending) or (boss and stage >= 2 and pos == 7) then note("kick", 42, 1) end
 		if pos == 2 or pos == 6 then note("snare", 78, if defending then 0.55 else 1) end
@@ -104,22 +127,32 @@ local function play(song: any, i: number)
 			if rank >= 5 then note("bell", mel.midi + up + 12, 0.4) end
 		end
 		if rank >= 6 and not defending and pos % 2 == 1 then note("bell", chord[(pos + bar) % 3 + 1] + up + 24, 0.28) end
-	elseif mood == "victory" then
-		if pos == 0 then for _, n in chord do note("pad", n, 1) end note("bass", root, 1) end
-		if mel then note("bell", mel.midi, 1.1) note("wood", mel.midi, 0.7) end
+	elseif mood == "victory" or mood == "defeat" then
+		local v = if mood == "victory" then 1 else 0.75
+		if pos == 0 then for _, n in chord do note("pad", n, v) end note("bass", root, v) end
+		if mel then note("bell", mel.midi, 1.1 * v) note("wood", mel.midi, 0.7 * v) end
 	end
 	-- coração
-	if low and mood ~= "victory" and (pos == 0 or pos == 1) and bar % 2 == 1 then note("kick", 34, 1.5) end
+	if low and mood ~= "victory" and mood ~= "defeat" and (pos == 0 or pos == 1) and bar % 2 == 1 then note("kick", 34, 1.5) end
 end
 
-function M.set(m: string)
+-- who = de quem é a luta: o elemento da criatura ou a espécie do Chefe
+function M.set(m: string, who: string?)
+	kind = who or ""
 	if m == mood then return end
+	if m == "world" then rest = os.clock() + 1 end
 	mood = m
 	at = 0 -- cada humor começa do começo da frase
 	defending = false
 	rank = 1
 end
 function M.get(): string return mood end
+-- lugar em que a pessoa está (World.Zones, "village" ou "lair")
+function M.place(id: string?)
+	local to = PLACES[id or ""]
+	if to and to ~= wanted then wanted = to since = os.clock() end
+end
+function M.where(): string return here end
 function M.setStage(n: number) stage = n end
 function M.setRank(n: number) rank = n end -- 1 = D ... 6 = SS
 function M.setLife(frac: number) low = frac < 0.3 and frac > 0 end
@@ -138,15 +171,28 @@ function M.start()
 		local k = math.min(1, dt * 5)
 		local vol = if Sfx.muted then 0 else Sfx.music
 		b.fader.Volume += (vol - b.fader.Volume) * k
-		local cut = if low and mood ~= "victory" then 1400 else 20000
+		local cut = if low and mood ~= "victory" and mood ~= "defeat" then 1400 else 20000
 		b.filter.Frequency += (cut - b.filter.Frequency) * k
 		local t = os.clock()
 		if t < due then return end
-		local song = (Songs :: any)[mood]
+		if mood == "world" then
+			-- pássaro de dia, também enquanto a trilha descansa
+			if vol > 0 and t > nextChirp and not isNight() then nextChirp = t + rng:NextNumber(7, 16) chirp() end
+			-- lugar novo: precisa durar um pouco, e a troca espera o fim do compasso. Filme e conversa tocam o tema da fogueira
+			local to = if lp:GetAttribute("Cinema") then "camp" else wanted
+			if to ~= here and (to == "camp" or here == "camp" or t - since > 2.5) and (at % 8 == 0 or t < rest) then here = to at = 0 rest = math.min(rest, t) end
+			if t < rest then due = t + 0.2 return end
+		end
+		local song = songNow()
 		local step = song.step
-		if mood == "boss" then step *= 1 - 0.06 * (stage - 1) elseif mood == "world" and isNight() then step *= 1.25 end
+		if mood == "boss" then step *= boss_().step * (1 - 0.06 * (stage - 1)) elseif mood == "world" and not song.style.inside and isNight() then step *= 1.25 end
 		due = if t - due > 0.25 then t + step else due + step -- relógio absoluto: o ritmo não atrasa com a tela lenta
-		if mood == "victory" and at >= song.bars * 8 then mood = "world" at = 0 return end
+		if at >= song.bars * 8 then
+			at = 0
+			if mood == "victory" or mood == "defeat" then mood = "world" rest = t + 7 return end
+			-- o tema do lugar descansa entre uma volta e outra: o som do lugar também é música
+			if mood == "world" and here ~= "camp" then rest = t + rng:NextNumber(30, 55) * (if isNight() then 1.3 else 1) return end
+		end
 		if vol > 0 then play(song, at) end
 		at += 1
 	end)

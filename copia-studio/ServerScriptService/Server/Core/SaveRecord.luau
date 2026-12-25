@@ -1,13 +1,15 @@
 --!strict
 -- Regras do registro guardado no DataStore, sem Roblox no meio (dá para testar):
---   { data = conta, lock = { id = sessão, t = hora }, by = última sessão que soltou, mail = recados ainda não lidos }
+--   { data = conta, lock = { id = sessão, t = hora }, by = última sessão que soltou, mail = recados ainda não lidos,
+--     read = últimos recados já lidos }: quem mandou e não soube que chegou tenta de novo, e o repetido não pode entrar
 -- Só a sessão que está com a trava grava. "mail" é como um servidor deixa algo para uma conta que está em outro (ou fora do jogo).
 local R = {}
 R.LOCK_TIMEOUT = 120 -- trava sem renovar por este tempo: o servidor caiu, outro pode assumir
 R.MAX_MAIL = 60
+R.MAX_READ = 30
 
 export type Mail = { id: string, k: string, user: number? }
-export type Rec = { data: any?, lock: { id: string, t: number }?, by: string?, mail: { Mail }? }
+export type Rec = { data: any?, lock: { id: string, t: number }?, by: string?, mail: { Mail }?, read: { string }? }
 
 -- Entrar: pega a trava. "locked" = outra sessão viva está com o save
 function R.take(old: Rec?, sessionId: string, now: number): (Rec?, string?)
@@ -24,16 +26,19 @@ function R.write(old: Rec?, data: any, sessionId: string, release: boolean, now:
 	if not old.lock then return nil, if release and old.by == sessionId then "done" else "lock" end
 	if old.lock.id ~= sessionId then return nil, "lock" end
 	local left: { Mail } = {}
-	for _, m in old.mail or {} :: { Mail } do if not (seen and seen[m.id]) then table.insert(left, m) end end
+	local read = old.read or {} :: { string }
+	for _, m in old.mail or {} :: { Mail } do if seen and seen[m.id] then table.insert(read, m.id) else table.insert(left, m) end end
+	while #read > R.MAX_READ do table.remove(read, 1) end
 	return {
 		data = data, lock = if release then nil else { id = sessionId, t = now }, by = if release then sessionId else nil,
-		mail = if #left > 0 then left else nil,
+		mail = if #left > 0 then left else nil, read = if #read > 0 then read else nil,
 	}, nil
 end
 
 -- Deixar um recado. Não mexe na conta nem na trava de ninguém. "none" = não existe essa conta
 function R.post(old: Rec?, item: Mail): (Rec?, string?)
 	if not old or old.data == nil then return nil, "none" end
+	if old.read and table.find(old.read, item.id) then return nil, "again" end
 	local mail = old.mail or {} :: { Mail }
 	for _, m in mail do if m.id == item.id then return nil, "again" end end
 	if #mail >= R.MAX_MAIL then return nil, "full" end

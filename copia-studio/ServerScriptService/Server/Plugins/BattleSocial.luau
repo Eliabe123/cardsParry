@@ -18,7 +18,7 @@ local S = {}
 local ASK_SECONDS = 12 -- o pedido espera a resposta de quem começou
 local REACH = 40 -- passos entre a pessoa e a marca
 local MAX_WATCHERS = 8
-type Ask = { player: Player, untilAt: number }
+type Ask = { player: Player, untilAt: number, no: boolean? } -- no = já ouviu "não" nesta luta: não pergunta de novo
 type Spot = { battle: any, part: Part, prompt: ProximityPrompt, asks: { [number]: Ask } }
 local spots: { [string]: Spot } = {}
 local talkedAt: { [Player]: number } = {}
@@ -54,7 +54,7 @@ local function paint(s: Spot)
 	prompt:SetAttribute("SubEn", ("%s vs %s"):format(names[1] or "?", b.enemy.name.en))
 	-- a 1ª rodada acabou: quem ainda esperava resposta fica sabendo
 	if not open then
-		for id, a in s.asks do s.asks[id] = nil if a.player.Parent then answer(a.player, false, "late") end end
+		for id, a in s.asks do s.asks[id] = nil if a.player.Parent and not a.no then answer(a.player, false, "late") end end
 	end
 end
 function S.opened(b: any)
@@ -91,7 +91,7 @@ function S.closed(b: any)
 	local s = spots[b.id]
 	if not s then return end
 	spots[b.id] = nil
-	for _, a in s.asks do if a.player.Parent then answer(a.player, false, "late") end end
+	for _, a in s.asks do if a.player.Parent and not a.no then answer(a.player, false, "late") end end
 	s.part:Destroy()
 end
 
@@ -115,6 +115,7 @@ function S.ask(pl: Player, id: string): boolean
 	local slot = Data.slot(pl)
 	if not owner or not slot then return false end
 	local old = s.asks[pl.UserId]
+	if old and old.no then answer(pl, false, "no", owner.DisplayName) return false end
 	if old and old.untilAt > os.clock() then answer(pl, false, "wait", owner.DisplayName) return false end
 	s.asks[pl.UserId] = { player = pl, untilAt = os.clock() + ASK_SECONDS }
 	Router.send("JoinAsk", owner, { battleId = id, userId = pl.UserId, name = pl.DisplayName, level = slot.trainer.level, secs = ASK_SECONDS })
@@ -126,8 +127,8 @@ function S.reply(owner: Player, userId: number, ok: boolean): boolean
 	local b = Combat.battleOf(owner)
 	local s = b and spots[b.id]
 	local a = s and s.asks[userId]
-	if not s or not a or Combat.leader(b) ~= owner then return false end
-	s.asks[userId] = nil
+	if not s or not a or a.no or Combat.leader(b) ~= owner then return false end
+	if ok then s.asks[userId] = nil else a.no = true end
 	if not a.player.Parent then return false end
 	if not ok then answer(a.player, false, "no", owner.DisplayName) return false end
 	if a.untilAt < os.clock() or not free(a.player) or not near(a.player, s) or not Combat.join(a.player, b) then answer(a.player, false, "late") return false end

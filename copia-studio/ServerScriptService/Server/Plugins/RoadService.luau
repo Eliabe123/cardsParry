@@ -163,7 +163,7 @@ local function watch(pl: Player)
 		if r and flat(r.Position, m.pos) > Road.Forget or (now > m.till and not (r and near(pl, m))) then leave(pl, Road.MissedSeconds) end
 		return
 	end
-	if not slot or not slot.trainer.past or not r then return end -- quem ainda está na aula não é interrompido
+	if not slot or (slot.trainer.past or "") == "" or not r then return end -- quem ainda está na aula não é interrompido
 	slot.road = slot.road or { seen = {}, last = 0 }
 	if not nextAt[pl] then
 		-- sair e voltar não apressa ninguém

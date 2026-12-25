@@ -24,6 +24,7 @@ local Rules = require(RS.Shared.Logic.MenuRules)
 local Unlocks = require(RS.Shared.Logic.Unlocks)
 local DataC = require(script.Parent.DataController)
 local Intro = require(script.Parent.IntroController)
+local WorldCamera = require(script.Parent.WorldCamera)
 local T, L = UI.T, K.L
 local lp = Players.LocalPlayer
 local H = {}
@@ -176,7 +177,11 @@ local typing: RBXScriptConnection? = nil
 draw = function()
 	local s = DataC.slot()
 	if not s then return end
-	if menuBtn and menuBadge then menuBadge.Visible = #Rules.news(s, Flags.isOn, seen) > 0 or info.invite ~= nil end
+	if menuBtn and menuBadge then
+		menuBadge.Visible = #Rules.news(s, Flags.isOn, seen) > 0 or info.invite ~= nil
+		local word = menuBadge:FindFirstChildOfClass("TextLabel")
+		if word then word.Text = L("NOVO!", "NEW!") end -- nasceu antes de o idioma do save chegar
+	end
 	placeInvite()
 	if not open then return end
 	-- no meio da digitação nada é redesenhado: o teclado fecharia. Espera a pessoa terminar
@@ -217,7 +222,7 @@ draw = function()
 	end
 	DRAW[tab](c)
 	rail(s) -- por último: a página pode ter acabado de marcar uma novidade como vista
-	chips[1].Text, chips[2].Text, chips[3].Text = Text.get("lv") .. " " .. s.trainer.level, tostring(s.gold), tostring(s.seals)
+	chips[1].Text, chips[2].Text, chips[3].Text = Text.get("lv") .. " " .. s.trainer.level, Text.num(s.gold), Text.num(s.seals)
 end
 -- hora do servidor: é ela que vale para comida e Banquete
 function H.now(): number
@@ -225,16 +230,35 @@ function H.now(): number
 	return if ok and type(t) == "number" and t > 1e6 then math.floor(t) else os.time()
 end
 
--- título da página: ao lado dos botões do Roblox quando eles cobrem o canto da janela
-local function dock()
+-- lugar da janela: no meio. Descansando numa tela com espaço, ela encosta à direita ou embaixo e a roda da fogueira
+-- aparece inteira no resto (WorldCamera.free). No celular a roda aparece inteira ao fechar.
+local GAP, RING_W, RING_H = 12, 20, 13 -- a roda, em passos
+local function place(): UDim2
 	local sc = gui:FindFirstChildOfClass("UIScale")
 	local k = if sc then sc.Scale else 1
 	local view = workspace.CurrentCamera.ViewportSize / k
+	local x, y = (view.X - WIN_W) / 2, (view.Y - WIN_H) / 2
+	WorldCamera.free = nil
+	if open and lp:GetAttribute("Resting") ~= nil then
+		local side, above = view.X - WIN_W - GAP * 2, view.Y - WIN_H - GAP * 2
+		local a, b = math.min(side / RING_W, view.Y / RING_H), math.min(view.X / RING_W, above / RING_H)
+		if math.max(a, b) * k >= 14 then -- pixels por passo: menos que isto ninguém reconhece ninguém
+			if a >= b then
+				x = view.X - WIN_W - GAP
+				WorldCamera.free = { 0, 0, side / view.X, 1 }
+			else
+				y = view.Y - WIN_H - GAP
+				WorldCamera.free = { 0, 0, 1, above / view.Y }
+			end
+		end
+	end
+	-- título da página: ao lado dos botões do Roblox quando eles cobrem o canto da janela
 	local bw, bh = UI.topbar(gui)
-	local over = bw - (view.X - WIN_W) / 2
-	local tight = over > 12 and bh > (view.Y - WIN_H) / 2 + 6
+	local over = bw - x
+	local tight = over > 12 and bh > y + 6
 	title.Position = UDim2.fromOffset(if tight then over + 10 else 14, 4)
 	for _, o in levelChip do o.Visible = not tight end
+	return UDim2.fromOffset(x, y)
 end
 function H.toggle(v: boolean?)
 	local was = open
@@ -246,15 +270,17 @@ function H.toggle(v: boolean?)
 	if menuBtn then menuBtn.Visible = not open and not busy() and not talking() end
 	table.clear(showing)
 	if open then
-		dock()
-		win.Position = UDim2.new(0.5, -WIN_W / 2, 0.5, -WIN_H / 2 + 14)
-		UI.tween(win, 0.18, { Position = UDim2.new(0.5, -WIN_W / 2, 0.5, -WIN_H / 2) })
+		local at = place()
+		win.Position = at + UDim2.fromOffset(0, 14)
+		UI.tween(win, 0.18, { Position = at })
 		draw()
 	else
+		WorldCamera.free = nil
 		table.clear(mem)
 		if typing then typing:Disconnect() typing = nil end
 		for _, c in body:GetChildren() do c:Destroy() end
-		if was then Net.fire("HubClosed", true) end
+		-- sentado na fogueira, continua sentado até andar (CampCircle avisa)
+		if was and lp:GetAttribute("Resting") == nil then Net.fire("HubClosed", true) end
 		draw()
 	end
 end
@@ -343,7 +369,7 @@ function H.start()
 		if id == "options" then
 			tabBtns[id].TextTransparency = 1
 			Icons.put(tabBtns[id], id, 24, UDim2.new(0.5, -12, 0.5, -13), 2)
-		else UI.cap(tabBtns[id], id, "left", 20) end
+		else UI.cap(tabBtns[id], id, "left", 20, 3) end
 	end
 	title = UI.label(win, "", { Size = UDim2.fromOffset(150, 44), Position = UDim2.fromOffset(14, 4), TextSize = 18, Font = T.fontPixel })
 	-- nível, ouro e Selos, encostados na engrenagem
@@ -392,6 +418,10 @@ function H.start()
 	end
 	for _, a in { "InBattle", "Cinema", "Arena", "Dialog" } do lp:GetAttributeChangedSignal(a):Connect(busyChanged) end
 	busyChanged()
+	-- sentou, levantou ou girou a tela: a janela vai para o lugar certo
+	local function settlePlace() if open then UI.tween(win, 0.25, { Position = place() }) end end
+	lp:GetAttributeChangedSignal("Resting"):Connect(settlePlace)
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(settlePlace)
 	-- vários avisos de dados no mesmo instante viram um desenho só
 	local later = false
 	local function soon()

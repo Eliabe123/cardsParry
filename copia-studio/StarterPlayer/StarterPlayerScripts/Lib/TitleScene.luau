@@ -23,6 +23,7 @@ function S.shot(): (CFrame, CFrame)
 	local f = S.FIRE
 	return CFrame.lookAt(f + V(-10, 5, 21), f + V(-5.4, 2.8, 0)), CFrame.lookAt(f + V(-5.5, 4.4, 19.5), f + V(-5.4, 2.6, 0))
 end
+function S.subject(): Vector3 return S.FIRE + ME + V(0, 3, 0) end -- o Treinador
 -- mais perto do Treinador, para escolher o visual
 function S.close(): CFrame
 	local p = S.FIRE + ME

@@ -35,7 +35,7 @@ local passiveText: { [string]: { name: { pt: string, en: string }, desc: { pt: s
 	ThickSkin = { name = { pt = "Pele Grossa", en = "Thick Skin" }, desc = { pt = "Você recebe 6% menos dano.", en = "You take 6% less damage." } },
 	ParryStreak = { name = { pt = "Embalo", en = "Momentum" }, desc = { pt = "Cada Parry seguido: +4% de dano (até +20%). Levar um golpe zera.", en = "Each Parry in a row: +4% damage (up to +20%). Taking a hit resets it." } },
 	ElementalFocus = { name = { pt = "Foco Elemental", en = "Elemental Focus" }, desc = { pt = "Reações causam 10% a mais.", en = "Reactions deal 10% more." } },
-	Warmth = { name = { pt = "Aconchego", en = "Warmth" }, desc = { pt = "Você recupera 3% da vida a cada rodada.", en = "You recover 3% health each round." } },
+	Warmth = { name = { pt = "Aconchego", en = "Warmth" }, desc = { pt = "Você recupera 3% da vida a cada turno.", en = "You recover 3% health each turn." } },
 	Trap = { name = { pt = "Armadilha", en = "Trap" }, desc = { pt = "Pode ser armada contra golpes especiais de Chefe (1 AP).", en = "Can be set against Boss special hits (1 AP)." } },
 }
 

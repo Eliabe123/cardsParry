@@ -8,6 +8,7 @@ local Players = game:GetService("Players")
 local Flame = require(script.Parent.Parent.Lib.PixelFlame)
 local Sense = require(script.Parent.Parent.Lib.WorldSense)
 local WorldCamera = require(script.Parent.WorldCamera)
+local Cutaway = require(script.Parent.Cutaway)
 local M = {}
 local smokes: { ParticleEmitter } = {}
 
@@ -28,8 +29,9 @@ end
 local function smokeFor(house: Model)
 	if house:GetAttribute("AmbientSmoke") then return end
 	house:SetAttribute("AmbientSmoke", true) -- só no cliente (atributo local)
-	-- a casa chega aos poucos (streaming): espera a chaminé
-	local chimney = house:WaitForChild("Chimney", 60) :: BasePart?
+	-- a casa chega aos poucos (streaming): espera a chaminé, que pode demorar o quanto a pessoa ficar longe
+	local chimney = house:FindFirstChild("Chimney") :: BasePart?
+	while not chimney do task.wait(3) chimney = house:FindFirstChild("Chimney") :: BasePart? end
 	if not chimney then return end
 	local top = anchoredPart("ChimneySmoke", Vector3.new(1, 1, 1))
 	top.Position = chimney.Position + Vector3.new(0, 1, 0)
@@ -108,36 +110,50 @@ function M.start()
 			local now = os.clock()
 			if now - lastScan > 1.5 then
 				lastScan = now
-				for _, e in swaying do if e.part.Parent then e.part.CFrame = e.base end end
+				-- volta ao lugar antes de escolher de novo, mesmo a folha que saiu do mapa neste aparelho: ela volta como ficou
+				local old: { [BasePart]: boolean } = {}
+				for _, e in swaying do e.part.CFrame = e.base old[e.part] = true end
 				table.clear(swaying)
 				local cp = cam.CFrame.Position + cam.CFrame.LookVector * 24
 				local most = if Sense.less() then MAX // 2 else MAX
+				local near: { { part: BasePart, d: number } } = {}
 				for _, p in CollectionService:GetTagged("Sway") do
-					if #swaying >= most then break end
-					if p:IsA("BasePart") and (p.Position - cp).Magnitude < 58 then
-						local cf = p.CFrame
-						table.insert(swaying, { part = p, base = cf, phase = cf.X * 0.13 + cf.Z * 0.07 + cf.Y * 0.1, amp = math.clamp(p.Size.Magnitude * 0.026, 0.05, 0.26) })
+					if p:IsA("BasePart") then
+						local d = (p.Position - cp).Magnitude
+						if d < 58 then table.insert(near, { part = p, d = d }) end
 					end
 				end
+				-- não cabem todas: ficam as mais perto, que são as que se vê mexer e as que tapam a câmera
+				if #near > most then table.sort(near, function(a, b) return a.d < b.d end) end
+				for i = 1, math.min(#near, most) do
+					local p = near[i].part
+					local cf = p.CFrame
+					old[p] = nil
+					table.insert(swaying, { part = p, base = cf, phase = cf.X * 0.13 + cf.Z * 0.07 + cf.Y * 0.1, amp = math.clamp(p.Size.Magnitude * 0.026, 0.05, 0.26) })
+				end
+				for p in old do p.LocalTransparencyModifier = 0 end -- saiu da conta: não fica fantasma
 			end
 			local k = WIND[RS:GetAttribute("Weather") or "Clear"] or 1
 			local root = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 			local eye = cam.CFrame.Position
 			-- quem precisa ficar à vista: o jogador, ou os dois lados do que a cena mostra
-			local film = WorldCamera.filming()
+			local film = WorldCamera.scene()
 			local side = cam.CFrame.RightVector * 3
-			local aims = if film then { WorldCamera.subject + side, WorldCamera.subject - side, WorldCamera.subject } elseif root then { root.Position } else {}
+			local aims = if film then { film + side, film - side, film } elseif root then { root.Position } else {}
+			if film then for _, c in WorldCamera.cast do table.insert(aims, c) end end
 			local ps, cfs = table.create(#swaying), table.create(#swaying)
 			for i, e in swaying do
 				local w = now * 1.3 + e.phase
 				-- folha entre a câmera e o jogador fica quase transparente
 				local q = e.base.Position - eye
-				local hide = false
+				-- perto da lente: taparia um canto inteiro da tela (a copa inteira, medida pelo chão, junto com o tronco)
+				local size = e.part.Size.Magnitude
+				local hide = q.Magnitude - size * 0.5 < 9 or (size > 2.2 and root ~= nil and e.base.Position.Y > root.Position.Y + 0.8 and (q * Vector3.new(1, 0, 1)).Magnitude < Cutaway.TREE)
 				for _, a in aims do
 					local to = a - eye
 					local dir = to.Unit
 					local t = q:Dot(dir)
-					if t > 0 and t < to.Magnitude - 2 and (q - dir * t).Magnitude < e.part.Size.Magnitude * 0.42 + (if film then 1 else 0) then hide = true break end
+					if t > 0 and t < to.Magnitude - 2 and (q - dir * t).Magnitude < math.max(1.6, size * 0.42) + (if film then 1 else 0) then hide = true break end
 				end
 				e.part.LocalTransparencyModifier = if hide then math.min(0.9, e.part.LocalTransparencyModifier + 0.12) else math.max(0, e.part.LocalTransparencyModifier - 0.12)
 				ps[i] = e.part

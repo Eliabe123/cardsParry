@@ -8,6 +8,7 @@ local Text = require(RS.Shared.Configs.Text)
 local Cards = require(RS.Shared.Configs.Cards)
 local Enemies = require(RS.Shared.Configs.Enemies)
 local W = require(RS.Shared.Configs.World)
+local Rules = require(RS.Shared.Logic.WorldRules)
 local Data = require(script.Parent.Parent.Controllers.DataController)
 local S = {}
 
@@ -18,7 +19,11 @@ function S.npc(id: string): Vector3
 	for _, p in CollectionService:GetTagged("NpcSpot") do
 		if p:GetAttribute("NpcId") == id and p:IsA("BasePart") then return p.Position end
 	end
-	return (W.Npcs :: any)[id].pos
+	-- longe demais: a peça dele nem existe neste aparelho. A hora do vale diz onde ele está
+	local n = (W.Npcs :: any)[id]
+	local clock = RS:GetAttribute("Clock")
+	local place = Rules.routine(if type(clock) == "number" then clock else 12)
+	return if place == "fire" then n.seat elseif place == "home" then n.home else n.pos
 end
 
 -- criatura do contrato de alguém que não sou eu nem é do meu grupo

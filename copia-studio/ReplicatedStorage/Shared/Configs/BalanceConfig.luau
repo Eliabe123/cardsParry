@@ -9,6 +9,7 @@ local B = {
 		OverdriveMax = 100, OverdrivePerParry = 6, OverdrivePerQTE = 10,
 		FailedDodgeDamageMultiplier = 0.6, QTEMultiplier = 1.25, BreakDamageMultiplier = 1.5,
 		DefenseConstant = 100, StatGrowthPerLevel = 0.04, IdleTurnSeconds = 60,
+		StageScene = 2.1, -- segundos da cena em que o Chefe muda de fase
 		BreakTurns = 1, CounterPowerPerParry = 30, WeaknessPosture = 18, AimPosture = 10,
 		TutorialHP = 0.64, CalmUntil = 3, HeatFrom = 20, HeatStep = 0.05, HeatMax = 1, FlaskCharges = 2, FlaskHealFraction = 0.35, TrainerBaseHP = 220, TrainerBaseATK = 60, TrainerDEF = 20, CardATKScale = 3, CardHPScale = 2, CardDEFScale = 2, MarkDamage = 1.10, BoonDamage = 1.30, SparkDamage = 1.10, SupportStrike = 70, GritHP = 0.20, GritMax = 5, MendHeal = 0.20, WallShield = 0.16, VanguardShareOfHit = 0.5, ReactionMultiplier = 1.35, ReactionPosture = 15, QTEWindowMs = 220, QTEDurationMs = 1600, SwapAP = 0, TrapCost = 2, OverdrivePower = 2.4, PostureRegenFraction = 0.05, StyleXPBonus = 0.08,
 	},
@@ -20,10 +21,11 @@ local B = {
 			Assisted = { ParryWindowMs = 350, DodgeWindowMs = 450, TriesPerHit = 2 },
 		},
 		LateGraceMs = 30, MinTelegraphMs = 500, MinHitSpacingMs = 500,
-		NetworkGraceMs = 400, PatternLeadMs = 600, FutureToleranceMs = 50,
+		-- NetworkGraceMs: quanto o servidor espera a resposta depois do golpe. Cobre ida e volta de até 1 s (celular em rede ruim)
+		NetworkGraceMs = 1000, PatternLeadMs = 600, FutureToleranceMs = 50,
 	},
-	-- Domínio: muda a arena por algumas rodadas. Fogo: dano do grupo; Água: vida por turno; Raio: força do raio por golpe defendido; Vento: ms a mais de janela; Terra: dano sofrido
-	Domain = { AP = 2, Turns = 3, Power = 110, Posture = 10, Fire = 1.20, Water = 0.04, Lightning = 18, Wind = 25, Earth = 0.70 },
+	-- Domínio: muda a arena por algumas rodadas. Fogo: dano do grupo; Água: vida por turno; Raio: força do raio por golpe defendido; Vento: ms a mais de janela; Terra: dano sofrido. Scene: segundos que o golpe dele espera a arena mudar
+	Domain = { AP = 2, Turns = 3, Scene = 1.6, Power = 110, Posture = 10, Fire = 1.20, Water = 0.04, Lightning = 18, Wind = 25, Earth = 0.70 },
 	Enemies = {
 		Memory = { HP = 10000, Posture = 160, HitDamage = 20 }, -- Chefe da Memória do Dia
 		CommonMob = { HP = 1650, Posture = 90, HitDamage = 30, MinHits = 1, MaxHits = 3, Feint = 0, GrowHP = 0.045, GrowHit = 0.07 },
@@ -59,7 +61,7 @@ local B = {
 	Album = { Goals = { { n = 5, seals = 5 }, { n = 10, title = "colecionador" }, { n = 15, cosmetic = "manto" }, { n = 20, frame = "dourada" } } },
 	Referral = { Seals = 5, Max = 10, Emote = "danca" },
 	-- Primeira luta: o 1º inimigo ensina a Esquiva (um golpe por vez) e cai em 3 ataques; o 2º ensina Parry, técnica, Break e captura
-	Lesson = { First = "pluma", FirstHP = 0.26, FirstHit = 0.6, SecondPosture = 0.6, WaitTurns = 5, FallSeconds = 1.1, EnterSeconds = 1.2 },
+	Lesson = { First = "gotinha", Second = "pluma", FirstHP = 0.16, FirstHit = 0.6, SecondPosture = 0.6, WaitTurns = 5, FallSeconds = 1.1, EnterSeconds = 1.2 },
 	Pouch = { Loss = 0.5 }, -- parte da bolsa que se perde ao desistir depois de uma derrota
 	-- efeitos dos galhos de Focus (Logic/Focus conta os mesmos números no texto)
 	Focus = { EnterHeal = 0.10, FirstTechPosture = 10, InstinctDamage = 1.25, WallShield = 0.25, FurySecondHit = 0.5 },

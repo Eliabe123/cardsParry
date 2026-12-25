@@ -157,7 +157,7 @@ end
 T.partituras_em_compasso_e_no_tom = function()
 	local Songs = require(game:GetService("StarterPlayer").StarterPlayerScripts.Lib.Songs)
 	eq(Songs.midi("A4"), 69, "lá central")
-	for _, name in { "world", "battle", "boss", "victory" } do
+	for _, name in Songs.All do
 		local song = Songs[name]
 		eq(#song.chords, song.bars, name) eq(#song.bass, song.bars, name)
 		local notes = 0

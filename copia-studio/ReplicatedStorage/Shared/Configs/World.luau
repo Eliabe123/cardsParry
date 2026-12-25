@@ -11,11 +11,11 @@ W.Bosses = {
 	boss2 = { pos = Vector3.new(335, 0, 115), name = { pt = "Toca Funda", en = "Deep Burrow" } },
 	boss3 = { pos = Vector3.new(-290, 0, -270), name = { pt = "Pico da Tormenta", en = "Stormpeak" } },
 }
--- pos = trabalho (de dia) · seat = lugar em volta da fogueira da vila (começo da noite) · home = porta de casa (até o sol nascer)
+-- pos = trabalho (de dia) · seat = lugar em volta da fogueira da vila (começo da noite), fora da roda de quem descansa · home = porta de casa (até o sol nascer)
 W.Npcs = {
-	mara = { pos = Vector3.new(-40, 0, 34), seat = Vector3.new(6, 0, 28), home = Vector3.new(-31, 0, 10), name = "Mara", role = { pt = "Pescadora", en = "Fisher" } },
-	tito = { pos = Vector3.new(52, 0, 46), seat = Vector3.new(-6, 0, 28), home = Vector3.new(28.9, 0, 38.4), name = "Tito", role = { pt = "Menino do Vento", en = "Wind Boy" } },
-	brasa = { pos = Vector3.new(24, 0, -8), seat = Vector3.new(1, 0, 33), home = Vector3.new(30.1, 0, -20.7), name = "Dona Brasa", role = { pt = "Ferreira e Comerciante", en = "Smith & Merchant" } },
+	mara = { pos = Vector3.new(-40, 0, 34), seat = Vector3.new(9.6, 0, 25), home = Vector3.new(-31, 0, 10), name = "Mara", role = { pt = "Pescadora", en = "Fisher" } },
+	tito = { pos = Vector3.new(52, 0, 46), seat = Vector3.new(-9.6, 0, 25), home = Vector3.new(28.9, 0, 38.4), name = "Tito", role = { pt = "Menino do Vento", en = "Wind Boy" } },
+	brasa = { pos = Vector3.new(24, 0, -8), seat = Vector3.new(0, 0, 16.8), home = Vector3.new(30.1, 0, -20.7), name = "Dona Brasa", role = { pt = "Ferreira e Comerciante", en = "Smith & Merchant" } },
 }
 -- Zonas de criaturas. Elemento do habitat bate com as criaturas de cada zona. "top" = até que nível a área acompanha o jogador.
 -- species = de dia · night = de noite · storm = na tempestade (vale mais que a noite). O número é o peso no sorteio.

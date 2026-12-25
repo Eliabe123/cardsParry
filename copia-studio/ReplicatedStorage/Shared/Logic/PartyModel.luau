@@ -5,6 +5,7 @@ local M = {}
 M.MAX = 4
 M.INVITE_SECONDS = 60
 M.REFUSE_SECONDS = 60 -- quem recusou não recebe outro convite da MESMA pessoa por este tempo
+M.MISSED_SECONDS = 20 -- não respondeu a tempo: por este tempo a vez é de outra pessoa convidar
 export type Invite = { from: any, at: number }
 export type Model = { parties: { [number]: { leader: any, members: { any } } }, of: { [any]: number }, invites: { [any]: Invite }, refused: { [any]: { [any]: number } }, nextId: number }
 function M.new(): Model return { parties = {}, of = {}, invites = {}, refused = {}, nextId = 1 } end
@@ -46,20 +47,22 @@ function M.accept(m: Model, who: any, now: number): (boolean, number?, string?)
 	m.of[who] = id
 	return true, id, nil
 end
+local function refuse(m: Model, who: any, from: any, now: number)
+	m.refused[who] = m.refused[who] or {}
+	m.refused[who][from] = now
+end
 -- Recusar libera um novo convite de outra pessoa. Devolve quem tinha convidado.
 function M.decline(m: Model, who: any, now: number?): any
 	local inv = m.invites[who]
 	m.invites[who] = nil
-	if inv and now then
-		m.refused[who] = m.refused[who] or {}
-		m.refused[who][inv.from] = now
-	end
+	if inv and now then refuse(m, who, inv.from, now) end
 	return inv and inv.from
 end
--- O convite passou da hora sem resposta? Só tira se ainda for o mesmo.
+-- O convite passou da hora sem resposta? Só tira se ainda for o mesmo. Quem insiste espera um pouco, para não ocupar a vez dos outros.
 function M.expire(m: Model, who: any, inv: Invite): boolean
 	if m.invites[who] ~= inv then return false end
 	m.invites[who] = nil
+	refuse(m, who, inv.from, inv.at + M.INVITE_SECONDS + M.MISSED_SECONDS - M.REFUSE_SECONDS)
 	return true
 end
 -- Sair do jogo apaga os convites que a pessoa fez e recebeu

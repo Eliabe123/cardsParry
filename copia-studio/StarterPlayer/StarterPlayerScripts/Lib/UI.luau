@@ -62,7 +62,7 @@ local function refit(o: any)
 		local free = o.AutomaticSize == Enum.AutomaticSize.Y or o.AutomaticSize == Enum.AutomaticSize.XY
 		for size = math.floor(e.base * k + 0.5), math.ceil(e.base), -1 do
 			local need = TextService:GetTextSize(o.Text, size, o.Font, Vector2.new(if o.TextWrapped and not auto then box.X else 10000, 10000))
-			if (auto or need.X <= box.X + 1) and (free or need.Y <= box.Y + 2) then best = math.max(e.base, size) break end
+			if (auto or need.X <= box.X) and (free or need.Y <= box.Y + 2) then best = math.max(e.base, size) break end
 		end
 	end
 	e.set = best
@@ -191,8 +191,8 @@ function UI.off(b: TextButton, off: boolean)
 	end
 	if v then v.Visible = off end
 end
--- ícone + palavra no botão. side: "top" (ícone em cima), "left" (na ponta) ou "mid" (os dois juntos no meio). A palavra acompanha b.Text.
-function UI.cap(b: TextButton, icon: string, side: string, size: number): TextLabel
+-- ícone + palavra no botão. side: "top" (ícone em cima), "left" (na ponta) ou "mid" (os dois juntos no meio). A palavra acompanha b.Text. pad: folga na ponta direita do "left".
+function UI.cap(b: TextButton, icon: string, side: string, size: number, pad: number?): TextLabel
 	local Icons = require(script.Parent.Icons)
 	b.TextTransparency = 1
 	local own = b:GetAttribute("TextOwn") == true
@@ -218,8 +218,8 @@ function UI.cap(b: TextButton, icon: string, side: string, size: number): TextLa
 		fit()
 		b:GetPropertyChangedSignal("Text"):Connect(fit)
 	else
-		Icons.put(b, icon, size, UDim2.new(0, 9, 0.5, -size / 2 - 1), 2)
-		l = UI.label(b, b.Text, { Size = UDim2.new(1, -size - 18, 1, -4), Position = UDim2.fromOffset(size + 14, 0), Font = b.Font, TextSize = ts, ZIndex = 3, Own = own })
+		Icons.put(b, icon, size, UDim2.new(0, 7, 0.5, -size / 2 - 1), 2)
+		l = UI.label(b, b.Text, { Size = UDim2.new(1, -size - 16 - (pad or 0), 1, -4), Position = UDim2.fromOffset(size + 12, 0), Font = b.Font, TextSize = ts, ZIndex = 3, Own = own })
 	end
 	b:GetPropertyChangedSignal("Text"):Connect(function() l.Text = b.Text end)
 	b:GetPropertyChangedSignal("TextColor3"):Connect(function() l.TextColor3 = b.TextColor3 end)
@@ -277,6 +277,7 @@ function UI.tween(inst: Instance, t: number, props: { [string]: any }, style: En
 end
 -- Aviso rápido no topo. Vários avisos se empilham (até 3); o mesmo texto não repete.
 local toastGui: ScreenGui? = nil
+local TOAST_W = 300
 local toasts: { { f: Frame, h: number, text: string } } = {}
 -- em tela estreita os botões do Roblox invadem o centro: o aviso anda para a direita o quanto precisar
 local function toastShift(): number
@@ -284,12 +285,12 @@ local function toastShift(): number
 	if not g then return 0 end
 	local sc = g:FindFirstChildOfClass("UIScale")
 	local wide = workspace.CurrentCamera.ViewportSize.X / (if sc then sc.Scale else 1)
-	return math.clamp((UI.topbar(g)) + 6 - (wide / 2 - 160), 0, math.max(0, wide / 2 - 166))
+	return math.clamp(math.max(UI.topbar(g) + 6, 208) - (wide / 2 - TOAST_W / 2), 0, math.max(0, wide / 2 - TOAST_W / 2 - 6)) -- 208: o painel do mapa acaba antes
 end
 local function placeToasts()
 	local y = 10
 	for _, t in toasts do
-		UI.tween(t.f, 0.2, { Position = UDim2.new(0.5, -160 + toastShift(), 0, y) }, Enum.EasingStyle.Back)
+		UI.tween(t.f, 0.2, { Position = UDim2.new(0.5, -TOAST_W / 2 + toastShift(), 0, y) }, Enum.EasingStyle.Back)
 		y += t.h + 6
 	end
 end
@@ -298,18 +299,19 @@ local function closeToast(t: any)
 	if not i then return end
 	table.remove(toasts, i)
 	placeToasts()
-	UI.tween(t.f, 0.2, { Position = UDim2.new(0.5, -160 + toastShift(), 0, -t.h - 20) }).Completed:Once(function() t.f:Destroy() end)
+	UI.tween(t.f, 0.2, { Position = UDim2.new(0.5, -TOAST_W / 2 + toastShift(), 0, -t.h - 20) }).Completed:Once(function() t.f:Destroy() end)
 end
 function UI.toast(text: string, color: Color3?, secs: number?)
 	if not toastGui or not toastGui.Parent then toastGui = UI.gui("Toasts", 100) UI.scaleToFit(toastGui, 820, 400) table.clear(toasts) end
 	local g = toastGui :: ScreenGui
 	for _, t in toasts do if t.text == text then return end end
 	while #toasts >= 3 do closeToast(toasts[1]) end
-	-- altura pelo número de linhas (cabem uns 38 caracteres por linha)
-	local lines = 0
-	for _, l in string.split(text, "\n") do lines += math.max(1, math.ceil((utf8.len(l) or #l) / 38)) end
-	local h = 18 + lines * 18
-	local f = UI.panel(g, { Size = UDim2.fromOffset(320, h), Position = UDim2.new(0.5, -160 + toastShift(), 0, -h - 20), BackgroundColor3 = T.panel })
+	-- a altura é a do texto, já com a letra que a pessoa escolheu
+	local size = math.floor(15 * UI.textK(g) + 0.5)
+	local tall = TextService:GetTextSize(text, size, T.fontBold, Vector2.new(TOAST_W - 16, 1000)).Y
+	local lines = math.max(1, math.floor(tall / size + 0.5))
+	local h = tall + 20
+	local f = UI.panel(g, { Size = UDim2.fromOffset(TOAST_W, h), Position = UDim2.new(0.5, -TOAST_W / 2 + toastShift(), 0, -h - 20), BackgroundColor3 = T.panel })
 	UI.tint(f, color or T.accent)
 	UI.label(f, text, { Size = UDim2.new(1, -16, 1, 0), Position = UDim2.fromOffset(8, 0), TextXAlignment = Enum.TextXAlignment.Center, Font = T.fontBold, TextSize = 15 })
 	local t = { f = f, h = h, text = text }

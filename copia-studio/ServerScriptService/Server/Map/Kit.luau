@@ -161,7 +161,7 @@ function K.lamp(parent: Instance, pos: Vector3, to: Vector3, tall: boolean?)
 	if tall then box(m, cf * CFrame.new(0, 9.6, 0), 0.45, 4.6, 0.45, C.woodDark) box(m, cf * CFrame.new(0, 12, 0), 0.8, 0.5, 0.8, C.gold) end
 	box(m, cf * CFrame.new(0, 7, 1.6), 1.3, 0.3, 1.3, C.iron)
 	local g = box(m, cf * CFrame.new(0, 6.3, 1.6), 0.9, 1.1, 0.9, C.warm, { tag = "NightLight", name = "Glow" })
-	K.light(g, rgb(255, 190, 110), 20, 1.3)
+	K.light(g, rgb(255, 190, 110), 17, 0.65)
 	box(m, cf * CFrame.new(0, 5.7, 1.6), 1.1, 0.2, 1.1, C.iron)
 end
 function K.barrel(parent: Instance, pos: Vector3, yaw: number?)
@@ -216,7 +216,7 @@ end
 function K.window(m: Instance, cf: CFrame, flower: boolean?, lit: boolean?)
 	box(m, cf, 3, 3.2, 0.35, C.woodDark)
 	local g = box(m, cf * CFrame.new(0, 0, 0.12), 2.3, 2.5, 0.35, rgb(142, 190, 214), { tag = "NightLight", name = "Glass" })
-	if lit then K.light(g, rgb(255, 190, 110), 15, 0.9) end
+	if lit then K.light(g, rgb(255, 190, 110), 15, 0.45) end
 	box(m, cf * CFrame.new(0, 0, 0.26), 0.25, 2.5, 0.25, C.woodDark)
 	box(m, cf * CFrame.new(0, 0.1, 0.26), 2.3, 0.25, 0.25, C.woodDark)
 	for _, s in { -1, 1 } do box(m, cf * CFrame.new(s * 2.05, 0, 0.1), 1, 3, 0.3, C.wood) end

@@ -27,6 +27,7 @@ S.Passes = {
 } :: { Pass }
 local byKey: { [string]: Pass } = {}
 for _, p in S.Passes do byKey[p.key] = p end
+local RECHECK = 300
 local owns: { [Player]: { [string]: boolean } } = {}
 
 local function live(p: Pass): boolean return p.id ~= 0 and Flags.isOn("Shop") and Flags.isOn(p.flag) end
@@ -47,14 +48,15 @@ local function apply(pl: Player)
 	end
 end
 -- Pergunta ao Roblox quais passes a pessoa tem. Só dos que estão valendo; se a consulta falhar, tenta de novo (quem pagou não pode ficar sem).
-local function checkOwnership(pl: Player)
+-- bought: passe cuja janela acabou de dizer "comprou". O aviso da janela não basta: insiste até o Roblox confirmar que a pessoa é dona.
+local function checkOwnership(pl: Player, bought: string?)
 	owns[pl] = owns[pl] or {}
 	for _, p in S.Passes do
-		if live(p) and not owns[pl][p.key] then
-			for attempt = 1, 4 do
+		if live(p) and (bought == nil or bought == p.key) then
+			for attempt = 1, if bought then 8 else 4 do
 				local ok, has = pcall(function() return MarketplaceService:UserOwnsGamePassAsync(pl.UserId, p.id) end)
 				if not owns[pl] then return end -- saiu enquanto esperava
-				if ok then owns[pl][p.key] = has == true break end
+				if ok and (has or not bought) then owns[pl][p.key] = has == true break end
 				task.wait(attempt * 2)
 			end
 			-- já deixa respondido se a pessoa pode usar sorte paga: a luta não pode parar para perguntar
@@ -82,19 +84,25 @@ function S.visible(pl: Player): { Pass }
 	for _, p in S.Passes do if live(p) and not (p.random and Compliance.paidRandomRestricted(pl)) then table.insert(out, p) end end
 	return out
 end
--- As chances em número, da mesma conta do sorteio (Drops.chance): sem o dobro e com ele, por Rank (D a SS)
+-- As chances em número, da mesma conta do sorteio (Drops.chance): sem o dobro e com ele, por Rank (D a SS).
+-- É no máximo um prêmio por luta, na ordem de Drops.Kinds: a relíquia só é sorteada quando a carta não caiu, e a chance mostrada já desconta isso.
+-- "none" = nenhum prêmio raro. As linhas de um mesmo inimigo somam 100%.
 function S.rates(): { { tier: string, kind: string, base: { number }, double: { number } } }
 	local out = {}
 	for _, tier in { "mob", "elite", "boss" } do
+		local none = { tier = tier, kind = "none", base = {}, double = {} }
+		for rank in B.Drops.RankMult do none.base[rank], none.double[rank] = 1, 1 end
 		for _, kind in Drops.Kinds do
 			local base, double = {}, {}
 			for rank = 1, #B.Drops.RankMult do
 				local one = Drops.chance(tier, kind, rank, 1)
 				local _, two = Drops.chance(tier, kind, rank, 2)
-				table.insert(base, one) table.insert(double, two)
+				base[rank], double[rank] = none.base[rank] * one, none.double[rank] * two
+				none.base[rank] -= base[rank] none.double[rank] -= double[rank]
 			end
 			if base[1] > 0 then table.insert(out, { tier = tier, kind = kind, base = base, double = double }) end
 		end
+		table.insert(out, none)
 	end
 	return out
 end
@@ -107,12 +115,13 @@ function S.start()
 	Players.PlayerRemoving:Connect(function(pl) owns[pl] = nil end)
 	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(pl, id, purchased)
 		if not purchased or not owns[pl] then return end
-		for _, p in S.Passes do
-			if p.id == id and p.id ~= 0 then
-				owns[pl][p.key] = true
-				if p.random then task.spawn(Compliance.paidRandomRestricted, pl) end
-				apply(pl)
-			end
+		for _, p in S.Passes do if p.id == id and p.id ~= 0 then task.spawn(checkOwnership, pl, p.key) end end
+	end)
+	-- teste grátis de passe acaba sem aviso: a pergunta se repete com o jogo no ar
+	task.spawn(function()
+		while true do
+			task.wait(RECHECK)
+			for pl in owns do task.spawn(checkOwnership, pl) end
 		end
 	end)
 	-- ligar ou desligar uma chave com o jogo no ar: vale na hora para quem já está jogando

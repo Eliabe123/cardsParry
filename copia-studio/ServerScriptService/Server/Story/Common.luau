@@ -10,7 +10,10 @@ local W = require(Shared.Configs.World)
 local Core = script.Parent.Parent.Core
 local Router = require(Core.NetworkRouter)
 local Data = require(Core.DataService)
+local Registry = require(Core.Registry)
 local C = {}
+-- ouro de contrato: o passe Ganhos 2x vale aqui também, e a tela mostra o mesmo número que entra
+local function gold(pl: Player, n: number): number return n * (if Registry.ShopService then Registry.ShopService.gainsMult(pl) else 1) end
 
 -- texto { pt, en } no idioma da pessoa
 function C.text(t: any, pl: Player): string
@@ -52,7 +55,7 @@ function C.give(pl: Player, r: any, origin: string, from: any?): number?
 	local slot = Data.slot(pl)
 	if not slot then return nil end
 	local instead: number? = nil
-	if r.gold then Data.gold(pl, r.gold, origin) end
+	if r.gold then Data.gold(pl, gold(pl, r.gold), origin) end
 	if r.seals then slot.seals += r.seals end
 	if r.relic and not Data.giveGear(pl, "relic", r.relic, origin) then
 		instead = B.Economy.Prices.relic
@@ -80,7 +83,7 @@ end
 -- "+160 de ouro · +2 Selos", para a tela dizer o que chegou
 function C.prize(pl: Player, r: any, extraSeals: number?): string
 	local parts = {}
-	if r.gold then table.insert(parts, C.text({ pt = ("+%d de ouro"):format(r.gold), en = ("+%d gold"):format(r.gold) }, pl)) end
+	if r.gold then local g = gold(pl, r.gold) table.insert(parts, C.text({ pt = ("+%d de ouro"):format(g), en = ("+%d gold"):format(g) }, pl)) end
 	local seals = (r.seals or 0) + (extraSeals or 0)
 	if seals > 0 then table.insert(parts, C.text({ pt = ("+%d Selo%s"):format(seals, if seals > 1 then "s" else ""), en = ("+%d Seal%s"):format(seals, if seals > 1 then "s" else "") }, pl)) end
 	return table.concat(parts, "  ·  ")

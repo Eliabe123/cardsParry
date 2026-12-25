@@ -222,12 +222,12 @@ local function makeCreature(zone: any, speciesId: string, boss: string?, forced:
 		if not mine then Router.send("WorldNotice", pl, { text = { pt = "Esta criatura faz parte do contrato de outra pessoa.", en = "This creature belongs to someone else's contract." } }) return end
 		if mine.engaged or mine.leaving then return end
 		if boss then
-			-- chefes pedem nível e o chefe anterior vencido
+			-- chefes pedem nível e o Chefe anterior vencido
 			local slot = Data.slot(pl)
 			if not slot then return end
 			local ok, why = Enemies.canFace(boss, slot.trainer.level, slot.stats.bossWins)
 			if not ok then
-				Router.send("WorldNotice", pl, { text = if why == "level" then { pt = ("Este chefe pede nível %d."):format(Enemies.Bosses[boss].needLevel), en = ("This boss needs level %d."):format(Enemies.Bosses[boss].needLevel) } else { pt = "Vença o chefe anterior primeiro.", en = "Beat the previous boss first." } })
+				Router.send("WorldNotice", pl, { text = if why == "level" then { pt = ("Este Chefe pede nível %d."):format(Enemies.Bosses[boss].needLevel), en = ("This Boss needs level %d."):format(Enemies.Bosses[boss].needLevel) } else { pt = "Vença o Chefe anterior primeiro.", en = "Beat the previous Boss first." } })
 				return
 			end
 		end
@@ -280,18 +280,18 @@ startEncounter = function(players: { Player }, c: any, first: boolean): boolean
 		c.part:SetAttribute("Engaged", true)
 	end
 	spec.onEnd = function(result: string, battle: any)
-		for _, pl in players do
-			if pl.Parent then
-				safeUntil[pl] = os.clock() + READ_SECONDS
-				reading[pl] = { from = os.clock() + 1, pos = nil } -- 1 s: o corpo volta para o mapa antes de marcar o lugar
-			end
+		local crew = {} -- quem terminou a luta, inclusive quem entrou no meio dela
+		for _, p in battle.participants do if not p.gone and p.player.Parent then table.insert(crew, p.player) end end
+		for _, pl in crew do
+			safeUntil[pl] = os.clock() + READ_SECONDS
+			reading[pl] = { from = os.clock() + 1, pos = nil } -- 1 s: o corpo volta para o mapa antes de marcar o lugar
 		end
 		if c.extraOnEnd then
 			local ok, err = pcall(c.extraOnEnd, result, battle)
 			if not ok then warn("[WorldSpawns] fim de contrato: " .. tostring(err)) end
 		end
 		if c.boss then
-			for _, pl in players do if pl.Parent then lost[pl] = if result == "Defeat" then { c = c, at = os.clock() } else nil end end
+			for _, pl in crew do lost[pl] = if result == "Defeat" then { c = c, at = os.clock() } else nil end
 			return
 		end
 		c.engaged = false

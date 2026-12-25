@@ -9,24 +9,24 @@ T.AttrOrder = { "vit", "arm", "mae", "esp", "ref" }
 local list = {
 	{ "casca_grossa", "vit", false, "Casca Grossa", "Thick Hide", "+15% de vida", "+15% health" },
 	{ "segundo_folego", "vit", false, "Segundo Fôlego", "Second Wind", "O Frasco cura 40% a mais", "Flask heals 40% more" },
-	{ "muralha", "vit", false, "Muralha", "Bulwark", "Se a Vanguarda cai, -40% de dano recebido por 2 rodadas", "If the Vanguard falls, -40% damage taken for 2 rounds" },
+	{ "muralha", "vit", false, "Guarda Final", "Last Guard", "Se a carta da frente cai, -40% de dano recebido por 2 turnos", "If your front card falls, -40% damage taken for 2 turns" },
 	{ "mao_amiga", "vit", true, "Mão Amiga", "Helping Hand", "Quem você levanta volta com 60% da vida. Sozinho: a carta que entra no lugar da caída traz +2 AP", "Revived allies return with 60% health. Solo: the replacing card brings +2 AP" },
 	{ "gatilho", "arm", false, "Gatilho", "Hair Trigger", "O 1º tiro da Mira em cada turno causa 60% a mais", "Your first Aim shot each turn deals 60% more" },
 	{ "olho_clinico", "arm", false, "Olho Clínico", "Keen Eye", "Seus tiros da Mira tiram 50% mais Postura", "Your Aim shots deal 50% more Posture" },
 	{ "abertura", "arm", false, "Abertura", "Opening", "Toda luta começa com +2 AP", "Every fight starts with +2 AP" },
 	{ "marcar_alvo", "arm", true, "Marcar Alvo", "Mark Target", "Depois da sua Mira, os golpes de todos causam 20% a mais até o próximo turno", "After your Aim, everyone's hits deal 20% more until the next turn" },
-	{ "faisca", "mae", false, "Faísca", "Spark", "Estados duram 1 rodada a mais, e alvo com estado leva 10% a mais de você", "Statuses last 1 more round, and targets with one take 10% more from you" },
+	{ "faisca", "mae", false, "Faísca", "Spark", "Estados duram 1 turno a mais, e alvo com estado leva 10% a mais de você", "Statuses last 1 more turn, and targets with one take 10% more from you" },
 	{ "detonar", "mae", false, "Detonar", "Detonate", "Reação causa 25% a mais", "Reactions deal 25% more" },
 	{ "economia", "mae", false, "Economia", "Thrift", "Técnica de 3 AP ou mais custa 1 AP a menos", "Techniques of 3 AP or more cost 1 less AP" },
 	{ "corrente", "mae", true, "Corrente", "Chain", "Reação em Dupla dá +1 AP aos dois. Sozinho: toda reação dá +1 AP", "Paired reactions give both +1 AP. Solo: every reaction gives +1 AP" },
 	{ "laco_forte", "esp", false, "Laço Forte", "Strong Bond", "Bônus de sinergia 50% maior", "Synergy bonus 50% larger" },
 	{ "rodizio", "esp", false, "Rodízio", "Rotation", "1 vez por turno, trocar de carta não encerra o turno", "Once per turn, swapping cards doesn't end the turn" },
-	{ "banquete", "esp", false, "Banquete", "Feast", "Comida da fogueira dura o dobro e rende mais", "Campfire meals last twice as long and do more" },
+	{ "banquete", "esp", false, "Mesa Farta", "Full Table", "Comida da fogueira dura o dobro e rende mais", "Campfire meals last twice as long and do more" },
 	{ "inspirar", "esp", true, "Inspirar", "Inspire", "Seu Overdrive enche 25 da barra dos aliados. Sozinho: enche 25 da sua", "Your Overdrive fills 25 of allies' gauge. Solo: fills 25 of yours" },
 	{ "contragolpe", "ref", false, "Contragolpe", "Riposte", "Contra-Ataque 35% mais forte", "Counter-Attack 35% stronger" },
 	{ "passo_leve", "ref", false, "Passo Leve", "Light Step", "Esquiva Perfeita tira o triplo de Postura", "Perfect Dodge deals triple Posture" },
 	{ "calma", "ref", false, "Calma", "Composure", "Errar a Esquiva causa 35% do dano, não 60%", "A failed Dodge deals 35% damage, not 60%" },
-	{ "sincronia", "ref", true, "Sincronia", "Sync", "Contra-Ataque em Grupo +25%. Sozinho: o mesmo contra combos de 3 golpes ou mais", "Group Counter +25%. Solo: same vs combos of 3+ hits" },
+	{ "sincronia", "ref", true, "Em Coro", "In Unison", "Contra-Ataque em Grupo +25%. Sozinho: o mesmo contra combos de 3 golpes ou mais", "Group Counter +25%. Solo: same vs combos of 3+ hits" },
 }
 T.Talents = {} :: { [string]: { id: string, attr: string, team: boolean, name: { pt: string, en: string }, desc: { pt: string, en: string } } }
 T.Order = {}

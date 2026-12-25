@@ -81,7 +81,7 @@ function R.show(gui: Instance, info: Info, done: () -> ()): Frame
 		bar.fill.BackgroundColor3 = ({ T.dim, T.good, T.parry, T.trap, Color3.fromRGB(255, 215, 90) })[tier]
 		if target >= 85 then Sfx.play("good") blink(0.25) end
 		-- o que este Sync vale, em uma linha
-		local line = ({ two("Funda cartas iguais para subir o Sync.", "Fuse equal cards to raise Sync."), two("Libera o Ramo A do Focus.", "Unlocks Focus Branch A."), two("Libera os Ramos A e B do Focus.", "Unlocks Focus Branches A and B."), two("Libera o Ápice do Focus!", "Unlocks the Focus Apex!"), two("Sync perfeito. Ápice Dourado!", "Perfect Sync. Golden Apex!") })[tier]
+		local line = ({ two("Sync é o laço entre vocês. Repetidas aumentam.", "Sync is your bond. Duplicates raise it."), two("Bom laço! Ela aprende até o Ramo A do Focus.", "Good bond! It can learn up to Focus Branch A."), two("Laço forte! Ela aprende os Ramos A e B do Focus.", "Strong bond! It can learn Focus Branches A and B."), two("Laço raro! Ela chega ao Ápice do Focus.", "Rare bond! It can reach the Focus Apex."), two("Sync perfeito. Ápice Dourado!", "Perfect Sync. Golden Apex!") })[tier]
 		if info.shiny then line = two("BRILHANTE!  ", "SHINY!  ") .. line end
 		UI.label(f, line, { Size = UDim2.new(1, 0, 0, 22), Position = UDim2.new(0, 0, 0.42, H / 2 + 12), TextXAlignment = Enum.TextXAlignment.Center, TextSize = 15, ZIndex = 63 })
 		UI.button(f, Text.get("continue"), function() Sfx.play("close") UI.leave(f, 16) f:Destroy() done() end, { Size = UDim2.fromOffset(160, 44), Position = UDim2.new(0.5, -80, 1, -54), ZIndex = 64 })

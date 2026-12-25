@@ -25,8 +25,8 @@ S.Npcs = {
 		quests = {
 			{ need = { kind = "bring", element = "Water" },
 				task = { pt = "Leve uma carta de Água no deck até a Mara", en = "Bring a Water card in your deck to Mara" },
-				ask = { pt = "Faz tempo que não vejo um peixe de perto. Traz uma carta de Água no seu deck? Só quero olhar.", en = "It's been a while since I saw a fish up close. Bring a Water card in your deck? I just want to look." },
-				wait = { pt = "Sem carta de Água ainda? Eu espero. Sou boa nisso.", en = "No Water card yet? I'll wait. I'm good at that." },
+				ask = { pt = "Faz tempo que não vejo um peixe de perto. Traz uma carta de Água no seu deck? Aqui na lagoa tem Gotinha. Só quero olhar.", en = "It's been a while since I saw a fish up close. Bring a Water card in your deck? There are Droplets here in the pond. I just want to look." },
+				wait = { pt = "Sem carta de Água ainda? As Gotinhas moram aqui. Eu espero. Sou boa nisso.", en = "No Water card yet? Droplets live right here. I'll wait. I'm good at that." },
 				title = { pt = "A outra vara", en = "The Other Rod" },
 				scene = {
 					{ cam = "both", pt = "A carta escapa da sua mão e dá uma volta em Mara, bem devagar.", en = "The card slips from your hand and circles Mara, very slowly." },
@@ -99,7 +99,7 @@ S.Npcs = {
 				ask = { pt = "De noite o vento fala lá em cima, perto do moinho. Eu não posso sair de noite. Escuta por mim?", en = "At night the wind talks up there, by the mill. I'm not allowed out at night. Listen for me?" },
 				wait = { pt = "Tem que ser de noite, tá? E lá em cima! De dia o vento tem vergonha.", en = "It has to be at night, okay? And up top! By day the wind gets shy." },
 				got = { pt = "O vento passa pelo moinho e diz um nome, baixinho. Tito vai querer saber qual.", en = "The wind slips past the mill and whispers a name. Tito will want to know which." },
-				title = { pt = "O nome que o vento disse", en = "The Name in the Wind" },
+				title = { pt = "O nome no vento", en = "Name in the Wind" },
 				scene = {
 					{ who = "npc", cam = "both", pt = "E aí? O que ele disse? Fala devagar que eu escrevo.", en = "So? What did it say? Slowly, I'm writing." },
 					{ cam = "npc", pt = "Você repete o nome. O lápis de Tito para no meio.", en = "You repeat the name. Tito's pencil stops halfway." },
@@ -184,6 +184,7 @@ S.FriendLevels = { 2, 4, 7 } -- pontos que quem chegou ao nível 1, 2 e 3 já te
 -- Cada contrato: investigar (pistas) → preparar (conversa) → decidir (3 finais) → consequência.
 -- Contrato novo é só dados: uma entrada aqui e o id em S.Order. O morador oferece o primeiro que ainda não acabou.
 -- attr = atributo do d20 (os Talentos dele somam). past, numa pista ou na fala "ready" = a mesma linha contada por quem tem aquele passado.
+-- go = o que o narrador diz a quem acabou de aceitar: onde procurar (sem ela, Narrator.accept).
 -- nat1 e nat20 = a cena de quem tira 1 ou 20 (seals = Selos a mais no 20). mark = onde fica a marca no mapa, para contrato sem marca própria.
 -- laterAt = a consequência tardia: longe dali, "after" segundos depois. A fala é a "later" do final escolhido ou, sem ela, a do contrato.
 S.Contracts = {
@@ -191,6 +192,7 @@ S.Contracts = {
 		npc = "mara", level = 1, attr = "esp", card = "chispa", target = { species = "maresia", level = 3, elite = "Thirsty" }, site = Vector3.new(-48, 0, 52),
 		title = { pt = "O Eco da Lagoa", en = "The Pond's Echo" },
 		intro = { pt = "Tem algo no fundo da lagoa. De noite ele chama, e a voz parece a minha. Descobre o que é?", en = "Something lives in the pond. At night it calls, and the voice sounds like mine. Find out what it is?" },
+		go = { pt = "Três pistas: na margem, nas redes e no cais. A seta mostra a mais perto.", en = "Three clues: the shore, the nets and the dock. The arrow points to the nearest." },
 		search = { pt = "Achou alguma coisa? Olhe na margem, nas redes e no cais.", en = "Found anything? Check the shore, the nets and the dock." },
 		ready = { pt = "Então era isso o tempo todo... E agora? Eu confio em você.", en = "So that was it all along... What now? I trust you.", past = {
 			pescador = { pt = "Quem pesca sabe a hora de soltar o peixe. E agora? Eu confio em você.", en = "A fisher knows when to let the fish go. What now? I trust you." },
@@ -231,6 +233,7 @@ S.Contracts = {
 		npc = "tito", level = 3, attr = "ref", card = "redemunho", target = { species = "zunido", level = 4, elite = "Swift" }, site = Vector3.new(70, 0, 20),
 		title = { pt = "A Voz do Vento", en = "The Wind's Voice" },
 		intro = { pt = "O vento fica repetindo um nome lá no morro! Ninguém acredita em mim. Você acredita, né?", en = "The wind keeps repeating a name up on the hill! Nobody believes me. You do, right?" },
+		go = { pt = "Três pistas no Morro do Vento: uma pena, umas garras e um sino.", en = "Three clues on Windy Hill: a feather, some claw marks and a bell." },
 		search = { pt = "Já olhou no morro? Procura pena, garra, sino... essas coisas de mistério!", en = "Did you check the hill? Look for feathers, claws, bells... mystery stuff!" },
 		ready = { pt = "Caramba. Ele só queria companhia. E agora, o que a gente faz?", en = "Whoa. It just wanted company. So what do we do now?", past = {
 			cacador = { pt = "Ele só queria companhia! Você, que entende de bicho, me diz: o que a gente faz?", en = "It just wanted company! You know about creatures, so tell me: what do we do?" },
@@ -272,6 +275,7 @@ S.Contracts = {
 		npc = "brasa", level = 5, attr = "mae", card = "lume", target = { species = "forjao", level = 5, elite = "Armored" }, site = Vector3.new(-30, 0, -115),
 		title = { pt = "A Forja Fria", en = "The Cold Forge" },
 		intro = { pt = "A forja das ruínas apagou. Séculos acesa, e apagou. Vá lá e me diga por quê. Leve um casaco.", en = "The ruins' forge went out. Centuries alight, and it went out. Go and tell me why. Take a coat." },
+		go = { pt = "Três pistas nas Ruínas da Forja: cinza, papel e metal.", en = "Three clues in the Forge Ruins: ash, paper and metal." },
 		search = { pt = "E a forja? Cinza, papel e metal não mentem. Olhe direito.", en = "And the forge? Ash, paper and metal don't lie. Look closely." },
 		ready = { pt = "Hm. Um guardião sem ninguém para lembrar dele. Decida você. Eu aceito.", en = "Hm. A guardian with nobody to remember it. You decide. I'll accept it.", past = {
 			ferreiro = { pt = "Colega de ofício. Você sabe o que é guardar um fogo sem companhia. Decida. Eu aceito.", en = "You know the trade. You know what it is to tend a fire alone. Decide. I'll accept it." },
@@ -313,7 +317,7 @@ S.Contracts = {
 }
 S.Order = { "lagoa", "vento", "ruina" }
 S.Cutscenes = {
-	boss1 = { { pt = "Nas ruínas, uma forja que não esfria há séculos.", en = "In the ruins, a forge that has not cooled in centuries." }, { pt = "O Forjão Ancião guarda o que o fogo ainda lembra.", en = "The Elder Forgehorn guards what the fire still remembers." } },
+	boss1 = { { pt = "Nas ruínas, um calor que não passa há séculos.", en = "In the ruins, a heat that has not faded in centuries." }, { pt = "O Forjão Ancião guarda o que o fogo ainda lembra.", en = "The Elder Forgehorn guards what the fire still remembers." } },
 	boss2 = { { pt = "A toca é funda. Quem entra raramente se lembra de sair.", en = "The burrow is deep. Few who enter remember leaving." }, { pt = "Algo antigo dorme sobre os nomes esquecidos.", en = "Something ancient sleeps atop the forgotten names." } },
 	boss3 = { { pt = "No pico, o céu inteiro prende a respiração.", en = "On the peak, the whole sky holds its breath." }, { pt = "A Ventania ainda procura a voz que a chamava.", en = "The Stormcrown still searches for the voice that called it." } },
 	turn = { { pt = "O Forjão cai. Em seus olhos, por um instante, você se vê.", en = "The Forgehorn falls. In its eyes, for a moment, you see yourself." }, { pt = "Um Treinador sem memória. Um Eco que alguém invocou.", en = "A Trainer with no memory. An Echo someone summoned." }, { pt = "Talvez por isso eles confiem em você.", en = "Maybe that is why they trust you." } },

@@ -5,7 +5,7 @@ local Enemies = require(script.Parent.Parent.Configs.Enemies)
 local R = {}
 export type Rule = { id: string, name: { pt: string, en: string }, desc: { pt: string, en: string }, noFlask: boolean?, enemyHit: number?, playerHit: number?, extraHits: number?, shield: number?, basicAP: number?, parryAP: number?, reaction: number?, plain: number? }
 R.Rules = {
-	{ id = "semfrasco", name = { pt = "Sem Frasco", en = "No Flask" }, desc = { pt = "O Frasco fica na bolsa. Cada golpe conta.", en = "The Flask stays in the bag. Every hit counts." }, noFlask = true },
+	{ id = "semfrasco", name = { pt = "Sem Frasco", en = "No Flask" }, desc = { pt = "O Frasco fica na bolsa. Em troca, ele bate 20% mais fraco.", en = "The Flask stays in the bag. In return, its hits land 20% softer." }, noFlask = true, enemyHit = 0.80 },
 	{ id = "furia", name = { pt = "Fúria Dupla", en = "Double Fury" }, desc = { pt = "Os golpes dele e os seus batem 25% mais forte.", en = "Its hits and yours land 25% harder." }, enemyHit = 1.25, playerHit = 1.25 },
 	{ id = "compasso", name = { pt = "Compasso Rápido", en = "Fast Tempo" }, desc = { pt = "Todo combo tem um golpe a mais.", en = "Every combo has one more hit." }, extraHits = 1 },
 	{ id = "casca", name = { pt = "Casca Dura", en = "Hard Shell" }, desc = { pt = "Ele começa com um escudo de 25% da vida.", en = "It starts with a shield worth 25% of its health." }, shield = 0.25 },

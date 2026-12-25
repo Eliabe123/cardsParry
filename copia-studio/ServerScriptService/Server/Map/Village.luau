@@ -147,13 +147,14 @@ function V.build(root: Instance)
 		local r = math.rad(a)
 		K.log(root, Vector3.new(math.cos(r) * 8.6, 0, 26 + math.sin(r) * 8.6), -a + 90, 5)
 	end
-	-- postes e varal de bandeirinhas
-	local poles = { Vector3.new(-19, 0, -6), Vector3.new(17, 0, -7), Vector3.new(25, 0, 24), Vector3.new(4, 0, 45), Vector3.new(-23, 0, 33) }
+	-- postes e varal de bandeirinhas: abertos para o sul, que é o lado da câmera de quem está na fogueira
+	local poles = { Vector3.new(-23, 0, 33), Vector3.new(-19, 0, -6), Vector3.new(17, 0, -7), Vector3.new(25, 0, 24) }
 	for i, p in poles do
 		K.lamp(root, p, HEART, true)
-		local q = poles[i % #poles + 1]
-		K.bunting(root, p + Vector3.new(0, 11.6, 0), q + Vector3.new(0, 11.6, 0), 1.7)
+		local q = poles[i + 1]
+		if q then K.bunting(root, p + Vector3.new(0, 11.6, 0), q + Vector3.new(0, 11.6, 0), 1.7) end
 	end
+	K.lamp(root, Vector3.new(22, 0, 45), HEART, true)
 	task.wait()
 	gate(root, Vector3.new(-16.4, 0, -35), Vector3.new(-24, 0, -58), "VILA DO LUME")
 	gate(root, Vector3.new(43, 0, 17.4), Vector3.new(80, 0, 21), "VILA DO LUME")

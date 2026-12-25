@@ -1,6 +1,8 @@
 --!strict
 -- Esquema versionado do save. AccountData nunca é apagado por wipe; SlotData é o personagem.
 local B = require(script.Parent.Parent.Configs.BalanceConfig)
+local Cards = require(script.Parent.Parent.Configs.Cards)
+local Gear = require(script.Parent.Parent.Configs.Gear)
 local S = {}
 S.VERSION = 3
 
@@ -15,7 +17,7 @@ export type SlotData = {
 	trainer: { level: number, xp: number, talents: { string }, talentRolls: { string }, talentOffers: { [string]: { string } }, weapon: string, weaponLevels: { [string]: number }, relics: { string }, relicUse: { [string]: number }, appearance: { body: number, hair: number, outfit: number, skin: number, hairColor: number }, past: string, attrs: { [string]: number } },
 	gold: number, seals: number, gear: { [string]: GearInstance },
 	-- materials = guardado; pouch = na bolsa, ainda sem guardar; pouchRisk = perdeu a última luta: se começar outra coisa sem tentar de novo, a bolsa se perde
-	materials: { [string]: number }, pouch: { [string]: number }, pouchRisk: boolean, look: { title: string?, frame: string? }, cards: { [string]: CardInstance },
+	materials: { [string]: number }, pouch: { [string]: number }, pouchRisk: boolean, look: { title: string?, frame: string? }, cards: { [string]: CardInstance }, parked: { [string]: CardInstance },
 	deck: { string }, vanguard: string?, album: { seen: { [string]: boolean }, weakness: { [string]: boolean }, tracked: string?, captured: { [string]: number }, goals: { [string]: boolean } },
 	-- lastFire = id da última fogueira em que descansou (W.Fires)
 	campfire: { flask: number, lastFire: string?, meal: { id: string, untilTime: number }?, oils: { [string]: number }, feastDay: number?, feastUntil: number? },
@@ -50,7 +52,7 @@ function S.newSlot(id: string, name: string, now: number): SlotData
 	return {
 		id = id, name = name, createdAt = now, mode = "Journey",
 		trainer = { level = 1, xp = 0, talents = {}, talentRolls = {}, talentOffers = {}, weapon = "crossbow", weaponLevels = {}, relics = {}, relicUse = {}, appearance = { body = 1, hair = 1, outfit = 1, skin = 1, hairColor = 1 }, past = "", attrs = {} },
-		gold = B.Economy.StartingGold, seals = B.Capture.StartingSeals, gear = {}, materials = {}, pouch = {}, pouchRisk = false, look = { title = nil, frame = nil }, cards = {},
+		gold = B.Economy.StartingGold, seals = B.Capture.StartingSeals, gear = {}, materials = {}, pouch = {}, pouchRisk = false, look = { title = nil, frame = nil }, cards = {}, parked = {},
 		deck = {}, vanguard = nil, album = { seen = {}, weakness = {}, tracked = nil, captured = {}, goals = {} },
 		campfire = { flask = B.Combat.FlaskCharges, lastFire = nil, meal = nil, oils = {}, feastDay = nil, feastUntil = nil },
 		contracts = {}, road = { seen = {}, last = 0 }, novelty = {}, friendship = {}, activeBattle = nil, pendingTrades = {},
@@ -59,35 +61,30 @@ function S.newSlot(id: string, name: string, now: number): SlotData
 	}
 end
 
+-- listas com chave (id -> valor)
+local function only(t: any, kind: string)
+	for k, v in t do if type(k) ~= "string" or type(v) ~= kind then t[k] = nil elseif kind == "number" then t[k] = math.clamp(v :: any, 0, 1e12) end end
+end
+local function tab(x: any): any return if type(x) == "table" then x else {} end
 -- Migrações: cada passo leva a versão n para n+1 e nunca apaga dado.
 local migrations: { [number]: (d: any, uuid: () -> string) -> () } = {
-	[1] = function(d) -- v1 -> v2: ActiveBattle e PendingTrades presentes desde sempre; sinal de Álbum e diário
-		for _, slot in d.slots or {} do
-			if slot.activeBattle == nil then slot.activeBattle = false end
-			slot.pendingTrades = slot.pendingTrades or {}
-			slot.album = slot.album or { seen = {}, weakness = {}, captured = {} }
-			slot.album.captured = slot.album.captured or {}
-			slot.daily = slot.daily or { scores = {} }
-			slot.flags = slot.flags or {}
-			slot.stats = slot.stats or { wins = 0, bossWins = {}, parries = 0, playSeconds = 0 }
-		end
-		d.referrals = d.referrals or {}
-		d.redeemed = d.redeemed or {}
-		d.analytics = d.analytics or { sessions = 0, firstJoin = d.createdAt or 0, lastJoin = d.createdAt or 0 }
+	[1] = function(d) -- v1 -> v2: ActiveBattle presente desde sempre (os campos novos quem põe é o fillDefaults)
+		for _, slot in d.slots do if slot.activeBattle == nil then slot.activeBattle = false end end
 	end,
 	[2] = function(d, uuid) -- v2 -> v3: armas e relíquias viram peças com UUID, tremor em 3 níveis, indicação com contas
-		for _, slot in d.slots or {} do
+		for _, slot in d.slots do
 			if type(slot.gear) ~= "table" then
 				slot.gear = { [uuid()] = { id = "crossbow", kind = "weapon", obtainedAt = slot.createdAt or 0, origin = "starter" } }
-				for flag, on in slot.flags or {} do
+				for flag, on in tab(slot.flags) do
 					local kind, id = nil, nil
+					flag = tostring(flag)
 					if flag:sub(1, 4) == "own_" then kind, id = "weapon", flag:sub(5) elseif flag:sub(1, 6) == "relic_" then kind, id = "relic", flag:sub(7) end
 					if on and kind then slot.gear[uuid()] = { id = id, kind = kind, obtainedAt = slot.createdAt or 0, origin = "antes" } end
 				end
 			end
 			if slot.activeBattle == false then slot.activeBattle = nil end
 		end
-		local st = d.settings or {}
+		local st = tab(d.settings)
 		if st.shake == nil then st.shake = if st.reducedShake then 0.5 else 1 end
 		st.reducedShake = nil
 		d.settings = st
@@ -98,7 +95,12 @@ local migrations: { [number]: (d: any, uuid: () -> string) -> () } = {
 function S.migrate(d: any, uuid: (() -> string)?): any
 	local count = 0
 	local make = uuid or function(): string count += 1 return ("peca-%d-%d"):format(d.createdAt or 0, count) end
-	local v = d.version or 1
+	-- número da versão estragado: refaz os passos, que só completam o que falta
+	local v = if type(d.version) == "number" and d.version >= 1 and d.version % 1 == 0 then d.version else 1
+	d.version = v
+	if type(d.createdAt) ~= "number" then d.createdAt = 0 end
+	d.slots = tab(d.slots)
+	only(d.slots, "table")
 	while v < S.VERSION do
 		local m = migrations[v]
 		if not m then error("sem migração da versão " .. v) end
@@ -126,21 +128,74 @@ function S.copy(v: any): any
 	return out
 end
 
--- Completa campos novos sem apagar nada (rede de segurança além da migração).
+-- Completa o que falta e troca pelo padrão o que veio com o tipo errado: um campo estragado custa só aquele campo, nunca a entrada no jogo.
 local function fill(dst: any, src: any)
 	for k, v in src do
-		if dst[k] == nil then dst[k] = if type(v) == "table" then table.clone(v) else v
-		elseif type(v) == "table" and type(dst[k]) == "table" and next(v) ~= nil and #v == 0 then fill(dst[k], v) end
+		local x = dst[k]
+		if type(x) ~= type(v) then dst[k] = S.copy(v)
+		elseif type(x) == "number" then dst[k] = math.clamp(x, 0, 1e12)
+		elseif type(v) == "table" and next(v) ~= nil and #v == 0 then fill(x, v) end
 	end
 end
+-- campos que podem não existir: só ficam se tiverem o tipo certo
+local function maybe(t: any, kinds: { [string]: string }) for k, kind in kinds do if type(t[k]) ~= kind then t[k] = nil end end end
+-- listas em ordem, só de textos (com keep, só dos que passam), sem buraco
+local function texts(t: any, keep: ((string) -> boolean)?): { string }
+	local out = {}
+	for _, v in t do if type(v) == "string" and (not keep or keep(v)) then table.insert(out, v) end end
+	return out
+end
+local STATES = { none = true, active = true, ready = true, rolling = true, hunt = true, done = true } -- andamento de um contrato
+local CARD = { species = "", sync = B.SyncRate.StarterCard, affinity = 0, fusion = 0, shiny = false, xp = 0, focusPoints = 0, focusNodes = {}, origin = "antes", paidOrigin = false, obtainedAt = 0 }
+
+local function tidySlot(slot: any)
+	local tr, al = slot.trainer, slot.album
+	tr.level = math.clamp(math.floor(tr.level), 1, B.Progression.MaxLevel)
+	tr.talents, tr.talentRolls = texts(tr.talents), texts(tr.talentRolls)
+	tr.relics = texts(tr.relics, function(id) return Gear.Relics[id] ~= nil end)
+	if not Gear.Weapons[tr.weapon] then tr.weapon = "crossbow" end
+	only(tr.talentOffers, "table") for k, l in tr.talentOffers do tr.talentOffers[k] = texts(l) end
+	for _, t in { tr.weaponLevels, tr.relicUse, tr.attrs, slot.materials, slot.pouch, slot.campfire.oils, al.captured, slot.stats.bossWins, slot.stats.bossLosses, slot.daily.scores } do only(t, "number") end
+	for _, t in { slot.flags, slot.novelty, slot.road.seen, al.seen, al.weakness, al.goals } do only(t, "boolean") end
+	for npc, f in slot.friendship do if type(f) == "number" then slot.friendship[npc] = { points = f } end end -- nos primeiros saves a amizade era só um número
+	for _, t in { slot.contracts, slot.friendship, slot.gear, slot.cards, slot.parked } do only(t, "table") end
+	maybe(slot, { vanguard = "string", activeBattle = "table" }) maybe(slot.look, { title = "string", frame = "string" }) maybe(al, { tracked = "string" })
+	maybe(slot.campfire, { lastFire = "string", meal = "table", feastDay = "number", feastUntil = "number" }) maybe(slot.daily, { lastClaim = "number" })
+	local meal = slot.campfire.meal
+	if meal and (type(meal.id) ~= "string" or type(meal.untilTime) ~= "number") then slot.campfire.meal = nil end
+	for k, g in slot.gear do if type(g.id) ~= "string" or type(g.kind) ~= "string" then slot.gear[k] = nil end end
+	for _, c in slot.contracts do
+		if not STATES[c.state] then c.state = "none" end
+		fill(c, { clues = {} }) only(c.clues, "boolean")
+		maybe(c, { choices = "table", ending = "string", doneAt = "number", lateShown = "boolean", outcome = "table" })
+	end
+	for _, f in slot.friendship do
+		fill(f, { points = 0, claimed = 0, lastTalk = 0 }) maybe(f, { talks = "number", quest = "table" })
+		if f.quest then fill(f.quest, { lv = 0, n = 0, base = 0 }) end
+	end
+	-- Carta de espécie que esta versão do jogo não conhece (o dono voltou uma versão): fica guardada à parte e volta sozinha quando a espécie existir.
+	for uuid, c in slot.parked do if Cards.Species[c.species] then slot.cards[uuid] = c slot.parked[uuid] = nil end end
+	for uuid, c in slot.cards do
+		if not Cards.Species[c.species] then slot.parked[uuid] = c slot.cards[uuid] = nil continue end
+		fill(c, CARD) maybe(c, { focus = "table", relic = "string" })
+		c.uuid = uuid
+		c.focusNodes = texts(c.focusNodes)
+		if c.focus then only(c.focus, "string") end
+	end
+	local used: { [string]: boolean } = {}
+	slot.deck = texts(slot.deck, function(uuid) local ok = slot.cards[uuid] ~= nil and not used[uuid] used[uuid] = true return ok end)
+	if #slot.deck == 0 then local first = next(slot.cards) if first then slot.deck = { first } end end
+	if not (slot.vanguard and slot.cards[slot.vanguard]) then slot.vanguard = slot.deck[1] end
+end
 function S.fillDefaults(d: any, uuid: (() -> string)?)
-	fill(d, S.newAccount(d.createdAt or 0))
+	fill(d, S.newAccount(if type(d.createdAt) == "number" then d.createdAt else 0))
+	maybe(d, { lastSlot = "string" }) maybe(d.referrals, { by = "number" }) maybe(d.analytics, { parryAudit = "table" })
+	for _, t in { d.purchases, d.cosmetics, d.redeemed, d.referrals.given, d.referrals.came, d.analytics.steps } do only(t, "boolean") end
+	only(d.slots, "table")
 	for id, slot in d.slots do
-		fill(slot, S.newSlot(slot.id or id, slot.name or "", slot.createdAt or d.createdAt or 0))
-		-- estes dois mudaram de forma sem mudar de nome
-		if type(slot.campfire.lastFire) ~= "string" then slot.campfire.lastFire = nil end
-		if type(slot.daily.lastClaim) ~= "number" then slot.daily.lastClaim = nil end
-		for k, v in slot.daily.scores do if type(v) ~= "number" then slot.daily.scores[k] = nil end end
+		fill(slot, S.newSlot(id, "", d.createdAt))
+		slot.id = id
+		tidySlot(slot)
 		if uuid then S.gearFromFlags(slot, uuid) end
 	end
 end

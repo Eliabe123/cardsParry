@@ -53,9 +53,9 @@ local function news(r: any, rw: any): { { any } }
 	if rw.learned then table.insert(out, { two(("Você aprendeu %s! Prenda em uma carta, na fogueira."), ("You learned %s! Set it on a card, at the campfire.")):format(Text.pick(Gear.Relics[rw.learned].name)), T.trap }) end
 	if rw.pouchSafe then table.insert(out, { two("Revanche! A bolsa voltou inteira.", "Payback! Your pouch is safe."), T.good }) end
 	if rw.prize then table.insert(out, { two(("1ª vitória do dia: +%d de ouro, +%d Selos"):format(rw.prize.gold, rw.prize.seals), ("First win today: +%d gold, +%d Seals"):format(rw.prize.gold, rw.prize.seals)), T.accent })
-	elseif r.daily then table.insert(out, { two("Memória do Dia: veja o placar na fogueira", "Memory of the Day: see the campfire board"), T.text }) end
+	elseif r.daily then table.insert(out, { two("Memória do Dia: veja o placar na fogueira", "Daily Memory: see the campfire board"), T.text }) end
 	if (rw.streak or 0) > 1 then table.insert(out, { two(("Sequência de %d: criaturas mais bravas, prêmio maior"):format(rw.streak), ("Streak of %d: angrier creatures, bigger prize"):format(rw.streak)), T.text }) end
-	if rw.oilLeft then table.insert(out, { if rw.oilLeft > 0 then two(("Óleo: mais %d luta(s)"):format(rw.oilLeft), ("Oil: %d fight(s) left"):format(rw.oilLeft)) else two("O óleo acabou", "The oil ran out"), T.dim }) end
+	if rw.oilLeft then table.insert(out, { if rw.oilLeft > 0 then two(("Óleo: mais %d %s"):format(rw.oilLeft, if rw.oilLeft == 1 then "luta" else "lutas"), ("Oil: %d %s left"):format(rw.oilLeft, if rw.oilLeft == 1 then "fight" else "fights")) else two("O óleo acabou", "The oil ran out"), T.dim }) end
 	return out
 end
 
@@ -102,7 +102,7 @@ function P.show(gui: Instance, r: any, o: Opts): Frame
 	if win and rw.lesson then
 		say(two("Treino não dá prêmio, mas a mão fica mais rápida.", "Training gives no prize, but your hands get faster."), T.text, 16)
 	elseif win and rw.eligible == false then
-		say(two("Você jogou menos da metade das rodadas.\nSem prêmio desta vez.", "You played less than half of the rounds.\nNo reward this time."), T.text, 16)
+		say(two("Você jogou menos da metade dos turnos.\nSem prêmio desta vez.", "You played less than half of the turns.\nNo reward this time."), T.text, 16)
 	elseif win and rw.xp then
 		local rank: string = rw.rank or r.rank or "D"
 		local medal = UI.frame(f, { Size = UDim2.fromOffset(68, 68), Position = UDim2.fromOffset(PAD, y), BackgroundColor3 = Color3.fromRGB(14, 12, 22), ZIndex = 51 })

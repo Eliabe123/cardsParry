@@ -1,6 +1,7 @@
 --!strict
 -- Fogueira viva: quem está descansando (atributo Resting, escrito pelo servidor) senta na roda, de frente para o fogo,
 -- com a carta da frente do deck ao lado. Todos veem. É só desenho: o corpo de verdade continua onde a pessoa parou.
+-- Quem senta vê a roda inteira, de frente. Fechar o menu não levanta: levanta quem anda, conversa ou entra em luta.
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local Lib = script.Parent.Parent.Lib
@@ -10,14 +11,16 @@ require(Lib.WorldPoses)
 local W = require(RS.Shared.Configs.World)
 local Cards = require(RS.Shared.Configs.Cards)
 local Rules = require(RS.Shared.Logic.WorldRules)
+local Net = require(RS.Shared.NetClient)
 local HD = require(script.Parent.HD2D)
+local WorldCamera = require(script.Parent.WorldCamera)
 local M = {}
--- lugares na roda, em graus: longe dos três onde os moradores sentam de noite (18, 82 e 161)
-local SEATS = { 50, 130, 230, 310, 270, 195, 345, 110 }
-local RING, OUTER = 6.4, 10.4 -- cheia a primeira roda, abre outra atrás
+-- lugares na roda, a partir do fogo (x = direita, z = para a câmera): primeiro os do fundo, depois os da frente, e ninguém
+-- na frente de ninguém. O terceiro número é o lado da criatura. Os moradores, de noite, sentam mais longe (World.Npcs, seat).
+local SEATS = { { -6.4, -4.8, 1 }, { 6.4, -4.8, -1 }, { -4.6, 4.8, -1 }, { 4.6, 4.8, 1 }, { -10.4, -6, -1 }, { 10.4, -6, 1 }, { -11.6, 4.8, -1 }, { 11.6, 4.8, 1 } }
 local REACH = 24 -- o corpo tem de estar perto do fogo
 local SEE = 170 -- da câmera: mais longe que isto não desenha
-type Beast = { front: string, part: Part, an: any }
+type Beast = { front: string, part: Part, an: any, size: number }
 type Camper = { fire: string, seat: number, rig: any, part: Part, an: any, beast: Beast?, unplate: () -> (), app: RBXScriptConnection, at: Vector3 }
 local campers: { [Player]: Camper } = {}
 local folder: Folder
@@ -43,9 +46,9 @@ local function ground(p: Vector3): Vector3
 	return Vector3.new(p.X, if hit and hit.Position.Y < 1.6 then hit.Position.Y else 0.5, p.Z)
 end
 function M.seatAt(fire: string, i: number): Vector3
-	local a = math.rad(SEATS[(i - 1) % #SEATS + 1] + (if i > #SEATS then 20 else 0))
-	local r = if i > #SEATS then OUTER else RING
-	return W.Fires[fire].pos + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
+	local s = SEATS[(i - 1) % #SEATS + 1]
+	local k = 1 + 0.7 * ((i - 1) // #SEATS) -- roda cheia: abre outra atrás
+	return W.Fires[fire].pos + Vector3.new(s[1] * k, 0, s[2] * k)
 end
 local function freeSeat(fire: string): number
 	local used: { [number]: boolean } = {}
@@ -70,15 +73,15 @@ local function setBeast(c: Camper, front: any)
 	local id = want:gsub("%*$", "")
 	local sp = Cards.Species[id]
 	if not sp then return end
-	-- ao lado da pessoa, um pouco para trás: não tapa nem o fogo nem ela
-	local out = Vector3.new(c.at.X - W.Fires[c.fire].pos.X, 0, c.at.Z - W.Fires[c.fire].pos.Z).Unit
-	local pos = ground(c.at + Vector3.new(-out.Z, 0, out.X) * 3.2 + out * 0.8)
+	-- ao lado da pessoa: não tapa nem o fogo nem ninguém
 	local size = sp.size * 1.5
+	local side = SEATS[(c.seat - 1) % #SEATS + 1][3]
+	local pos = ground(c.at + Vector3.new(side * (1.6 + size * 0.36), 0, if c.at.Z < W.Fires[c.fire].pos.Z then -1.2 else 0.4))
 	local part = spotPart(pos + Vector3.new(0, 1.7, 0))
 	local bb, an = Animator.billboard(part, { kind = "creature", species = id, shiny = want ~= id }, size, size * 0.5 - 1.6, true)
 	bb.Parent = part
 	an:play("appear")
-	c.beast = { front = want, part = part, an = an }
+	c.beast = { front = want, part = part, an = an, size = size }
 end
 
 local function sit(p: Player, fire: string, rig: any)
@@ -121,6 +124,38 @@ local function rise(p: Player)
 	if c.rig.bb.Parent then c.rig.bb.Enabled = true end
 end
 
+-- o que tem de caber na tela: o fogo e, de cada um da roda, dos pés ao nome, e a criatura
+local function ring(fire: string): { Vector3 }
+	local pts = {}
+	local cast = {}
+	local function box(p: Vector3, half: number, tall: number)
+		table.insert(pts, p + Vector3.new(-half, 0, 0)) table.insert(pts, p + Vector3.new(half, 0, 0))
+		table.insert(pts, p + Vector3.new(-half, tall, 0)) table.insert(pts, p + Vector3.new(half, tall, 0))
+	end
+	box(W.Fires[fire].pos, 2.5, 5)
+	for _, c in campers do
+		if c.fire ~= fire then continue end
+		box(c.at, 2.2, 7.2)
+		table.insert(cast, c.at + Vector3.new(0, 3, 0))
+		if c.beast then box(c.beast.part.Position - Vector3.new(0, 1.7, 0), c.beast.size / 2, c.beast.size) table.insert(cast, c.beast.part.Position) end
+	end
+	WorldCamera.cast = cast
+	return pts
+end
+-- a câmera de quem está na roda, e a hora de levantar
+local asked = 0
+local function mine()
+	local lp = Players.LocalPlayer
+	local c = campers[lp]
+	if not c then return WorldCamera.leaveCamp() end
+	local busy = lp:GetAttribute("Dialog") or lp:GetAttribute("Cinema") or lp:GetAttribute("Arena")
+	if not lp:GetAttribute("MenuOpen") and (busy or c.rig.humanoid.MoveDirection.Magnitude > 0.1) and os.clock() - asked > 0.5 then
+		asked = os.clock()
+		Net.fire("HubClosed", true)
+	end
+	if not busy and not WorldCamera.filming() then WorldCamera.camp(W.Fires[c.fire].pos, function() return ring(c.fire) end) end
+end
+
 function M.start()
 	folder = Instance.new("Folder") folder.Name = "CampCircle" folder.Parent = workspace
 	Players.PlayerRemoving:Connect(rise)
@@ -151,6 +186,7 @@ function M.start()
 				end
 				if c.beast then c.beast.an:setBase(if asleep then "sleep" else "idle") end
 			end
+			mine()
 		end
 	end)
 end

@@ -15,6 +15,7 @@ local Fx = require(Lib.PixelFx)
 local Icons = require(Lib.Icons)
 local Sense = require(Lib.WorldSense)
 local Text = require(RS.Shared.Configs.Text)
+local Flags = require(RS.Shared.Configs.Flags)
 local Story = require(RS.Shared.Configs.Story)
 local W = require(RS.Shared.Configs.World)
 local Enemies = require(RS.Shared.Configs.Enemies)
@@ -25,6 +26,7 @@ local Friend = require(RS.Shared.Logic.FriendRules)
 local B = require(RS.Shared.Configs.BalanceConfig)
 local Data = require(script.Parent.DataController)
 local Interact = require(script.Parent.Interact)
+local Music = require(script.Parent.Music)
 local T = UI.T
 local lp = Players.LocalPlayer
 local H = {}
@@ -37,14 +39,41 @@ local function rootPos(): Vector3?
 end
 local function flat(a: Vector3, b: Vector3): number return (Vector3.new(a.X, 0, a.Z) - Vector3.new(b.X, 0, b.Z)).Magnitude end
 
+-- a área mais perto que serve, na hora e no clima de agora (ou em qualquer hora). Já dentro dela, a seta some: é só procurar
+local function area(from: Vector3, fits: (any, string) -> boolean): (Vector3?, any)
+	for _, when in { Rules.moment(RS:GetAttribute("Night") == true, RS:GetAttribute("Weather") == "Storm"), "day", "night" } do
+		local best, bd = nil :: any, math.huge
+		for _, z in W.Zones do local d = flat(z.center, from) if d < bd and fits(z, when) then best, bd = z, d end end
+		if best then return if bd < best.radius * 0.6 then nil else best.center, best end
+	end
+	return nil, nil
+end
+local function fire(from: Vector3): Vector3
+	local best = W.Fires.village.pos
+	for _, f in W.Fires do if flat(f.pos, from) < flat(best, from) then best = f.pos end end
+	return best
+end
+-- onde se cumpre o pedido de um amigo
+local function where(s: any, need: any, from: Vector3): Vector3?
+	if need.pos then return need.pos end
+	if need.kind == "cook" then return fire(from) end
+	if need.kind == "weapon" then return Sense.npc("brasa") end
+	local function serves(id: string): boolean return (not need.species or id == need.species) and (not need.element or Cards.Species[id].element == need.element) end
+	-- a carta já é sua, só falta pôr no deck: isso se faz na fogueira
+	if need.kind == "bring" then for _, c in s.cards do if serves(c.species) then return fire(from) end end end
+	return (area(from, function(z, when) for id in Rules.table(z, when) do if serves(id) then return true end end return false end))
+end
 -- o que fazer agora: (título, linha de baixo, ponto no mapa)
 -- pedido de amizade aceito. done = só os que já dá para contar a quem pediu
-local function favor(s: any, done: boolean): (string?, string?, Vector3?)
+local function favor(s: any, done: boolean, from: Vector3): (string?, string?, Vector3?)
 	for npc, n in Story.Npcs do
 		local f = s.friendship[npc]
 		local q = if type(f) == "table" and f.quest and not Friend.blocked(s, npc) then (Friend.next(s, npc)) else nil
 		if q and Friend.ready(s, npc, os.time()) then return Text.pick(q.title), L("Conte para ", "Go tell ") .. n.name, Sense.npc(npc) end
-		if q and not done then return L("Pedido: ", "Request: ") .. n.name, Text.pick(q.task), q.need.pos end
+		if q and not done then
+			local have, total = Friend.progress(s, npc, os.time())
+			return L("Pedido: ", "Request: ") .. n.name, Text.pick(q.task) .. (if total > 1 then ("  %d/%d"):format(have, total) else ""), where(s, q.need, from)
+		end
 	end
 	return nil, nil, nil
 end
@@ -65,31 +94,41 @@ function H.goal(s: any, from: Vector3): (string?, string?, Vector3?)
 			end
 		end
 	end
-	local ft, fs, fp = favor(s, true)
+	local ft, fs, fp = favor(s, true, from)
 	if ft then return ft, fs, fp end
 	for _, cid in Story.Order do
 		local ct, st = Story.Contracts[cid], s.contracts[cid]
-		if (not st or st.state == "none") and s.trainer.level >= ct.level then return L("Alguém precisa de você", "Someone needs you"), L("Fale com ", "Talk to ") .. Story.Npcs[ct.npc].name, Sense.npc(ct.npc) end
+		if (not st or st.state == "none") and s.trainer.level >= ct.level then return L("Precisam de você", "Someone needs you"), L("Fale com ", "Talk to ") .. Story.Npcs[ct.npc].name, Sense.npc(ct.npc) end
 	end
 	for _, b in BOSSES do
 		if (s.stats.bossWins[b] or 0) < 1 then
 			local def = Enemies.Bosses[b]
 			local nm = Text.pick((def :: any).name or Cards.Species[def.species].name)
-			local ok = Enemies.canFace(b, s.trainer.level, s.stats.bossWins)
-			if ok then return nm, L("Desafie o chefe", "Challenge the boss"), W.Bosses[b].pos end
-			ft, fs, fp = favor(s, false) -- o pedido de um amigo ocupa a espera até o próximo Chefe
+			-- o Chefe aceita o desafio antes, mas só mandamos para lá quem está quase no nível dele
+			local need = math.max(def.needLevel, def.level - 1)
+			if s.trainer.level >= need and Enemies.canFace(b, s.trainer.level, s.stats.bossWins) then return nm, L("Desafie o Chefe", "Challenge the Boss"), W.Bosses[b].pos end
+			ft, fs, fp = favor(s, false, from) -- o pedido de um amigo ocupa a espera até o próximo Chefe
 			if ft then return ft, fs, fp end
-			return L("Fique mais forte", "Grow stronger"), ("%s %d/%d  %s"):format(L("Nível", "Level"), s.trainer.level, def.needLevel, nm), nil
+			local up = ("%s %d/%d"):format(L("Nível", "Level"), s.trainer.level, need)
+			-- quem tem pedido novo; sem nenhum, onde treinar
+			for _, cid in Story.Order do
+				local npc = Story.Contracts[cid].npc
+				if Flags.isOn("Friendship") and Friend.next(s, npc) and not Friend.blocked(s, npc) then
+					return L("Fique mais forte", "Grow stronger"), up .. L(". Um pedido espera por você: ", ". A request awaits you: ") .. Story.Npcs[npc].name, Sense.npc(npc)
+				end
+			end
+			local at, z = area(from, function(z) return z.level[1] <= s.trainer.level and z.top >= s.trainer.level end)
+			return L("Fique mais forte", "Grow stronger"), up .. "  " .. nm .. (if z then L(". Treino: ", ". Train at: ") .. Text.pick(z.name) else ""), at
 		end
 	end
-	ft, fs, fp = favor(s, false)
+	ft, fs, fp = favor(s, false, from)
 	if ft then return ft, fs, fp end
-	return L("Memória do Dia", "Memory of the Day"), L("Veja na fogueira", "Check the campfire"), W.Fires.village.pos
+	return L("Memória do Dia", "Daily Memory"), L("Lute na fogueira", "Fight at the campfire"), W.Fires.village.pos
 end
 
 -- o lugar e o que esperar dele: os níveis que a pessoa vai encontrar de verdade (a área acompanha quem chega) e a hora que muda as espécies
 function H.place(p: Vector3, level: number): (string?, string?)
-	for id, b in W.Bosses do if flat(p, b.pos) < 38 then return Text.pick(b.name), L("Território de chefe", "Boss territory") end end
+	for id, b in W.Bosses do if flat(p, b.pos) < 38 then return Text.pick(b.name), L("Território de Chefe", "Boss territory") end end
 	if flat(p, W.Village.center) < W.Village.radius then return Text.pick(W.Village.name), L("Aqui ninguém ataca você", "Nobody attacks you here") end
 	local best, bk = nil :: any, 1
 	for _, z in W.Zones do local k = flat(p, z.center) / z.radius if k < bk then best, bk = z, k end end
@@ -100,6 +139,14 @@ function H.place(p: Vector3, level: number): (string?, string?)
 		.. (if when == "night" then L("  ·  noite", "  ·  night") elseif when == "storm" then L("  ·  tempestade", "  ·  storm") else "")
 end
 
+-- o lugar para a trilha: covil de Chefe, vila ou região
+function H.zone(p: Vector3): string?
+	for _, b in W.Bosses do if flat(p, b.pos) < 38 then return "lair" end end
+	if flat(p, W.Village.center) < W.Village.radius then return "village" end
+	local best, bk = nil :: string?, 1
+	for _, z in W.Zones do local k = flat(p, z.center) / z.radius if k < bk then best, bk = z.id, k end end
+	return best
+end
 -- Faro: o que está mais perto entre pista aberta, Elite e espécie seguida. Devolve o nome e onde está.
 -- skip = pista que a seta do objetivo já mostra
 function H.sniff(s: any, from: Vector3, skip: Vector3?): (string?, Vector3?)
@@ -168,14 +215,14 @@ function H.start()
 	end
 	local arrow, aim = newArrow(ob, 28, UDim2.fromOffset(6, 8))
 	local ot = UI.label(ob, "", { Size = UDim2.fromOffset(152, 18), Position = UDim2.fromOffset(42, 4), Font = T.fontBold, TextSize = 13, TextColor3 = T.accent, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
-	local os_ = UI.label(ob, "", { Size = UDim2.fromOffset(152, 16), Position = UDim2.fromOffset(42, 22), TextSize = 12, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
+	local os_ = UI.label(ob, "", { Size = UDim2.fromOffset(152, 80), Position = UDim2.fromOffset(42, 22), TextSize = 12, TextYAlignment = Enum.TextYAlignment.Top })
 	-- Faro: só aparece com a carta certa no deck e com algo por perto
 	local rd = UI.panel(col, { Size = UDim2.fromOffset(196, 30), Position = UDim2.fromOffset(0, 100), BackgroundTransparency = 0.15, Visible = false })
 	UI.tint(rd, T.trap)
 	local _, sniff = newArrow(rd, 20, UDim2.fromOffset(10, 5))
 	local rt = UI.label(rd, "", { Size = UDim2.fromOffset(152, 20), Position = UDim2.fromOffset(42, 5), TextSize = 12, Font = T.fontBold, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
 	-- nome do lugar
-	local zone = UI.frame(gui, { Size = UDim2.fromOffset(420, 64), Position = UDim2.new(0.5, -210, 0.17, 0), BackgroundTransparency = 0.35, BackgroundColor3 = T.bg, Visible = false })
+	local zone = UI.frame(gui, { Size = UDim2.fromOffset(420, 64), Position = UDim2.new(0.5, -210, 0.17, 0), BackgroundTransparency = 0.35, BackgroundColor3 = T.bg, Visible = false, ZIndex = 0 })
 	UI.new("UIGradient", zone, { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0), NumberSequenceKeypoint.new(0.7, 0), NumberSequenceKeypoint.new(1, 1) }) })
 	local zn = UI.label(zone, "", { Size = UDim2.new(1, 0, 0, 36), Font = T.fontPixel, TextSize = 24, TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.5 })
 	local line = UI.frame(zone, { Size = UDim2.fromOffset(0, 2), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 39), BackgroundColor3 = T.accent })
@@ -185,6 +232,10 @@ function H.start()
 		zoneToken += 1
 		local my = zoneToken
 		zn.Text, zs.Text = name, sub
+		-- em tela estreita o nome fica à direita do painel do objetivo, que acaba em 208
+		local sc = gui:FindFirstChildOfClass("UIScale")
+		local mid = workspace.CurrentCamera.ViewportSize.X / (if sc then sc.Scale else 1) / 2
+		zone.Position = UDim2.new(0.5, math.max(0, 344 - mid) - 210, 0.17, 0)
 		zone.Visible = true
 		zone.BackgroundTransparency = 1
 		UI.tween(zone, 0.35, { BackgroundTransparency = 0.35 })
@@ -212,7 +263,7 @@ function H.start()
 		if not s then return end
 		local tr = s.trainer
 		lv.Text = tostring(tr.level)
-		bag.Text = tostring(s.gold) sealsL.Text = tostring(s.seals)
+		bag.Text = Text.num(s.gold) sealsL.Text = Text.num(s.seals)
 		if tr.level >= B.Progression.MaxLevel then xp.set(1) else xp.set(tr.xp / CM.xpForLevel(tr.level)) end
 		if lastGold and s.gold > lastGold then bag.TextColor3 = T.accent UI.tween(bag, 1.2, { TextColor3 = T.text }) end
 		lastGold = s.gold
@@ -264,7 +315,10 @@ function H.start()
 			goalPos = g
 			arrow.Visible = g ~= nil
 			ot.Text = a or ""
-			os_.Text = (b or "") .. (if g then ("   %d m"):format(math.floor(flat(p, g) * 0.28 + 0.5)) else "")
+			os_.Text = (b or "") .. (if g then ("  ·  %d m"):format(math.floor(flat(p, g) * 0.28 + 0.5)) else "")
+			-- o painel cresce com o texto: pedido de amigo passa de uma linha
+			local tall = 28 + math.clamp(os_.TextBounds.Y, 16, 80)
+			ob.Size = UDim2.fromOffset(196, tall)
 			local key = (a or "") .. (b or "")
 			if key ~= lastGoal then
 				if lastGoal ~= "" and ob.Visible then
@@ -278,12 +332,13 @@ function H.start()
 			if s.tutorialDone == true and Sense.carries("radar") then rn, rp = H.sniff(s, p, if a then g else nil) end
 			radarPos = rp
 			rd.Visible = rp ~= nil
-			rd.Position = UDim2.fromOffset(0, if ob.Visible then 100 else 50)
+			rd.Position = UDim2.fromOffset(0, if ob.Visible then 56 + tall else 50)
 			if rn and rp then
 				rt.Text = rn .. ("   %d m"):format(math.floor(flat(p, rp) * 0.28 + 0.5))
 				if rn ~= radarName then UI.tint(rd, T.accent) UI.tint(rd, T.trap, 1.2) Sfx.play("hover", 0.02, 1.2) end
 			end
 			radarName = rn or ""
+			Music.place(H.zone(p))
 			-- lugar: precisa ficar um instante nele para o nome aparecer
 			local zname, zsub = H.place(p, s.trainer.level)
 			if zname and zname ~= lastPlace then

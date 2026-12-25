@@ -174,7 +174,11 @@ local function cardView(userId: number, species: string, pos: Vector3, shiny: bo
 	an:play("appear")
 	an:warm({ "idle", "attack" }, true)
 end
-local CARD_SPOT = Vector3.new(5.5, -0.8, 0) -- à frente do Treinador, com o pé no mesmo chão
+-- a carta fica à frente do Treinador, com o pé no mesmo chão; na fila de trás, um pouco mais longe, para cair no vão entre os da frente
+local function cardSpot(root: BasePart): Vector3
+	local back = view.center and root.Position.Z - view.center.Z < -3
+	return root.Position + Vector3.new(if back then 6.75 else 5.5, -0.8, 0)
+end
 -- a carta de cada pessoa do grupo fica na frente dela; some quando a última cai ou quando a pessoa sai
 local function syncCards(s: any)
 	local want: { [number]: any } = {}
@@ -184,9 +188,7 @@ local function syncCards(s: any)
 	for id, c in want do
 		if looks[id] ~= lookOf(c.species, c.shiny, c.gold) then
 			local r = userRig(id)
-			-- na fila de trás a carta fica um pouco mais longe, para cair no vão entre os da frente
-			local back = r and r.root and view.center and r.root.Position.Z - view.center.Z < -3
-			if r and r.root then cardView(id, c.species, r.root.Position + (if back then CARD_SPOT + Vector3.new(1.25, 0, 0) else CARD_SPOT), c.shiny, c.gold) end
+			if r and r.root then cardView(id, c.species, cardSpot(r.root), c.shiny, c.gold) end
 		end
 	end
 end
@@ -341,7 +343,7 @@ local balloons: { [number]: Frame } = {} -- fala de cada pessoa na tela
 local askCard: Frame? = nil -- pedido de quem quer entrar
 -- a tecla de cada botão, para quem joga no teclado
 local function keyTag(b: Instance, text: string)
-	local l = UI.label(b, text, { Name = "Key", Size = UDim2.fromOffset(40, 14), Position = UDim2.new(1, -45, 0, 4), TextSize = 11, Font = T.fontBold, TextXAlignment = Enum.TextXAlignment.Right, TextTransparency = 0.2, TextStrokeTransparency = 0.6, TextStrokeColor3 = T.ink, TextWrapped = false, ZIndex = 5, Visible = Input.mode() == "keys" })
+	local l = UI.label(b, text, { Name = "Key", Size = UDim2.fromOffset(64, 14), Position = UDim2.new(1, -69, 0, 4), TextSize = 11, Font = T.fontBold, TextXAlignment = Enum.TextXAlignment.Right, TextTransparency = 0.2, TextStrokeTransparency = 0.6, TextStrokeColor3 = T.ink, TextWrapped = false, ZIndex = 5, Visible = Input.mode() == "keys" })
 	if els.keys then table.insert(els.keys, l) end
 end
 local function buildGui()
@@ -485,7 +487,7 @@ local function buildGui()
 	els.sub = UI.new("ScrollingFrame", root, { Size = STRIP.size, Position = STRIP.pos, BackgroundTransparency = 1, BorderSizePixel = 0, Visible = false, ZIndex = 6, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollingDirection = Enum.ScrollingDirection.Y, ScrollBarThickness = 5, ScrollBarImageColor3 = T.accent, ClipsDescendants = true })
 	els.subGrid = UI.new("UIGridLayout", els.sub, { CellSize = UDim2.fromOffset(112, 49), CellPadding = UDim2.fromOffset(4, 5), SortOrder = Enum.SortOrder.LayoutOrder })
 	-- Voltar fica sempre no mesmo lugar, fora da lista: com o baralho cheio ele ia parar lá embaixo, escondido
-	els.back = UI.button(root, L("back"), function() menu = "main" C.refresh() end, { Size = UDim2.fromOffset(112, 44), Position = UDim2.new(1, -360, 1, -159), TextSize = 13, BackgroundColor3 = T.panel2, Visible = false, ZIndex = 6 })
+	els.back = UI.button(root, L("back"), function() menu = "main" C.refresh() end, { Size = UDim2.fromOffset(if Input.mode() == "keys" then 160 else 112, 44), Position = UDim2.new(1, -360, 1, -159), TextSize = 13, BackgroundColor3 = T.panel2, Visible = false, ZIndex = 6 })
 	UI.cap(els.back, "back", "left", 20)
 	keyTag(els.back, Input.keyName("Cancel"))
 	-- avisos rápidos: seis frases prontas para o grupo, no mesmo lugar dos botões
@@ -503,8 +505,10 @@ local function buildGui()
 	els.flash = UI.frame(g, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 1, ZIndex = 40 })
 end
 
+local flashes = { 0, 0, 0 } -- quando foram os três últimos clarões: nunca mais de 3 por segundo
 local function flashScreen(color: Color3, alpha: number)
-	if not els.flash then return end
+	if not els.flash or os.clock() - flashes[1] < 1 then return end
+	flashes = { flashes[2], flashes[3], os.clock() }
 	if settings().reducedFlash then alpha *= 0.25 end
 	els.flash.BackgroundColor3 = color
 	els.flash.BackgroundTransparency = 1 - alpha
@@ -584,14 +588,15 @@ local function callout(text: string, color: Color3, secs: number)
 	-- acima da faixa do Overdrive (30) e abaixo do flash (40): Overdrive que quebra mostra os dois
 	-- ocupa o lugar do "Seu turno" enquanto dura, para não tapar nomes nem rostos
 	if els.banner then els.banner.Visible = false els.hint.Visible = false end
-	local down = if els.banner then els.banner.Position.Y.Offset else 0 -- com a faixa de estados aberta, desce junto
-	local l = UI.label(gui :: ScreenGui, text, { Size = UDim2.new(1, 0, 0, 52), Position = UDim2.new(0, 0, 0.17, down - 4), TextXAlignment = Enum.TextXAlignment.Center, Font = T.fontBold, TextSize = 46, TextColor3 = color, TextStrokeTransparency = 0, ZIndex = 32 })
+	local down = if els.banner then els.banner.Position.Y.Offset + 4 else 0 -- com a faixa de estados aberta, desce junto
+	local mid = els.midX or 0 -- no meio do painel do inimigo, como o "Seu turno"
+	local l = UI.label(gui :: ScreenGui, text, { Size = UDim2.new(1, -2 * math.abs(mid), 0, 52), Position = UDim2.new(0, mid + math.abs(mid), 0.17, down - 4), TextXAlignment = Enum.TextXAlignment.Center, Font = T.fontBold, TextSize = 46, TextColor3 = color, TextStrokeTransparency = 0, ZIndex = 32 })
 	calloutLbl = l
 	-- frase comprida encolhe até caber em uma linha
 	l.TextScaled = true
 	UI.new("UITextSizeConstraint", l, { MaxTextSize = 46, MinTextSize = 18 })
 	-- faixa escura que some nas pontas: sem ela a fala do Chefe se perdia na lava
-	local bg = UI.frame(gui :: ScreenGui, { Size = UDim2.new(0.8, 0, 0, 56), Position = UDim2.new(0.1, 0, 0.17, down - 6), BackgroundColor3 = T.ink, BackgroundTransparency = 0.25, ZIndex = 31 })
+	local bg = UI.frame(gui :: ScreenGui, { Size = UDim2.new(0.8, 0, 0, 56), Position = UDim2.new(0.1, mid, 0.17, down - 6), BackgroundColor3 = T.ink, BackgroundTransparency = 0.25, ZIndex = 31 })
 	l.Destroying:Once(function() bg:Destroy() end)
 	UI.new("UIGradient", bg, { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0), NumberSequenceKeypoint.new(0.7, 0), NumberSequenceKeypoint.new(1, 1) }) })
 	task.delay(secs, function() if bg.Parent then TweenService:Create(bg, TweenInfo.new(0.3), { BackgroundTransparency = 1 }):Play() end end)
@@ -619,6 +624,11 @@ end
 function C.peek(): any return { active = active, mode = mode, menu = menu, els = els, state = state, defense = defense, watching = watching, eyeId = eyeId, battleId = battleId } end
 
 -- botões da base entram de baixo para cima, em 0,15 s (todos moram no mesmo lugar)
+-- nome comprido cortado: num botão pequeno ele quebrava em três linhas
+local function shortName(name: string): string
+	local at = if (utf8.len(name) or 0) > 10 then utf8.offset(name, 10) else nil
+	return if at then (name:sub(1, at - 1):gsub("%s+$", "")) .. "…" else name
+end
 -- os painéis da luta saem juntos, descendo e sumindo, em vez de um corte
 local function hideHud()
 	local r = els.root
@@ -719,7 +729,7 @@ function C.refresh()
 	els.postE.set(if e.broken then 1 else e.posture / e.maxPosture) els.postE.text(if e.broken then L("broken") else (L("posture") .. " " .. e.posture))
 	els.postE.fill.BackgroundColor3 = if e.broken then T.accent else T.break_
 	local postLab = els.postE.frame:FindFirstChildOfClass("TextLabel")
-	if postLab then postLab.TextColor3 = if e.broken then T.bg else T.text end
+	if postLab then postLab.TextColor3 = if e.broken then T.bg else T.text postLab.TextStrokeTransparency = if e.broken then 1 else 0.55 end -- letra escura não leva contorno escuro: borrava
 	local list: { { any } } = {}
 	if e.shield and e.shield > 0 then list[1] = { "parry", L("shieldN"):format(e.shield), SHIELD } end
 	local rule = s.rule and DailyRules.byId(s.rule)
@@ -743,7 +753,8 @@ function C.refresh()
 	els.topH = 70 + (if rows > 0 then rows * 20 - 2 else 0)
 	els.top.Size = UDim2.fromOffset(els.topW, els.topH)
 	-- a mensagem do meio desce junto, senão cai em cima do painel
-	local low = els.topH - 70 + (if rows > 0 then 2 else 0)
+	-- e em tela baixa (celular) ela começa logo depois do painel, não por cima da Postura
+	local low = els.topH - 70 + (if rows > 0 then 2 else 0) + math.max(0, math.ceil(82 - workspace.CurrentCamera.ViewportSize.Y / (gui:FindFirstChildOfClass("UIScale") :: UIScale).Scale * 0.17))
 	local mid = els.midX or 0
 	els.banner.Position = UDim2.new(0, mid, 0.17, low) els.band.Position = UDim2.new(0.5, mid - 210, 0.17, 2 + low) els.hint.Position = UDim2.new(0, mid, 0.17, 42 + low)
 	-- marcas na vida do Chefe: é ali que ele muda de fase
@@ -761,6 +772,10 @@ function C.refresh()
 	if (y.boon or 0) > 0 then list[#list + 1] = { "star", ("%s +%d%%"):format(two("Bênção", "Blessing"), (B.Combat.BoonDamage - 1) * 100 + 0.5), T.accent } end
 	if (y.grit or 0) > 0 then list[#list + 1] = { "heart", ("%s +%d%%"):format(two("Garra", "Grit"), B.Combat.GritHP * y.grit * 100 + 0.5), T.good } end
 	chips(els.chipsY, list)
+	-- fila comprida de etiquetas: o Voltar sobe para não tapar as últimas
+	local wideY = 0
+	for _, c in list do wideY += 32 + (utf8.len(c[2]) or #c[2]) * 7 end
+	els.back.Position = UDim2.new(1, -360, 1, if wideY > 250 then -183 else -159)
 	view.turnColor = view.turnColor or els.turn.TextColor3
 	view.turnLeft = -1 -- o laço da tela escreve o turno e o tempo
 	if mode ~= "player" and mode ~= "qte" then els.turn.Text = L("turn") .. " " .. s.turn els.turn.TextColor3 = view.turnColor end
@@ -842,7 +857,11 @@ function C.refresh()
 		order += 1
 		local b = UI.button(els.sub, text, cb, { TextSize = if icon then 12 else 14, TextWrapped = true, LineHeight = 1.05, LayoutOrder = order, BackgroundColor3 = color or T.panel2 })
 		if icon then UI.cap(b, icon, "left", 22) end
-		if order <= 6 then keyTag(b, tostring(order)) els.picks[order] = function() if b.Active then Sfx.play("click", 0.05) cb() end end end
+		if order <= 6 then
+			keyTag(b, tostring(order))
+			if icon then (b:FindFirstChild("Key") :: TextLabel).Position = UDim2.fromOffset(-55, 1) end -- em cima do desenho: à direita encostava no texto
+			els.picks[order] = function() if b.Active then Sfx.play("click", 0.05) cb() end end
+		end
 		return b
 	end
 	if same then
@@ -854,10 +873,16 @@ function C.refresh()
 			local can = t.ap <= y.ap
 			local b = opt("", function() menu = "main" fire("Tech", { idx = t.idx }) end, (Cards.Elements[t.element] :: Color3):Lerp(T.bg, 0.62))
 			techFace(b, t, e.element, e.status)
+			local tag = b:FindFirstChild("Key") :: TextLabel? -- em cima, à direita, fica FORTE ou FRACA
+			if tag then tag.Position = UDim2.new(1, -69, 1, -20) end
 			UI.off(b, not can)
 		end
 	elseif open == "tactic" then
 		els.subGrid.CellSize = UDim2.fromOffset(112, 49)
+		-- levantar quem caiu vem primeiro: no fim da lista ficava escondido
+		for _, o in s.others do
+			if o.canRevive then opt(L("revive") .. "\n" .. shortName(o.name), function() menu = "main" fire("Revive", { target = o.userId }) end, Color3.fromRGB(40, 90, 64), "heart") end
+		end
 		-- Domínio: o botão já diz o preço e o que ele faz. Some enquanto o mesmo está de pé
 		local el = front and not front.fallen and Cards.Species[front.species].element
 		if y.domain and el and not (s.domain and s.domain.element == el and s.domain.turns > 1) then
@@ -872,11 +897,8 @@ function C.refresh()
 			-- só aparece quando este inimigo tem golpe especial, que é o que a armadilha responde
 			if s.trapUseful and Cards.Species[c.species].trap and not c.fallen and not c.trap then
 				local cost = B.Combat.TrapCost - (if Cards.Species[c.species].class == "Trapper" then 1 else 0)
-				UI.off(opt(("%s %d AP\n%s"):format(two("Armar", "Set trap"), cost, Text.pick(Cards.Species[c.species].name)), function() menu = "main" fire("Trap", { idx = i }) end, Color3.fromRGB(74, 48, 110), "trap"), y.ap < cost)
+				UI.off(opt(("%s %d AP\n%s"):format(two("Armar", "Trap"), cost, Text.pick(Cards.Species[c.species].name)), function() menu = "main" fire("Trap", { idx = i }) end, Color3.fromRGB(74, 48, 110), "trap"), y.ap < cost)
 			end
-		end
-		for _, o in s.others do
-			if o.canRevive then opt(L("revive") .. "\n" .. o.name, function() menu = "main" fire("Revive", { target = o.userId }) end, Color3.fromRGB(40, 90, 64), "heart") end
 		end
 		-- mais de 6 opções: a fileira de baixo aparece um pouco, para mostrar que a lista rola
 		if order > 6 then els.subGrid.CellSize = UDim2.fromOffset(112, 43) end
@@ -900,7 +922,7 @@ function C.refresh()
 		els.watchName.Text = two("Assistindo\n", "Watching\n") .. who
 		if mode == "player" then say(two("Turno de ", "Turn: ") .. who, T.dim) end
 	elseif mode == "player" then
-		if y.mainDone then say(if #s.others > 0 then L("waiting") else "", T.dim) elseif y.downed then say(L("down"), T.bad, if (y.revives or 0) > 0 then two("Um amigo pode te levantar.", "A friend can revive you.") else two("Você já foi levantado nesta luta. Torça pelo grupo!", "You were already revived this fight. Cheer for the group!")) else say(L("yourTurn"), T.text, if s.turn == 1 then firstHint else nil) end
+		if y.mainDone then say(if #s.others > 0 then L("waiting") else "", T.dim) elseif y.downed then say(L("down"), T.bad, if (y.revives or 0) > 0 then two("Um amigo pode te levantar.", "A friend can revive you.") else two("Você já foi levantado nesta luta. Torça pelo grupo!", "You were already revived this fight. Cheer for the party!")) else say(L("yourTurn"), T.text, if s.turn == 1 then firstHint else nil) end
 	end
 end
 
@@ -968,7 +990,7 @@ end
 -- resposta de quem pediu para entrar, ou tentou assistir
 local JOIN: { [string]: { string } } = {
 	asked = { "Pedido enviado para %s.", "Request sent to %s." }, wait = { "%s ainda está decidindo.", "%s is still deciding." },
-	no = { "%s preferiu lutar sem ajuda.", "%s would rather fight alone." }, late = { "A 1ª rodada já passou. Dá para assistir!", "Round 1 is over. You can still watch!" },
+	no = { "%s preferiu lutar sem ajuda.", "%s would rather fight alone." }, late = { "O 1º turno já passou. Dá para assistir!", "Turn 1 is over. You can still watch!" },
 	crowd = { "Já tem gente demais assistindo.", "Too many people are watching." }, ["in"] = { "Você entrou na luta de %s!", "You joined %s's fight!" },
 }
 local function joinResult(d: any)
@@ -1143,7 +1165,7 @@ local function qteSend(ms: number)
 	local q = qte
 	Net.fire("CombatQTEReport", { nonce = q.nonce, atMs = ms })
 	local ok = math.abs(ms - q.target) <= q.window
-	if ok then Sfx.play("perfect") flashScreen(T.good, 0.3) say(two("PERFEITO!", "PERFECT!"), T.good) else Sfx.play("fake") say(if q.breath then two("Quase! Na próxima rodada tem outro.", "So close! Another one next round.") else "...", T.dim) end
+	if ok then Sfx.play("perfect") flashScreen(T.good, 0.3) say(two("PERFEITO!", "PERFECT!"), T.good) else Sfx.play("fake") say(if q.breath then two("Quase! No próximo turno tem outro.", "So close! Another one next turn.") else "...", T.dim) end
 	els.qte.Visible = false
 	els.qteBtn.Visible = false
 	task.delay(0.15, function() if qte == q then qte = nil end end)
@@ -1237,9 +1259,27 @@ local function voiceOf(species: string): number
 	return (sp and VOICE[sp.class] or 1) * (0.92 + (n % 7) * 0.03)
 end
 local onFx: (any) -> ()
+local ROAR = { boss1 = 1, boss2 = 0.82, boss3 = 1.3 } :: { [string]: number } -- o tom do rugido de cada Chefe
+-- o Chefe muda de fase: o golpe termina de bater, ele ruge, a arena e a música viram, e a fala aparece com a câmera no rosto dele
+-- (CutsceneController desenha as faixas). O servidor segura o próximo golpe até a cena acabar: BalanceConfig.Combat.StageScene
+local function stageScene(n: number, after: number)
+	local mine, boss = battleId, state and state.enemy.bossId
+	view.stageAt = n
+	task.delay(after, function()
+		if not active or battleId ~= mine or n == Scene.stage() then return end
+		Scene.setStage(n)
+		Music.setStage(n)
+		Sfx.play("break_") Sfx.play("roar", 0.02, 1, ROAR[boss] or 1)
+		if view.enemyAn then view.enemyAn:flash(0.25) end
+		local def = boss and Enemies.Bosses[boss]
+		local line = def and def.phases[n] and def.phases[n].line
+		if line and C.onStage then C.onStage(Text.pick(def.name), Text.pick(line)) else shake(1.6) end
+	end)
+end
 -- faixa da carta que entra em cena (Overdrive e Domínio): só do lado do jogador (até ~62% da largura), porque a defesa começa logo depois
 -- e o inimigo, à direita, precisa ficar à vista. Sai sozinha antes do primeiro aviso de golpe.
-local function cardStrip(ev: any, title: string, sub: string?, color: Color3, back: Color3)
+-- secs = quanto fica na tela quando não há golpe vindo (o Domínio segura o golpe dele no servidor, e dá para ler o efeito)
+local function cardStrip(ev: any, title: string, sub: string?, color: Color3, back: Color3, secs: number?)
 	if odStrip then odStrip:Destroy() odStrip = nil end
 	local f = UI.panel(gui :: ScreenGui, { Size = UDim2.new(0.56, 0, 0, 90), Position = UDim2.new(-0.75, 0, 0.37, 0), Rotation = -4, BackgroundColor3 = back, ZIndex = 30 })
 	odStrip = f
@@ -1252,7 +1292,8 @@ local function cardStrip(ev: any, title: string, sub: string?, color: Color3, ba
 	Sfx.play("cry", 0.02, 1.6, voiceOf(ev.species) * 0.85)
 	UI.tween(f, 0.25, { Position = UDim2.new(-0.04, 0, 0.37, 0) }, Enum.EasingStyle.Back)
 	local s = secsToFirstCue()
-	task.delay(if s then math.clamp(s - 0.1, 0.3, 1.0) else 1.0, function() if odStrip == f then odOut() end end)
+	local stay = secs or 1
+	task.delay(if s then math.clamp(s - 0.1, 0.3, stay) else stay, function() if odStrip == f then odOut() end end)
 end
 onFx = function(ev: any)
 	if not active then return end
@@ -1397,10 +1438,11 @@ onFx = function(ev: any)
 		-- com o Ápice, o Overdrive desta carta tem nome próprio
 		if ev.name then cardStrip(ev, Text.pick(ev.name), "OVERDRIVE", T.accent, Color3.fromRGB(30, 20, 60)) else cardStrip(ev, "OVERDRIVE", nil, T.accent, Color3.fromRGB(30, 20, 60)) end
 		Sfx.play("break_") hitstop(150)
+	elseif ty == "stage" then stageScene(ev.n, ev.after or 0.35)
 	elseif ty == "domain" then
 		-- a carta lembra de casa: faixa com o nome e o efeito, e a arena muda
 		local col = elColor(ev.element)
-		cardStrip(ev, Text.pick(Domains[ev.element].name), Text.pick(Domains[ev.element].text), col:Lerp(Color3.new(1, 1, 1), 0.25), col:Lerp(T.ink, 0.78))
+		cardStrip(ev, Text.pick(Domains[ev.element].name), Text.pick(Domains[ev.element].text), col:Lerp(Color3.new(1, 1, 1), 0.25), col:Lerp(T.ink, 0.78), B.Domain.Scene)
 		Scene.domain(ev.element)
 		local s = DOMAIN_SOUND[ev.element]
 		if s then Sfx.play(s[1], 0.03, s[3], s[2]) end
@@ -1420,7 +1462,7 @@ onFx = function(ev: any)
 	elseif ty == "seal" then sealScene(ev)
 	elseif ty == "swap" then
 		local r = userRig(ev.userId)
-		if r and r.root then cardView(ev.userId, ev.species, r.root.Position + CARD_SPOT, ev.shiny, ev.gold) r.anim:play("cast") Sfx.play("cry", 0.03, 0.8, voiceOf(ev.species)) end
+		if r and r.root then cardView(ev.userId, ev.species, cardSpot(r.root), ev.shiny, ev.gold) r.anim:play("cast") Sfx.play("cry", 0.03, 0.8, voiceOf(ev.species)) end
 	elseif ty == "cardFell" then
 		local ca = view["cardAn_" .. ev.target]
 		if ca then ca:play("down") end
@@ -1445,7 +1487,6 @@ onFx = function(ev: any)
 	end
 end
 
-local ROAR = { boss1 = 1, boss2 = 0.82, boss3 = 1.3 } :: { [string]: number } -- o tom do rugido de cada Chefe
 local function onState(s: any)
 	if not active or s.id ~= battleId then return end
 	state = s
@@ -1467,20 +1508,13 @@ local function onState(s: any)
 	elseif s.phase == "resolve" then end
 	syncCards(s)
 	restPoses(s)
-	-- Boss muda de fase: a arena, a música e o aviso mudam juntos
+	-- fase do Chefe: a virada vem no evento "stage". Aqui é só para quem chega (ou volta) no meio já achar a arena certa
 	local st = s.enemy.stage or 1
-	if st ~= Scene.stage() and s.enemy.hp > 0 then
-		local up = st > Scene.stage()
+	if st ~= Scene.stage() and s.enemy.hp > 0 and view.stageAt ~= st and (not view.staged or s.phase == "enemy") then
 		Scene.setStage(st)
 		Music.setStage(st)
-		local def = s.enemy.bossId and Enemies.Bosses[s.enemy.bossId]
-		local line = def and def.phases[st] and def.phases[st].line
-		if up then
-			if line then task.delay(if calloutLbl then 1.6 else 0.3, function() if active and s.id == battleId and mode ~= "result" then callout(Text.pick(line), Color3.fromRGB(255, 150, 120), 2) end end) end
-			shake(1.6) Sfx.play("break_") Sfx.play("roar", 0.02, 1, ROAR[s.enemy.bossId] or 1)
-			if view.enemyAn then view.enemyAn:flash(0.25) end
-		end
 	end
+	view.staged = true
 	C.refresh()
 end
 
@@ -1621,7 +1655,12 @@ local function bossFall(mine: string)
 end
 local function onEnded(r: any)
 	if not active or r.battleId ~= battleId then return end
-	if r.result == "Abandoned" then closeAll() return end -- pulou a aula, ou todos saíram
+	-- pulou a aula, ou quem lutava saiu do jogo
+	if r.result == "Abandoned" then
+		Music.set("world")
+		if watching then leaveFight() else closeAll() end
+		return
+	end
 	mode = "result"
 	qte = nil
 	clearTells()
@@ -1664,7 +1703,7 @@ local function onEnded(r: any)
 		for id in shown do local ca = view["cardAn_" .. id] if ca then ca:setBase("victory") end end
 	end)
 	Music.setLife(1)
-	task.delay(lag, function() if battleId == mine then Music.set(if win then "victory" else "world") end end)
+	task.delay(lag, function() if battleId == mine then Music.set(if win then "victory" elseif r.result == "Defeat" then "defeat" else "world") end end)
 	if win and lag > 0 then
 	elseif win then
 		Sfx.play("good")
@@ -1727,7 +1766,7 @@ end
 local function onStarted(info: any)
 	if active then closeAll() end
 	curtain(false)
-	Music.set(if info.enemy.isBoss then "boss" else "battle")
+	if info.enemy.isBoss then Music.set("boss", info.enemy.species) else Music.set("battle", info.enemy.element) end
 	active = true
 	watching = info.watch == true
 	eyeId = info.me or lp.UserId
@@ -1906,8 +1945,10 @@ dolly = function(shot: any, to: number, secs: number)
 	end)
 end
 function C.thump(n: number) if active then shake(n) punch(n * 2) end end
--- apresentação do Boss: some o HUD, a câmera começa no rosto dele e volta devagar
-function C.cinema(on: boolean)
+-- quem desenha a cena de mudança de fase (CutsceneController liga aqui, porque ele é que depende da luta)
+C.onStage = nil :: ((string, string) -> ())?
+-- apresentação do Boss: some o HUD, a câmera começa no rosto dele e volta devagar. quick = mudança de fase, no meio da luta
+function C.cinema(on: boolean, quick: boolean?)
 	if not active then return end
 	if gui then gui.Enabled = not on end
 	if on and view.enemyPart then
@@ -1918,19 +1959,24 @@ function C.cinema(on: boolean)
 		p -= Vector3.new(0, size * 0.1, 0)
 		local shot = { cf = CFrame.lookAt(p + Vector3.new(-6, -1.5, far), p), k = 1 }
 		view.shot = shot
-		local t0 = os.clock()
+		local t0, total = os.clock(), if quick then 2.2 else 9
 		-- a câmera chega perto bem devagar enquanto a legenda passa
 		task.spawn(function()
-			while view.shot == shot and shot.k >= 1 and os.clock() - t0 < 9 do
-				local a = (os.clock() - t0) / 9
+			while view.shot == shot and shot.k >= 1 and os.clock() - t0 < total do
+				local a = (os.clock() - t0) / total
 				shot.cf = CFrame.lookAt(p + Vector3.new(-6 + 4 * a, -1.5 + a, far + (near - far) * a), p)
 				RunService.RenderStepped:Wait()
 			end
 		end)
-		if view.enemyAn then view.enemyAn:play("appear") end
-		Sfx.play("break_", 0.05, 0.7) shake(1.5)
+		if quick then
+			if view.enemyAn then view.enemyAn:play("cast") end
+		else
+			if view.enemyAn then view.enemyAn:play("appear") end
+			Sfx.play("break_", 0.05, 0.7)
+		end
+		shake(1.5)
 	elseif view.shot then
-		dolly(view.shot, 0, 0.8)
+		dolly(view.shot, 0, if quick then 0.45 else 0.8)
 	end
 end
 function C.start()

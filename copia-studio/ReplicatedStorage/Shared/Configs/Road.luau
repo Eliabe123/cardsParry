@@ -31,7 +31,7 @@ Road.Meets = {
 			{ id = "apontar", label = { pt = "Apontar o caminho", en = "Point the way" }, give = { gold = 25 },
 				reply = { pt = "Para lá! Eu passei por ali quatro vezes. Toma, pelo seu tempo. O meu já foi.", en = "That way! I walked past it four times. Here, for your time. Mine's already gone." } },
 			{ id = "virar", label = { pt = "Desvirar o mapa dele", en = "Turn his map around" }, give = { seals = 1 },
-				reply = { pt = "Ah. AH. Fica com este selo e não conta para ninguém.", en = "Oh. OH. Take this seal and never speak of it." } },
+				reply = { pt = "Ah. AH. Fica com este Selo e não conta para ninguém.", en = "Oh. OH. Take this Seal and never speak of it." } },
 		},
 	},
 	cida = {
@@ -97,7 +97,7 @@ Road.Meets = {
 			{ id = "vitoria", label = { pt = "Contar uma vitória", en = "Tell a win" }, give = { gold = 25 },
 				reply = { pt = "Bonita. Já ouvi sete iguais hoje, mas a sua tinha mais fogo.", en = "Lovely. I've heard seven like it today, but yours had more fire." } },
 			{ id = "derrota", label = { pt = "Contar uma derrota", en = "Tell a loss" }, give = { seals = 1 },
-				reply = { pt = "Dessas ninguém me conta. Guardo com carinho. Toma um selo.", en = "Nobody ever tells me those. I'll keep it safe. Have a seal." } },
+				reply = { pt = "Dessas ninguém me conta. Guardo com carinho. Toma um Selo.", en = "Nobody ever tells me those. I'll keep it safe. Have a Seal." } },
 		},
 	},
 	iris = {

@@ -19,10 +19,10 @@ local lp = Players.LocalPlayer
 -- ===== Banca da Dona Brasa: só ouro =====
 -- Passe em Robux só aparece com a chave Shop ligada E o que o servidor mandar (ShopInfo): ele já tira o que esta pessoa não pode ver.
 local TIER = { mob = { "CRIATURA COMUM", "REGULAR CREATURE" }, elite = { "ELITE", "ELITE" }, boss = { "CHEFE", "BOSS" } } :: { [string]: { string } }
-local PRIZE = { card = { "CARTA", "CARD" }, relic = { "RELÍQUIA", "RELIC" } } :: { [string]: { string } }
--- 0.033 -> "3,3%"
+local PRIZE = { card = { "CARTA", "CARD" }, relic = { "RELÍQUIA", "RELIC" }, none = { "NENHUM PRÊMIO RARO", "NO RARE PRIZE" } } :: { [string]: { string } }
+-- 0.033 -> "3,3%". Até 4 casas: a regra do Roblox para sorte paga não aceita chance muito arredondada
 function M.percent(x: number): string
-	local s = ("%.1f"):format(x * 100):gsub("%.0$", "")
+	local s = ("%.4f"):format(x * 100):gsub("%.?0+$", "")
 	return (if Text.lang == "en" then s else (s:gsub("%.", ","))) .. "%"
 end
 local function passes(c: K.Ctx, l: Instance)
@@ -41,6 +41,10 @@ local function passes(c: K.Ctx, l: Instance)
 	-- sorte paga: a chance de verdade, em número, antes da compra
 	if type(d.rates) ~= "table" then return end
 	K.section(l, L("CHANCE DO PRÊMIO RARO, POR ESTILO", "RARE PRIZE CHANCE, BY STYLE"))
+	local relics = {}
+	for _, id in Gear.RelicOrder do table.insert(relics, nm(Gear.Relics[id].name)) end
+	K.note(l, L(("Um sorteio por vitória, no máximo um prêmio. Carta: a da criatura vencida. Relíquia: uma que você ainda não tem, todas com a mesma chance (%s). Se já tiver todas, ou a coleção estiver cheia, vêm %d de ouro. Números arredondados: a soma pode não dar 100%% certinho."),
+		("One draw per win, one prize at most. Card: the creature you beat. Relic: one you don't own yet, all equally likely (%s). If you own them all, or your collection is full, you get %d gold. Numbers are rounded and may not add up to exactly 100%%.")):format(table.concat(relics, ", "), B.Drops.RepeatGold))
 	for _, r in d.rates do
 		local function line(list: { number }): string
 			local t = {}
@@ -59,7 +63,7 @@ function M.shop(c: K.Ctx)
 		K.row(l, head, sub, if owned then L("Já é seu", "Owned") else tostring(price), function() if not owned then c.ask("buy", "Buy", data) end end, { off = owned or s.gold < price or c.waiting("buy"), coin = not owned, icon = icon, tone = tone })
 	end
 	K.row(l, L("Banca da Dona Brasa", "Dona Brasa's stall"), L("Compre perto dela. De noite ela atende na fogueira.", "Buy next to her. At night she serves by the campfire."), nil, nil, { icon = "shop" })
-	item(L("Carta de Selo", "Seal Card"), L("Prende uma criatura enfraquecida.", "Binds a weakened creature."), B.Economy.Prices.seal, { item = "seal" }, false, "seal")
+	item(L("Carta de Selo", "Seal Card"), L("Captura uma criatura enfraquecida.", "Captures a weakened creature."), B.Economy.Prices.seal, { item = "seal" }, false, "seal")
 	local lv = Gear.weaponLevel(tr, tr.weapon)
 	local cost = Gear.UpgradeCosts[lv + 1]
 	if cost then

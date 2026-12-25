@@ -9,6 +9,7 @@ local Lighting = game:GetService("Lighting")
 local Lib = script.Parent.Parent.Lib
 local UI = require(Lib.UI)
 local Sfx = require(Lib.Sfx)
+local Input = require(Lib.Input)
 local Fx = require(Lib.PixelFx)
 local Logo = require(Lib.Logo)
 local Animator = require(Lib.SpriteAnimator)
@@ -57,7 +58,11 @@ local function stage(covered: boolean): any
 	st.tint = tint
 	-- câmera: sempre de A para B, devagar
 	local shot: Shot? = nil
-	function st.go(a: CFrame, b: CFrame, secs: number, fov: number?) shot = { a = a, b = b, t0 = os.clock(), secs = secs, fov = fov or 44 } end
+	-- subject = o que a cena mostra: o que ficar entre ele e a câmera some (Cutaway). Vista aberta não tem
+	function st.go(a: CFrame, b: CFrame, secs: number, fov: number?, subject: Vector3?)
+		shot = { a = a, b = b, t0 = os.clock(), secs = secs, fov = fov or 44 }
+		WorldCamera.shot, WorldCamera.cast = subject, {}
+	end
 	local conn = RunService.RenderStepped:Connect(function()
 		local s = shot
 		if not s then return end
@@ -77,6 +82,7 @@ local function stage(covered: boolean): any
 	function st.close(blend: boolean)
 		if over then return end
 		over = true
+		WorldCamera.shot = nil
 		for _, d in g:GetChildren() do if d:IsA("GuiObject") and d ~= st.dark then d.Visible = false end end
 		local r = root()
 		if blend and r then
@@ -140,8 +146,7 @@ local function askPast()
 			for _, w in watch do w:Disconnect() end
 			lp:SetAttribute("Dialog", nil)
 			asking = false
-			-- depois da frase do narrador, para os dois não se atropelarem
-			task.delay(4, function() UI.toast(L("Bem-vindo à Vila do Lume. Quem tem um ! precisa de você.", "Welcome to Ember Village. Whoever has a ! needs you."), T.good, 6) end)
+			UI.toast(L("Bem-vindo à Vila do Lume! Siga a seta: alguém precisa de você.", "Welcome to Ember Village! Follow the arrow: someone needs you."), T.good, 5)
 		end)
 		hide() -- o nome pode ter respondido já no meio da luta
 	end)
@@ -176,7 +181,7 @@ local function title(st: any, first: string?)
 	st.scene.set(DataC.slot())
 	local function titleShot(secs: number)
 		local a, b = Scene.shot()
-		st.go(a, b, secs, 40)
+		st.go(a, b, secs, 40, Scene.subject())
 	end
 	titleShot(14)
 	-- um amigo ou uma criatura puxou a pessoa para uma luta: o título sai da frente na hora
@@ -192,7 +197,7 @@ local function title(st: any, first: string?)
 	local shade = UI.frame(g, { Size = UDim2.fromScale(0.62, 1), BackgroundColor3 = T.bg, ZIndex = 1 })
 	UI.new("UIGradient", shade, { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.12), NumberSequenceKeypoint.new(0.55, 0.45), NumberSequenceKeypoint.new(1, 1) }) })
 	local logo = Logo.new(g, { Position = UDim2.fromOffset(math.clamp((UI.topbar(g)) - 128, 10, 44), 12), ZIndex = 5 }) -- a palavra sai de baixo dos botões do Roblox
-	local menu = UI.frame(g, { Size = UDim2.fromOffset(230, 160), Position = UDim2.fromOffset(52, 192), BackgroundTransparency = 1, ZIndex = 5 })
+	local menu = UI.frame(g, { Size = UDim2.fromOffset(230, 160), Position = UDim2.fromOffset(52, 184), BackgroundTransparency = 1, ZIndex = 5 })
 	local sub = UI.frame(g, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false, ZIndex = 6 })
 	-- o boneco e a carta da cena acompanham a aventura escolhida e o visual
 	local stop = DataC.onChange(function(s) if st.scene and s and s.slot then st.scene.set(s.slot) end end)
@@ -207,7 +212,10 @@ local function title(st: any, first: string?)
 	end
 	local function open(withBack: boolean)
 		menu.Visible = false logo.frame.Visible = false sub.Visible = true
-		if withBack then UI.cap(UI.button(sub, L("Voltar", "Back"), back, { Name = "BackBtn", Size = UDim2.fromOffset(140, 44), Position = UDim2.new(0, 52, 1, -58), TextSize = 16, ZIndex = 7 }), "back", "mid", 18) end
+		if not withBack then return end
+		local b = UI.button(sub, L("Voltar", "Back"), back, { Name = "BackBtn", Size = UDim2.fromOffset(140, 44), Position = UDim2.new(0, 52, 1, -58), TextSize = 16, ZIndex = 7 })
+		UI.cap(b, "back", "mid", 18)
+		Input.backs(b, back)
 	end
 	local function item(i: number, text: string, color: Color3?, cb: () -> ()): TextButton
 		local b = UI.button(menu, text, cb, { Size = UDim2.fromOffset(230, 46), Position = UDim2.fromOffset(-30, (i - 1) * 51), TextSize = 20, BackgroundColor3 = color or T.panel2, ZIndex = 6 })
@@ -259,7 +267,7 @@ local function title(st: any, first: string?)
 	item(2, L("Visual", "Look"), nil, function()
 		if not DataC.slot() then return end
 		open(true)
-		st.go(workspace.CurrentCamera.CFrame, Scene.close(), 0.6, 40)
+		st.go(workspace.CurrentCamera.CFrame, Scene.close(), 0.6, 40, Scene.subject())
 		local rows = UI.frame(sub, { Size = UDim2.fromOffset(300, 220), Position = UDim2.new(0, 52, 0.5, -118), BackgroundTransparency = 1, ZIndex = 7 })
 		local labels: { [string]: TextLabel } = {}
 		-- o desenho muda na hora; toques seguidos viram um pedido só
@@ -289,7 +297,7 @@ local function title(st: any, first: string?)
 		if s then
 			table.insert(lines, "")
 			table.insert(lines, L("Seus recordes", "Your records"))
-			table.insert(lines, (L("%d vitórias   %d chefes   %d Parrys", "%d wins   %d bosses   %d Parries")):format(s.stats.wins, bw, s.stats.parries))
+			table.insert(lines, (L("%d vitórias   %d Chefes   %d Parries", "%d wins   %d Bosses   %d Parries")):format(s.stats.wins, bw, s.stats.parries))
 		end
 		UI.label(sub, table.concat(lines, "\n"), { Size = UDim2.fromOffset(330, 220), Position = UDim2.fromOffset(52, 60), TextSize = 16, LineHeight = 1.25, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 7 })
 	end)
@@ -357,7 +365,7 @@ function C.start()
 		if not hold(0.3) then return cleanup() end
 		-- cena 2: na lagoa, o que sobra de quem foi esquecido
 		local at = V(W.Pond.center.X + 6, 3.4, W.Pond.center.Z - 2)
-		go(CFrame.lookAt(at + V(11.5, 1.4, 14.5), at + V(0, 1, 0)), CFrame.lookAt(at + V(8.4, 1.5, 11.4), at + V(0, 0.8, 0)), 7.4, 40)
+		go(CFrame.lookAt(at + V(11.5, 1.4, 14.5), at + V(0, 1, 0)), CFrame.lookAt(at + V(8.4, 1.5, 11.4), at + V(0, 0.8, 0)), 7.4, 40, at)
 		local g = Instance.new("Part")
 		g.Name = "IntroEcho" g.Anchored = true g.CanCollide = false g.CanQuery = false g.CanTouch = false g.Transparency = 1 g.Size = Vector3.one g.Position = at g.Parent = workspace
 		ghost = g

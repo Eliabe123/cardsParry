@@ -13,7 +13,8 @@ local HOURS = {
 	dawn = { amb = Color3.fromRGB(150, 120, 140), out = Color3.fromRGB(170, 140, 150), tint = Color3.fromRGB(255, 226, 205), bright = 1.5, haze = Color3.fromRGB(255, 190, 160) },
 	day = { amb = Color3.fromRGB(110, 120, 140), out = Color3.fromRGB(140, 150, 160), tint = Color3.fromRGB(255, 248, 238), bright = 1.85, haze = Color3.fromRGB(190, 215, 240) },
 	dusk = { amb = Color3.fromRGB(125, 105, 125), out = Color3.fromRGB(150, 120, 125), tint = Color3.fromRGB(255, 222, 195), bright = 1.55, haze = Color3.fromRGB(235, 160, 130) },
-	night = { amb = Color3.fromRGB(82, 92, 162), out = Color3.fromRGB(92, 104, 172), tint = Color3.fromRGB(204, 200, 255), bright = 1.1, haze = Color3.fromRGB(55, 70, 125), sat = -0.2 },
+	-- o escuro da noite vem da luz ambiente, não do tom da tela: assim o fogo, os lampiões e as pessoas continuam acesos
+	night = { amb = Color3.fromRGB(66, 76, 152), out = Color3.fromRGB(78, 92, 172), tint = Color3.fromRGB(232, 230, 255), bright = 1.0, haze = Color3.fromRGB(55, 70, 125), sat = -0.18 },
 }
 -- clima: multiplica brilho e saturação, esfria o tom
 local WEATHER = {
@@ -41,7 +42,13 @@ local function lighten()
 	local world = workspace:FindFirstChild("World")
 	if not world then return end
 	for _, l in world:GetDescendants() do
-		if not l:IsA("PointLight") or known[l] then continue end
+		if not l:IsA("PointLight") then continue end
+		if known[l] then
+			-- a luz que sai do aparelho e volta vem acesa do servidor
+			if l.Shadows then shaded[l] = true l.Shadows = false end
+			if dimmed[l] and l.Enabled then l.Enabled = false end
+			continue
+		end
 		known[l] = true
 		if l.Shadows then shaded[l] = true l.Shadows = false end
 		-- a fogueira nunca apaga: é o ponto de encontro

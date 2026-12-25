@@ -72,7 +72,7 @@ E.Elites = {
 	Swift = { pt = "Veloz", en = "Swift", color = Color3.fromRGB(120, 235, 200), extraHits = 1, tip = { pt = "Bate uma vez a mais em cada combo.", en = "Lands one extra hit in every combo." } },
 	Thirsty = { pt = "Sedenta", en = "Thirsty", color = Color3.fromRGB(215, 60, 95), thirst = 0.04, tip = { pt = "Cura a cada golpe que você deixa passar.", en = "Heals on every hit you let through." } },
 	Reflective = { pt = "Refletora", en = "Reflective", color = Color3.fromRGB(175, 130, 255), reflect = 0.3, tip = { pt = "Devolve parte dos golpes do elemento dela. Troque a carta.", en = "Bounces back part of hits of its own element. Swap cards." } },
-	Furious = { pt = "Furiosa", en = "Furious", color = Color3.fromRGB(255, 120, 45), fury = 0.15, tip = { pt = "Fica mais forte a cada rodada. Seja rápido.", en = "Grows stronger every round. Be quick." } },
+	Furious = { pt = "Furiosa", en = "Furious", color = Color3.fromRGB(255, 120, 45), fury = 0.15, tip = { pt = "Fica mais forte a cada turno. Seja rápido.", en = "Grows stronger every turn. Be quick." } },
 	Treacherous = { pt = "Traiçoeira", en = "Treacherous", color = Color3.fromRGB(170, 215, 70), tricky = true, tip = { pt = "Finge e atrasa os golpes. Olhe bem.", en = "Feints and delays its hits. Watch closely." } },
 } :: { [string]: EliteDef }
 E.EliteOrder = { "Armored", "Swift", "Thirsty", "Reflective", "Furious", "Treacherous" }

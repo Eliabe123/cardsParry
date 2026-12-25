@@ -5,7 +5,7 @@ local Text = require(RS.Shared.Configs.Text)
 local I = {}
 -- nome de tecla como a pessoa conhece, e não como o motor chama
 local NAMES: { [string]: { pt: string, en: string } } = {
-	Space = { pt = "Espaço", en = "Space" }, LeftShift = { pt = "Shift", en = "Shift" }, Return = { pt = "Enter", en = "Enter" }, Backspace = { pt = "Apagar", en = "Backspace" },
+	Space = { pt = "Espaço", en = "Space" }, LeftShift = { pt = "Shift", en = "Shift" }, Return = { pt = "Enter", en = "Enter" }, Backspace = { pt = "Backspace", en = "Backspace" },
 	One = { pt = "1", en = "1" }, Two = { pt = "2", en = "2" }, Three = { pt = "3", en = "3" }, Four = { pt = "4", en = "4" }, Five = { pt = "5", en = "5" }, Six = { pt = "6", en = "6" },
 	Square = { pt = "Quadrado", en = "Square" }, Triangle = { pt = "Triângulo", en = "Triangle" }, Circle = { pt = "Bolinha", en = "Circle" }, Cross = { pt = "X", en = "Cross" },
 }
@@ -64,6 +64,11 @@ end
 function I.onPressed(name: string, fn: (t: number) -> ()): RBXScriptConnection
 	I.init()
 	return actions[name].Pressed:Connect(function() fn(os.clock()) end)
+end
+-- o B do controle (e o Backspace) faz o mesmo que este botão de voltar, enquanto ele existir
+function I.backs(b: GuiButton, fn: () -> ())
+	local c = I.onPressed("Cancel", function() if not UIS:GetFocusedTextBox() then fn() end end)
+	b.Destroying:Once(function() c:Disconnect() end)
 end
 -- com o que a pessoa está jogando agora
 function I.mode(): string

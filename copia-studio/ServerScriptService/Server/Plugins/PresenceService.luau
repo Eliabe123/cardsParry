@@ -39,7 +39,7 @@ function S.refresh(pl: Player, slot: any)
 	for _, f in FIELDS do put(pl, "Field_" .. f, if on[f] then true else nil) end
 end
 
--- Sentar na fogueira: do botão Descansar até fechar o menu, sair de perto ou entrar em luta
+-- Sentar na fogueira: do botão Descansar até andar, conversar, sair de perto ou entrar em luta (fechar o menu não levanta)
 function S.rest(pl: Player)
 	local id, pos = Fires.at(pl)
 	if not id or not pos then return end

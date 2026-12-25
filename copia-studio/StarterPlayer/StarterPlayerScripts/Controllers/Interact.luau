@@ -62,7 +62,7 @@ local function describe(p: ProximityPrompt): (string, string, Color3, string?)
 			local def = Enemies.Bosses[boss]
 			if s then
 				local ok, why = Enemies.canFace(boss, s.trainer.level, s.stats.bossWins)
-				if not ok then return L("Ainda não", "Not yet"), if why == "level" then L("pede nível ", "needs level ") .. def.needLevel else L("vença o chefe anterior", "beat the previous boss"), T.dim end
+				if not ok then return L("Ainda não", "Not yet"), if why == "level" then L("pede nível ", "needs level ") .. def.needLevel else L("vença o Chefe anterior", "beat the previous Boss"), T.dim end
 			end
 			return L("Desafiar", "Challenge"), Text.pick((def :: any).name or sp.name) .. "  " .. Text.get("lv") .. " " .. lv, T.bad
 		end

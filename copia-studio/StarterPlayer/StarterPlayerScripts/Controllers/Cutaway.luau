@@ -6,10 +6,14 @@ local RunService = game:GetService("RunService")
 local Players = game:GetService("Players")
 local CollectionService = game:GetService("CollectionService")
 local WorldCamera = require(script.Parent.WorldCamera)
+local Animator = require(script.Parent.Parent.Lib.SpriteAnimator)
 local C = {}
 local lp = Players.LocalPlayer
 local CELL = 16
 local FADE = 0.88 -- peça solta (coluna, pedra): fica um vulto
+-- perto da câmera, a peça tapa um canto inteiro da tela mesmo sem estar na frente do jogador
+local LENS = 9
+C.TREE = 17 -- tronco, coluna e copa: a árvore some inteira, medida pelo chão (o AmbientLife usa a mesma distância nas folhas)
 local BASE = 1.7 -- construção: some inteira, menos o alicerce, para não virar névoa de vinte paredes sobrepostas
 local GROUPS = { House = true, Mill = true, Gate = true, MerchantStall = true, Smithy = true, Well = true, Lamp = true, Sign = true }
 local SKIP = { Hill = true, BellArch = true, Boat = true, Dock = true, Garden = true, Campfire_village = true, Campfire_ruins = true, Campfire_deep = true }
@@ -50,6 +54,12 @@ local function drop(i: Instance)
 	for _, k in list do if grid[k] then grid[k][i :: BasePart] = nil end end
 	keysOf[i :: BasePart] = nil
 	groupOf[i :: BasePart] = nil
+	-- a peça que sai do mapa volta depois do jeito que ficou: sai inteira
+	local f = fading[i :: BasePart]
+	if f then
+		(i :: BasePart).LocalTransparencyModifier = 0
+		for _, g in f.guis do g.Enabled = true end
+	end
 	fading[i :: BasePart] = nil
 end
 -- o segmento a→b passa por dentro da peça?
@@ -78,19 +88,31 @@ local function mark(p: BasePart, now: number, goal: number)
 	for _, g in p:GetChildren() do if g:IsA("SurfaceGui") then table.insert(guis, g) end end
 	fading[p] = { v = p.LocalTransparencyModifier, till = now + 0.35, goal = goal, guis = guis }
 end
+-- a peça sai da frente: a construção inteira de uma vez, ou só ela
+local function clear(p: BasePart, now: number, done: { [Model]: boolean })
+	local g = groupOf[p]
+	if not g then mark(p, now, FADE) return end
+	if done[g] then return end
+	done[g] = true
+	local floor = math.huge
+	local all = g:GetDescendants()
+	for _, d in all do if d:IsA("BasePart") then floor = math.min(floor, d.Position.Y - d.Size.Y / 2) end end
+	for _, d in all do if d:IsA("BasePart") and d.Position.Y + math.min(d.Size.Y, d.Size.Magnitude) / 2 > floor + BASE then mark(d, now, 1) end end
+end
 
 local want = 27
 local function look(now: number)
 	local cam = workspace.CurrentCamera
 	local root = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	local film = WorldCamera.filming() -- conversa ou cena de consequência
-	if not root or (cam.CameraType ~= Enum.CameraType.Custom and not film) or lp:GetAttribute("Cinema") ~= nil or lp:GetAttribute("Arena") or lp:GetAttribute("InBattle") ~= nil then return end
+	local film = WorldCamera.scene() -- conversa, cena curta, roda da fogueira, abertura ou título
+	if not root or not film and (cam.CameraType ~= Enum.CameraType.Custom or lp:GetAttribute("Cinema") ~= nil) or lp:GetAttribute("Arena") or lp:GetAttribute("InBattle") ~= nil then return end
 	local side = cam.CFrame.RightVector * (if film then 3.2 else 1.8)
 	local focus, back, reach = cam.Focus.Position, -cam.CFrame.LookVector, want
 	local base = root.Position
-	if film then base = WorldCamera.subject focus = base back = (cam.CFrame.Position - base).Unit reach = (cam.CFrame.Position - base).Magnitude end
+	if film then base = film focus = base back = (cam.CFrame.Position - base).Unit reach = (cam.CFrame.Position - base).Magnitude end
 	local eye = focus + back * reach
 	local pts = { base, base + Vector3.new(0, 2.8, 0), base - Vector3.new(0, 1.8, 0), base + side, base - side }
+	if film then for _, c in WorldCamera.cast do table.insert(pts, c) end end -- a roda inteira, os dois da conversa
 	local seen: { [BasePart]: boolean } = {}
 	local done: { [Model]: boolean } = {}
 	local any = false
@@ -105,24 +127,56 @@ local function look(now: number)
 					local g = groupOf[p]
 					if g and done[g] then continue end
 					for _, a in pts do
-						if crosses(p, a, eye) then
-							any = true
-							if g then
-								done[g] = true
-								local floor = math.huge
-								local all = g:GetDescendants()
-								for _, d in all do if d:IsA("BasePart") then floor = math.min(floor, d.Position.Y - d.Size.Y / 2) end end
-								for _, d in all do if d:IsA("BasePart") and d.Position.Y + math.min(d.Size.Y, d.Size.Magnitude) / 2 > floor + BASE then mark(d, now, 1) end end
-							else mark(p, now, FADE) end
-							break
-						end
+						if crosses(p, a, eye) then any = true clear(p, now, done) break end
 					end
 				end
 			end
 		end end
 	end
+	-- perto da lente
+	for x = math.floor((eye.X - C.TREE) / CELL), math.floor((eye.X + C.TREE) / CELL) do
+		for z = math.floor((eye.Z - C.TREE) / CELL), math.floor((eye.Z + C.TREE) / CELL) do
+			for p in grid[x .. "," .. z] or {} do
+				local o, h = p.CFrame:PointToObjectSpace(eye), p.Size / 2
+				local tall = not groupOf[p] and p.Position.Y + h.Y > base.Y + 2 and math.max(h.X, h.Z) < 1.6
+				if (o - o:Max(-h):Min(h)).Magnitude < LENS or (tall and ((p.Position - eye) * Vector3.new(1, 0, 1)).Magnitude < C.TREE) then clear(p, now, done) end
+			end
+		end
+	end
 	-- nada na frente: a distância de agora é a que o jogador escolheu
 	if not any and not film then want = math.clamp((cam.CFrame.Position - focus).Magnitude, 8, 60) end
+end
+
+-- Criatura, morador ou gente na frente do assunto de uma cena: some só nesta tela, e volta quando a cena acaba.
+-- Some quem está bem mais perto da câmera que o assunto e grande na tela, e quem está bem na linha dele.
+local cut = false -- há alguém escondido
+local function sprites()
+	local film = if lp:GetAttribute("Arena") or lp:GetAttribute("InBattle") ~= nil then nil else WorldCamera.scene()
+	if not film and not cut then return end
+	cut = false
+	local cam = workspace.CurrentCamera
+	local tan = math.tan(math.rad(cam.FieldOfView / 2))
+	local wide = tan * cam.ViewportSize.X / math.max(1, cam.ViewportSize.Y)
+	local aim = if film then cam.CFrame:PointToObjectSpace(film) else Vector3.zero
+	for _, a in Animator.all() do
+		if not a.part then continue end
+		local hide = false
+		if film then
+			local at, half = a.part.Position, a.size / 2
+			local p = cam.CFrame:PointToObjectSpace(at)
+			local deep, far = -p.Z, -aim.Z
+			if deep > -half and deep < far - 1.5 and half > 0.12 * tan * math.max(deep, 0.1) then
+				local k = deep / far
+				hide = deep < far * 0.72 and math.abs(p.X) < wide * deep + half + 1
+					or math.abs(p.X - aim.X * k) < half + 0.5 and math.abs(p.Y - aim.Y * k) < half + 1
+				if (at - film).Magnitude < 3.2 then hide = false end
+				for _, c in WorldCamera.cast do if (at - c).Magnitude < 3.2 then hide = false end end
+			end
+		end
+		local h = a.holder :: Frame
+		if h.Visible == hide then h.Visible = not hide end
+		if hide then cut = true end
+	end
 end
 
 function C.start()
@@ -137,7 +191,7 @@ function C.start()
 	RunService.RenderStepped:Connect(function(dt)
 		local now = os.clock()
 		acc += dt
-		if acc > 0.08 then acc = 0 look(now) end
+		if acc > 0.08 then acc = 0 look(now) sprites() end
 		for p, f in fading do
 			local goal = if now < f.till then f.goal else 0
 			local v = if goal > f.v then math.min(goal, f.v + dt * 6) else math.max(goal, f.v - dt * 4)

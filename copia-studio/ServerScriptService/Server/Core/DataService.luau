@@ -410,6 +410,7 @@ local function exitSave(p: Profile): boolean
 	return false
 end
 -- release = false: pedido de gravação. Sai na hora se a última já faz SAVE_GAP segundos; senão, uma só fica agendada.
+-- Nunca espera a rede: quem pede (um prêmio em grupo, uma compra) segue na mesma hora, mesmo com o DataStore lento.
 -- release = true: saída. Espera a gravação em curso, solta o travamento e tenta de novo se o DataStore falhar.
 function D.save(player: Player, release: boolean): boolean
 	local p = profiles[player]
@@ -434,15 +435,17 @@ function D.save(player: Player, release: boolean): boolean
 		end
 		return true
 	end
-	local ok, why = write(p, false)
-	if ok then
-		if #p.inbox > 0 and not p.released then readMail(player, p) end
-	elseif (why == "lock" or why == "gone") and not p.released then
-		p.released = true -- o save já é de outra sessão ou foi apagado: parar aqui é melhor do que jogar sem salvar
-		player:Kick(if why == "gone" then bye(player, "Seus dados foram apagados a pedido. Entrar de novo começa do zero.", "Your data was erased on request. Joining again starts fresh.")
-			else bye(player, "Seu jogo foi aberto em outro lugar. O progresso de lá é o que vale.", "Your game was opened somewhere else. That progress is the one that counts."))
-	end
-	return ok
+	task.spawn(function()
+		local ok, why = write(p, false)
+		if ok then
+			if #p.inbox > 0 and not p.released then readMail(player, p) end
+		elseif (why == "lock" or why == "gone") and not p.released then
+			p.released = true -- o save já é de outra sessão ou foi apagado: parar aqui é melhor do que jogar sem salvar
+			player:Kick(if why == "gone" then bye(player, "Seus dados foram apagados a pedido. Entrar de novo começa do zero.", "Your data was erased on request. Joining again starts fresh.")
+				else bye(player, "Seu jogo foi aberto em outro lugar. O progresso de lá é o que vale.", "Your game was opened somewhere else. That progress is the one that counts."))
+		end
+	end)
+	return true
 end
 
 -- Simula sair e voltar (só Studio): salva, solta o travamento e carrega de novo

@@ -85,7 +85,7 @@ local function endingLabel(pl: Player, team: { Player }, cid: string, k: string)
 	if not e.d20 then return head .. "\n" .. cost end
 	local who, slot, b = speaker(team, cid)
 	local why = bonusText(pl, slot, b)
-	if #team > 1 and b.total > 0 then why = ("+%d  ·  "):format(b.total) .. L({ pt = who.DisplayName .. " fala pelo grupo", en = who.DisplayName .. " speaks for the group" }, pl) end
+	if #team > 1 and b.total > 0 then why = ("+%d  ·  "):format(b.total) .. L({ pt = who.DisplayName .. " fala pelo grupo", en = who.DisplayName .. " speaks for the party" }, pl) end
 	if not Flags.isOn("D20") then return head .. "\n" .. cost .. "\n" .. L({ pt = "Sem dado hoje: vale o que você sabe", en = "No die today: what you know counts" }, pl) end
 	return ("%s  ·  d20: %s\n%s\n%s"):format(head, L({ pt = ("%d ou mais"):format(Dice.need(e.d20, b.total)), en = ("%d or more"):format(Dice.need(e.d20, b.total)) }, pl), cost, why)
 end
@@ -339,7 +339,8 @@ local function decide(pl: Player, cid: string, k: string)
 			local need = Dice.need(en.d20, b.total)
 			full = { pt = ("%s  ·  d20: %d ou mais"):format(en.label.pt, need), en = ("%s  ·  d20: %d or more"):format(en.label.en, need) }
 		end
-		table.insert(options, { id = id, label = full, short = en.label })
+		-- a segunda linha é o preço da escolha: quem não falou com o morador também sabe no que vota
+		table.insert(options, { id = id, label = { pt = full.pt .. "\n" .. en.cost.pt, en = full.en .. "\n" .. en.cost.en }, short = en.label })
 	end
 	local slots = {}
 	for _, o in team do slots[o] = Data.slot(o) end
@@ -380,7 +381,12 @@ local function choose(pl: Player, d: any)
 	if cid and contractsOn() then
 		local st = cstate(slot, cid)
 		if opt == "accept" then
-			if st.state == "none" and slot.trainer.level >= contract(cid).level then st.state = "active" narrate(pl, "accept") Data.touch(pl) end
+			if st.state == "none" and slot.trainer.level >= contract(cid).level then
+				st.state = "active"
+				C.say(pl, L(contract(cid).go or Story.Narrator.accept, pl), L(contract(cid).title, pl))
+				Data.touch(pl)
+				return -- a janela já fechou no aparelho: a pessoa sai andando, e o narrador diz onde procurar
+			end
 		elseif opt:sub(1, 4) == "end_" then return decide(pl, cid, opt:sub(5)) end
 	end
 	view(pl, npc)
@@ -493,7 +499,6 @@ function S.start()
 		if not slot or slot.trainer.past ~= "" or not past then return end
 		slot.trainer.past = d.id
 		Data.touch(pl)
-		C.say(pl, L({ pt = "Seu passado: ", en = "Your past: " }, pl) .. L(past, pl) .. ". " .. L(past.line, pl))
 		if emitPast then emitPast(pl, d.id) end
 	end)
 

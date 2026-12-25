@@ -20,7 +20,7 @@ local Data = require(script.Parent.DataController)
 local W = {}
 type View = {
 	part: Part, an: any, bb: BillboardGui, label: TextLabel, tip: TextLabel?, zzz: TextLabel?, tint: Color3, elite: any?, light: PointLight?, ring: Part?,
-	hidden: boolean, foreign: boolean, engaged: boolean, leaving: boolean, alert: boolean, asleep: boolean, drinking: boolean, nextFx: number, tagFor: () -> string,
+	hidden: boolean, foreign: boolean, engaged: boolean, leaving: boolean, alert: boolean, asleep: boolean, drinking: boolean, nextFx: number, tagFor: () -> string, conns: { RBXScriptConnection },
 }
 local views: { [BasePart]: View } = {}
 local ALERT = Color3.fromRGB(255, 90, 90)
@@ -64,7 +64,7 @@ local function attach(src: BasePart, born: boolean)
 	local v: View = {
 		part = view, an = an, bb = bb, label = label, tint = tint, elite = elite, hidden = false, foreign = Sense.foreign(src),
 		engaged = src:GetAttribute("Engaged") == true, leaving = src:GetAttribute("Leaving") == true, alert = src:GetAttribute("Alert") == true,
-		asleep = src:GetAttribute("Asleep") == true, drinking = src:GetAttribute("Drinking") == true, nextFx = 0, tagFor = tagFor,
+		asleep = src:GetAttribute("Asleep") == true, drinking = src:GetAttribute("Drinking") == true, nextFx = 0, tagFor = tagFor, conns = {},
 	}
 	if elite then
 		-- de perto, a dica diz o que esperar dela antes de a luta começar
@@ -78,8 +78,8 @@ local function attach(src: BasePart, born: boolean)
 	views[src] = v
 	local function rest() an:setBase(if v.asleep then "sleep" elseif v.drinking then "drink" else "idle") end
 	rest()
-	-- a peça some junto com as ligações dela, então não precisa desligar uma por uma
-	local function on(name: string, fn: (boolean) -> ()) src:GetAttributeChangedSignal(name):Connect(function() fn(src:GetAttribute(name) == true) end) end
+	-- a mesma peça pode sair do aparelho e voltar (longe e perto de novo): as ligações saem junto com o desenho
+	local function on(name: string, fn: (boolean) -> ()) table.insert(v.conns, src:GetAttributeChangedSignal(name):Connect(function() fn(src:GetAttribute(name) == true) end)) end
 	on("Engaged", function(x) v.engaged = x end)
 	on("Alert", function(x) v.alert = x end)
 	on("Asleep", function(x)
@@ -95,12 +95,14 @@ local function attach(src: BasePart, born: boolean)
 		if v.ring then UI.tween(v.ring, 0.8, { Transparency = 1 }) end
 		if v.light then v.light.Enabled = false end
 	end)
-	src:GetAttributeChangedSignal("Owner"):Connect(function() v.foreign = Sense.foreign(src) end)
+	table.insert(v.conns, src:GetAttributeChangedSignal("Owner"):Connect(function() v.foreign = Sense.foreign(src) end))
 	if born and not v.engaged and not v.foreign then an:play("appear") end
 end
 local function detach(src: BasePart)
 	local v = views[src]
-	if v then v.an:untrack() v.part:Destroy() views[src] = nil end
+	if not v then return end
+	for _, c in v.conns do c:Disconnect() end
+	v.an:untrack() v.part:Destroy() views[src] = nil
 end
 
 -- a caçada de outra pessoa: sem desenho e sem botão nesta tela (o Roblox mostra um botão por vez, e o dela tomaria o lugar do meu)
@@ -151,7 +153,7 @@ function W.start()
 		local right = cam.CFrame.RightVector
 		for src, v in views do
 			if not src.Parent then detach(src) continue end
-			local hide = v.engaged or v.foreign
+			local hide = v.engaged or v.foreign or not v.an.holder.Visible -- na frente do assunto de uma cena (Cutaway)
 			if hide ~= v.hidden then
 				-- some o desenho, não a peça: tirar a peça do mapa apagava a sombra para sempre
 				v.hidden = hide

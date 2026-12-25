@@ -204,6 +204,7 @@ end
 -- Todos os animadores vivos são atualizados por um laço só
 local live: { Animator } = {}
 function A.track(self: Animator): Animator table.insert(live, self) return self end
+function A.all(): { Animator } return live end
 function A.untrack(self: Animator) local i = table.find(live, self) if i then table.remove(live, i) end end
 A.paused = false
 local FREEZE = 170 -- studs: mais longe que isto o sprite sempre congela
@@ -229,7 +230,7 @@ RunService.RenderStepped:Connect(function(dt)
 end)
 
 -- Sombra redonda no chão sob cada sprite (Régua: "a sombra encosta no pé"). Segue o sprite e cola no chão por raio.
-local shadows: { { part: Part, ad: BasePart, bb: BillboardGui, holder: Instance, feet: number, size: number, an: any } } = {}
+local shadows: { { part: Part, ad: BasePart, bb: BillboardGui, holder: Instance, feet: number, size: number, an: any, at: Vector3, due: number } } = {}
 local shadowFolder: Folder? = nil
 local function ensureShadowFolder(): Folder
 	if shadowFolder and shadowFolder.Parent then return shadowFolder end
@@ -248,8 +249,9 @@ RunService.RenderStepped:Connect(function()
 		if not e.holder.Parent then -- sprite destruído
 			e.part:Destroy()
 			table.remove(shadows, i)
-		elseif not e.bb.Enabled or not e.bb:IsDescendantOf(game) or (cam and (cam.CFrame.Position - e.ad.Position).Magnitude > 140) then
-			e.part.Transparency = 1 -- escondido (criatura em luta) ou longe: sem raio, e a sombra volta depois
+		elseif not e.bb.Enabled or not (e.holder :: Frame).Visible or not e.bb:IsDescendantOf(game) or (cam and (cam.CFrame.Position - e.ad.Position).Magnitude > 140) then
+			if e.part.Transparency ~= 1 then e.part.Transparency = 1 end -- escondido (criatura em luta) ou longe: sem raio, e a sombra volta depois
+			e.due = 0
 		else
 			local origin = e.ad.Position
 			local k = Gen.poses[e.an.pose].keys[e.an.frame]
@@ -258,6 +260,10 @@ RunService.RenderStepped:Connect(function()
 				local x = (k.x or 0) + (if math.abs(r) > 45 then math.sin(math.rad(r)) * 12 else 0) -- deitado: no meio do corpo
 				origin += cam.CFrame.RightVector * (x * (if e.an.mirror then -1 else 1) / 24 * e.size)
 			end
+			-- quem está parado não precisa de um raio por quadro: basta conferir o chão de vez em quando
+			local now = os.clock()
+			if now < e.due and (origin - e.at).Magnitude < 0.04 then continue end
+			e.at, e.due = origin, now + 0.4
 			-- a sombra fica nos PÉS do sprite: o raio parte de um pouco acima dos pés e só vale se achar chão logo abaixo
 			local feetY = origin.Y + e.feet
 			rayParams.FilterDescendantsInstances = { ensureShadowFolder(), (e.ad.Parent or e.ad) :: Instance }
@@ -306,7 +312,7 @@ function A.billboard(adornee: BasePart, spec: Spec, sizeStuds: number, offsetY: 
 	sh.CanTouch = false
 	sh.CastShadow = false
 	sh.Parent = ensureShadowFolder()
-	table.insert(shadows, { part = sh, ad = adornee, bb = bb, holder = holder :: Instance, feet = (offsetY or 0) - sizeStuds * 0.5, size = sizeStuds, an = an })
+	table.insert(shadows, { part = sh, ad = adornee, bb = bb, holder = holder :: Instance, feet = (offsetY or 0) - sizeStuds * 0.5, size = sizeStuds, an = an, at = Vector3.zero, due = 0 })
 	return bb, an
 end
 return A

@@ -174,7 +174,7 @@ function M.pages(c: K.Ctx): { K.Page }
 	return {
 		{ id = "talents", pt = "Talentos", en = "Talents", icon = "star", fresh = c.fresh("trainer") },
 		{ id = "gear", pt = "Itens", en = "Gear", icon = c.slot.trainer.weapon, fresh = c.fresh("relics") or c.fresh("learn") },
-		{ id = "style", pt = "Estilo", en = "Style", icon = "trainer" },
+		{ id = "style", pt = "Visual", en = "Look", icon = "trainer" },
 	}
 end
 function M.draw(c: K.Ctx)
@@ -187,7 +187,7 @@ function M.draw(c: K.Ctx)
 	K.sprite(side, { kind = "trainer", appearance = c.mem.look or tr.appearance }, math.min(148, K.H - foot - 14), UDim2.new(0.5, 0, 0, math.max(8, (K.H - foot - 148) / 2 + 4)), true)
 	local y = K.H - foot
 	local center = Enum.TextXAlignment.Center
-	local _, h = K.text(side, s.name, 6, y, 140, 15, { Font = T.fontBold, TextXAlignment = center }, 1)
+	local _, h = K.text(side, s.name, 6, y, 140, 15, { Font = T.fontBold, TextXAlignment = center, TextScaled = true, TextTruncate = Enum.TextTruncate.None }, 1) -- nome comprido encolhe em vez de cortar
 	y += h
 	if title then
 		local _, th = K.text(side, nm(title.name), 6, y, 140, 12, { Font = T.fontBold, TextColor3 = T.accent, TextXAlignment = center }, 1)

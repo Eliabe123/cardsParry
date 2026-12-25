@@ -1,0 +1,66 @@
+--!nocheck
+-- Toca todas as músicas num relógio falso, com o Controllers/Music de verdade, e confere: nada quebra, o som fica na faixa,
+-- o lugar troca de tema no fim do compasso, o tema descansa, a luta usa a música do elemento e as vinhetas voltam para o mundo.
+local fs, luau = require("@lune/fs"), require("@lune/luau")
+local BASE = "../StarterPlayer/StarterPlayerScripts/"
+local now, beats, plays, attrs, light = 100, {}, {}, {}, { ClockTime = 12 }
+local ok, bad = 0, 0
+local function check(c, m) if c then ok += 1 else bad += 1 print("FALHOU " .. m) end end
+local function inst(class)
+	local o = { ClassName = class, Volume = 0, Frequency = 20000 }
+	o.Play = function(self) table.insert(plays, { t = now, n = self.Name, v = self.PlaybackSpeed, a = self.Volume }) end
+	return o
+end
+local rnd = { NextNumber = function(_, a, b) return (a + b) / 2 end, NextInteger = function(_, a, b) return a end }
+local services = {
+	SoundService = {}, RunService = { Heartbeat = { Connect = function(_, f) table.insert(beats, f) end } },
+	Players = { LocalPlayer = { GetAttribute = function(_, k) return attrs[k] end } },
+}
+local function load(path, env)
+	env.game = { GetService = function(_, n) return services[n] end, Lighting = light }
+	env.Instance = { new = inst } env.Random = { new = function() return rnd end }
+	env.Enum = { AudioFilterType = { Lowpass12dB = 1 } }
+	env.os = { clock = function() return now end } env.task = { spawn = function(f) f() end, wait = function() end }
+	env.warn = function(m) bad += 1 print("aviso: " .. m) end
+	return luau.load(luau.compile(fs.readFile(BASE .. path)), { debugName = path, environment = env, injectGlobals = true })()
+end
+local Songs = load("Lib/Songs.luau", {})
+local Sfx = { muted = false, music = 0.5 }
+local lib = { Sfx = Sfx, Songs = Songs }
+local M = load("Controllers/Music.luau", { script = { Parent = { Parent = { Lib = lib } } }, require = function(x) return x end })
+M.start()
+local function run(sec) for _ = 1, sec * 40 do now += 0.025 for _, f in beats do f(0.025) end end end
+local function since(t, name) local n = 0 for _, p in plays do if p.t >= t and (not name or p.n == name) then n += 1 end end return n end
+
+run(8)
+check(M.where() == "village", "começa na vila") check(since(100, "bass") > 5, "a vila toca")
+local len = Songs.village.bars * 8 * Songs.village.step
+run(len) local t0 = now run(20)
+check(since(t0, "bass") == 0, "o tema descansa entre as voltas") run(40) check(since(now - 20, "bass") > 5, "e volta depois")
+for _, id in { "pond", "ruins_fire", "hill", "forest", "meadow", "lair", "village" } do
+	M.place(id) run(8)
+	local want = ({ ruins_fire = "ruins", meadow = "world" })[id] or id
+	check(M.where() == want, "lugar " .. id .. " tocou " .. M.where()) check(since(now - 4, "bass") > 0, id .. " não esperou o descanso")
+	M.place(nil) run(3) check(M.where() == want, "estrada mantém o tema")
+	light.ClockTime = 23 run(12) light.ClockTime = 12
+end
+attrs.Cinema = true run(6) check(M.where() == "camp", "filme toca a fogueira") attrs.Cinema = nil run(6) check(M.where() == "village", "e volta ao lugar")
+local function bass(mood, who, stage)
+	M.set(mood, who) M.setStage(stage or 1) M.setRank(6) M.setLife(0.2) run(1) local t = now run(6) local s, n = 0, 0
+	for _, p in plays do if p.t >= t and p.n == "bass" then s += p.v n += 1 end end
+	M.setDefense(true) run(3) M.setDefense(false) M.setLife(1) M.set("world")
+	return s / n, n
+end
+local fire, water = bass("battle", "Fire"), bass("battle", "Water")
+check(math.abs(fire - water) > 0.02, "duas músicas de luta")
+local last = 0
+for _, who in { "tocaia", "forjao", "ventania" } do
+	local p1, n1 = bass("boss", who, 1) local p3 = bass("boss", who, 3)
+	check(p3 > p1 * 1.15, who .. " sobe na última fase") check(p1 > last, who .. " tem tom próprio") last = p1
+	print(("%s: baixo %.2f, %d notas em 6 s; fase 3 %.2f"):format(who, p1, n1, p3))
+end
+for _, v in { "victory", "defeat" } do M.set(v) run(Songs[v].bars * 8 * Songs[v].step + 1) check(M.get() == "world", v .. " volta para o mundo") end
+local lo, hi = {}, {}
+for _, p in plays do lo[p.n] = math.min(lo[p.n] or 99, p.v) hi[p.n] = math.max(hi[p.n] or 0, p.v) check(p.v > 0.05 and p.v < 8 and p.a >= 0 and p.a <= 1.2, p.n .. " fora da faixa: " .. p.v .. " vol " .. p.a) end
+for n in lo do print(("%s velocidade %.2f a %.2f"):format(n, lo[n], hi[n])) end
+print(("musica: %d conferidos, %d falhas"):format(ok, bad))

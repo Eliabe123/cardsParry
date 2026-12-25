@@ -6,10 +6,13 @@ local Router = require(Core.NetworkRouter)
 local Data = require(Core.DataService)
 local Registry = require(Core.Registry)
 local Fires = require(Core.Fires)
-local Flags = require(game:GetService("ReplicatedStorage").Shared.Configs.Flags)
+local Configs = game:GetService("ReplicatedStorage").Shared.Configs
+local Flags = require(Configs.Flags)
+local B = require(Configs.BalanceConfig)
 local S = {}
+-- a Gotinha cai só com ataque; a Pluma é fraca contra o Fogo da carta inicial: a primeira técnica da pessoa sai FORTE
 local function lesson(extra: { [string]: any }): { [string]: any }
-	local spec: { [string]: any } = { kind = "mob", species = "gotinha", level = 1, firstStrike = true, tutorial = true }
+	local spec: { [string]: any } = { kind = "mob", species = B.Lesson.Second, level = 1, firstStrike = true, tutorial = true }
 	for k, v in extra do spec[k] = v end
 	return spec
 end

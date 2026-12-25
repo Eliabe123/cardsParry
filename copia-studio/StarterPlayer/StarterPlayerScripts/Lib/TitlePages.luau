@@ -6,6 +6,7 @@ local Players = game:GetService("Players")
 local TextService = game:GetService("TextService")
 local UI = require(script.Parent.UI)
 local Icons = require(script.Parent.Icons)
+local Input = require(script.Parent.Input)
 local Sfx = require(script.Parent.Sfx)
 local Animator = require(script.Parent.SpriteAnimator)
 local K = require(script.Parent.MenuKit)
@@ -45,7 +46,7 @@ local function clear(gui: Instance, l: TextLabel)
 		l.Position = base + UDim2.fromOffset(shift, 0)
 	end
 	fit()
-	l:GetPropertyChangedSignal("Text"):Connect(fit)
+	for _, k in { "Text", "TextSize" } do l:GetPropertyChangedSignal(k):Connect(fit) end
 end
 -- véu escuro, título e frase: a base das páginas
 local function page(gui: Instance, dim: number, head: string, line: string?): Frame
@@ -89,7 +90,7 @@ function P.adventures(gui: Instance, o: { get: () -> any, onChange: (() -> ()) -
 			draw()
 		end)
 	end
-	local cw, gap, ch = 186, 12, 234
+	local cw, gap, ch = 186, 12, 230
 	local drawn = ""
 	draw = function()
 		local acc = o.get()
@@ -105,7 +106,7 @@ function P.adventures(gui: Instance, o: { get: () -> any, onChange: (() -> ()) -
 			local x = (i - 2) * (cw + gap) - cw / 2
 			local info, here = a.info, a.id == cur
 			local go = if not info then L("Começar", "Start") elseif here then L("Continuar", "Continue") else L("Entrar", "Enter")
-			local b = UI.button(hold, go, function() choose(a.id, info == nil) end, { TextTransparency = 1, Name = "Slot_" .. a.id, Size = UDim2.fromOffset(cw, ch), Position = UDim2.new(0.5, x, 0.5, -112), BackgroundColor3 = if here then K.Pick else T.panel2 })
+			local b = UI.button(hold, go, function() choose(a.id, info == nil) end, { TextTransparency = 1, Name = "Slot_" .. a.id, Size = UDim2.fromOffset(cw, ch), Position = UDim2.new(0.5, x, 0.5, -116), BackgroundColor3 = if here then K.Pick else T.panel2 })
 			if here or (cur == nil and i == 1) then b:SetAttribute("PadFirst", true) end
 			UI.gold(b, here)
 			local function line(text: string, y: number, h: number, props: { [string]: any })
@@ -134,7 +135,10 @@ function P.adventures(gui: Instance, o: { get: () -> any, onChange: (() -> ()) -
 	draw()
 	local stop = o.onChange(function() if f.Parent then draw() end end)
 	f.Destroying:Once(stop)
-	UI.cap(UI.button(f, L("Voltar", "Back"), function() if not opening then o.back() end end, { Name = "BackBtn", Size = UDim2.fromOffset(140, 44), Position = UDim2.new(0.5, -70, 0.5, 128), TextSize = 15 }), "back", "mid", 18)
+	local function leave() if not opening then o.back() end end
+	local exit = UI.button(f, L("Voltar", "Back"), leave, { Name = "BackBtn", Size = UDim2.fromOffset(140, 44), Position = UDim2.new(0.5, -70, 0.5, 120), TextSize = 15 })
+	UI.cap(exit, "back", "mid", 18)
+	Input.backs(exit, leave)
 	return f
 end
 
@@ -170,7 +174,7 @@ local function nameSoon(name: string, o: { slot: () -> any, account: () -> any }
 		if wish ~= mine or not s or Rules.current(o.account()) ~= id or s.name ~= old then return end
 		local d = P.reply("SetName", { name = name }, "NameResult")
 		if d and d.ok then UI.toast(L("Pronto: agora você é ", "Done: you are now ") .. d.name .. ".", T.good, 4)
-		else UI.toast(L("O nome não foi. Troque em Menu, Treinador, Estilo.", "The name didn't go through. Change it in Menu, Trainer, Style."), T.bad, 4) end
+		else UI.toast(L("O nome não foi. Troque em Menu, Treinador, Visual.", "The name didn't go through. Change it in Menu, Trainer, Look."), T.bad, 4) end
 	end)
 end
 
@@ -186,7 +190,7 @@ function P.create(gui: Instance, o: { slot: () -> any, account: () -> any, onCha
 	local art = UI.frame(side, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
 	local tag = UI.label(side, name, { Size = UDim2.new(1, -12, 0, 26), Position = UDim2.new(0, 6, 1, -34), TextSize = 17, Font = T.fontBold, TextXAlignment = MID, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 4 })
 	local right = UI.frame(f, { Size = UDim2.fromOffset(372, 236), Position = UDim2.new(0.5, -82, 0.5, -126), BackgroundTransparency = 1, ZIndex = 2 })
-	UI.label(right, L("SEU NOME", "YOUR NAME"), { Size = UDim2.new(1, 0, 0, 16), TextSize = 12, Font = T.fontBold, TextColor3 = T.accent })
+	UI.label(right, L("SEU NOME NESTA AVENTURA", "YOUR NAME IN THIS ADVENTURE"), { Size = UDim2.new(1, 0, 0, 16), TextSize = 12, Font = T.fontBold, TextColor3 = T.accent })
 	local says = UI.label(right, "", { Size = UDim2.fromOffset(270, 16), Position = UDim2.fromOffset(100, 0), TextSize = 12, Font = T.fontBold, TextColor3 = Color3.fromRGB(255, 160, 150), TextXAlignment = Enum.TextXAlignment.Right })
 	local box = K.field(right, 0, 18, 372, L("Toque e escreva", "Tap and type"), name, 16, function(text)
 		name = Rules.name(text)
@@ -239,8 +243,8 @@ function P.create(gui: Instance, o: { slot: () -> any, account: () -> any, onCha
 				busy = false
 				return
 			end
-			-- sem resposta: segue o jogo; o nome troca depois em Treinador, Estilo
-			if not d then UI.toast(L("O nome não foi agora. Troque em Menu, Treinador, Estilo.", "The name didn't go through. Change it in Menu, Trainer, Style."), T.bad, 4) end
+			-- sem resposta: segue o jogo; o nome troca depois em Treinador, Visual
+			if not d then UI.toast(L("O nome não foi agora. Troque em Menu, Treinador, Visual.", "The name didn't go through. Change it in Menu, Trainer, Look."), T.bad, 4) end
 		end
 		Sfx.play("good", 0.02, 0.6)
 		f:Destroy()
@@ -276,8 +280,8 @@ function P.past(gui: Instance, slot: any, done: (string) -> ()): Frame
 		end
 		line(Text.pick(p), 122, 26, { TextSize = 21, Font = T.fontBold, TextColor3 = T.accent })
 		line(Text.pick(p.line), 148, 38, { TextSize = 15 })
-		line(L("+2 no dado com ", "+2 on the die with ") .. p.who, 192, 20, { TextSize = 13, Font = T.fontBold, TextColor3 = T.good })
-		line(L("Talento: ", "Talent: ") .. Text.pick(Talents.Attributes[p.attr]), 212, 20, { TextSize = 13, Font = T.fontBold, TextColor3 = T.good })
+		line(p.who .. L(" confia em você", " trusts you"), 192, 20, { TextSize = 13, Font = T.fontBold, TextColor3 = T.good })
+		line(L("Jeito para ", "A knack for ") .. Text.pick(Talents.Attributes[p.attr]), 212, 20, { TextSize = 13, Font = T.fontBold, TextColor3 = T.good })
 	end
 	return f
 end

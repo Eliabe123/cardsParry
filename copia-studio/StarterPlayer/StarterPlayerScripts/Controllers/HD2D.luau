@@ -26,9 +26,11 @@ local function drop(p: Player)
 	rigs[p] = nil
 end
 
--- nome em cima; o título, menor e dourado, embaixo dele (na luta, só o nome). Devolve a função que desliga a plaquinha.
+-- nome em cima; o título, menor e dourado, embaixo dele (na luta, só o nome). Sobre a própria cabeça a pessoa vê só o título: o nome dela ela sabe, e tapava quem estava atrás.
+-- Devolve a função que desliga a plaquinha.
 function H.plate(holder: Instance, p: Player): () -> ()
-	local name = UI.new("TextLabel", holder, { Name = "PlayerName", BackgroundTransparency = 1, Size = UDim2.new(1.4, 0, 0.14, 0), Position = UDim2.new(-0.2, 0, -0.14, 0), Text = p.DisplayName, TextScaled = true, Font = UI.T.fontBold, TextColor3 = UI.T.text, TextStrokeTransparency = 0.4 })
+	local mine = p == Players.LocalPlayer
+	local name = UI.new("TextLabel", holder, { Name = "PlayerName", BackgroundTransparency = 1, Size = UDim2.new(1.4, 0, 0.14, 0), Position = UDim2.new(-0.2, 0, -0.14, 0), Text = p.DisplayName, TextScaled = true, Font = UI.T.fontBold, TextColor3 = UI.T.text, TextStrokeTransparency = 0.4, Visible = not mine })
 	local title = UI.new("TextLabel", holder, { Name = "PlayerTitle", BackgroundTransparency = 1, Size = UDim2.new(1.4, 0, 0.1, 0), Position = UDim2.new(-0.2, 0, -0.11, 0), Text = "", TextScaled = true, Font = UI.T.font, TextColor3 = UI.T.accent, TextStrokeTransparency = 0.4, Visible = false })
 	local function show()
 		local id = p:GetAttribute("Title")
@@ -67,7 +69,7 @@ end
 local function attach(p: Player, char: Model)
 	local root = char:WaitForChild("HumanoidRootPart", 10) :: BasePart?
 	local hum = char:WaitForChild("Humanoid", 10) :: Humanoid?
-	if not root or not hum then return end
+	if not root or not hum or p.Character ~= char or (rigs[p] and rigs[p].root == root) then return end
 	drop(p)
 	hideAvatar(char)
 	hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
@@ -119,5 +121,16 @@ function H.start()
 	for _, p in Players:GetPlayers() do track(p) end
 	Players.PlayerAdded:Connect(track)
 	Players.PlayerRemoving:Connect(drop)
+	-- quem está longe só tem corpo neste aparelho quando chega perto: sem isto ele aparecia como o boneco do Roblox
+	task.spawn(function()
+		while true do
+			task.wait(0.5)
+			for _, p in Players:GetPlayers() do
+				local char = p.Character
+				local root = char and char:FindFirstChild("HumanoidRootPart")
+				if char and root and char:FindFirstChild("Humanoid") and not (rigs[p] and rigs[p].root == root) then attach(p, char) end
+			end
+		end
+	end)
 end
 return H

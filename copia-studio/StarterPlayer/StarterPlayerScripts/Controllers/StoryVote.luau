@@ -42,6 +42,11 @@ local function build(d: any)
 	local f = UI.panel(gui, { Size = UDim2.fromOffset(W, h), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 18), Active = true })
 	win = f
 	contract = d.contract
+	-- o título fica abaixo dos botões do Roblox, sem sair da tela
+	local _, th = UI.topbar(gui)
+	local sc = gui:FindFirstChildOfClass("UIScale")
+	local spare = (workspace.CurrentCamera.ViewportSize.Y / (if sc then sc.Scale else 1) - h) / 2
+	local down = math.clamp(th + 4 - spare, 0, math.max(0, spare - 4))
 	head = UI.label(f, "", { Size = UDim2.new(1, -90, 0, 24), Position = UDim2.fromOffset(14, 8), Font = T.fontBold, TextSize = 16, TextColor3 = T.accent, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
 	UI.label(f, L("Vale a maioria. Empate vai para o dado.", "Majority wins. A tie goes to the die."), { Size = UDim2.new(1, -28, 0, 18), Position = UDim2.fromOffset(14, 32), TextSize = 12, TextColor3 = T.dim, TextWrapped = false })
 	clock = UI.label(f, "", { Size = UDim2.fromOffset(60, 24), Position = UDim2.new(1, -74, 0, 8), Font = T.fontPixel, TextSize = 18, TextXAlignment = Enum.TextXAlignment.Right })
@@ -51,12 +56,14 @@ local function build(d: any)
 		local b = UI.button(f, "", function()
 			Net.fire("StoryVote", { contract = contract, opt = id })
 		end, { Size = UDim2.new(1, -28, 0, ROW), Position = UDim2.fromOffset(14, 74 + (i - 1) * (ROW + 6)) })
-		UI.label(b, o.label, { Size = UDim2.new(1, -100, 1, -4), Position = UDim2.fromOffset(14, 0), Font = T.fontBold, TextSize = 14 })
+		local part = string.split(o.label, "\n")
+		UI.label(b, part[1], { Size = UDim2.new(1, -100, 0, 20), Position = UDim2.fromOffset(14, 5), Font = T.fontBold, TextSize = 14, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
+		UI.label(b, part[2] or "", { Size = UDim2.new(1, -100, 0, 17), Position = UDim2.fromOffset(14, 25), TextSize = 12, TextColor3 = T.dim, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
 		local votes = UI.label(b, "", { Size = UDim2.fromOffset(60, 24), Position = UDim2.new(1, -70, 0.5, -14), Font = T.fontPixel, TextSize = 18, TextColor3 = T.accent, TextXAlignment = Enum.TextXAlignment.Right })
 		rows[id] = { b = b, votes = votes, pop = UI.new("UIScale", votes, { Scale = 1 }) :: UIScale, mine = Icons.put(b, "star", 18, UDim2.new(1, -82, 0.5, -11), 2), n = 0 }
 	end
 	foot = UI.label(f, "", { Size = UDim2.new(1, -28, 0, 20), Position = UDim2.new(0, 14, 1, -28), TextSize = 13, TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false })
-	UI.tween(f, 0.2, { Position = UDim2.fromScale(0.5, 0.5) })
+	UI.tween(f, 0.2, { Position = UDim2.new(0.5, 0, 0.5, down) })
 	Sfx.play("open")
 	-- o relógio anda uma vez por segundo, só com a janela aberta
 	round += 1
@@ -87,7 +94,7 @@ function V.show(d: any)
 		if d.done then return end -- a decisão chegou com a janela já fechada
 		build(d)
 	end
-	head.Text = L("Decisão do grupo", "Group decision") .. "  ·  " .. d.title
+	head.Text = L("Decisão do grupo", "Party decision") .. "  ·  " .. d.title
 	bar.set(d.left / 15, false)
 	UI.tween(bar.fill, math.max(0.1, d.left), { Size = UDim2.fromScale(0, 1) }, Enum.EasingStyle.Linear)
 	local all = 0

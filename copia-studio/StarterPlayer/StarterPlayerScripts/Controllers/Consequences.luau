@@ -20,7 +20,7 @@ local C = {}
 local lp = Players.LocalPlayer
 local rgb = Color3.fromRGB
 local WOOD, DARK, STONE, GOLD = rgb(142, 96, 60), rgb(84, 52, 44), rgb(120, 118, 134), rgb(232, 182, 72)
-type Mark = { sig: string, folder: Folder, tick: ((number, number, Vector3) -> ())? }
+type Mark = { sig: string, folder: Folder, tick: ((number, number, Vector3) -> ())?, loose: Vector3?, build: any }
 local marks: { [string]: Mark } = {}
 type Builder = (Folder, string) -> ((number, number, Vector3) -> ())?
 local builders: { [string]: Builder } = {}
@@ -36,14 +36,20 @@ end
 local function light(part: BasePart, color: Color3, range: number, power: number)
 	local l = Instance.new("PointLight") l.Color = color l.Range = range l.Brightness = power l.Shadows = false l.Parent = part
 end
--- altura do chão do mapa naquele ponto
-local function ground(x: number, z: number): number
+-- altura do chão do mapa naquele ponto. Longe daqui o chão ainda não chegou ao aparelho: a marca fica anotada e se ajeita depois
+local loose: Vector3? = nil
+local function floorAt(x: number, z: number): number?
 	local world = workspace:FindFirstChild("World")
 	local rp = RaycastParams.new()
 	rp.FilterType = Enum.RaycastFilterType.Include
 	rp.FilterDescendantsInstances = if world then { world } else {}
 	local hit = workspace:Raycast(Vector3.new(x, 14, z), Vector3.new(0, -30, 0), rp)
-	return if hit then hit.Position.Y else 0.5
+	return if hit then hit.Position.Y else nil
+end
+local function ground(x: number, z: number): number
+	local y = floorAt(x, z)
+	if not y then loose = Vector3.new(x, 0, z) end
+	return y or 0.5
 end
 local function flowers(f: Instance, at: Vector3, r: number, n: number, colors: { Color3 })
 	for i = 1, n do
@@ -94,10 +100,18 @@ builders.vento = function(f, ending)
 		flowers(f, at.Position + Vector3.new(0.6, 0, 1.6), 2.4, 6, { rgb(250, 240, 220), rgb(190, 170, 240) })
 		return nil
 	end
-	local function hideBroken(p: Instance) if p:IsA("BasePart") then p.LocalTransparencyModifier = 1 p.CastShadow = false end end
+	local shadow: { [BasePart]: boolean } = {}
+	local function hideBroken(p: Instance)
+		if not p:IsA("BasePart") then return end
+		if shadow[p] == nil then shadow[p] = p.CastShadow end
+		p.LocalTransparencyModifier = 1 p.CastShadow = false
+	end
 	for _, p in CollectionService:GetTagged("TitoBell") do hideBroken(p) end
 	local seen = CollectionService:GetInstanceAddedSignal("TitoBell"):Connect(hideBroken) -- o mapa chega aos poucos
-	f.Destroying:Once(function() seen:Disconnect() end)
+	f.Destroying:Once(function() -- outra aventura: o sino quebrado volta para o chão
+		seen:Disconnect()
+		for p, was in shadow do p.LocalTransparencyModifier = 0 p.CastShadow = was end
+	end)
 	local bell = Instance.new("Model") bell.Parent = f
 	local top = box(bell, at * CFrame.new(0, 4.1, 0), 0.4, 0.5, 0.4, DARK)
 	box(bell, at * CFrame.new(0, 3.5, 0), 1.1, 0.8, 1.1, GOLD) box(bell, at * CFrame.new(0, 2.9, 0), 1.5, 0.6, 1.5, GOLD) box(bell, at * CFrame.new(0, 2.5, 0), 1.9, 0.3, 1.9, rgb(196, 140, 52)) box(bell, at * CFrame.new(0, 2.2, 0), 0.4, 0.4, 0.4, DARK)
@@ -208,24 +222,23 @@ later.vento = function(f, ending)
 	end
 	-- o balanço de verdade é do mapa: acha as três peças pelo lugar e mexe nelas só nesta tela
 	local parts: { { part: BasePart, cf: CFrame } } = {}
+	local have: { [BasePart]: boolean } = {}
 	local function find()
 		local world = workspace:FindFirstChild("World")
 		for _, p in if world then world:GetDescendants() else {} do
-			if p:IsA("BasePart") and not p:IsA("Terrain") then
+			if p:IsA("BasePart") and not have[p] then
 				local d = p.Position - seat
-				if math.abs(d.X) < 1.4 and math.abs(d.Z) < 0.3 and d.Y > -0.4 and d.Y < 6 and p.Size.Y < 11.5 and (p.Size.X < 0.3 or p.Size.Y < 0.5) then table.insert(parts, { part = p, cf = p.CFrame }) end
+				if math.abs(d.X) < 1.4 and math.abs(d.Z) < 0.3 and d.Y > -0.4 and d.Y < 6 and p.Size.Y < 11.5 and (p.Size.X < 0.3 or p.Size.Y < 0.5) then have[p] = true table.insert(parts, { part = p, cf = p.CFrame }) end
 			end
 		end
 	end
-	f.Destroying:Once(function() for _, e in parts do if e.part.Parent then e.part.CFrame = e.cf end end end)
+	f.Destroying:Once(function() for _, e in parts do e.part.CFrame = e.cf end end)
 	local pivot = CFrame.new(seat.X, 12.4, seat.Z)
 	local look, gust = 0, 0
 	return function(now, _, eye)
 		if (seat - eye).Magnitude > 90 then return end
-		if #parts == 0 then
-			if now > look then look = now + 5 find() end -- o mapa chega aos poucos
-			return
-		end
+		if #parts < 3 and now > look then look = now + 5 find() end -- o mapa chega aos poucos, uma peça de cada vez
+		if #parts == 0 then return end
 		local a = CFrame.Angles(math.sin(now * 1.5) * 0.28, 0, 0)
 		for _, e in parts do if e.part.Parent then e.part.CFrame = pivot * a * pivot:ToObjectSpace(e.cf) end end
 		if now > gust then gust = now + 4.2 Fx.burst(seat + Vector3.new(0, 0.6, 0), rgb(220, 246, 226), 4, 7, { up = true, life = 0.8 }) end
@@ -277,7 +290,9 @@ local function put(key: string, sig: string, build: Builder)
 	local f = Instance.new("Folder")
 	f.Name = "Mark_" .. key
 	f.Parent = workspace
-	marks[key] = { sig = sig, folder = f, tick = build(f, sig) }
+	loose = nil
+	local tick = build(f, sig)
+	marks[key] = { sig = sig, folder = f, tick = tick, loose = loose, build = build }
 end
 local function built(): boolean
 	local world = workspace:FindFirstChild("World")
@@ -299,6 +314,17 @@ function C.start()
 	task.spawn(function()
 		while not built() or not Data.slot() do task.wait(1) end
 		refresh()
+		-- marca feita antes de o chão chegar: refaz no chão certo
+		while true do
+			task.wait(2)
+			for key, m in table.clone(marks) do
+				if m.loose and floorAt(m.loose.X, m.loose.Z) then
+					m.folder:Destroy()
+					marks[key] = nil
+					put(key, m.sig, m.build)
+				end
+			end
+		end
 	end)
 
 	RunService.Heartbeat:Connect(function(dt)

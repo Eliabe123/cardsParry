@@ -50,6 +50,29 @@ local function nameCard(id: string, level: number)
 	box:Destroy()
 end
 
+-- o Chefe mudou de fase no meio da luta: corte para o rosto dele, faixas, a fala batendo na tela, e a luta volta sozinha.
+-- dura menos que BalanceConfig.Combat.StageScene, que é o tempo que o servidor segura o próximo golpe
+local function stage(name: string, line: string)
+	if playing then return end
+	playing = true
+	local top = UI.frame(gui, { Size = UDim2.new(1, 0, 0, 0), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0 })
+	local bot = UI.frame(gui, { Size = UDim2.new(1, 0, 0, 0), Position = UDim2.fromScale(0, 1), AnchorPoint = Vector2.new(0, 1), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0, ClipsDescendants = true })
+	UI.label(bot, name, { Size = UDim2.new(1, 0, 0, 18), Position = UDim2.fromOffset(0, 10), Font = T.fontBold, TextSize = 14, TextColor3 = T.dim, TextXAlignment = Enum.TextXAlignment.Center })
+	local l = UI.label(bot, line, { Size = UDim2.new(1, -40, 0, 38), Position = UDim2.fromOffset(20, 30), Font = Enum.Font.Arcade, TextSize = 28, TextColor3 = Color3.fromRGB(255, 176, 140), TextXAlignment = Enum.TextXAlignment.Center })
+	local pop = UI.new("UIScale", l, { Scale = 1.5 }) :: UIScale
+	Combat.cinema(true, true)
+	UI.tween(top, 0.15, { Size = UDim2.new(1, 0, 0, 46) })
+	UI.tween(bot, 0.15, { Size = UDim2.new(1, 0, 0, 84) })
+	UI.tween(pop, 0.18, { Scale = 1 })
+	task.wait(1.45)
+	Combat.cinema(false, true)
+	UI.tween(top, 0.25, { Size = UDim2.new(1, 0, 0, 0) })
+	UI.tween(bot, 0.25, { Size = UDim2.new(1, 0, 0, 0) })
+	task.wait(0.28)
+	top:Destroy() bot:Destroy()
+	playing = false
+end
+
 -- daily: devolve se era a luta do dia. Essa não gasta a apresentação: ela fica para o Chefe de verdade.
 function C.play(id: string, level: number?, daily: (() -> boolean)?)
 	local lines = Story.Cutscenes[id]
@@ -224,6 +247,7 @@ end
 function C.start()
 	gui = UI.gui("Cutscene", 60)
 	UI.scaleToFit(gui, 820, 400)
+	Combat.onStage = function(name: string, line: string) task.spawn(stage, name, line) end
 	Net.on("CombatStarted", function(d)
 		if not d.enemy.isBoss then return end
 		local level = d.enemy.level or 1

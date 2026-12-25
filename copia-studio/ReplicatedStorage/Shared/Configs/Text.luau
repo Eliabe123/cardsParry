@@ -34,6 +34,11 @@ function T.get(key: string): string
 	return (e :: any)[T.lang] or e.pt
 end
 function T.pick(t: { pt: string, en: string }): string return (t :: any)[T.lang] or t.pt end
+-- número grande com separador ("12.640" ou "12,640"): dá para ler de relance
+function T.num(n: number): string
+	local s = tostring(math.floor(n)):reverse():gsub("(%d%d%d)", "%1" .. (if T.lang == "en" then "," else ".")):reverse()
+	return (s:gsub("^[.,]", ""))
+end
 -- maiúsculas com acento ("Bênção" vira "BÊNÇÃO"): o upper do Luau só conhece letra sem acento
 function T.upper(s: string): string
 	return (s:upper():gsub("\195([\160-\182\184-\190])", function(c: string) return "\195" .. string.char(c:byte() - 32) end))

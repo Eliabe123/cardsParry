@@ -9,6 +9,7 @@ local Input = require(Lib.Input)
 local Sfx = require(Lib.Sfx)
 local Net = require(RS.Shared.NetClient)
 local Text = require(RS.Shared.Configs.Text)
+local El = require(RS.Shared.Logic.Elements)
 local Combat = require(script.Parent.CombatController)
 local T = UI.T
 local M = {}
@@ -61,6 +62,7 @@ function M.start()
 					if p.menu == "cards" then
 						target = e.sub
 						text = L("Escolha uma técnica. Ela gasta AP.", "Pick a technique. It spends AP.")
+						for _, t in s.you.techs do if t.power > 0 and El.multiplier(t.element, en.element) > 1 then text = L("▲ FORTE: fere mais e gasta mais Postura. Escolha uma técnica!", "▲ STRONG: hurts more and wears more Posture. Pick a technique!") break end end
 					elseif p.menu == "main" and weak and s.you.seals > 0 then
 						target = e.b_seal
 						text = if en.broken then L("QUEBROU! Ele perde a vez. Use um Selo: a primeira captura nunca falha.", "BROKEN! It loses its turn. Use a Seal: the first capture never fails.")
@@ -146,6 +148,13 @@ function M.start()
 				local top = if wide then math.min(o.Y + z.Y / 2 - h / 2, bottom - h) else (e.tl.AbsolutePosition.Y - zero.AbsolutePosition.Y) / sc.Scale
 				box.Size = UDim2.fromOffset(w, h)
 				txt.TextSize = if wide then 15 else 14
+				-- botão da fileira de baixo: a seta taparia o botão de cima, então quem aponta é uma moldura dourada
+				local low = p.mode == "player" and p.menu == "main" and (target == e.b_cards or target == e.b_attack)
+				if low then
+					ring.Position, ring.Size = UDim2.fromOffset(o.X, o.Y), UDim2.fromOffset(z.X, z.Y)
+					rs.Color, rs.Transparency = T.accent, 0.2 + swing / 20
+					ring.Visible = true
+				end
 				if wide and o.X - left < 6 then
 					box.Position = UDim2.fromOffset(left - w - 26 + swing, top)
 					tip.Position = UDim2.fromOffset(left - 24 + swing, top + h / 2 - 14)
@@ -153,7 +162,7 @@ function M.start()
 				else
 					box.Position = UDim2.fromOffset(if wide then left - w - 26 else 8, top)
 					arrow.Position = UDim2.fromOffset(o.X + z.X / 2 - 14, o.Y - 20 + swing)
-					arrow.Visible = true
+					arrow.Visible = not low
 				end
 			end
 		end)

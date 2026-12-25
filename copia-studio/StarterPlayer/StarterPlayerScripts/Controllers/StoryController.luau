@@ -231,7 +231,7 @@ local function showView(v: any)
 	for i, o in v.options do
 		list += 5 + optionRow(o, i, function()
 			if o.id == "close" then return closeDialog() end
-			if not v.answer and o.id:sub(1, 4) == "end_" then closeDialog(o.id == "end_talk")
+			if not v.answer and (o.id:sub(1, 4) == "end_" or o.id == "accept") then closeDialog(o.id == "end_talk")
 			else
 				-- espera a resposta com os botões apagados; se ela não vier, a conversa acabou
 				for _, c in dOpts:GetChildren() do if c:IsA("TextButton") then UI.off(c, true) end end
@@ -242,7 +242,9 @@ local function showView(v: any)
 			Net.fire(v.answer or "StoryChoose", { npc = v.npc, opt = o.id })
 		end)
 	end
-	local h = math.clamp(head + list + 8, 190, 264)
+	local sc = gui:FindFirstChildOfClass("UIScale")
+	local room = workspace.CurrentCamera.ViewportSize.Y / (if sc then sc.Scale else 1)
+	local h = math.clamp(head + list + 8, 190, math.max(264, room * 0.66)) -- tela alta mostra todas as opções; a baixa rola
 	if not fresh then h = math.max(h, dlg.Size.Y.Offset) end -- o painel não encolhe no meio da conversa: os botões ficam no lugar
 	dlg.Size = UDim2.fromOffset(580, h)
 	if fresh then
@@ -361,7 +363,7 @@ local function rollDie(d: any)
 	local my = rolls
 	rolling = true
 	task.delay(5.5, function() if my == rolls then rolling = false end end) -- aconteça o que acontecer, a fila anda
-	local note = if d.tie then d.tie.say elseif d.who then L(d.who .. " fala pelo grupo", d.who .. " speaks for the group") else nil
+	local note = if d.tie then d.tie.say elseif d.who then L(d.who .. " fala pelo grupo", d.who .. " speaks for the party") else nil
 	local tag = if note then UI.label(over, note, { Size = UDim2.new(1, -40, 0, 38), Position = UDim2.new(0, 20, 0.5, 108), TextSize = 14, TextXAlignment = Enum.TextXAlignment.Center, TextYAlignment = Enum.TextYAlignment.Top, TextStrokeTransparency = 0.4, ZIndex = 61 }) else nil
 	Die.roll(over, d.roll, d.need, d.ok, {
 		need = if d.tie then L("Empate! O dado decide", "A tie! The die decides") else L("Precisa de %d ou mais", "Needs %d or more"):format(d.need),
@@ -377,7 +379,8 @@ end
 local function attachNpc(spot: BasePart)
 	local id = spot:GetAttribute("NpcId") :: string
 	local n = Story.Npcs[id]
-	if not n or npcs[id] then return end
+	if not n then return end
+	if npcs[id] then npcs[id].spot = spot return end -- a peça dele saiu do aparelho e voltou: o desenho segue a que existe
 	local view = Instance.new("Part") view.Name = "Npc_" .. id view.Anchored = true view.CanCollide = false view.CanQuery = false view.CanTouch = false view.Transparency = 1 view.Size = Vector3.one
 	-- a peça do servidor fica meio stud acima do chão; o desenho tem 6,2 de altura e nasce no centro
 	view.Position = spot.Position + Vector3.new(0, 2.5, 0) view.Parent = workspace

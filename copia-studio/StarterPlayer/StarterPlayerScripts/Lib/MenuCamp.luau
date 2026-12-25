@@ -22,7 +22,7 @@ local function bag(l: Instance, s: any)
 		local f = UI.frame(l, { BackgroundColor3 = if risk then Color3.fromRGB(70, 28, 38) else T.panel2, LayoutOrder = K.next() })
 		UI.px(f, if risk then T.bad else T.line)
 		K.chips(f, s.pouch, 12, 9)
-		local _, h = K.text(f, if risk then L("EM RISCO! Vença quem te derrotou para salvar. Descansar ou lutar com outro perde tudo.", "AT RISK! Beat whoever beat you to save it. Resting or fighting someone else loses it all.") else L("Descanse para guardar.", "Rest to keep it safe."), 12, 34, K.W - 32, 12, { TextColor3 = if risk then Color3.fromRGB(255, 190, 180) else T.dim })
+		local _, h = K.text(f, if risk then L("EM RISCO! Vença quem te derrotou para salvar. Descansar ou lutar com outro perde metade.", "AT RISK! Beat whoever beat you to save it. Resting or fighting someone else loses half.") else L("Descanse para guardar.", "Rest to keep it safe."), 12, 34, K.W - 32, 12, { TextColor3 = if risk then Color3.fromRGB(255, 190, 180) else T.dim })
 		f.Size = UDim2.fromOffset(K.W - 8, 42 + h)
 	end
 	if kept > 0 then
@@ -65,7 +65,7 @@ local function cook(c: K.Ctx, y: number)
 		local t = Rules.clock(secs, Text.lang)
 		local sub = if st == "on" then L("Valendo! Faltam ", "Active! Time left: ") .. t .. L(". Chance de prêmio raro em dobro.", ". Rare prize chance doubled.")
 			elseif st == "used" then L("O de hoje já foi. Volta em ", "Today's is done. Back in ") .. t .. "."
-			else L(("Grátis, 1 vez por dia: chance de prêmio raro em dobro por %d min."):format(B.Feast.Minutes), ("Free, once a day: rare prize chance doubled for %d min."):format(B.Feast.Minutes))
+			else L(("Grátis, 1 vez por dia: 2x a chance de prêmio raro, %d min."):format(B.Feast.Minutes), ("Free, once a day: 2x rare prize chance for %d min."):format(B.Feast.Minutes))
 		K.row(l, L("Banquete do Caçador", "Hunter's Feast"), sub, if st == "ready" then L("Servir", "Serve") else nil, function() c.ask("feast", "Cook", { id = "feast" }) end, { icon = "gift", mark = st == "ready", on = st == "on", fresh = new, off = c.waiting("feast") })
 	end
 	local left = math.ceil(Rules.mealLeft(s, c.now) / 60)
@@ -86,7 +86,7 @@ local function cook(c: K.Ctx, y: number)
 		if s.gold < price or c.waiting("cook") then UI.off(b, true) end
 	end
 	-- óleo feito na hora com o que caiu das lutas
-	K.section(l, L(("ÓLEO: %d do mesmo elemento viram 3 lutas de Mira forte"):format(B.Materials.OilCost), ("OIL: %d of one element make 3 fights of strong Aim"):format(B.Materials.OilCost)))
+	K.section(l, L(("ÓLEO: junte %d de um elemento para a sua Mira usar por 3 lutas"):format(B.Materials.OilCost), ("OIL: gather %d of one element and your Aim uses it for 3 fights"):format(B.Materials.OilCost)))
 	local ow = (K.W - 8 - 4 * 5) / 5
 	local ot = 50 + K.fs(12)
 	local oil = UI.frame(l, { Size = UDim2.fromOffset(K.W - 8, ot), BackgroundTransparency = 1, LayoutOrder = K.next() })

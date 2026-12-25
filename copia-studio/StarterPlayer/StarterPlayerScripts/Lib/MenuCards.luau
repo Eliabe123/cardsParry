@@ -31,8 +31,8 @@ end
 -- as contas são as mesmas da luta: Bênção, Cura e escudo saem da configuração
 local function techLine(t: any): string
 	if t.kind == "heal" then return L(("Cura %s da vida de todos."):format(pct(B.Combat.MendHeal)), ("Heals everyone for %s of health."):format(pct(B.Combat.MendHeal))) end
-	if t.kind == "buff" then return L(("O grupo causa %s a mais por 2 turnos."):format(pct(B.Combat.BoonDamage - 1)), ("The group deals %s more for 2 turns."):format(pct(B.Combat.BoonDamage - 1))) end
-	return L(("Poder %d"):format(t.power), ("Power %d"):format(t.power)) .. (if t.kind == "shield" then L(" e escudo.", " and shield.") elseif t.kind == "react" then L(", forte com reação.", ", strong with reactions.") else ".")
+	if t.kind == "buff" then return L(("O grupo causa %s a mais por 2 turnos."):format(pct(B.Combat.BoonDamage - 1)), ("The party deals %s more for 2 turns."):format(pct(B.Combat.BoonDamage - 1))) end
+	return L(("Força %d"):format(t.power), ("Power %d"):format(t.power)) .. (if t.kind == "shield" then L(" e escudo.", " and shield.") elseif t.kind == "react" then L(", forte com reação.", ", strong with reactions.") else ".")
 end
 local function cardPage(c: K.Ctx, l: ScrollingFrame, u: string)
 	local s = c.slot
@@ -206,7 +206,7 @@ function M.draw(c: K.Ctx)
 	for u, card in s.cards do if not Ops.inDeck(s, u) then table.insert(cards, { u = u, c = card, k = (table.find(K.Elements, Cards.Species[card.species].element) or 9) * 100 + (table.find(Cards.Order, card.species) or 0), y = Ops.sync(card) }) end end
 	table.sort(cards, function(a, b) if a.k ~= b.k then return a.k < b.k end if a.y ~= b.y then return a.y > b.y end return a.u < b.u end)
 	if #cards == 0 then
-		K.text(c.body, L("Sua coleção está vazia. Enfraqueça uma criatura e use um Selo para capturar.", "Your collection is empty. Weaken a creature and use a Seal to capture it."), 25, top + 40, 440, 14, { TextColor3 = T.dim, TextXAlignment = Enum.TextXAlignment.Center })
+		K.text(c.body, L("Todas as suas cartas já estão no deck. Para ter mais, enfraqueça uma criatura e use um Selo.", "All your cards are in the deck. To get more, weaken a creature and use a Seal."), 25, top + 40, 440, 14, { TextColor3 = T.dim, TextXAlignment = Enum.TextXAlignment.Center })
 		return
 	end
 	local h = K.H - top

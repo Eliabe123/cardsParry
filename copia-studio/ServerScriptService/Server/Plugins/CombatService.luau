@@ -418,12 +418,26 @@ local function allMainDone(b: any): boolean
 end
 
 local doBasic: (b: any, p: any, auto: boolean?) -> ()
+-- cenas curtas entre a ação e a defesa (Domínio abrindo, Chefe mudando de fase): o golpe dele espera a cena acabar
+local function hold(b: any, secs: number) b.sealUntil = math.max(b.sealUntil or 0, now()) + secs end
+-- o Chefe passou de uma marca da vida. A cena só passa com a rodada fechada, para não cobrir a tela de quem ainda escolhe.
+-- Devolve quanto ela dura (0 = não mudou de fase); se tem faixa de Overdrive ou Domínio na tela, ela sai primeiro
+local function stageScene(b: any): number
+	local st = stageOf(b.enemy)
+	if st <= (b.stageSeen or 1) then return 0 end
+	b.stageSeen = st
+	local after = math.max(0.35, (b.stripUntil or 0) - now())
+	fx(b, { type = "stage", n = st, after = after })
+	return after + B.Combat.StageScene
+end
 local afterMain: (b: any, p: any) -> ()
 afterMain = function(b: any, p: any)
 	if b.done or b.phase ~= "player" then return end
 	p.mainDone = true
 	if checkEnemyDead(b) then return end
 	if not allMainDone(b) then push(b) return end
+	local scene = stageScene(b)
+	if scene > 0 then b.sealUntil = math.max(b.sealUntil or 0, now() + scene) end
 	local left = (b.sealUntil or 0) - now()
 	if left > 0.02 then
 		push(b)
@@ -534,9 +548,10 @@ beginPlayerPhase = function(b: any)
 		end
 	end
 	if b.enemy.isBoss and b.turn == B.Combat.HeatFrom + 1 then fx(b, { type = "heat" }) end
-	b.deadlineAt = now() + turnTimeout(b)
+	local limit = turnTimeout(b) + stageScene(b) -- o contra-ataque também pode virar a fase: a cena não gasta o tempo de escolher
+	b.deadlineAt = now() + limit
 	push(b)
-	task.delay(turnTimeout(b) + 0.2, phaseTimeout, b, token)
+	task.delay(limit + 0.2, phaseTimeout, b, token)
 	task.delay(0.6, askBreath, b, token)
 end
 
@@ -625,6 +640,8 @@ local function openDomain(b: any, p: any)
 	addAP(p, -B.Domain.AP)
 	b.domain = { element = el, turns = B.Domain.Turns, fresh = true }
 	fx(b, { type = "domain", userId = p.userId, element = el, species = v.species, shiny = v.shiny, gold = v.gold })
+	b.stripUntil = now() + B.Domain.Scene
+	hold(b, B.Domain.Scene)
 	hitEnemy(b, p, { kind = "domain", atk = totalAtk(p), power = B.Domain.Power, element = el, posture = B.Domain.Posture, qte = false })
 	afterMain(b, p)
 end
@@ -767,6 +784,7 @@ local function doOverdrive(b: any, p: any)
 	-- com o Ápice, o Overdrive tem nome e efeito próprios (Logic/Focus)
 	local names = v.apex and Focus.ApexNames[sp.class]
 	fx(b, { type = "overdrive", userId = p.userId, species = v.species, shiny = v.shiny, gold = v.gold, name = names and names[v.apex] })
+	b.stripUntil = now() + 1.1
 	if has(p, "inspirar") then
 		local solo = present(b) == 1
 		for _, o in b.participants do
@@ -933,9 +951,14 @@ local function resolveEnemyPhase(b: any)
 				local dmg = 0
 				local outcome: string = r
 				if r == "Hit" then
-					-- errou a Esquiva: leva 60% (50% com Calma). Sem resposta: 100%
-					local triedDodge = false
-					for _, pr in presses do if pr.Action == "Dodge" and pr.AtMs >= h.ImpactMs - 500 and pr.AtMs <= h.ImpactMs + 200 then triedDodge = true end end
+					-- errou a Esquiva: leva 60% (35% com Calma). Sem resposta: 100%
+					local triedDodge, triedParry = false, false
+					for _, pr in presses do
+						if pr.AtMs >= h.ImpactMs - 500 and pr.AtMs <= h.ImpactMs + 200 then
+							if pr.Action == "Dodge" then triedDodge = true elseif pr.Action == "Parry" then triedParry = true end
+						end
+					end
+					if triedParry then p.stats.parryTries = (p.stats.parryTries or 0) + 1 end -- só para a métrica: quantos Parries foram tentados
 					local mult = 1
 					if triedDodge then mult = Mods.apply("failedDodgeMult", p.sources, p, B.Combat.FailedDodgeDamageMultiplier) end
 					dmg = hitDmg * mult
@@ -949,6 +972,7 @@ local function resolveEnemyPhase(b: any)
 					else outcome = "Hit" dmg = hitDmg end
 				elseif r == "Parry" then
 					p.stats.parries += 1
+					p.stats.parryTries = (p.stats.parryTries or 0) + 1
 					p.streak += 1
 					local gain = B.Combat.ParryAPGain + (if b.rule and b.rule.parryAP then b.rule.parryAP else 0)
 					if has(p, "apito") and not p.parryUsed then p.parryUsed = true gain += 2 end
@@ -1205,9 +1229,11 @@ local function grant(b: any, p: any, result: string): any
 		end
 	end
 	slot.album.seen[e.species] = true
-	-- a revanche foi vencida: a bolsa está a salvo
-	if slot.pouchRisk then slot.pouchRisk = false info.pouchSafe = true end
-	riskOf[p.player] = nil
+	-- a revanche foi vencida: a bolsa está a salvo. A Memória do Dia não é revanche: nem salva, nem custa
+	if not noRisk(spec) then
+		if slot.pouchRisk then slot.pouchRisk = false info.pouchSafe = true end
+		riskOf[p.player] = nil
+	end
 	if not spec.tutorial then
 		local tier = Drops.tier(boss, e.elite)
 		local n = (B.Materials :: any)[tier] + (if gather then 1 else 0)
@@ -1299,6 +1325,7 @@ finish = function(b: any, result: string, extra: any?)
 		if p.player.Parent then
 			local msg: any = table.clone(over)
 			msg.result, msg.rewards, msg.rank = mine[p.userId] or result, rewards[p.userId], CM.rankOf(p.style)
+			msg.retry = again and p.couldFace -- quem só veio ajudar volta quando o dono da luta chamar
 			Router.send("CombatEnded", p.player, msg)
 			byPlayer[p.player] = nil
 			p.player:SetAttribute("InBattle", nil)

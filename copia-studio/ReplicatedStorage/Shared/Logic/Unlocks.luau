@@ -12,8 +12,8 @@ U.Items = {
 	domain = { name = { pt = "Domínio", en = "Domain" }, tip = { pt = "Na Tática: a carta da frente muda a arena por 3 turnos.", en = "In Tactics: your front card changes the arena for 3 turns." } },
 	fusion = { name = { pt = "Fusão", en = "Fusion" }, tip = { pt = "Junte cartas repetidas para subir o Sync.", en = "Merge duplicate cards to raise Sync." } },
 	focus = { name = { pt = "Árvore de Focus", en = "Focus Tree" }, tip = { pt = "Escolha como cada carta luta.", en = "Choose how each card fights." } },
-	relics = { name = { pt = "Relíquias", en = "Relics" }, tip = { pt = "Até 2 no corpo. A Dona Brasa vende algumas.", en = "Wear up to 2. Brasa sells a few." } },
-	daily = { name = { pt = "Memória do Dia", en = "Memory of the Day" }, tip = { pt = "Um Chefe com regra diferente por dia, na fogueira.", en = "One Boss with a new rule each day, at the campfire." } },
+	relics = { name = { pt = "Relíquias", en = "Relics" }, tip = { pt = "Até 2 no corpo. A Dona Brasa vende algumas.", en = "Wear up to 2. Dona Brasa sells some." } },
+	daily = { name = { pt = "Memória do Dia", en = "Daily Memory" }, tip = { pt = "Um Chefe com regra diferente por dia, na fogueira.", en = "One Boss with a new rule each day, at the campfire." } },
 	learn = { name = { pt = "Passiva aprendida", en = "Learned passive" }, tip = { pt = "Uma relíquia já pode viver dentro de uma carta.", en = "A relic can now live inside a card." } },
 } :: { [string]: Item }
 local B = require(script.Parent.Parent.Configs.BalanceConfig)

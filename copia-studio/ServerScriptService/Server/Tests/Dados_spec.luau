@@ -82,6 +82,25 @@ function T.save_antigo_entra_no_formato_novo()
 	eq(n, 1, "só a relíquia sem peça ganhou uma, e uma vez só") eq(s.gear.b.origin, "banca", "a que já existia fica")
 	eq(d.referrals.gone, 0, "campo novo da indicação") assert(d.referrals.came, "campo novo da indicação")
 end
+function T.save_estragado_perde_so_o_campo_estragado()
+	local d: any = Schema.newAccount(5)
+	local s: any = Schema.newSlot("slot1", "Ana", 5)
+	d.slots.slot1 = s
+	s.gold = 321 s.trainer = 7 s.contracts = { lagoa = 5, vento = { state = "done", clues = {} } } s.friendship = { mara = 3 }
+	local good = { uuid = "a", species = "gotinha", sync = 80 }
+	s.cards = { a = good, b = 9, z = { uuid = "z", species = "do_futuro", sync = 90 } } s.deck = { "z", "a", "sumiu" } s.vanguard = "z"
+	Schema.fillDefaults(d)
+	eq(s.gold, 321, "ouro fica") eq(s.trainer.level, 1, "treinador estragado recomeça") eq(s.contracts.lagoa, nil, "contrato estragado sai") eq(s.contracts.vento.state, "done", "o bom fica")
+	eq(s.friendship.mara.points, 3, "amizade dos primeiros saves") eq(s.cards.a, good, "carta boa") eq(s.cards.b, nil, "lixo sai")
+	eq(#s.deck, 1, "deck só com carta que existe") eq(s.vanguard, "a", "da frente") eq(s.parked.z.sync, 90, "carta de versão mais nova fica guardada")
+	s.parked.z.species = "pluma" Schema.fillDefaults(d) eq(s.cards.z.sync, 90, "e volta quando o jogo conhece a espécie")
+end
+function T.recado_lido_nao_entra_de_novo()
+	local item = { id = "m1", k = "ref", user = 7 }
+	local rec = assert(Rec.take({ data = { x = 1 }, mail = { item } }, "s1", 10))
+	rec = assert(Rec.write(rec, { x = 2 }, "s1", true, 11, { m1 = true }))
+	eq(rec.mail, nil, "saiu da caixa") eq(select(2, Rec.post(rec, item)), "again", "quem mandou sem saber que chegou não entrega outra vez")
+end
 function T.copia_do_save_nao_divide_tabela()
 	local a: any = Schema.newSlot("slot1", "Ana", 1)
 	local b = Schema.copy(a)

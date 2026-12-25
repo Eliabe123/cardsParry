@@ -20,7 +20,7 @@ local function campfire(root: Instance, id: string, pos: Vector3)
 	box(m, CFrame.new(pos + Vector3.new(0, 0.7, 0)), 5, 0.3, 5, Color3.fromRGB(64, 52, 60), { shadow = false })
 	for i = 0, 2 do box(m, CFrame.new(pos + Vector3.new(0, 1.3, 0)) * CFrame.Angles(0, i * 1.05, 0.2), 4.6, 0.8, 0.8, if i == 1 then C.woodDark else C.wood) end
 	local core = box(m, CFrame.new(pos + Vector3.new(0, 1.8, 0)), 1.2, 0.9, 1.2, Color3.fromRGB(255, 96, 26), { neon = true, name = "Flame" })
-	K.light(core, Color3.fromRGB(255, 170, 90), 38, 2.2, true)
+	K.light(core, Color3.fromRGB(255, 170, 90), 26, 1.2, true)
 	local pp = Instance.new("ProximityPrompt") pp.ActionText = "Descansar" pp.ObjectText = W.Fires[id].name.pt pp.HoldDuration = 0 pp.MaxActivationDistance = 12 pp.RequiresLineOfSight = false pp.Style = Enum.ProximityPromptStyle.Custom pp.Parent = core
 	core:SetAttribute("FireId", id)
 	CollectionService:AddTag(core, "Fogueira")
