@@ -42,4 +42,4 @@ Na madrugada de 25/12 quatro críticos deram nota (`critica-25-12/`) e quatro ob
 | 11 | Cada fase dos 3 Chefes muda ritmo, música e arena, e mostra o golpe novo com meio dano antes de cobrar. Vista nos 3 | — |
 | 12 | Frases genéricas trocadas nas duas línguas (`critica-25-12/frases.md`). Cada carta tem nome de técnica próprio e uma nota no Álbum | — |
 | 13 | 3 ícones e 3 capas com a arte nova. Abertura vista no código final | As cenas de amizade |
-| 14 | 1ª volta com os 3 robôs no Studio: 4 horas, 254 lutas, 0 erros. 2ª: 4 horas, 250 lutas, 0 erros. 3ª rodando desde 12h55 | A 4ª, no código assinado |
+| 14 | 1ª volta com os 3 robôs no Studio: 4 horas, 254 lutas, 0 erros. 2ª: 4 horas, 250 lutas, 0 erros. 3ª: 4 horas, 265 lutas, 0 erros | A 4ª, no código assinado |

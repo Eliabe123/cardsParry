@@ -25,7 +25,7 @@ TESTES (código de 25/12/2026)
  Unidade no Studio ............... 136 passaram, 0 falharam (no servidor, em Play, 25/12 às 12h55)
  Bancada, fora do Studio ......... 55 roteiros, 0 falhas: luta, telas, história, grupo, save, loja, música, controle, 12 pessoas por 2 horas, 3 servidores com DataStore falhando
  Regras com o jogo ligado ........ 9 de 9 (cenário regras_vivas, 24/12)
- Robô ligado sem parar ........... as voltas finais, abaixo: 4 horas seguidas cada uma, 0 erros, 60 quadros por segundo. Memória no fim: 1950 MB na 1ª, 2806 MB na 2ª (servidor e tela juntos no mesmo programa), @MEMORIA@ na 3ª
+ Robô ligado sem parar ........... as voltas finais, abaixo: 4 horas seguidas cada uma, 0 erros, 60 quadros por segundo. Memória no fim: 1950 MB na 1ª, 2806 MB na 2ª (servidor e tela juntos no mesmo programa), 2311 MB na 3ª
  Som, gravado do Studio .......... 25 minutos do robô com dois Chefes: volume médio -14,7 LUFS, pico -1,0 dBFS, nenhuma amostra estourada
      Quanto cada aviso sobe acima do que tocava 0,2 s antes, no meio dos casos e nos piores 10%, em dB: "lá vem" 32 e 13, segurar 33 e 20, "já!" 35 e 14, golpe especial 32 e 28, sino 11 e 6, Parry 42 e 25, Parry perfeito 28 e 9, golpe falso 10 e 7, Esquiva 21 e 10
      Defeito achado assim: som que ninguém estava usando saía 0,3 s atrasado (o Roblox descarrega o arquivo). Hoje cada arquivo fica carregado o jogo inteiro
@@ -50,7 +50,9 @@ TESTES (código de 25/12/2026)
          Iniciante 128 min, 99 lutas, 10 derrotas. Médio 62 min, 82 lutas, 1 derrota. Experiente 49 min, 73 lutas, 0 derrotas
        2ª, 25/12, código da versão 245: os 3 robôs venceram os 3 Chefes, 250 lutas, 0 erros
          Iniciante 116 min, 94 lutas, 7 derrotas. Médio 64 min, 81 lutas, 0 derrotas. Experiente 49 min, 75 lutas, 0 derrotas
-       3ª, 25/12, código da versão 253 com a câmera da luta protegida: @VOLTA3@
+       3ª, 25/12, código da versão 258 (o experiente rodou com o mesmo código, menos o lugar dos números na tela): os 3 robôs venceram os 3 Chefes, 265 lutas, 0 erros
+         Iniciante 128 min, 103 lutas, 7 derrotas. Médio 62 min, 83 lutas, 2 derrotas. Experiente 48 min, 79 lutas, 0 derrotas
+         Uma parada no meio: às 14h00 o Roblox desligou o servidor de edição em equipe e o Studio fechou o teste. O médio recomeçou do zero
        4ª, no código assinado: @VOLTA4@
      O robô médio escolhe sempre o melhor baralho contra o Chefe; gente de verdade nem sempre. Com baralho comum ele vence o Chefe 3 em 28%, e a meta das Regras é 2 em 5. Olhar isto primeiro com gente de verdade
  14 dias de design ............... começou em 23/12/2026; andamento em docs/trabalho/DESIGN-14-DIAS.md

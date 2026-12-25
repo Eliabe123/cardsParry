@@ -65,7 +65,7 @@ Como ler: **Código** = pronto e dentro do Studio. **Prova automática** = teste
 | #46 Formar grupo | sim | `Party_spec`, `c_grupo`, `a_social` | janelas de verdade no Studio, 24/12 | convite de amigo do Roblox, só publicado |
 | #42 Memória do Dia | sim | `Regras_spec`, `diario` (simulador) | 23/12 | placar entre servidores, só publicado |
 | #20 Loja | sim, desligada por chave | `loja_falsa`, `a_regras` (1 milhão de sorteios) | 23/12, com produto falso | IDs de verdade (gastar está fora do que posso) |
-| #37 Prova de qualidade | ficha com números de robô | `robos_diversao`, `variedade_boss1`, `soak`, cenário `volta` | 1 h de robô em 23 e 24/12; duas voltas inteiras com os 3 robôs (504 lutas, 0 erros), 3ª em 25/12 | nota da outra IA |
+| #37 Prova de qualidade | ficha com números de robô | `robos_diversao`, `variedade_boss1`, `soak`, cenário `volta` | 1 h de robô em 23 e 24/12; três voltas inteiras com os 3 robôs (769 lutas, 0 erros) | nota da outra IA |
 | #38 Gráfico | sim | fotos lado a lado; clarões medidos em vídeo | duas rodadas de críticos em 25/12 (`critica-25-12`, `critica-25-12-segunda`), ver `DESIGN-14-DIAS.md` | nota da outra IA |
 | #39 Áudio | sim, tudo feito por código ou do catálogo oficial | `musica` (7.367 checagens), `ferramentas/ouvido` | gravado do jogo: cada aviso passa por cima da música | ouvido humano |
 | #40 Teste fechado | métricas, códigos, guia `OPERACAO.md` | `c_chaves`, `c_dados` | — | publicar (está fora do que posso) |
