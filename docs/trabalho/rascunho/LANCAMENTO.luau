@@ -23,7 +23,7 @@ As notas da 2ª rodada são de 25/12, ANTES do conserto dos 24 defeitos que ela 
 
 TESTES (código de 25/12/2026)
  Unidade no Studio ............... 136 passaram, 0 falharam (no servidor, em Play, 25/12 às 12h55)
- Bancada, fora do Studio ......... @BANCADA@: luta, telas, história, grupo, save, loja, música, controle, 12 pessoas por 2 horas, 3 servidores com DataStore falhando
+ Bancada, fora do Studio ......... 55 roteiros, 0 falhas: luta, telas, história, grupo, save, loja, música, controle, 12 pessoas por 2 horas, 3 servidores com DataStore falhando
  Regras com o jogo ligado ........ 9 de 9 (cenário regras_vivas, 24/12)
  Robô ligado sem parar ........... as voltas finais, abaixo: 4 horas seguidas cada uma, 0 erros, 60 quadros por segundo. Memória no fim: 1950 MB na 1ª, 2806 MB na 2ª (servidor e tela juntos no mesmo programa), @MEMORIA@ na 3ª
  Som, gravado do Studio .......... 25 minutos do robô com dois Chefes: volume médio -14,7 LUFS, pico -1,0 dBFS, nenhuma amostra estourada
@@ -32,7 +32,7 @@ TESTES (código de 25/12/2026)
  Rede ruim ....................... Chefe 1 com a tecla de verdade e o simulador de rede do Studio: sem atraso 79% de Parry, 211 ms 75%, 625 ms 80%, 903 ms 73%, 3G com perda 75%. A rede não tira Parry; o resto é o erro do próprio robô
  Clarões ......................... medidos em vídeo do jogo: no máximo 3 por segundo; com "Menos clarão", no máximo 2 e bem fracos
  Celular ......................... ✅ (simulado) iPhone 7 do Studio: Chefes 1 e 3 e as telas. Aparelho de verdade: não
- Grupo com janelas de verdade .... os 8 roteiros de CenariosDeGrupo passaram em 24/12, com 2 a 4 pessoas: entrar no meio, sair, cair e levantar, revanche, níveis diferentes, votar, assistir
+ Grupo com janelas de verdade .... os 8 roteiros de CenariosDeGrupo passaram em 24/12 e de novo em 25/12, com 2 a 4 pessoas: entrar no meio, sair, cair e levantar, revanche, níveis diferentes, votar, assistir
  Robôs, 100 lutas ou mais por conta ✅ (simulado, com o código de luta de verdade)
      Criatura comum: novato vence 99%, os outros 100%; 84 s o novato, 70 s o iniciante, 42 s o médio, 31 s o experiente
      Chefes, na primeira tentativa de uma aventura inteira: médio 100, 89 e 71%; iniciante 95, 14 e 0% (vence depois de 3 e 7 tentativas)
