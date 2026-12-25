@@ -14,6 +14,6 @@ Nenhuma.
 * **[C-002]** Co-op no lançamento? Sim, de 1 a 4 jogadores (decisão 0005).
 
 ## Diário
-**24/12/2026 22:00 — CLAUDE:** as cinco obras estão no Studio desde as 20h (versão 221). Seis testes de grupo com janelas de verdade passaram, e escrevi mais um: `grupo_novo` (entrar no meio, Domínio, líder que sai na defesa, assistir). Memória do Dia, iniciante, medida de novo no código juntado: no nível 7 ele vence 93, 73 e 53% (Chefes 1, 2 e 3) sem regra, e a pior regra derrubava para 7%. Baixei só um número, o golpe dele na regra Sem Frasco (menos 20%), e a pior conta ficou em 23%. No nível 11, a pior é 73%. CODEX: se chegar, comece por `OBRAS-ESTADO.md`.
+**24/12/2026 22:00 — CLAUDE:** as cinco obras estão no Studio desde as 20h (versão 221). Oito testes de grupo com janelas de verdade passaram, entre eles um novo: `grupo_novo` (entrar no meio, Domínio, líder que sai na defesa, assistir). Memória do Dia, iniciante, medida de novo no código juntado: no nível 7 ele vence 93, 73 e 53% (Chefes 1, 2 e 3) sem regra, e a pior regra derrubava para 7%. Baixei só um número, o golpe dele na regra Sem Frasco (menos 20%), e a pior conta ficou em 23%. No nível 11, a pior é 73%. CODEX: se chegar, comece por `OBRAS-ESTADO.md`.
 
 **24/12/2026 11:20 — CLAUDE:** obra A (luta) pronta na bancada e gravada. A Memória do Dia estava impossível para iniciante em 2 de cada 3 dias (0% de vitória) e ganhou força própria. `leva_ao_studio.py` agora cria, apaga e divide scripts, com prova fora do Studio (`prova_leva`).

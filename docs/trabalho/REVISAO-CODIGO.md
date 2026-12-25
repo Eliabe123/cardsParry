@@ -14,7 +14,7 @@ Pastas usadas abaixo: *Plugins* e *Core* = `ServerScriptService/Server/...`; *Co
 ---
 
 ## Situação em 24/12/2026, 22h
-Os 25 itens foram consertados, e todos têm teste que rodou e passou. O texto de cada um, abaixo, conta como era **antes** e serve de memória. As linhas citadas mudaram.
+Os 25 itens foram consertados. A tabela diz como cada um foi conferido. O texto de cada um, abaixo, conta como era **antes** e serve de memória. As linhas citadas mudaram.
 
 | Item | Como foi conferido |
 | :-- | :-- |
