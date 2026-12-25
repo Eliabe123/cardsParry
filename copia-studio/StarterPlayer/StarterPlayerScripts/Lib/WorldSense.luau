@@ -70,4 +70,11 @@ function S.onLess(fn: (boolean) -> ()): () -> ()
 		if now ~= last then last = now fn(now) end
 	end)
 end
+-- lampiões e janelas acendem antes de escurecer (a noite das regras só começa às 19h, e o mapa ficava uma hora no escuro)
+function S.lamps(): boolean
+	if RS:GetAttribute("Weather") == "Storm" then return true end
+	local c = RS:GetAttribute("Clock")
+	if type(c) ~= "number" then return RS:GetAttribute("Night") == true end
+	return c >= 17.3 or c < 6
+end
 return S

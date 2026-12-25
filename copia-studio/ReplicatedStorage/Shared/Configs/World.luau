@@ -44,6 +44,14 @@ W.Paths = {
 	{ width = 7, pts = { { -35, -192 }, { -92, -206 }, { -150, -226 }, { -215, -240 }, { -286, -268 } } },
 	{ width = 5, pts = { { 58, 20 }, { 60, 31 } } },
 }
+-- Marcos das trilhas (Server/Map/Landmarks): lugar e o espaço que pedem. Nenhuma árvore ou pedra solta nasce em cima.
+W.Marks = {
+	smith = { pos = Vector3.new(-66, 0, -114), r = 17 },
+	tree = { pos = Vector3.new(172, 0, 0), r = 19 },
+	rock = { pos = Vector3.new(-152, 0, -254), r = 16 },
+	vane1 = { pos = Vector3.new(-100, 0, -219), r = 7 }, vane2 = { pos = Vector3.new(-133, 0, -230), r = 7 }, vane3 = { pos = Vector3.new(-166, 0, -240), r = 7 },
+	vane4 = { pos = Vector3.new(-200, 0, -248), r = 7 }, vane5 = { pos = Vector3.new(-233, 0, -259), r = 7 },
+}
 -- Poças da chuva: nascem uma a uma enquanto chove e somem aos poucos depois. size = largura em passos.
 W.Puddles = {
 	{ x = -9, z = -7, size = 3.4 }, { x = 12, z = 15, size = 2.8 }, { x = -23, z = 26, size = 3 }, { x = 11, z = 55, size = 2.8 },
@@ -70,6 +78,10 @@ function W.muddy(x: number, z: number, wet: boolean): boolean
 	return (d > W.Mud.from and d < W.Mud.to) or (wet and d >= W.Mud.to and W.pathGap(x, z) < 0)
 end
 local function near(x: number, z: number, cx: number, cz: number): number return math.sqrt((x - cx) ^ 2 + (z - cz) ^ 2) end
+function W.marked(x: number, z: number): boolean
+	for _, q in W.Marks do if near(x, z, q.pos.X, q.pos.Z) < q.r then return true end end
+	return false
+end
 -- região de um ponto; "wob" borra a fronteira
 function W.biome(x: number, z: number, wob: number?): string
 	local n = wob or 0

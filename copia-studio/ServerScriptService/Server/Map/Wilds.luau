@@ -125,7 +125,7 @@ function M.ruins(root: Instance)
 	end
 	for _ = 1, 20 do
 		local x, z = rng:NextNumber(-88, 30), rng:NextNumber(-236, -86)
-		if W.pathGap(x, z) > 5 and (Vector3.new(x, 0, z) - o).Magnitude > 34 and W.biome(x, z) == "ruins" then
+		if W.pathGap(x, z) > 5 and (Vector3.new(x, 0, z) - o).Magnitude > 34 and W.biome(x, z) == "ruins" and not W.marked(x, z) then
 			if rng:NextNumber() < 0.55 then K.deadTree(r, Vector3.new(x, 0.3, z), rng:NextNumber(0.9, 1.5)) else K.rock(r, Vector3.new(x, 0.3, z), rng:NextNumber(0.8, 1.7), rgb(120, 106, 112)) end
 		end
 	end
@@ -166,6 +166,7 @@ function M.forest(root: Instance)
 		local b = W.biome(p.X, p.Z)
 		if b == "village" or b == "pond" or b == "hill" or b == "meadow" or b == "ruins" then return false end
 		if Vector3.new(p.X, 0, p.Z - 8).Magnitude < 72 or W.pathGap(p.X, p.Z) < 4.5 then return false end
+		if W.marked(p.X, p.Z) then return false end
 		for _, q in W.Bosses do if (p - q.pos).Magnitude < 40 then return false end end
 		for _, q in W.Fires do if (p - q.pos).Magnitude < 15 then return false end end
 		for _, q in kept do if (p - q).Magnitude < gap then return false end end

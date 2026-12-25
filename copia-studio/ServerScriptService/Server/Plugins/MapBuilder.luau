@@ -8,6 +8,7 @@ local Map = script.Parent.Parent.Map
 local K = require(Map.Kit)
 local Village = require(Map.Village)
 local Wilds = require(Map.Wilds)
+local Landmarks = require(Map.Landmarks)
 local M = {}
 local C, box = K.C, K.box
 
@@ -49,7 +50,8 @@ local function build()
 	Wilds.cliffs(root) task.wait()
 	Wilds.forest(root) task.wait()
 	Wilds.burrow(root) task.wait()
-	Wilds.peak(root)
+	Wilds.peak(root) task.wait()
+	Landmarks.build(root)
 	root:SetAttribute("Built", true)
 end
 M.build = build

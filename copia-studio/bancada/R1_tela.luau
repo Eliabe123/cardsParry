@@ -108,6 +108,21 @@ do
 		wait(function() return b.phase ~= "player" end, 8) wait(function() return b.done or b.phase == "player" end, 30)
 	end
 	check("no máximo 3 clarões por segundo", worst <= 3 and #all > 20, worst .. " num segundo, " .. #all .. " no total")
+	-- o corpo do Chefe também não pisca mais que isso, e fica branco uma parte pequena do tempo: branco quer dizer "já!"
+	local by, white, top = {}, {}, 0
+	for _, e in d.log do
+		if e.kind == "flashSprite" then
+			local tag = tostring(e[1])
+			by[tag] = by[tag] or {} white[tag] = (white[tag] or 0) + e[2]
+			table.insert(by[tag], e.t)
+			local n = 0 for _, t in by[tag] do if e.t - t < 1 then n += 1 end end
+			top = math.max(top, n)
+		end
+	end
+	local share, who = 0, "" for tag, s in white do if s > share then share, who = s, tag end end
+	local total = W.clock - d.log[1].t
+	check("ninguém pisca de branco mais de 3 vezes por segundo", top <= 3, top .. " num segundo")
+	check("quem mais pisca fica branco menos de 5% da luta", share / total < 0.05, ("%s: %.1f s de %.0f s"):format(who, share, total))
 	if d.G.C.battleOf(me) then d.G.C.leave(me) end
 	erros("clarões")
 end

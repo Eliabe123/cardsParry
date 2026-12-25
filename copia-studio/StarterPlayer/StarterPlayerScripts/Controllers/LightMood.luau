@@ -14,7 +14,7 @@ local HOURS = {
 	day = { amb = Color3.fromRGB(110, 120, 140), out = Color3.fromRGB(140, 150, 160), tint = Color3.fromRGB(255, 248, 238), bright = 1.85, haze = Color3.fromRGB(190, 215, 240) },
 	dusk = { amb = Color3.fromRGB(125, 105, 125), out = Color3.fromRGB(150, 120, 125), tint = Color3.fromRGB(255, 222, 195), bright = 1.55, haze = Color3.fromRGB(235, 160, 130) },
 	-- o escuro da noite vem da luz ambiente, não do tom da tela: assim o fogo, os lampiões e as pessoas continuam acesos
-	night = { amb = Color3.fromRGB(66, 76, 152), out = Color3.fromRGB(78, 92, 172), tint = Color3.fromRGB(232, 230, 255), bright = 1.0, haze = Color3.fromRGB(55, 70, 125), sat = -0.18 },
+	night = { amb = Color3.fromRGB(96, 112, 196), out = Color3.fromRGB(116, 136, 218), tint = Color3.fromRGB(232, 230, 255), bright = 1.1, haze = Color3.fromRGB(55, 70, 125), sat = -0.18 },
 }
 -- clima: multiplica brilho e saturação, esfria o tom
 local WEATHER = {
@@ -63,7 +63,7 @@ local function restore()
 	for l in dimmed do
 		l:SetAttribute("Dim", nil)
 		-- lampião só acende de noite; as outras luzes ficam sempre acesas
-		l.Enabled = not (l.Parent and CollectionService:HasTag(l.Parent, "NightLight")) or RS:GetAttribute("Night") == true or RS:GetAttribute("Weather") == "Storm"
+		l.Enabled = not (l.Parent and CollectionService:HasTag(l.Parent, "NightLight")) or Sense.lamps()
 	end
 	table.clear(blurred) table.clear(shaded) table.clear(dimmed) table.clear(known)
 	turn = 0

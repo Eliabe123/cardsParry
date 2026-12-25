@@ -192,7 +192,7 @@ function M.start()
 			if not p:IsA("BasePart") then return end
 			if wait then task.wait(math.random() * 5) end
 			if not p.Parent then return end
-			local on = RS:GetAttribute("Night") == true or RS:GetAttribute("Weather") == "Storm"
+			local on = Sense.lamps()
 			p.Material = if on then Enum.Material.Neon else Enum.Material.Plaster
 			p.Color = if on then NIGHT elseif p.Name == "Glass" then DAY else Color3.fromRGB(236, 206, 140)
 			local l = p:FindFirstChildOfClass("PointLight")
@@ -201,8 +201,9 @@ function M.start()
 		local function all() for _, p in CollectionService:GetTagged("NightLight") do task.spawn(dress, p, true) end end
 		for _, p in CollectionService:GetTagged("NightLight") do dress(p, false) end
 		CollectionService:GetInstanceAddedSignal("NightLight"):Connect(function(p) task.defer(dress, p, false) end)
-		RS:GetAttributeChangedSignal("Night"):Connect(all)
-		RS:GetAttributeChangedSignal("Weather"):Connect(all)
+		local lit = Sense.lamps()
+		local function look() local now = Sense.lamps() if now ~= lit then lit = now all() end end
+		for _, a in { "Clock", "Night", "Weather" } do RS:GetAttributeChangedSignal(a):Connect(look) end
 	end
 	-- fogo em pixel no lugar do fogo realista
 	do
