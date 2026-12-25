@@ -249,7 +249,7 @@ local function draw(o, buf, px, py)
 	if class == "TextBox" and text == "" then text = o.PlaceholderText or "" end
 	if (class == "TextLabel" or class == "TextButton" or class == "TextBox") and text and text ~= "" and (o.TextTransparency or 0) < 1 then
 		local name = o.Font.Name
-		local size = (if o.TextScaled then math.min(r.h, r.w / math.max(0.1, wide(text, 1, name)), if child(o, "UITextSizeConstraint") then child(o, "UITextSizeConstraint").MaxTextSize * r.k else math.huge) else (o.TextSize or 14) * r.k)
+		local size = (if o.TextScaled then math.min(r.h, r.w / math.max(0.1, wide(text, 1, name)), if child(o, "UITextSizeConstraint") then child(o, "UITextSizeConstraint").MaxTextSize else math.huge) else (o.TextSize or 14) * r.k)
 		local cut = o.TextTruncate and o.TextTruncate.Name ~= "None" and not o.TextWrapped
 		local align = o.TextXAlignment and o.TextXAlignment.Name or "Center"
 		local s = { ("font:%.2fpx/%.2fpx '%s'"):format(size * font(name).k, size * (o.LineHeight or 1), if FILES[name] then name else "GothamMedium"), "color:" .. css(o.TextColor3, o.TextTransparency), "text-align:" .. align:lower(), "justify-content:" .. JUST[align], "align-items:" .. JUST[o.TextYAlignment and o.TextYAlignment.Name or "Center"] }

@@ -73,7 +73,7 @@ Road.Meets = {
 		ask = { pt = "Quarenta anos de guarda e só sobrou o joelho ruim. Quer um conselho ou uma moeda?", en = "Forty years on guard and all I kept is a bad knee. Want some advice or a coin?" },
 		choices = {
 			{ id = "conselho", label = { pt = "O conselho", en = "The advice" }, give = { seals = 1 },
-				reply = { pt = "Apare no último instante. Quem se defende bem quebra a Postura do outro antes de cansar.", en = "Parry at the very last moment. Good defense breaks their Posture before you get tired." } },
+				reply = { pt = "Parry, só no último instante. A Postura dele quebra antes do seu joelho.", en = "Parry at the last instant. Their Posture goes before your knees do." } },
 			{ id = "moeda", label = { pt = "A moeda", en = "The coin" }, give = { gold = 25 },
 				reply = { pt = "Esperto. Conselho não compra pão. Eu tentei.", en = "Smart. Advice won't buy bread. I tried." } },
 		},

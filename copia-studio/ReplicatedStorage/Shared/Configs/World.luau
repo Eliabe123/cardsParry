@@ -35,6 +35,8 @@ W.Village = { center = Vector3.new(0, 0, 8), radius = 46, name = { pt = "Vila do
 W.Region = { min = Vector3.new(-340, 0, -320), max = Vector3.new(400, 0, 260) }
 -- Trilhas (linha quebrada) e regiões do chão. O servidor pinta por aqui e o cliente planta por aqui, então os dois sempre concordam.
 W.Pond = { center = Vector3.new(-48, 0, 52), radius = 22 }
+-- distância até o meio da lagoa, com a margem recortada que o mapa pinta: até 20 é água
+function W.shore(x: number, z: number): number return math.sqrt((x - W.Pond.center.X) ^ 2 + (z - W.Pond.center.Z) ^ 2) + math.noise(x * 0.09, z * 0.09, 21) * 7 end
 W.Hill = { center = Vector3.new(60, 0, 50), radius = 17, height = 5.2 }
 W.Paths = {
 	{ width = 8, pts = { { -14, -28 }, { -22, -52 }, { -30, -84 }, { -25, -114 }, { -30, -150 }, { -35, -192 } } },
@@ -57,7 +59,7 @@ W.Puddles = {
 	{ x = -9, z = -7, size = 3.4 }, { x = 12, z = 15, size = 2.8 }, { x = -23, z = 26, size = 3 }, { x = 11, z = 55, size = 2.8 },
 	{ x = 38, z = 17, size = 3.4 }, { x = -19, z = -45, size = 3 }, { x = -28, z = -96, size = 3.2 }, { x = 116, z = 17, size = 3.6 },
 }
--- Lama em volta da Lagoa, onde ficam pegadas; com o chão molhado as trilhas também viram lama
+-- Lama em volta da Lagoa, onde ficam pegadas; com o chão molhado as trilhas também viram lama. No pico a neve marca sempre (W.snowy)
 W.Mud = { from = 21.5, to = 34 }
 -- distância até a trilha mais perto, já descontando a largura (negativo = em cima dela)
 function W.pathGap(x: number, z: number): number
@@ -89,10 +91,12 @@ function W.biome(x: number, z: number, wob: number?): string
 	if near(x, z, 60, 50) < 20 then return "hill" end
 	if near(x, z, 0, 8) < 38 + n * 0.2 then return "village" end
 	if near(x, z, -290, -270) < 74 + n then return "peak" end
+	if near(x, z, -200, -242) < 62 + n then return "peak" end -- a subida já é do pico: cinza, seca e com neve; antes dela sobra um trecho verde, perto das ruínas
 	if near(x, z, 335, 115) < 58 + n then return "burrow" end
 	if near(x, z, -33, -205) < 74 + n or near(x, z, -30, -125) < 52 + n then return "ruins" end
 	if near(x, z, 32, 128) < 72 + n then return "meadow" end
 	if near(x, z, 205, 30) < 122 + n then return "forest" end
 	return "grass"
 end
+function W.snowy(x: number, z: number): boolean return W.biome(x, z) == "peak" end
 return W

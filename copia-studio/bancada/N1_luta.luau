@@ -4,6 +4,7 @@
 local process = require("@lune/process")
 local V3 = require("@lune/roblox").Vector3
 local A = require("./D_apoio")
+table.insert(A.Real, "Lib/PixelFx") -- o aviso de golpe é o de verdade
 local W, K = A.W, A.K
 local ok, bad = 0, {}
 local d_atual
@@ -76,12 +77,18 @@ for _, tela in { { 667, 375 }, { 812, 375 }, { 1067, 600 }, { 1280, 720 }, { 192
 		d.Net.on("CombatEnemyPatternSeed", function(s) seed, t0 = s, W.clock end)
 		local nome = ("%s em %dx%d"):format(id, tela[1], tela[2])
 		local pior, baixo, lado, carta = 1e9, -1e9, 1e9, 1e9
+		-- medido no desenho de verdade (Lib/SpriteBox): o preparo sobe e o golpe se estica bem além da caixa parada.
+		-- 0.92: a altura em que ele fica armado; o pico do pulo passa disso por um quadro só
+		local Bx = d.req(d.top.Lib.SpriteBox)
+		local spec = { kind = "creature", species = b.enemy.species }
+		local sobe, garra = Bx.measure(spec, "windup").top, Bx.measure(spec, "attack", 4.6 / size).front
+		local tapa = 1e9
 		local function mede(golpe)
 			local e = peek(d).els
 			local sc = e.top.Parent.Parent:FindFirstChildOfClass("UIScale").Scale
 			local painel, botoes = (6 + e.topH) * sc, tela[2] - 110 * sc
 			local c = part.Position + V3.new(0, size * 0.28, 0)
-			local alto = d.cam:WorldToViewportPoint(c + V3.new(0, size * (if golpe then 0.5 else 0.49), 0))
+			local alto = d.cam:WorldToViewportPoint(c + V3.new(0, size * (if golpe then sobe * 0.92 - 0.5 else 0.49), 0))
 			local pe = d.cam:WorldToViewportPoint(c - V3.new(0, size * 0.49, 0))
 			pior, baixo = math.min(pior, alto.Y - painel), math.max(baixo, pe.Y - botoes)
 			local eu = d.spotOf(d.me.UserId)
@@ -92,8 +99,10 @@ for _, tela in { { 667, 375 }, { 812, 375 }, { 1067, 600 }, { 1280, 720 }, { 192
 		mede()
 		d.press("Attack") wait(function() return seed ~= nil end, 10)
 		for _, h in seed.hits do
-			for _, at in { h.CueMs + 420, h.ImpactMs - 100, h.ImpactMs + 60 } do wait(function() return (W.clock - t0) * 1000 >= at end, 20) mede(true) end
+			for _, at in { h.CueMs + 420, h.ImpactMs - 100, h.ImpactMs + 60 } do wait(function() return (W.clock - t0) * 1000 >= at end, 20) mede(at < h.ImpactMs) end -- depois do impacto o corpo já desceu
+			tapa = math.min(tapa, part.Position.X - garra * size - (d.spotOf(d.me.UserId).X + 5.5 + 1.7))
 		end
+		check(nome .. ": no golpe a garra encosta na carta sem tapar ela", tapa > -0.5 and tapa < 5, ("%.1f studs"):format(tapa))
 		check(nome .. ": a cabeça e o aviso ficam abaixo do painel", pior >= -1, ("%.0f px"):format(pior))
 		check(nome .. ": o pé fica acima dos botões", baixo <= 3, ("%.0f px"):format(baixo))
 		check(nome .. ": o Treinador e a carta à vista", lado > 0 and carta > 0, ("%.0f px, %.1f studs"):format(lado, carta))
@@ -189,6 +198,87 @@ do
 	local base = 0 for _, c in Gen.palette({ kind = "creature", species = "forjao" }) do base += c.R + c.G + c.B end
 	check("no Chefe o clarão existe, e é mais fraco", soma(true) > base + 1 and soma(true) < soma(false), ("%.1f %.1f %.1f"):format(base, soma(true), soma(false)))
 	erros("clarão")
+end
+-- ===== o aviso: contorno escuro em todo ponto, e a forma engrossa no "já!" mesmo com "Menos clarão" =====
+do
+	local d = novo({ level = 9, settings = { reducedFlash = true } }) d_atual = d
+	local Fx = d.req(d.top.Lib.PixelFx)
+	for _, kind in { "ring", "hold", "special" } do
+		local t = Fx.tell(kind, d.UI.T.text, 10)
+		local function sides() local core, rim = 0, 0 for _, x in t.part:FindFirstChildOfClass("BillboardGui"):GetChildren() do if x.ZIndex == 2 then core = math.max(core, x.Size.X.Scale) else rim = math.max(rim, x.Size.X.Scale) end end return core, rim end
+		t.set(V3.new(0, 0, 0), 0.5) local a, ra = sides()
+		t.set(V3.new(0, 0, 0), 0.5, nil, true) local z = sides()
+		check(kind .. ": contorno em volta de cada ponto", ra > a, ra)
+		check(kind .. ": engrossa pelo menos metade no já", z >= a * 1.5, z / a)
+		t.destroy()
+	end
+	-- Chefe 3, silêncio de 2 s: a mensagem velha sai, ele chega perto devagar e volta a avisar
+	local b = luta(d, { kind = "boss", bossId = "boss3", level = 9 })
+	b.byUser[d.me.UserId].hp, b.byUser[d.me.UserId].maxHp = 9999, 9999
+	local E = b.enemy.def
+	local velhos, fases = E.combos, E.phases
+	E.combos, E.phases = { { { gap = 900, kind = "Normal" }, { gap = 2000, kind = "Normal" }, { gap = 700, kind = "Delayed", delay = 400 }, { gap = 800, kind = "Normal", fake = 450 } } }, { { below = 1, combos = { 1 } } }
+	local seed, t0
+	d.Net.on("CombatEnemyPatternSeed", function(s) seed, t0 = s, W.clock end)
+	d.press("Attack") wait(function() return seed ~= nil end, 10)
+	local h = seed.hits
+	local function em(at) wait(function() return (W.clock - t0) * 1000 >= at end, 20) end
+	local function diz() local e = peek(d).els return e.banner.Text, e.hint.Text end
+	em(h[1].ImpactMs - 70) d.press("Parry") em(h[1].ImpactMs + 250)
+	check("logo depois do Parry a mensagem é a dele", diz():find("PARRY") ~= nil, diz())
+	em(h[1].ImpactMs + 700)
+	check("silêncio do Chefe: diz que não acabou, sem número", diz() == "Não acabou...", diz())
+	em(h[2].CueMs + 100)
+	check("o golpe seguinte volta a avisar", diz() == "DEFENDA!", diz())
+	em(h[3].CueMs + 120)
+	check("Menos clarão: o golpe segurado não promete clarão", select(2, diz()):find("engrossar") ~= nil, select(2, diz()))
+	em(h[4].FakeAtMs + h[4].FakeLenMs + 60)
+	check("Menos clarão: a finta também não", not select(2, diz()):find("clarão"), select(2, diz()))
+	E.combos, E.phases = velhos, fases
+	d.G.C.leave(d.me) erros("aviso")
+end
+-- ===== o botão do ataque só manda apertar no verde; e na cena do Chefe nenhum número boia =====
+do
+	local d = novo({ level = 8 }) d_atual = d
+	luta(d, { kind = "mob", species = "pluma", level = 8 })
+	local C = d.mod.CombatController
+	d.me.hear("CombatQTESeed", { battleId = C.peek().battleId, nonce = "q", targetMs = 900, windowMs = 220, durationMs = 1600 })
+	local btn = peek(d).els.qteBtn
+	wait(nil, 0.3) check("risco fora do verde: espere", btn.Text == "Espere o verde", btn.Text)
+	wait(nil, 0.55) check("risco no verde: AGORA!", btn.Text == "AGORA!" and btn:GetAttribute("Gold") == true, btn.Text)
+	wait(nil, 0.4) check("passou do verde: não manda mais", btn.Text == "Espere o verde", btn.Text)
+	wait(nil, 1)
+	local function soltos() local k = 0 for _, x in d.ws:GetDescendants() do if x.Name == "Popup" then k += 1 end end return k end
+	d.me.hear("CombatJuiceFeedback", { type = "damage", target = "enemy", amount = 864, kind = "tech" }) wait(nil, 0.5)
+	check("o número do golpe aparece", soltos() == 1, soltos())
+	C.cinema(true, true) check("a cena começa sem número na tela", soltos() == 0, soltos())
+	d.me.hear("CombatJuiceFeedback", { type = "damage", target = "enemy", amount = 864, kind = "tech" }) wait(nil, 0.5)
+	check("e nenhum nasce durante ela", soltos() == 0, soltos())
+	C.cinema(false, true) d.me.hear("CombatJuiceFeedback", { type = "damage", target = "enemy", amount = 1, kind = "tech" }) wait(nil, 0.5)
+	check("depois da cena os números voltam", soltos() == 1, soltos())
+	d.G.C.leave(d.me) erros("botão e cena")
+end
+-- ===== a dica da derrota: a mesma nunca sai duas vezes seguidas enquanto houver outra verdadeira =====
+do
+	local d = novo({ level = 8 }) d_atual = d
+	local Result = d.req(d.top.Lib.ResultPanel)
+	local function dica(why, rewards)
+		local g = K.inst("ScreenGui") g.Parent = d.pg
+		d.UI.scaleToFit(g, 820, 400)
+		Result.show(g, { win = false, result = "Defeat", why = why, rewards = rewards or {} }, { state = { enemy = { hp = 30, maxHp = 100 } }, slot = d.me.slot, close = function() end })
+		local t = {} for _, x in g:GetDescendants() do if x.ClassName == "TextLabel" then table.insert(t, x.Text) end end
+		g:Destroy() return table.concat(t, "|")
+	end
+	local held, arm, level = { k = "held", n = 4 }, { k = "arm", n = 280 }, { k = "level", n = 9, m = 8 }
+	local a, b2, c, e = dica({ held, arm, level }), dica({ held, arm, level }), dica({ held, arm, level }), dica({ arm, level })
+	check("1ª derrota: o erro da luta", a:find("quadrado laranja") ~= nil, a)
+	check("2ª igual: uma ação de agora", b2:find("Dona Brasa") ~= nil, b2)
+	check("3ª: volta o erro", c:find("quadrado laranja") ~= nil, c)
+	check("4ª sem erro: a ação que ainda não saiu", e:find("nível 9") ~= nil, e)
+	check("só sobrou a mesma: repete a verdade, sem sorteio", dica({ level }):find("nível 9") ~= nil)
+	local bolsa = dica({ arm }, { pouchRisk = 5, pouch = { Fire = 2, Wind = 3 } })
+	check("a bolsa mostra quanto ficou de cada elemento", bolsa:find("|2|") ~= nil and bolsa:find("|3|") ~= nil and bolsa:find("Ficou lá") ~= nil, bolsa)
+	erros("dica")
 end
 for _, m in bad do print("FALHOU  " .. m) end
 print(("N1 luta: %d ok, %d falhas"):format(ok, #bad))

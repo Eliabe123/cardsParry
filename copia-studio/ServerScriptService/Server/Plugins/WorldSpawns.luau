@@ -39,7 +39,8 @@ local zoneState: { [string]: ZoneState } = {}
 local zoneById: { [string]: any } = {}
 for _, z in W.Zones do
 	zoneById[z.id] = z
-	zoneState[z.id] = { waiting = {}, promisedAt = 0, swaps = 0, moment = "day", powers = 0 }
+	-- debut: poder de Elite que alguém acabou de abrir e ainda não estreou aqui · debuted: os que já estrearam (uma vez por área)
+	zoneState[z.id] = { waiting = {}, promisedAt = 0, swaps = 0, moment = "day", powers = 0, debut = nil :: string?, debuted = {} :: { [string]: boolean } }
 end
 local safeUntil: { [Player]: number } = {}
 local reading: { [Player]: { from: number, pos: Vector3? } } = {} -- quem acabou de lutar e ainda não saiu do lugar
@@ -184,6 +185,28 @@ local function levelsIn(zone: any): (number, number)
 	return lo, hi
 end
 local function eliteFrom(id: string): number return Enemies.Elites[id].from or 1 end
+-- o jogo avisou "NOVO: Elite Furiosa": a próxima criatura da área onde a pessoa anda é ela. Só muda a ordem de chegada,
+-- porque ela ocupa uma das vagas de Elite de sempre
+local function announce(level: number, ups: number)
+	local new: string? = nil
+	for _, id in Enemies.elitesFor(level) do if eliteFrom(id) > level - ups then new = id end end
+	if not new then return end
+	for _, st in zoneState do
+		if not st.debuted[new] then st.debut = new st.swaps = math.max(st.swaps, 1) end
+	end
+end
+
+-- a estreia espera ter gente na área, e que todos dali já conheçam o poder
+local function debutHere(zone: any): boolean
+	local st = zoneState[zone.id]
+	if not st.debut then return false end
+	local someone = false
+	for _, pl in Players:GetPlayers() do
+		local r = rootOf(pl)
+		if r and flat(r.Position, zone.center) < zone.radius + 15 then someone = true end
+	end
+	return someone and (levelsIn(zone)) >= eliteFrom(st.debut)
+end
 
 local startEncounter: (players: { Player }, c: any, first: boolean) -> boolean
 
@@ -195,6 +218,11 @@ local function makeCreature(zone: any, speciesId: string, boss: string?, forced:
 	local elite: string? = nil
 	if not Flags.isOn("Elites") then elite = nil
 	elseif forced then elite = forced.elite
+	elseif not boss and zoneState[zone.id].debut and eliteCount < B.World.MaxElites and debutHere(zone) then
+		local st = zoneState[zone.id]
+		elite = st.debut
+		st.debuted[elite :: string], st.debut = true, nil
+		eliteCount += 1
 	elseif not boss and eliteCount < B.World.MaxElites and rng:NextNumber() < B.Elite.SpawnChance then
 		local pool = Enemies.elitesFor((levelsIn(zone))) -- antes do nível 3 não há nenhuma: nasce criatura comum
 		if #pool > 0 then
@@ -397,6 +425,12 @@ local function tend(z: any)
 	-- chegou quem já conhece mais poderes de Elite: metade da área se renova fora da vista, senão a novidade só viria depois de muita luta
 	local powers = #Enemies.elitesFor(best)
 	if elites and powers > st.powers then st.powers = powers st.swaps = math.max(st.swaps, math.ceil(z.cap / 2)) end
+	-- as vagas de Elite estão cheias: uma de longe dos olhos sai para a estreia caber
+	if elites and st.debut and eliteCount >= B.World.MaxElites and debutHere(z) then
+		for id, c in creatures do
+			if c.elite and not c.forced and not c.engaged and not c.leaving and c.state ~= "chase" and not watched(c.part.Position, B.Map.SwapDistance) then destroyCreature(id) break end
+		end
+	end
 	local weights = Rules.table(z, mom)
 	for i = #st.waiting, 1, -1 do if st.waiting[i] <= now then table.remove(st.waiting, i) end end
 	-- pessoas na área: as que andam nela e as que lutam com criatura dela (o corpo delas está na arena)
@@ -458,6 +492,7 @@ function S.start()
 	end)
 	-- trocou de aventura: a revanche e a folga eram da outra
 	Bus.on(Events.SlotChanged, function(pl) safeUntil[pl] = nil reading[pl] = nil lost[pl] = nil end)
+	Bus.on(Events.LevelUp, function(_, level: number, ups: number) announce(level, ups) end)
 	-- chefes ficam sempre no lugar
 	for _, bid in Enemies.BossOrder do
 		local def = Enemies.Bosses[bid]

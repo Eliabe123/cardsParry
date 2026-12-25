@@ -10,6 +10,7 @@ local rgb = Color3.fromRGB
 local M = {}
 local SOLID = { solid = true }
 local TEAL = rgb(60, 196, 190)
+local SNOW, MOSS = rgb(206, 214, 232), rgb(120, 156, 112)
 local LAMP = rgb(236, 206, 140) -- lampião apagado, a mesma cor dos da vila
 local FLAGS = { rgb(92, 190, 200), rgb(246, 200, 92), rgb(170, 120, 214), rgb(232, 104, 96) }
 
@@ -125,7 +126,7 @@ local function oldTree(root: Instance)
 	for i, p in { { -10, 14 }, { 11, 13 }, { 15, 4 }, { -15, 5 } } do K.mushroom(m, o + Vector3.new(p[1], 0.35, p[2]), 0.9 + (i % 2) * 0.5, TEAL, true) end
 end
 
--- Subida do pico: cata-ventos que correm mais quanto mais perto da tormenta, e pedras que o vento segura no ar.
+-- Subida do pico: cata-ventos que correm mais e têm menos pano quanto mais perto da tormenta, e pedras que o vento segura no ar.
 local function climb(root: Instance)
 	local st = rgb(112, 118, 148)
 	for i = 1, 5 do
@@ -140,8 +141,10 @@ local function climb(root: Instance)
 			for j = 0, 3 do
 				local B = hub * CFrame.Angles(0, 0, j * math.pi / 2)
 				local col = FLAGS[(i + j) % 4 + 1]
+				-- o vento já levou parte: no quarto uma pá é só a vareta, no último são duas
+				if (i == 4 and j == 2) or (i == 5 and j % 2 == 1) then box(v, B * CFrame.new(len / 2 + 0.3, 0.2, 0), len, 0.3, 0.24, C.woodLight) continue end
 				box(v, B * CFrame.new(len / 2 + 0.3, 0.6, 0), len, 1.2, 0.24, col)
-				box(v, B * CFrame.new(len * 0.74, 1.4, 0), len * 0.52, 0.7, 0.24, shade(col, -0.2))
+				if i <= 2 then box(v, B * CFrame.new(len * 0.74, 1.4, 0), len * 0.52, 0.7, 0.24, shade(col, -0.2)) end
 			end
 		end)
 	end
@@ -149,7 +152,7 @@ local function climb(root: Instance)
 	local R = at(K.model(root, "PiercedRock"), K.at(W.Marks.rock.pos, 12))
 	R(-8, 5.4, 0, 6, 11, 7, shade(st, -0.06), SOLID) R(-9, 1.6, 0.6, 9, 3.4, 9, shade(st, -0.16), SOLID) R(-6.4, 11.6, -0.3, 6.4, 3.4, 6, st, SOLID)
 	R(8.4, 4.4, 0.3, 5, 9, 6, shade(st, -0.1), SOLID) R(9.4, 1.4, 0.8, 7.4, 3, 8, shade(st, -0.18), SOLID) R(6.6, 10.2, 0, 6, 3.6, 5.6, shade(st, 0.04), SOLID)
-	R(-0.4, 13.4, -0.2, 13, 3, 5.6, shade(st, 0.08), SOLID) R(1.6, 15.3, -0.4, 9, 1.3, 4.6, shade(st, 0.16)) R(1.2, 16.1, -0.4, 6.4, 0.4, 3.6, rgb(120, 156, 112)) R(-9.4, 11.2, 0.6, 3.4, 0.4, 4, rgb(120, 156, 112))
+	R(-0.4, 13.4, -0.2, 13, 3, 5.6, shade(st, 0.08), SOLID) R(1.6, 15.3, -0.4, 9, 1.3, 4.6, SNOW) R(1.2, 16.1, -0.4, 6.4, 0.4, 3.6, SNOW) R(-9.4, 11.2, 0.6, 3.4, 0.4, 4, SNOW)
 	for i = 0, 4 do R(-3.4 + i * 1.7, 11.7 - (i % 2) * 0.5, 0.4, 0.3, 1.6 + (i % 2) * 1.2, 0.3, FLAGS[i % 4 + 1], { tag = "Sway" }) end -- fitas que quem sobe amarrou
 	local o = W.Bosses.boss3.pos
 	for i = 1, 12 do
@@ -168,7 +171,7 @@ local function climb(root: Instance)
 			box(v, hub * CFrame.new(0.3 * s, 1.2 * s, 0), 2.3 * s, 0.9 * s, 2 * s, shade(st, 0.15))
 			box(v, hub * CFrame.new(-0.2 * s, -1.4 * s, 0.1 * s), 1.9 * s, 1.3 * s, 1.5 * s, shade(st, -0.2))
 			if i % 3 == 0 then box(v, hub * CFrame.new(0.7 * s, 2.2 * s, 0.2 * s) * CFrame.Angles(0, 0.5, 0.2), 0.7 * s, 1.8 * s, 0.7 * s, TEAL, { neon = true })
-			else box(v, hub * CFrame.new(-0.4 * s, 1.75 * s, 0.2 * s), 1.7 * s, 0.35 * s, 1.4 * s, rgb(120, 156, 112)) end
+			else box(v, hub * CFrame.new(-0.4 * s, 1.75 * s, 0.2 * s), 1.7 * s, 0.35 * s, 1.4 * s, if W.biome(p.X, p.Z) == "peak" then SNOW else MOSS) end
 		end)
 	end
 end

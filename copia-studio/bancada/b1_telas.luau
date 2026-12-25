@@ -82,7 +82,9 @@ is((wait(d.free, 3)), "Pular solta em menos de 3 s")
 
 print("== o dado: 20 com cena, epílogo e carta, um de cada vez")
 ready(d.me, "lagoa") d.G.Data.push(d.me) d.near(d.me, "mara") d.talk("mara")
-is(d.said("^12%+$"), "o alvo do dado está no botão, numa peça só dele") is(d.said("Talentos de Espírito"), "e de onde viria o bônus")
+is(d.said("^12%+$"), "o alvo do dado está no botão, numa peça só dele") is(not d.said("Talentos de"), "sem Talento nenhum, não fala deles")
+d.click(d.findBtn("^Voltar") or d.findBtn("^Sair")) run(1.5) d.me.slot.trainer.talents = { "calma" } d.G.Data.push(d.me) run(0.5) d.near(d.me, "mara") d.talk("mara")
+is(d.said("Talentos de Espírito"), "com um Talento, diz de onde viria o bônus")
 d.dice = { 20 }
 d.click(d.findBtn("Conversar e libertar")) run(1.5) is(not d.said("prende a respiração"), "a cena não conta o resultado antes do dado")
 wait(function() return d.said("prende a respiração") end, 8) is(d.said("prende a respiração"), "cena do 20") is(not d.said("O Eco mergulhou"), "o fim espera a cena")

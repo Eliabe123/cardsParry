@@ -20,7 +20,7 @@ local B = require(script.Parent.Parent.Configs.BalanceConfig)
 local function count(t: any): number local n = 0 for _ in t or {} do n += 1 end return n end
 local rules: { [string]: (any, number) -> boolean } = {
 	trainer = function(_, lv) return lv >= 2 end,
-	album = function(s, lv) return lv >= 2 or count(s.album.captured) >= 2 end,
+	album = function(s, lv) return lv >= 2 or count(s.album.captured) >= 3 end, -- 3 e não 2: a aula termina com 2, e o 1º olhar para o mapa é da seta
 	meals = function(_, lv) return lv >= 3 end,
 	elites = function(_, lv) return lv >= 3 end,
 	domain = function(_, lv) return lv >= 4 end,

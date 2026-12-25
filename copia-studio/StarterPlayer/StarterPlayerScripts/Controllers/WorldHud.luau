@@ -129,7 +129,7 @@ function H.goal(s: any, from: Vector3): (string?, string?, Vector3?)
 			local nm = Text.pick((def :: any).name or Cards.Species[def.species].name)
 			-- o Chefe aceita o desafio antes, mas só mandamos para lá quem está quase no nível dele
 			local need = math.max(def.needLevel, def.level - 1)
-			if s.trainer.level >= need and Enemies.canFace(b, s.trainer.level, s.stats.bossWins) then return nm, L("Desafie o Chefe", "Challenge the Boss"), W.Bosses[b].pos end
+			if s.trainer.level >= need and Enemies.canFace(b, s.trainer.level, s.stats.bossWins) then return nm, L("Chefe: ", "Boss: ") .. Text.pick(W.Bosses[b].name), W.Bosses[b].pos end
 			ft, fs, fp = favor(s, false, from) -- o pedido de um amigo ocupa a espera até o próximo Chefe
 			if ft then return ft, fs, fp end
 			-- regra nova por dia e prêmio de verdade: é a melhor coisa para fazer enquanto o nível não vem
@@ -139,7 +139,7 @@ function H.goal(s: any, from: Vector3): (string?, string?, Vector3?)
 			for _, cid in Story.Order do
 				local npc = Story.Contracts[cid].npc
 				if Flags.isOn("Friendship") and Friend.next(s, npc) and not Friend.blocked(s, npc) then
-					return L("O Chefe que espere", "The Boss can wait"), up .. L(". Um pedido espera por você: ", ". A request awaits you: ") .. Story.Npcs[npc].name, Sense.npc(npc)
+					return L("O Chefe que espere", "The Boss can wait"), up .. ". " .. Story.Npcs[npc].name .. L(" tem um pedido", " has a favor to ask"), Sense.npc(npc)
 				end
 			end
 			local at, z = area(from, function(z) return z.level[1] <= s.trainer.level and z.top >= s.trainer.level end)
@@ -278,7 +278,8 @@ function H.start()
 		zone.Position = UDim2.new(0.5, math.max(0, 344 - mid) - 210, 0.17, 0)
 		zone.Visible = true
 		zone.BackgroundTransparency = 1
-		UI.tween(zone, 0.35, { BackgroundTransparency = 0.35 })
+		UI.tween(zone, 0.35, { BackgroundTransparency = 0.12 }) -- escuro o bastante para o nome de uma criatura atrás não se misturar
+		lp:SetAttribute("Naming", true) -- e as criaturas calam o nome delas enquanto isso
 		for _, l in { zn, zs } do l.TextTransparency = 1 l.TextStrokeTransparency = 1 UI.tween(l, 0.35, { TextTransparency = 0, TextStrokeTransparency = 0.5 }) end
 		line.Size = UDim2.fromOffset(0, 2) line.BackgroundTransparency = 0
 		UI.tween(line, 0.5, { Size = UDim2.fromOffset(260, 2) })
@@ -289,7 +290,7 @@ function H.start()
 			UI.tween(line, 0.35, { BackgroundTransparency = 1 })
 			UI.tween(zone, 0.35, { BackgroundTransparency = 1 })
 			task.wait(0.35)
-			if my == zoneToken then zone.Visible = false end
+			if my == zoneToken then zone.Visible = false lp:SetAttribute("Naming", nil) end
 		end)
 	end
 
@@ -334,6 +335,7 @@ function H.start()
 			zoneToken += 1
 			if not fight then UI.leave(zone, -20) end
 			zone.Visible = false
+			lp:SetAttribute("Naming", nil)
 		end
 	end
 	-- na mesma hora em que a outra tela abre ou fecha, sem esperar a volta do laço

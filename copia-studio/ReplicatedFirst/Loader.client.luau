@@ -54,9 +54,22 @@ local function label(text: string, y: number, size: number, font: Enum.Font, col
 	return l
 end
 local wait1 = label("", 158, 17, Enum.Font.Arcade, rgb(255, 226, 170))
-local TIPS = if pt then { "Parry na hora certa dá AP. AP vira técnica.", "Finta não tem clarão. Espere o clarão.", "Golpe roxo não aceita Parry. Esquive.", "Quem tem um ! guarda um pedaço da história.", "Enfraqueça antes de usar o Selo." }
-	else { "A well-timed Parry gives AP. AP becomes techniques.", "Feints have no flash. Wait for the flash.", "Purple hits can't be parried. Dodge.", "Whoever has a ! keeps a piece of the story.", "Weaken it before using a Seal." }
-local tip = label(TIPS[math.random(1, #TIPS)], 190, 15, Enum.Font.GothamMedium, rgb(168, 156, 196))
+-- quem está começando só lê o que já vai usar. Finta e golpe roxo entram quando o servidor diz o nível (atributo Level) e ele já é 4,
+-- que é quando as criaturas começam a fazer isso (docs/jogo/2-combate.md)
+local START = if pt then { "Quem tem um ! guarda um pedaço da história.", "Enfraqueça a criatura antes de usar o Selo.", "Siga a seta. Tem alguém esperando você.", "Sentar na fogueira enche o Frasco. É de graça." }
+	else { "Whoever has a ! keeps a piece of the story.", "Weaken a creature before using a Seal.", "Follow the arrow. Someone is waiting for you.", "Sitting by the campfire refills your Flask. It's free." }
+local MORE = if pt then { "Parry na hora certa dá AP. AP vira técnica.", "Finta não tem clarão. Espere o clarão.", "Golpe roxo não aceita Parry. Esquive." }
+	else { "A well-timed Parry gives AP. AP becomes techniques.", "Feints have no flash. Wait for the flash.", "Purple hits can't be parried. Dodge." }
+local shownTip = 0
+local function nextTip(): string
+	local lv = lp:GetAttribute("Level")
+	local n = #START + (if type(lv) == "number" and lv >= 4 then #MORE else 0)
+	local i = math.random(1, if shownTip == 0 then n else n - 1)
+	if shownTip > 0 and i >= shownTip then i += 1 end -- nunca a mesma duas vezes seguidas
+	shownTip = i
+	return START[i] or MORE[i - #START]
+end
+local tip = label(nextTip(), 190, 15, Enum.Font.GothamMedium, rgb(168, 156, 196))
 gui.Parent = lp:WaitForChild("PlayerGui")
 first:RemoveDefaultLoadingScreen()
 
@@ -77,7 +90,7 @@ local conn = RunService.RenderStepped:Connect(function(dt)
 		c.f.Size = UDim2.fromOffset(10, math.floor(h * 10) * 10)
 	end
 	wait1.Text = word .. string.rep(".", math.floor(now * 2) % 4)
-	if now > tipAt then tipAt = now + 4 tip.Text = TIPS[math.random(1, #TIPS)] end
+	if now > tipAt then tipAt = now + 4 tip.Text = nextTip() end
 	resize()
 end)
 repeat task.wait(0.05) until lp:GetAttribute("Ready") or os.clock() - t0 > MAX_SECS

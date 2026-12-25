@@ -130,7 +130,7 @@ S.Npcs = {
 			{ need = { kind = "visit", pos = Vector3.new(60, 5, 48), radius = 15, night = true },
 				task = { pt = "Suba o Morro do Vento de noite e escute", en = "Climb Windy Hill at night and listen" },
 				offer = { pt = "O que o vento fala de noite?", en = "What does the wind say at night?" },
-				ask = { pt = "De noite o vento fala lá em cima, perto do moinho. Eu não posso sair de noite. Escuta por mim?", en = "At night the wind talks up there, by the mill. I'm not allowed out at night. Listen for me?" },
+				ask = { pt = "De noite o vento fala lá em cima, perto do moinho. Eu não posso subir de noite. Escuta por mim?", en = "At night the wind talks up there, by the mill. I'm not allowed up there at night. Listen for me?" },
 				wait = { pt = "Tem que ser de noite, tá? E lá em cima! De dia o vento tem vergonha.", en = "It has to be at night, okay? And up top! By day the wind gets shy." },
 				got = { pt = "O vento passa pelo moinho e diz um nome, baixinho. Tito vai querer saber qual.", en = "The wind slips past the mill and whispers a name. Tito will want to know which." },
 				title = { pt = "O nome no vento", en = "Name in the Wind" },
@@ -251,7 +251,7 @@ S.Contracts = {
 		yes = { pt = "Vou ouvir essa voz", en = "I'll listen to that voice" },
 		enough = { pt = "Três pistas, uma sede só. Mara espera a sua palavra.", en = "Three clues, one thirst. Mara is waiting for your word." },
 		failed = { pt = "A água não acreditou em você. O Eco subiu.", en = "The water didn't believe you. The Echo rose." },
-		intro = { pt = "Tem algo no fundo da lagoa. De noite ele chama, e a voz parece a minha. Descobre o que é?", en = "Something lives in the pond. At night it calls, and the voice sounds like mine. Find out what it is?" },
+		intro = { pose = "look", pt = "Tem algo no fundo da lagoa. De noite me chama, e a voz parece a minha. Descobre o que é?", en = "Something lives in the pond. At night it calls me, and the voice sounds like mine. Find out what it is?" },
 		go = { pt = "Três pistas: na margem, nas redes e no cais. A seta mostra a mais perto.", en = "Three clues: the shore, the nets and the dock. The arrow points to the nearest." },
 		search = { pt = "Achou alguma coisa? Olha na margem, nas redes e no cais.", en = "Found anything? Check the shore, the nets and the dock." },
 		ready = { pose = "look", pt = "Então era isso o tempo todo... E agora? Eu confio em você.", en = "So that was it all along... What now? I trust you.", past = {
@@ -259,7 +259,7 @@ S.Contracts = {
 			cacador = { pt = "Você seguiu o rastro direitinho. Me diz: quem caça também solta? Eu confio em você.", en = "You followed the trail so well. Tell me, do hunters ever let go? I trust you." },
 			ferreiro = { pt = "Você olha para ela como quem olha ferro torto. Tem conserto? Eu confio em você.", en = "You look at her like bent iron. Can it be mended? I trust you." },
 		} },
-		hunt = { pt = "Ela está perto da água. Vai com calma, por favor.", en = "She is near the water. Go gently, please." },
+		hunt = { pose = "look", pt = "Ela está perto da água. Vai com calma, por favor.", en = "She is near the water. Go gently, please." },
 		clues = {
 			{ pos = Vector3.new(-30, 1, 46), text = { pt = "Pegadas molhadas saem da água e voltam. Quem veio não tinha pressa.", en = "Wet footprints leave the water and return. Whoever came was in no hurry.", past = {
 				pescador = { pt = "Pegadas molhadas, leves no calcanhar. Você conhece esse passo: é de quem não quer espantar o peixe.", en = "Wet footprints, light on the heel. You know that step: someone trying not to scare the fish." },
@@ -273,9 +273,9 @@ S.Contracts = {
 		endings = {
 			fight = { label = { pt = "Enfrentar o Eco", en = "Face the Echo" }, cost = { pt = "Mara fica abalada, mas a lagoa fica segura.", en = "Mara is shaken, but the pond is safe." }, hunt = true, rewards = { gold = 160 }, friend = 1, flag = "lagoa_fought", done = { pt = "A lagoa ficou quieta. Mara acendeu uma lamparina e pôs flores na água.", en = "The pond went quiet. Mara lit a lantern and set flowers on the water." }, after = { pose = "sad", pt = "A lagoa está segura. Mesmo assim, deixo uma lamparina no cais. Vai que ela volta...", en = "The pond is safe. I still leave a lantern on the dock. In case she returns..." },
 				later = { pt = "A água do poço amanheceu salgada. Mara diz que é a lagoa chorando. Ninguém teve coragem de rir.", en = "The well water turned salty this morning. Mara says the pond is crying. Nobody dared to laugh." } },
-			capture = { label = { pt = "Capturar com um Selo", en = "Capture with a Seal" }, cost = { pt = "Exige um Selo e a lagoa fica sem seu espírito.", en = "Costs a Seal and the pond loses its spirit." }, hunt = true, capture = true, rewards = { gold = 80, seals = 2 }, friend = 2, flag = "lagoa_captured", done = { pt = "A água ficou parada. Mara acendeu uma lamparina para o lugar vazio.", en = "The water went still. Mara lit a lantern for the empty place." }, after = { pt = "Ela está com você, né? Não deixa ela passar sede.", en = "She is with you now, right? Don't let her go thirsty." },
+			capture = { label = { pt = "Capturar com um Selo", en = "Capture with a Seal" }, cost = { pt = "Exige um Selo e a lagoa fica sem seu espírito.", en = "Costs a Seal and the pond loses its spirit." }, hunt = true, capture = true, rewards = { gold = 80, seals = 2 }, friend = 2, flag = "lagoa_captured", done = { pt = "A água ficou parada. Mara acendeu uma lamparina para o lugar vazio.", en = "The water went still. Mara lit a lantern for the empty place." }, after = { pose = "look", pt = "Ela está com você, né? Não deixa ela passar sede.", en = "She is with you now, right? Don't let her go thirsty." },
 				later = { pt = "Toda noite alguém deixa um copo d'água na beira do poço. De manhã ele está sempre vazio.", en = "Every night someone leaves a cup of water by the well. By morning it's always empty." } },
-			talk = { label = { pt = "Conversar e libertar", en = "Talk and set it free" }, cost = { pt = "Ninguém ganha ouro. Mas Mara nunca esquece.", en = "Nobody gets gold. But Mara never forgets." }, d20 = 12, rewards = { seals = 3 }, friend = 3, flag = "lagoa_freed", done = { pt = "O Eco mergulhou rindo. Agora ele nada perto do cais, à luz de uma lamparina.", en = "The Echo dove away laughing. Now it swims by the dock, under a lantern's light." }, failTo = "fight", after = { pose = "victory", pt = "Ontem de noite a água riu. Eu juro! Obrigada por lembrar dela.", en = "Last night the water laughed. I swear! Thank you for remembering her." } },
+			talk = { label = { pt = "Conversar e libertar", en = "Talk and set it free" }, cost = { pt = "Ninguém ganha ouro. Mas Mara nunca esquece.", en = "Nobody gets gold. But Mara never forgets." }, d20 = 12, rewards = { seals = 3 }, friend = 3, flag = "lagoa_freed", done = { pt = "O Eco mergulhou rindo. Agora nada perto do cais, à luz de uma lamparina.", en = "The Echo dove away laughing. Now it swims by the dock, under a lantern's light." }, failTo = "fight", after = { pose = "victory", pt = "Ontem de noite a água riu. Eu juro! Obrigada por lembrar dela.", en = "Last night the water laughed. I swear! Thank you for remembering her." } },
 		},
 		laterAt = { pos = Vector3.new(9, 0, 3), radius = 15, after = 600 },
 		later = { pt = "O balde do poço sobe sozinho, cheio até a borda. Lá no fundo, alguém ri.", en = "The well bucket rises on its own, full to the brim. Down below, someone laughs." },
@@ -342,7 +342,7 @@ S.Contracts = {
 		yes = { pt = "Já vou. Com casaco", en = "On my way. With a coat" },
 		enough = { pt = "Cinza, papel e metal: ele ainda está de guarda. Diga à Dona Brasa.", en = "Ash, paper and metal: it's still on guard. Tell Dona Brasa." },
 		failed = { pt = "Nome errado. A armadura se levantou.", en = "Wrong name. The armor stood up." },
-		intro = { pt = "A forja das ruínas apagou. Séculos acesa, e apagou. Vai lá e me diz por quê. Leva um casaco.", en = "The ruins' forge went out. Centuries alight, and it went out. Go and tell me why. Take a coat." },
+		intro = { pose = "look", pt = "A forja das ruínas apagou. Séculos acesa, e apagou. Vai lá e me diz por quê. Leva um casaco.", en = "The ruins' forge went out. Centuries alight, and it went out. Go and tell me why. Take a coat." },
 		go = { pt = "Três pistas nas Ruínas da Forja: cinza, papel e metal.", en = "Three clues in the Forge Ruins: ash, paper and metal." },
 		search = { pt = "E a forja? Cinza, papel e metal não mentem. Olha direito.", en = "And the forge? Ash, paper and metal don't lie. Look closely." },
 		ready = { pose = "look", pt = "Hm. Um guardião sem ninguém para lembrar dele. Decide você. Eu aceito.", en = "Hm. A guardian with nobody to remember it. You decide. I'll accept it.", past = {
@@ -385,7 +385,7 @@ S.Contracts = {
 }
 S.Order = { "lagoa", "vento", "ruina" }
 S.Cutscenes = {
-	boss1 = { { pt = "A forja apagou. O calor não: mudou de lugar.", en = "The forge went out. The heat did not: it moved." }, { pt = "O Forjão Ancião guarda o que o fogo ainda lembra.", en = "The Elder Forgehorn guards what the fire still remembers." } },
+	boss1 = { { pt = "Tem um calor aqui que não é da forja.", en = "There is a heat here that isn't the forge's." }, { pt = "O Forjão Ancião bate o martelo. Ninguém mais escuta.", en = "The Elder Forgehorn still hammers. No one else listens." } },
 	boss2 = { { pt = "A toca é funda. Quem entra raramente se lembra de sair.", en = "The burrow is deep. Few who enter remember leaving." }, { pt = "Ela dorme em cima dos nomes. Por isso ninguém acha.", en = "It sleeps on top of the names. That's why nobody finds them." } },
 	boss3 = { { pt = "No pico, até a neve cai para cima.", en = "On the peak, even the snow falls upward." }, { pt = "A Ventania ainda procura a voz que a chamava.", en = "The Stormcrown still searches for the voice that called it." } },
 	turn = { { pt = "O Forjão cai. Em seus olhos, por um instante, você se vê.", en = "The Forgehorn falls. In its eyes, for a moment, you see yourself." }, { pt = "Um Treinador sem memória. Um Eco que alguém invocou.", en = "A Trainer with no memory. An Echo someone summoned." }, { pt = "Talvez por isso eles confiem em você.", en = "Maybe that is why they trust you." } },

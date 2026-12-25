@@ -33,13 +33,13 @@ local function talents(c: K.Ctx, l: ScrollingFrame)
 	local allowed = M.allowed(tr)
 	if tr.past == "" then
 		K.section(l, L("QUEM VOCÊ ERA ANTES?", "WHO WERE YOU BEFORE?"))
-		for _, id in Story.PastOrder do K.row(l, nm(Story.Past[id]), nm(Story.Past[id].line), L("Escolher", "Choose"), function() c.ask("past", "SetPast", { id = id }) end, { bw = 84, off = c.waiting("past") }) end
+		for _, id in Story.PastOrder do K.row(l, nm(Story.Past[id]), nm(Story.Past[id].line), L("Escolher", "Choose"), function() c.ask("past", "SetPast", { id = id }) end, { icon = K.Attr[Story.Past[id].attr], bw = 84, off = c.waiting("past") }) end
 	end
 	if #tr.talentRolls > 0 then
 		K.section(l, L("ESCOLHA 1 TALENTO", "PICK 1 TALENT"))
 		for _, id in tr.talentRolls do
 			local t = Talents.Talents[id]
-			if t then K.row(l, nm(t.name) .. (if t.team then " ◆" else ""), nm(t.desc), L("Aprender", "Learn"), function() c.ask("talent", "ChooseTalent", { id = id }) end, { mark = true, bw = 88, off = c.waiting("talent") }) end
+			if t then K.row(l, nm(t.name) .. (if t.team then " ◆" else ""), nm(t.desc), L("Aprender", "Learn"), function() c.ask("talent", "ChooseTalent", { id = id }) end, { icon = K.Attr[t.attr], bw = 88, off = c.waiting("talent") }) end
 		end
 	end
 	K.section(l, L(("TALENTOS %d/%d"):format(#tr.talents, allowed), ("TALENTS %d/%d"):format(#tr.talents, allowed)))
@@ -47,7 +47,7 @@ local function talents(c: K.Ctx, l: ScrollingFrame)
 	elseif #tr.talents == 0 and allowed == 0 then K.row(l, L("O primeiro Talento vem no nível 2.", "Your first Talent comes at level 2."), nil, nil, nil, { icon = "lock" }) end
 	for _, id in tr.talents do
 		local t = Talents.Talents[id]
-		if t then K.row(l, nm(t.name) .. (if t.team then " ◆" else ""), nm(t.desc), tostring(B.Economy.TalentSwapPrice), function() c.ask("talent", "SwapTalent", { id = id }) end, { coin = true, bw = 84, off = not c.near.fire or s.gold < B.Economy.TalentSwapPrice or #tr.talentRolls > 0 or c.waiting("talent") }) end
+		if t then K.row(l, nm(t.name) .. (if t.team then " ◆" else ""), nm(t.desc), tostring(B.Economy.TalentSwapPrice), function() c.ask("talent", "SwapTalent", { id = id }) end, { icon = K.Attr[t.attr], coin = true, bw = 84, off = not c.near.fire or s.gold < B.Economy.TalentSwapPrice or #tr.talentRolls > 0 or c.waiting("talent") }) end
 	end
 	if #tr.talents > 0 and not c.near.fire and not M.waiting(s) then K.camp(l, c, L("Troca só na fogueira", "Swaps: campfire only"))
 	elseif #tr.talents > 0 then K.note(l, L("O botão com ouro troca o Talento por outro do mesmo sorteio. ◆ ajuda o grupo todo.", "The gold button swaps the Talent for another from the same draw. ◆ helps the whole party.")) end

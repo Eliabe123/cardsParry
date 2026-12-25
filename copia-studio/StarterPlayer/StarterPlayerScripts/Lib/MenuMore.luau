@@ -5,6 +5,9 @@ local Players = game:GetService("Players")
 local SocialService = game:GetService("SocialService")
 local UI = require(script.Parent.UI)
 local K = require(script.Parent.MenuKit)
+local Icons = require(script.Parent.Icons)
+local Flame = require(script.Parent.PixelFlame)
+require(script.Parent.WorldPoses) -- a pose de sentar
 local Net = require(RS.Shared.NetClient)
 local B = require(RS.Shared.Configs.BalanceConfig)
 local Cards = require(RS.Shared.Configs.Cards)
@@ -147,38 +150,96 @@ function M.inParty(party: { any }, p: Player): boolean
 	for _, m in party do if same(m, p) then return true end end
 	return false
 end
+-- a roda: a fogueira no meio e quatro lugares. Quem está no grupo senta; o lugar vazio é o convite
+local LOG, BARK = Color3.fromRGB(112, 68, 52), Color3.fromRGB(70, 42, 40)
+local SEAT = 106
+local SEATS = { 110, 274, 2, 382 } -- primeiro os dois lugares do lado do fogo
+local function circle(c: K.Ctx, party: { any }, boss: boolean): number
+	local n = math.max(1, #party)
+	local top, name, sub = K.fs(12) + 10, K.fs(13) + 4, K.fs(12) + 3
+	local floor = top + 72
+	local h = floor + 6 + name + sub + 52
+	local side = UI.frame(c.body, { Name = "Circle", Size = UDim2.fromOffset(K.W, h), BackgroundColor3 = Color3.fromRGB(44, 26, 38) })
+	UI.px(side, T.main)
+	-- noite: pinheiros e estrelas paradas atrás
+	for _, q in { { 58, 58 }, { 104, 44 }, { 196, 66 }, { 304, 50 }, { 384, 64 }, { 442, 46 } } do
+		for i = 0, 2 do UI.frame(side, { Size = UDim2.fromOffset(12 + i * 10, math.ceil(q[2] / 3)), Position = UDim2.fromOffset(q[1] - 6 - i * 5, floor - 6 - q[2] + math.floor(i * q[2] / 3)), BackgroundColor3 = Color3.fromRGB(62, 36, 48) }) end
+	end
+	for _, q in { { 150, 24 }, { 236, 12 }, { 268, 30 }, { 346, 14 }, { 420, 26 }, { 474, 10 }, { 20, 34 } } do UI.frame(side, { Size = UDim2.fromOffset(2, 2), Position = UDim2.fromOffset(q[1], q[2]), BackgroundColor3 = Color3.fromRGB(240, 206, 170) }) end
+	UI.frame(side, { Size = UDim2.new(1, -4, 1, -floor + 4), Position = UDim2.fromOffset(2, floor - 6), BackgroundColor3 = Color3.fromRGB(58, 36, 40) })
+	UI.frame(side, { Size = UDim2.new(1, -4, 0, 10), Position = UDim2.fromOffset(2, floor - 6), BackgroundColor3 = Color3.fromRGB(84, 52, 46) })
+	K.text(side, if #party > 1 then L(("SEU GRUPO %d/%d"):format(#party, B.Coop.MaxPlayers), ("YOUR PARTY %d/%d"):format(#party, B.Coop.MaxPlayers)) else L("TEM LUGAR NA RODA", "THERE'S ROOM BY THE FIRE"), 10, 6, K.W - 20, 12, { Font = T.fontBold, TextColor3 = T.accent, ZIndex = 3 }, 1)
+	Flame.ui(side, UDim2.fromOffset(46, 64), UDim2.fromOffset(222, floor - 62), Flame.WARM, 4)
+	for i, q in { { 214, 8, BARK }, { 218, 2, LOG } } :: { { any } } do UI.frame(side, { Size = UDim2.fromOffset(64 - i * 8, 7), Position = UDim2.fromOffset(q[1], floor - 8 + q[2]), BackgroundColor3 = q[3], ZIndex = 8 }) end
+	local mid = Enum.TextXAlignment.Center
+	for i, x in SEATS do
+		local m = party[i]
+		local mx, y = x + SEAT / 2, floor + 6
+		UI.frame(side, { Size = UDim2.fromOffset(46, 10), Position = UDim2.fromOffset(mx - 23, floor - 10), BackgroundColor3 = LOG, ZIndex = 2 })
+		UI.frame(side, { Size = UDim2.fromOffset(46, 3), Position = UDim2.fromOffset(mx - 23, floor - 3), BackgroundColor3 = BARK, ZIndex = 2 })
+		if i <= n then
+			-- sozinho não há lista de membros: o lugar é seu do mesmo jeito
+			local me = m == nil or same(m, lp)
+			local id = m and m.userId
+			local who: Player? = nil
+			if m then for _, p in Players:GetPlayers() do if same(m, p) then who = p end end end
+			local app = if me then c.slot.trainer.appearance elseif who and c.info.lookOf then c.info.lookOf(who) else nil
+			local an = K.sprite(side, { kind = "trainer", appearance = app or { body = 1, hair = 1, outfit = 1, skin = 1, hairColor = 1 } }, 76, UDim2.fromOffset(mx, floor - 72), true)
+			an:setBase("sit")
+			an:play("idle")
+			if i % 2 == 0 and an.setMirror then an:setMirror(true) end -- todos de frente para o fogo
+			if m and m.leader then Icons.put(side, "star", 16, UDim2.fromOffset(mx - 40, floor - 62), 6) end
+			if m and m.inBattle then Icons.put(side, "attack", 18, UDim2.fromOffset(mx + 22, floor - 62), 6) end
+			K.text(side, if m then m.name else c.slot.name, x + 3, y, SEAT - 6, 13, { Font = T.fontBold, TextColor3 = if me then T.accent else T.text, TextXAlignment = mid, TextScaled = true, TextTruncate = Enum.TextTruncate.None, ZIndex = 3 }, 1)
+			local lv = if m then m.level else c.slot.trainer.level
+			local bits = {}
+			if me then table.insert(bits, L("você", "you")) end
+			if m and m.inBattle then table.insert(bits, L("em luta", "fighting"))
+			elseif lv then table.insert(bits, ("%s %d"):format(Text.get("lv"), lv))
+			elseif m and not me then table.insert(bits, if m.leader then L("Líder", "Leader") else L("No grupo", "In the party")) end
+			K.text(side, table.concat(bits, "  ·  "), x + 3, y + name, SEAT - 6, 12, { TextColor3 = T.dim, TextXAlignment = mid, ZIndex = 3 }, 1)
+			local sure = id ~= nil and c.mem.kick == id
+			local word = if #party <= 1 then nil elseif me then L("Sair", "Leave") elseif boss and id then (if sure then L("Tirar mesmo?", "Remove?") else L("Tirar", "Remove")) else nil
+			if word then
+				local b = UI.button(side, word, function()
+					if me then return Net.fire("PartyLeave", true) end
+					if not sure then
+						c.mem.kick = id
+						task.delay(3, function() if c.mem.kick == id then c.mem.kick = nil c.draw() end end)
+						return c.draw()
+					end
+					c.mem.kick = nil
+					c.ask("kick", "PartyRemove", { userId = id })
+				end, { Name = "Seat" .. i, Size = UDim2.fromOffset(SEAT - 8, 44), Position = UDim2.new(0, x + 4, 1, -48), TextSize = 13, ZIndex = 3 })
+				if not me and c.waiting("kick") then UI.off(b, true) end
+			end
+		else
+			local first = i == n + 1
+			Icons.put(side, "plus", if first then 30 else 20, UDim2.fromOffset(mx - (if first then 15 else 10), floor - (if first then 44 else 34)), 3)
+			K.text(side, L("lugar vazio", "empty seat"), x + 3, y, SEAT - 6, 12, { TextColor3 = T.dim, TextXAlignment = mid, ZIndex = 3 }, 1)
+			if first then
+				-- a lista de amigos do Roblox; quem já está neste servidor aparece embaixo, na lista
+				local main = #party <= 1 and not c.info.invite
+				local b = UI.button(side, L("Chamar\num amigo", "Invite\na friend"), function()
+					task.spawn(function() if not M.inviteFriend() then UI.toast(L("Este aparelho não deixa convidar agora.", "This device can't send invites right now."), T.bad) end end)
+				end, { Name = "Seat" .. i, Size = UDim2.fromOffset(SEAT - 4, 48), Position = UDim2.new(0, x + 2, 1, -52), TextSize = 13, TextWrapped = true, ZIndex = 3 })
+				if main then UI.main(b) b:SetAttribute("PadFirst", true) end
+			end
+		end
+	end
+	return h
+end
 function M.party(c: K.Ctx)
-	local l = K.list(c.body, "", 0, 0, K.W, K.H)
 	local party: { any } = c.info.party or {}
 	local boss = false
 	for _, m in party do if m.leader and same(m, lp) then boss = true end end
+	local top = circle(c, party, boss) + 5
+	local l = K.list(c.body, "", 0, top, K.W, K.H - top)
 	-- convite esperando resposta: aqui também dá para responder, inclusive com o controle
 	local inv = c.info.invite
 	if inv then
-		K.row(l, inv .. L(" chamou você!", " invited you!"), L("Quem aceita luta junto.", "Say yes and fight together."), L("Aceitar", "Accept"), function() c.info.answer(true) end, { main = true, icon = "party" })
-		K.row(l, L("Agora não?", "Not now?"), nil, L("Recusar", "Decline"), function() c.info.answer(false) end, { icon = "back" })
+		K.row(l, inv .. L(" chamou você!", " invited you!"), if K.big() > 1 then nil else L("Quem aceita luta junto.", "Say yes and fight together."), L("Aceitar", "Accept"), function() c.info.answer(true) end, { main = true, icon = "party", bw = 100, also = { L("Recusar", "Decline"), function() c.info.answer(false) end } })
 	end
-	if #party > 1 then
-		K.section(l, L(("SEU GRUPO %d/%d"):format(#party, B.Coop.MaxPlayers), ("YOUR PARTY %d/%d"):format(#party, B.Coop.MaxPlayers)))
-		for _, m in party do
-			local me, id = same(m, lp), m.userId
-			local sub = (if m.leader then L("Líder", "Leader") else L("No grupo", "In the party")) .. (if m.level then ("  ·  %s %d"):format(Text.get("lv"), m.level) else "") .. (if m.inBattle then L("  ·  em luta", "  ·  fighting") else "")
-			local sure = id ~= nil and c.mem.kick == id
-			K.row(l, m.name .. (if me then L("  (você)", "  (you)") else ""), sub, if me then L("Sair", "Leave") elseif boss and id then (if sure then L("Tirar mesmo?", "Remove?") else L("Tirar", "Remove")) else nil, function()
-				if me then return Net.fire("PartyLeave", true) end
-				if not sure then
-					c.mem.kick = id
-					task.delay(3, function() if c.mem.kick == id then c.mem.kick = nil c.draw() end end)
-					return c.draw()
-				end
-				c.mem.kick = nil
-				c.ask("kick", "PartyRemove", { userId = id })
-			end, { icon = if m.leader then "star" else "party", on = me, off = not me and c.waiting("kick") })
-		end
-	end
-	K.row(l, L("Chamar um amigo", "Invite a friend"), L("Abre a sua lista de amigos do Roblox.", "Opens your Roblox friends list."), L("Chamar", "Invite"), function()
-		task.spawn(function() if not M.inviteFriend() then UI.toast(L("Este aparelho não deixa convidar agora.", "This device can't send invites right now."), T.bad) end end)
-	end, { icon = "plus", main = #party <= 1 and not inv })
 	local others = 0
 	for _, p in Players:GetPlayers() do
 		if p ~= lp and not M.inParty(party, p) then
@@ -189,13 +250,15 @@ function M.party(c: K.Ctx)
 			local bits = {}
 			if type(lv) == "number" then table.insert(bits, ("%s %d"):format(Text.get("lv"), lv)) end
 			if taken then table.insert(bits, L("já tem grupo", "already in a party")) end
-			K.row(l, p.DisplayName, if #bits > 0 then table.concat(bits, "  ·  ") else nil, if c.waiting(id) then L("Enviando...", "Sending...") else L("Chamar", "Invite"), function() c.ask(id, "PartyInvite", { userId = p.UserId }) end, { icon = "trainer", off = taken or c.waiting(id) or #party >= B.Coop.MaxPlayers })
+			K.row(l, p.DisplayName, if #bits > 0 then table.concat(bits, "  ·  ") else nil, if c.waiting(id) then L("Enviando...", "Sending...") else L("Chamar", "Invite"), function() c.ask(id, "PartyInvite", { userId = p.UserId }) end, { look = if c.info.lookOf then c.info.lookOf(p) else nil, icon = if c.info.lookOf then nil else "trainer", off = taken or c.waiting(id) or #party >= B.Coop.MaxPlayers })
 		end
 	end
 	if others == 0 and #party <= 1 then K.note(l, L("Só você por aqui agora. No mapa, chegue perto de alguém para chamar.", "Just you here for now. On the map, walk up to someone to invite them.")) end
 end
 
 -- ===== Opções =====
+-- cada linha se acha pelo desenho, sem ler a língua: é aqui que se troca o idioma
+local OPT: { [string]: string } = { musicVolume = "music", sfxVolume = "sound", shake = "shake", reducedFlash = "flash", assisted = "wait", textScale = "letter", swapSides = "swap", lowFx = "phone", language = "globe" }
 function M.options(c: K.Ctx)
 	local l = K.list(c.body, "", 0, 0, K.W, K.H)
 	local st = c.settings
@@ -218,19 +281,20 @@ function M.options(c: K.Ctx)
 	}
 	for _, k in Settings.Order do
 		local v = st[k]
-		local n = names[k] or { k, "" }
-		if k == "musicVolume" or k == "sfxVolume" then K.choice(l, n[1], n[2], { "0", "25", "50", "75", "100" }, near(Settings.Volumes, v or 0.8), function(i) set(k, Settings.Volumes[i]) end, 48)
-		elseif k == "shake" then K.choice(l, n[1], n[2], { L("Nada", "Off"), L("Pouco", "Low"), "Normal" }, near(Settings.Shakes, v or 1), function(i) set(k, Settings.Shakes[i]) end, 70)
-		elseif k == "textScale" then K.choice(l, n[1], n[2], { "Normal", L("Grande", "Large"), L("Maior", "Largest") }, near(Settings.TextScales, v or 1), function(i) set(k, Settings.TextScales[i]) end, 70)
-		elseif k == "language" then K.choice(l, n[1], n[2], { "Português", "English" }, if v == "en" then 2 else 1, function(i) set(k, if i == 2 then "en" else "pt") end, 92)
-		else K.choice(l, n[1], n[2], { L("Não", "No"), L("Sim", "Yes") }, if v == true then 2 else 1, function(i) set(k, i == 2) end, 70) end
+		local n, icon = names[k] or { k, "" }, OPT[k] or "options"
+		if k == "musicVolume" or k == "sfxVolume" then K.choice(l, n[1], n[2], { "0", "25", "50", "75", "100" }, near(Settings.Volumes, v or 0.8), function(i) set(k, Settings.Volumes[i]) end, 48, icon)
+		elseif k == "shake" then K.choice(l, n[1], n[2], { L("Nada", "Off"), L("Pouco", "Low"), "Normal" }, near(Settings.Shakes, v or 1), function(i) set(k, Settings.Shakes[i]) end, 70, icon)
+		elseif k == "textScale" then K.choice(l, n[1], n[2], { "Normal", L("Grande", "Large"), L("Maior", "Largest") }, near(Settings.TextScales, v or 1), function(i) set(k, Settings.TextScales[i]) end, 70, icon)
+		elseif k == "language" then K.choice(l, n[1], n[2], { "Português", "English" }, if v == "en" then 2 else 1, function(i) set(k, if i == 2 then "en" else "pt") end, 92, icon)
+		else K.choice(l, n[1], n[2], { L("Não", "No"), L("Sim", "Yes") }, if v == true then 2 else 1, function(i) set(k, i == 2) end, 70, icon) end
 	end
 	-- código de presente
 	if c.on("Codes") then
 		K.section(l, L("CÓDIGO DE PRESENTE", "GIFT CODE"))
 		local r = UI.frame(l, { Size = UDim2.fromOffset(K.W - 8, 54), BackgroundColor3 = T.panel2, LayoutOrder = K.next() })
 		UI.px(r, T.line)
-		local box = K.field(r, 6, 5, K.W - 8 - 126, L("Toque e digite o código", "Tap and type the code"), c.mem.code or "", 24, function(text) c.mem.code = text end)
+		Icons.put(r, "gift", 30, UDim2.new(0, 11, 0.5, -15), 2)
+		local box = K.field(r, 48, 5, K.W - 8 - 168, L("Toque e digite o código", "Tap and type the code"), c.mem.code or "", 24, function(text) c.mem.code = text end)
 		local b = UI.button(r, if c.waiting("code") then "..." else L("Usar", "Redeem"), function()
 			local code = (box.Text:gsub("%s", ""))
 			if code == "" then return K.focus(box) end

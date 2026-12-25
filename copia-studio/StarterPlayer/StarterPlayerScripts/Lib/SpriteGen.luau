@@ -3,7 +3,7 @@
 -- A criatura do mapa e a carta usam o mesmo desenho.
 local Art = require(script.Parent.SpriteArt)
 local Poses = require(script.Parent.SpritePoses)
-local Boss = require(script.Parent.BossSprites) -- põe os desenhos de golpe nos três Chefes
+local Boss = require(script.Parent.BossSprites) -- põe os desenhos de golpe nos três Chefes (os das outras criaturas estão em SpriteArt)
 local G = {}
 
 export type Appearance = { body: number, hair: number, outfit: number, skin: number, hairColor: number, prop: string? }
@@ -56,13 +56,40 @@ G.poses = {} :: { [string]: { fps: number, loop: boolean, hold: boolean?, from: 
 for name, p in Poses do G.poses[name] = { fps = p.fps, loop = p.loop, hold = p.hold, from = p.from, frames = #p.keys, keys = p.keys } end
 local heavy: { [string]: any } = {}
 for name, p in Boss.poses do heavy[name] = { fps = p.fps, loop = p.loop, hold = p.hold, from = p.from, frames = #p.keys, keys = p.keys } end
+-- criaturas comuns: o gesto já está no desenho, então o corpo avança, inclina e estica menos. Mesmos tempos de SpritePoses: o 4º quadro do golpe cai no impacto
+-- golpe e "levou" duram menos de 0,3 s: um desenho só para cada, para a luta não guardar mais desenhos do que antes (celular simples)
+local light: { [string]: any } = {
+	-- o tremor de quem segura troca de fase 2 vezes por segundo, nunca a cada quadro
+	windup = { fps = 14, loop = false, hold = true, from = 5, keys = {
+		{ v = "aim", e = "angry", x = -0.4, h = 1.05, w = 0.97 }, { v = "aim", e = "angry", x = -1.2, h = 0.92, w = 1.05, r = -3 }, { v = "aim", e = "angry", x = -2.2, h = 0.94, w = 1.04, r = -5 }, { v = "aim", e = "angry", x = -2.6, h = 0.97, w = 1.02, r = -5 },
+		{ v = "aim", e = "angry", x = -2.2, h = 0.98, w = 1.02, r = -4 }, { v = "aim", e = "angry", x = -2.6, h = 0.97, w = 1.02, r = -5 }, { v = "aim", e = "angry", x = -2.2, h = 0.98, w = 1.02, r = -4 },
+		{ v = "aim", e = "angry", p = 2, x = -2.6, h = 0.97, w = 1.03, r = -5 }, { v = "aim", e = "angry", p = 2, x = -2.2, h = 0.98, w = 1.02, r = -4 }, { v = "aim", e = "angry", p = 2, x = -2.6, h = 0.97, w = 1.03, r = -5 },
+	} },
+	attack = { fps = 22, loop = false, keys = {
+		{ v = "aim", e = "angry", x = -3, h = 0.93, w = 1.04, r = -6 }, { v = "aim", e = "angry", x = -3.4, h = 0.88, w = 1.07, r = -7 }, { v = "fire", e = "angry", x = 1.6, y = -1.6, h = 1.04, w = 0.97, r = 3 },
+		{ v = "fire", e = "angry", x = 3, h = 0.92, w = 1.01, r = 2 }, { v = "fire", e = "angry", x = 3.2, h = 0.96, r = 1 }, { v = "fire", e = "angry", x = 2.8, h = 1, w = 0.99, r = 1 },
+		{ v = "fire", e = "angry", x = 2, h = 1.02, w = 0.98 }, { x = 1, h = 1.04, w = 0.98 }, { x = 0.3, h = 0.98, w = 1.02 },
+	} },
+	-- técnica que não bate: junta a força, cresce, segura e solta. Usa só o desenho do preparo, que já está pronto
+	cast = { fps = 15, loop = false, keys = {
+		{ v = "aim", e = "angry", h = 0.95, w = 1.03 }, { v = "aim", e = "angry", h = 0.9, w = 1.06 }, { v = "aim", e = "angry", y = -1, h = 1.03, w = 0.98 }, { v = "aim", e = "angry", y = -1.6, h = 1.05, w = 0.97 },
+		{ v = "aim", e = "angry", y = -2, h = 1.06, w = 0.96 }, { v = "aim", e = "angry", y = -1.8, h = 1.05, w = 0.97 }, { v = "aim", e = "angry", y = -2, h = 1.06, w = 0.96 },
+		{ p = 2, x = 1, y = -1, h = 1.06, w = 0.96 }, { p = 2, x = 0.6, h = 0.94, w = 1.05 }, { h = 1.01 },
+	} },
+	hurt = { fps = 18, loop = false, keys = {
+		{ v = "ouch", e = "hurt", x = -2, h = 0.88, w = 1.08, r = -5 }, { v = "ouch", e = "hurt", x = -3.4, y = -1, h = 1.04, w = 0.97, r = -8 }, { v = "ouch", e = "hurt", x = -3.8, h = 0.94, w = 1.02, r = -5 },
+		{ v = "ouch", e = "hurt", x = -3.4, h = 0.98, r = -3 }, { v = "ouch", e = "hurt", x = -2.8, h = 1.02, r = -1 }, { x = -1.6, h = 1.03, w = 0.98, r = -1 }, { x = -0.5, h = 0.98, w = 1.02 },
+	} },
+}
+for _, p in light do p.frames = #p.keys end
 local function drawn(spec: Spec): any return if spec.kind == "creature" then Art.Species[spec.species or "brasinha"] else nil end
--- a animação desta figura: os Chefes têm preparo e golpe próprios
+-- a animação desta figura: Chefe e criatura comum têm preparo e golpe próprios
 function G.poseOf(spec: Spec, name: string): any
 	local d = drawn(spec)
-	return if d and d.acts and heavy[name] then heavy[name] else G.poses[name]
+	local own = if not d then nil elseif d.light then light[name] elseif d.acts then heavy[name] else nil
+	return own or G.poses[name]
 end
--- pose do corpo que muda o desenho (criatura comum só muda com rosto e fase)
+-- pose do corpo que muda o desenho (na criatura, só as que ela sabe fazer)
 function G.body(spec: Spec, v: string): string return if spec.kind == "creature" then Art.act(spec.species or "brasinha", v) else v end
 -- lado do desenho parado, em pixels: folha maior que isso sai do quadro na mesma medida
 function G.size(spec: Spec): number local d = drawn(spec) return if d then d.n else 28 end

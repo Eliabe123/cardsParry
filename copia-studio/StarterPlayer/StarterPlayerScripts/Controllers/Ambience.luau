@@ -9,6 +9,7 @@ local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local W = require(RS.Shared.Configs.World)
 local Sfx = require(script.Parent.Parent.Lib.Sfx)
+local Mixer = require(script.Parent.Parent.Lib.Mixer)
 local lp = Players.LocalPlayer
 local A = {}
 local POND = Vector3.new(-48, 0, 52)
@@ -17,22 +18,23 @@ local AIR = { Clear = 0.35, Wind = 1.1, Rain = 0.6, Storm = 1.6 }
 local RAIN = { Rain = 1, Storm = 1.7 }
 A.level = {} :: { [string]: number } -- o que está soando agora (os testes leem)
 
-local function wire(a: Instance, b: Instance) local w = Instance.new("Wire") w.SourceInstance = a w.TargetInstance = b w.Parent = a end
+local wire = Mixer.wire
 function A.start()
 	local root = Instance.new("Folder") root.Name = "Ambience" root.Parent = SoundService
-	local out = Instance.new("AudioDeviceOutput") out.Parent = root
 	local master = Instance.new("AudioFader") master.Name = "Volume" master.Volume = 0 master.Parent = root
-	wire(master, out)
+	wire(master, Mixer.bus("Place"))
 	-- um laço contínuo com filtro próprio
-	local function loop(name: string, asset: string, speed: number, kind: Enum.AudioFilterType, freq: number): (AudioFader, AudioFilter)
+	local function loop(name: string, asset: string, speed: number, kind: Enum.AudioFilterType, freq: number, x: number?): (AudioFader, AudioFilter)
 		local p = Instance.new("AudioPlayer") p.Name = name p.Asset = asset p.PlaybackSpeed = speed p.Looping = true p.Volume = 3 p.Parent = root
 		local f = Instance.new("AudioFilter") f.FilterType = kind f.Frequency = freq f.Parent = p
 		local v = Instance.new("AudioFader") v.Name = "Gain" v.Volume = 0 v.Parent = p
-		wire(p, f) wire(f, v) wire(v, master)
+		wire(p, f) wire(f, v) wire(v, Mixer.pan("lugar", x or 0, master))
 		p:Play()
 		return v, f
 	end
-	local wind, windTone = loop("Wind", "rbxasset://sounds/action_falling.ogg", 0.9, Enum.AudioFilterType.Lowpass12dB, 900)
+	-- dois ventos quase iguais, um de cada lado: o ar fica largo
+	local wind, windTone = loop("Wind", "rbxasset://sounds/action_falling.ogg", 0.9, Enum.AudioFilterType.Lowpass12dB, 900, -0.8)
+	local wind2, windTone2 = loop("Wind2", "rbxasset://sounds/action_falling.ogg", 0.83, Enum.AudioFilterType.Lowpass12dB, 900, 0.8)
 	local rain = loop("Rain", "rbxasset://sounds/action_falling.ogg", 3.4, Enum.AudioFilterType.Highpass12dB, 1500)
 	local water = loop("Water", "rbxasset://sounds/action_swim.mp3", 0.62, Enum.AudioFilterType.Lowpass12dB, 1800)
 	local whistle, whistleTone = loop("Whistle", "rbxasset://sounds/action_falling.ogg", 1.7, Enum.AudioFilterType.Bandpass, 1100)
@@ -63,8 +65,11 @@ function A.start()
 		-- rajadas: o vento respira em vez de ser um chiado parado
 		local gust = 0.7 + 0.3 * math.sin(t * 0.31) + 0.25 * math.noise(t * 0.4, 7)
 		local high = math.clamp(at.Y / 40, 0, 0.6) -- no alto do morro venta mais
-		wind.Volume += (math.clamp(((AIR :: any)[weather] or 0.35) * gust + high * 0.5, 0, 3) - wind.Volume) * k
+		local air = math.clamp(((AIR :: any)[weather] or 0.35) * gust + high * 0.5, 0, 3) * 0.75
+		wind.Volume += (air - wind.Volume) * k
+		wind2.Volume += (air * (1 + 0.35 * math.sin(t * 0.23)) - wind2.Volume) * k -- a rajada passa de um lado para o outro
 		windTone.Frequency = 500 + 700 * math.clamp(gust, 0, 1.4)
+		windTone2.Frequency = windTone.Frequency * 0.88
 		rain.Volume += (((RAIN :: any)[weather] or 0) - rain.Volume) * k
 		local pond = Vector2.new(at.X - POND.X, at.Z - POND.Z).Magnitude
 		water.Volume += (1.2 * (1 - math.clamp((pond - 14) / 34, 0, 1)) - water.Volume) * k

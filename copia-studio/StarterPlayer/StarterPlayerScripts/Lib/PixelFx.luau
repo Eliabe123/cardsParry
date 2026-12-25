@@ -219,38 +219,58 @@ function F.card(pos: Vector3, color: Color3): any
 end
 
 -- Aviso de golpe em volta do inimigo: a forma diz o tipo, e ela se fecha até o impacto. Círculo = golpe comum; quadrado = ele está
--- segurando; losango com pontas = golpe especial. set(posição, 0 a 1, cor?) e destroy()
+-- segurando; losango com pontas = golpe especial. set(posição, 0 a 1, cor?, já?) e destroy()
+-- Cada ponto tem um quadrado escuro atrás: branco puro sumia no dente, no osso e na pelagem clara dos Chefes.
+local RIM = Color3.fromRGB(12, 9, 20)
 function F.tell(kind: string, color: Color3, studs: number): any
-	local n = if F.less then 12 else if kind == "special" then 20 else 18
+	local n = if F.less then 12 else if kind == "special" then 20 else 16
 	local p = Instance.new("Part")
 	p.Name = "PixelFx" p.Anchored = true p.CanCollide = false p.CanTouch = false p.CanQuery = false p.CastShadow = false p.Transparency = 1 p.Size = Vector3.one * 0.2
 	local bb = Instance.new("BillboardGui")
 	bb.Size = UDim2.fromScale(studs, studs) bb.LightInfluence = 0 bb.Brightness = 1.4 bb.Adornee = p bb.Parent = p
-	local dots: { { f: Frame, x: number, y: number, big: number } } = {}
+	local dots: { { f: Frame, rim: Frame, x: number, y: number, big: number } } = {}
 	for i = 1, n do
 		local a = i / n * math.pi * 2
 		local x, y = math.cos(a), math.sin(a)
 		local big = 1
-		if kind == "hold" then local m = math.max(math.abs(x), math.abs(y)) x, y = x / m, y / m
-		elseif kind == "special" then
-			local m = math.abs(x) + math.abs(y)
-			x, y = x / m * 1.2, y / m * 1.2
-			if math.abs(x) < 0.02 or math.abs(y) < 0.02 then big = 1.9 end -- quatro pontas
+		if kind ~= "ring" then
+			-- quatro lados iguais, sempre com um ponto em cada canto: é o canto que diz qual é a forma
+			local side, t = math.floor((i - 1) / (n / 4)), ((i - 1) % (n / 4)) / (n / 4) * 2 - 1
+			if side == 0 then x, y = t, -1 elseif side == 1 then x, y = 1, t elseif side == 2 then x, y = -t, 1 else x, y = -1, -t end
+			if kind == "special" then
+				x, y = (x - y) * 0.6, (x + y) * 0.6
+				if t == -1 then big = 1.6 end -- quatro pontas
+			end
 		end
-		table.insert(dots, { f = dot(bb, if i % 3 == 0 then color:Lerp(WHITE, 0.55) else color, 0.04, 0.5, 0.5), x = x, y = y, big = big })
+		local rim = dot(bb, RIM, 0.04, 0.5, 0.5, 1)
+		table.insert(dots, { f = dot(bb, if i % 3 == 0 then color:Lerp(WHITE, 0.55) else color, 0.04, 0.5, 0.5, 2), rim = rim, x = x, y = y, big = big })
 	end
 	p.Parent = workspace
+	local step, was, painted = -1, false, nil :: Color3?
 	return {
 		part = p,
-		set = function(pos: Vector3, k: number, tone: Color3?)
+		-- now = o "já!": os pontos engrossam até se encostar, e a forma pontilhada vira linha cheia. Vale sem som, sem cor e sem clarão
+		set = function(pos: Vector3, k: number, tone: Color3?, now: boolean?)
 			p.Position = front(pos)
-			local r = 0.4 - 0.27 * math.clamp(k, 0, 1)
-			local s = 0.026 + 0.02 * k
-			for i, d in dots do
-				d.f.Position = UDim2.fromScale(snap(0.5 + d.x * r), snap(0.5 + d.y * r))
-				d.f.Size = UDim2.fromScale(s * d.big, s * d.big)
-				d.f.BackgroundTransparency = 0.55 * (1 - math.min(1, k * 3))
-				if tone then d.f.BackgroundColor3 = if i % 3 == 0 then tone:Lerp(WHITE, 0.55) else tone end
+			local s60 = math.floor(math.clamp(k, 0, 1) * 60 + 0.5)
+			local fat = now == true
+			if s60 ~= step or fat ~= was then -- parado no alto, segurando, não refaz conta nenhuma
+				step, was = s60, fat
+				local a = s60 / 60
+				local r = 0.41 - 0.23 * a
+				local s = (0.042 + 0.008 * a) * (if fat then (if F.less then 1.9 else 1.55) else 1) -- com menos pontos, cada um engrossa mais
+				local hide = 0.25 * (1 - math.min(1, a * 4))
+				for _, d in dots do
+					local at = UDim2.fromScale(0.5 + d.x * r, 0.5 + d.y * r)
+					d.f.Position, d.rim.Position = at, at
+					d.f.Size = UDim2.fromScale(s * d.big, s * d.big)
+					d.rim.Size = UDim2.fromScale(s * d.big + 0.024, s * d.big + 0.024)
+					d.f.BackgroundTransparency, d.rim.BackgroundTransparency = hide, hide
+				end
+			end
+			if tone and tone ~= painted then
+				painted = tone
+				for i, d in dots do d.f.BackgroundColor3 = if i % 3 == 0 then tone:Lerp(WHITE, 0.55) else tone end
 			end
 		end,
 		destroy = function() p:Destroy() end,

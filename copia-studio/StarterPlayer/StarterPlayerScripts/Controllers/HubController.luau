@@ -17,6 +17,7 @@ local CardsM = require(Lib.MenuCards)
 local Trainer = require(Lib.MenuTrainer)
 local Album = require(Lib.MenuAlbum)
 local More = require(Lib.MenuMore)
+local CardReveal = require(Lib.CardReveal)
 local Net = require(RS.Shared.NetClient)
 local Flags = require(RS.Shared.Configs.Flags)
 local Text = require(RS.Shared.Configs.Text)
@@ -25,6 +26,7 @@ local Unlocks = require(RS.Shared.Logic.Unlocks)
 local DataC = require(script.Parent.DataController)
 local Intro = require(script.Parent.IntroController)
 local WorldCamera = require(script.Parent.WorldCamera)
+local HD = require(script.Parent.HD2D)
 local Sense = require(Lib.WorldSense)
 local W = require(RS.Shared.Configs.World)
 local T, L = UI.T, K.L
@@ -104,6 +106,7 @@ local function follow(s: any)
 		info.daily, info.dailyAsked = nil, nil
 		tab = "camp"
 	end
+	CardReveal.focus = Unlocks.has(s, "focus")
 	local fresh, now = Rules.opened(had, s, Flags.isOn)
 	had = now
 	for _, k in fresh do if isFresh(s, k) then table.insert(queued, k) end end
@@ -385,6 +388,7 @@ local function answer(accept: boolean)
 	draw()
 end
 info.answer = answer
+info.lookOf = HD.appearanceOf -- como cada pessoa do servidor está vestida
 info.title = function()
 	H.toggle(false)
 	Intro.openTitle()
@@ -504,10 +508,19 @@ function H.start()
 	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(settlePlace)
 	-- vários avisos de dados no mesmo instante viram um desenho só
 	local later = false
+	local rolls: string? = nil -- os Talentos na mesa no último desenho
 	local function soon()
 		if later then return end
 		later = true
-		task.defer(function() later = false draw() end)
+		task.defer(function()
+			later = false
+			-- as três opções chegaram, ou uma foi aprendida: é outra página, e ela vira como as outras
+			local s = DataC.slot()
+			local on = if s then table.concat(s.trainer.talentRolls, ",") else nil
+			if on and rolls and on ~= rolls and open and tab == "trainer" and pageAt.trainer == "talents" and not talking() then turn(if on == "" then -1 else 1, 0) end
+			rolls = on
+			draw()
+		end)
 	end
 	DataC.onChange(function(snap)
 		if not snap or not snap.slot then return end

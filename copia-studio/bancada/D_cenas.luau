@@ -62,6 +62,14 @@ local function varias(s, pl)
 	s.friendship = { mara = { points = 3, claimed = 1, lastTalk = 0 } }
 	pl.account.slots.slot2 = { id = "slot2", name = "MariaClara2015xx", trainer = { level = 14, past = "ferreiro", appearance = { body = 1, hair = 2, outfit = 3, skin = 3, hairColor = 4 } }, stats = { bossWins = { boss1 = 1, boss2 = 1 } }, cards = { x = { species = "geodo", shiny = true } }, vanguard = "x", tutorialDone = true }
 end
+-- a roda do grupo com n pessoas: a 1ª é quem joga, a 3ª está em luta
+local function roda(n)
+	return function(A, d)
+		local nomes, m = { "robo", "MariaClara2015xx", "Theo", "Bia" }, {}
+		for i = 1, n do m[i] = { name = nomes[i], userId = d.all[i].UserId, leader = i == 1, level = 4 + i * 2, inBattle = i == 3 } end
+		d.me.hear("PartyState", { members = m, leader = m[1].userId })
+	end
+end
 local novo = { level = 1, deck = { "brasinha" }, tutorialDone = false }
 local list = {
 	-- no mapa: o objetivo com o pedido mais comprido (a altura do texto, que o Roblox mede, vem escrita aqui)
@@ -148,6 +156,11 @@ for _, c in {
 	{ name = "cozinha_baixo", run = hub({ tab = "camp", page = "^Cozinha", s = function(s) rico(s) s.campfire.oils = { Fire = 2 } s.campfire.feastUntil = os.time() + 1500 s.campfire.meal = { id = "roast", untilTime = os.time() + 700 } end, depois = desce(80) }) },
 	{ name = "especie_baixo", run = hub({ tab = "album", s = rico, depois = function(A, d) A.tap(d, "^Brasinha") A.wait(0.3) desce(120)(A, d) end }) },
 	{ name = "grupo_cheio", run = hub({ tab = "party", s = rico, others = { { level = 5 }, { level = 12 } }, depois = function(A, d) d.me.hear("PartyState", { members = { { name = "robo", userId = d.lp.UserId, leader = true, level = 8 }, { name = "MariaClara2015xx", userId = 5, level = 12, inBattle = true }, { name = "Theo", userId = 6, level = 3 } }, leader = d.lp.UserId }) d.me.hear("PartyInvited", { from = "MariaClara2015xx", userId = 7, seconds = 60 }) end }) },
+	{ name = "grupo_2", run = hub({ tab = "party", s = rico, others = { { level = 5 }, { level = 12 } }, depois = roda(2) }) },
+	{ name = "grupo_3", run = hub({ tab = "party", s = rico, others = { { level = 5 }, { level = 12 } }, depois = roda(3) }) },
+	{ name = "grupo_4", run = hub({ tab = "party", s = rico, others = { { level = 5 }, { level = 12 }, { level = 20 }, { level = 2 } }, depois = roda(4) }) },
+	{ name = "grupo_4b", run = hub({ tab = "party", s = rico, ts = 1.3, en = true, others = { { level = 5 }, { level = 12 }, { level = 20 }, { level = 2 } }, depois = roda(4) }) },
+	{ name = "grupo_convite", run = hub({ tab = "party", s = rico, others = { { level = 5 }, { level = 12 } }, depois = function(A, d) d.me.hear("PartyInvited", { from = "MariaClara2015xx", userId = 7, seconds = 60 }) end }) },
 	{ name = "alto", run = hub({ tab = "cards", s = muitas, w = 844, h = 390 }) },
 	{ name = "pequeno", run = hub({ tab = "camp", page = "^Cozinha", s = rico, w = 568, h = 320 }) },
 	{ name = "tablet", run = hub({ tab = "album", s = rico, w = 1024, h = 768 }) },

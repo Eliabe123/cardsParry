@@ -29,6 +29,7 @@ Teste novo de uma obra: arquivo próprio, `<obra>_<assunto>.luau`. Simulação d
 - `R2_cena`: o que fica entre a camera e o assunto some em filme, cena curta e conversa, e volta.
 - `R2_historia [de] [ate]`: a historia interrompida de todo jeito, sozinho e em grupo de 2 a 4.
 - `R2_objetivo`: todo texto do painel do objetivo cabe e aponta para onde se cumpre.
+- `P3_conta`: quantas coisas se mexem em cada regiao, de noite (minimo 5, sem contar bicho).
 - `R2_mapa`: peca solta no ar ou escondida dentro de outra. `R2_peso`: raios por segundo das sombras.
 
 `volta [robôs] [semente]`: a volta final inteira, do perfil zerado ao último Chefe, com o servidor e a tela de verdade no relógio falso. É o cenário `volta` do Studio, em 1 a 3 minutos de máquina por robô.

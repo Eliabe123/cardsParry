@@ -67,6 +67,10 @@ function D.roll(gui: Instance, roll: number, need: number, ok: boolean, words: {
 	local body = Pixel.render(build(), pal(0.74, 0.5), box, false)
 	local num = UI.label(box, "20", { Size = UDim2.fromScale(1, 1), Position = UDim2.fromOffset(0, 4), Font = Enum.Font.Arcade, TextSize = 34, TextColor3 = Color3.fromRGB(44, 26, 64), TextXAlignment = Enum.TextXAlignment.Center, TextYAlignment = Enum.TextYAlignment.Center, ZIndex = 60 })
 	local cap = UI.label(root, words.need, { Size = UDim2.new(1, 0, 0, 34), Position = UDim2.new(0, 0, 0.5, 74), TextSize = 22, Font = T.fontBold, TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.4, ZIndex = 60 })
+	-- a legenda sobe para o lugar dela enquanto o dado cai
+	cap.TextTransparency, cap.TextStrokeTransparency = 1, 1
+	UI.tween(cap, UI.IN, { TextTransparency = 0, TextStrokeTransparency = 0.4 })
+	UI.enter(cap, UDim2.fromOffset(0, 16))
 	-- queda com três quiques, e a troca de número vai ficando lenta
 	local t0, dur = os.clock(), 1.5
 	local nextSwap, bounce = 0, 0

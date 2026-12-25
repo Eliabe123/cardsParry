@@ -28,7 +28,32 @@ do
 	-- chegou perto: olha, mas não larga o serviço
 	d.go(me, spots.brasa.Position + V3.new(5, 2, 2)) run(3)
 	check("Brasa segue na bigorna com você perto", view.brasa.base == "forge", view.brasa.base)
-	d.go(me, V3.new(0, 3, -60)) run(2)
+	-- o martelo dela soa, mais baixo de longe, e cala em luta
+	local Sfx, hits, loud = d.req(d.top.Lib.Sfx), 0, 0
+	local was = Sfx.play
+	Sfx.play = function(name, j, v, p) if name == "anvil" then hits += 1 loud = math.max(loud, v or 1) end return was(name, j, v, p) end
+	-- aqui o animador é de mentira: o teste vira os quadros
+	d.req(d.top.Lib.WorldPoses)
+	local keys = d.req(d.top.Lib.SpriteGen).poses.forge.keys
+	local function listen(rounds, fight) hits, loud = 0, 0 for _ = 1, rounds do for i = 1, #keys do d.lp:SetAttribute("InBattle", fight) d.lp:SetAttribute("Arena", fight) view.brasa.pose, view.brasa.frame = "forge", i run(0.1) end end return hits, loud end
+	local function settle() for id in WORK do view[id].pose = view[id].base end run(0.2) end
+	local n1, v1 = listen(2)
+	d.go(me, spots.brasa.Position + V3.new(28, 2, 2)) run(1)
+	local n2, v2 = listen(2)
+	check("o martelo da Brasa soa a cada batida, e mais baixo de longe", n1 == 6 and n2 == 6 and v2 < v1 * 0.5, ("%d x %.2f, %d x %.2f"):format(n1, v1, n2, v2))
+	d.go(me, V3.new(0, 3, -60)) run(1) check("longe da forja, silêncio", listen(1) == 0, hits)
+	d.go(me, spots.brasa.Position + V3.new(5, 2, 2)) check("em luta, silêncio", listen(1, "x") == 0, hits)
+	d.lp:SetAttribute("InBattle", nil) d.lp:SetAttribute("Arena", nil)
+	-- a chuva muda o que cada um faz
+	d.go(me, V3.new(0, 3, -60))
+	for w, want in { Rain = { mara = "listen", tito = "hide", brasa = "rest" }, Storm = { mara = "listen", tito = "fear", brasa = "forge" } } do
+		d.RS:SetAttribute("Weather", w) run(2) settle()
+		for id, p in want do check(id .. " em " .. w, view[id].base == p and view[id].pose == p, view[id].base .. " " .. view[id].pose) end
+		for _, r in rods do check("na chuva a vara da Mara fica fincada", r.LocalTransparencyModifier == 0) end
+	end
+	d.RS:SetAttribute("Weather", "Storm") run(2) settle()
+	d.lp:SetAttribute("Bolt", 1) check("trovão: Tito e Brasa levam um susto", view.tito.pose == "look" and view.brasa.pose == "look" and view.mara.pose == "listen", view.tito.pose)
+	d.RS:SetAttribute("Weather", "Clear") run(4)
 	view.tito:play("sad") run(1) check("depois da cena triste, Tito volta a escrever", view.tito.base == "write" and view.tito.pose ~= "sad", view.tito.pose)
 	send("seat", "fire") run(120)
 	for id in WORK do check(id .. " senta na fogueira com a caneca", view[id].base == "rest", view[id].base) end

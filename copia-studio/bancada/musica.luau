@@ -4,11 +4,14 @@
 local fs, luau = require("@lune/fs"), require("@lune/luau")
 local BASE = "../StarterPlayer/StarterPlayerScripts/"
 local now, beats, plays, attrs, light = 100, {}, {}, {}, { ClockTime = 12 }
+local made = {} -- toda peça de som criada, para seguir os fios até a saída
 local ok, bad = 0, 0
 local function check(c, m) if c then ok += 1 else bad += 1 print("FALHOU " .. m) end end
 local function inst(class)
 	local o = { ClassName = class, Volume = 0, Frequency = 20000 }
 	o.Play = function(self) table.insert(plays, { t = now, n = self.Name, v = self.PlaybackSpeed, a = self.Volume }) end
+	o.Ended = { Once = function() end } o.Destroy = function() end
+	table.insert(made, o)
 	return o
 end
 local rnd = { NextNumber = function(_, a, b) return (a + b) / 2 end, NextInteger = function(_, a, b) return a end }
@@ -19,16 +22,43 @@ local services = {
 local function load(path, env)
 	env.game = { GetService = function(_, n) return services[n] end, Lighting = light }
 	env.Instance = { new = inst } env.Random = { new = function() return rnd end }
-	env.Enum = { AudioFilterType = { Lowpass12dB = 1 } }
-	env.os = { clock = function() return now end } env.task = { spawn = function(f) f() end, wait = function() end }
+	env.Enum = { AudioFilterType = { Lowpass12dB = 1 }, AudioChannelLayout = { Stereo = 1 } }
+	env.os = { clock = function() return now end } env.task = { spawn = function(f) f() end, wait = function() end, delay = function(_, f, ...) if select("#", ...) > 0 then f(...) end end }
 	env.warn = function(m) bad += 1 print("aviso: " .. m) end
 	return luau.load(luau.compile(fs.readFile(BASE .. path)), { debugName = path, environment = env, injectGlobals = true })()
 end
 local Songs = load("Lib/Songs.luau", {})
 local Sfx = { muted = false, music = 0.5 }
-local lib = { Sfx = Sfx, Songs = Songs }
+local Mixer = load("Lib/Mixer.luau", {})
+local lib = { Sfx = Sfx, Songs = Songs, Mixer = Mixer }
 local M = load("Controllers/Music.luau", { script = { Parent = { Parent = { Lib = lib } } }, require = function(x) return x end })
 M.start()
+-- todo som chega à saída, passando pelo limitador, e nenhum caminho dá volta em si mesmo
+local function reach(from)
+	local seen, line, out, limit = {}, { from }, false, false
+	while #line > 0 do
+		local o = table.remove(line)
+		if o.ClassName == "AudioDeviceOutput" then out = true end
+		if o.ClassName == "AudioLimiter" then limit = true end
+		for _, w in made do if w.ClassName == "Wire" and w.SourceInstance == o and not seen[w] then seen[w] = true table.insert(line, w.TargetInstance) end end
+	end
+	return out and limit
+end
+local voices = 0
+for _, o in table.clone(made) do if o.ClassName == "AudioPlayer" then voices += 1 check(reach(o), "a voz " .. tostring(o.Name) .. " chega à saída pelo limitador") end end
+check(voices > 30, "as vozes da música foram criadas")
+local RealSfx = load("Lib/Sfx.luau", { script = { Parent = { Mixer = Mixer } }, require = function(x) return x end })
+for _, n in { "parry", "perfect", "dodge", "hit", "cue", "hold", "go", "gosp", "special", "fake", "grunt", "roar", "click", "open", "close", "page", "step", "anvil", "break_" } do
+	local before = #made
+	RealSfx.play(n)
+	local got = 0
+	for i = before + 1, #made do local o = made[i] if o.ClassName == "AudioPlayer" then got += 1 check(reach(o), "o som " .. n .. " chega à saída pelo limitador") end end
+	check(got > 0 and not RealSfx.muted, "o som " .. n .. " toca")
+end
+local outs = 0
+for _, o in made do if o.ClassName == "AudioDeviceOutput" then outs += 1 end end
+check(outs == 1, "uma saída só: " .. outs)
+table.clear(plays)
 local function run(sec) for _ = 1, sec * 40 do now += 0.025 for _, f in beats do f(0.025) end end end
 local function since(t, name) local n = 0 for _, p in plays do if p.t >= t and (not name or p.n == name) then n += 1 end end return n end
 

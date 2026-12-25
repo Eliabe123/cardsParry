@@ -404,13 +404,29 @@ end
 local WORK = { mara = "fish", tito = "write", brasa = "forge" } :: { [string]: string }
 -- para onde cada um fica virado quando trabalha: a água, a trilha e a bigorna
 local FACING = { mara = Places.Pond.center, tito = Vector3.new(0, 0, 46), brasa = Vector3.new(20, 0, -9) } :: { [string]: Vector3 }
+-- na chuva ninguém trabalha igual: Mara larga a vara e escuta a lagoa, Tito guarda o caderno embaixo da camisa, Dona Brasa toma sopa ao lado da forja.
+-- Na tempestade Tito tem medo, e ela volta a martelar, mais certa que o trovão
+local WET = { mara = { Rain = "listen", Storm = "listen" }, tito = { Rain = "hide", Storm = "fear" }, brasa = { Rain = "rest" } } :: { [string]: { [string]: string } }
+local SEATED = { rest = true, doze = true, listen = true, hide = true } :: { [string]: boolean }
+-- o martelo soa no quadro em que desce, mais baixo quanto mais longe você está; mudo em luta e em filme
+local HEAR = 40
+local function hammer(e: any, at: Vector3, root: BasePart?)
+	local k = if e.an.pose == "forge" then Gen.poses.forge.keys[e.an.frame] else nil
+	local v = if k then k.v else nil
+	if v == "strike" and e.arm == "forge" and root and not (lp:GetAttribute("InBattle") or lp:GetAttribute("Arena") or lp:GetAttribute("Cinema")) then
+		local near = 1 - (root.Position - at).Magnitude / HEAR
+		if near > 0 then Sfx.play("anvil", 0.08, near * (if lp:GetAttribute("Dialog") then 0.4 else 1)) end
+	end
+	e.arm = v
+end
 local function duty(id: string, e: any, at: Vector3): (string, Vector3?)
 	local doing, home = e.spot:GetAttribute("Doing"), (Places.Npcs :: any)[id]
 	if not home then return "idle", nil end
 	local function there(p: Vector3): boolean return Vector2.new(at.X - p.X, at.Z - p.Z).Magnitude < 1.2 end -- parou no caminho: fica em pé
 	if doing == "fire" then return if there(home.seat) then "rest" else "idle", Places.Fires.village.pos end
 	if doing == "home" then return if there(home.home) and not e.near then "doze" else "idle", nil end
-	return if there(home.pos) then WORK[id] or "idle" else "idle", FACING[id]
+	local wet = WET[id] and WET[id][tostring(RS:GetAttribute("Weather"))]
+	return if there(home.pos) then wet or WORK[id] or "idle" else "idle", FACING[id]
 end
 local function animateNpcs(dt: number)
 	local cam = workspace.CurrentCamera
@@ -445,7 +461,7 @@ local function animateNpcs(dt: number)
 			if e.an.pose == "walk" then e.an:play("idle") end
 			local to = root and root.Position - nxt
 			local near = to ~= nil and to.Magnitude < 14
-			if near and not e.near and e.an.pose == base and base ~= "rest" then e.an:play("look") end -- percebeu você chegando
+			if near and not e.near and e.an.pose == base and not SEATED[base] then e.an:play("look") end -- percebeu você chegando
 			e.near = near
 			if e.an.pose == base and base ~= "idle" then if at then face(at) end
 			elseif near and root then face(root.Position) end
@@ -453,6 +469,7 @@ local function animateNpcs(dt: number)
 			elseif e.an.pose == "talk" or (e.an.pose == "sad" and not staging) then e.an:play("idle") -- acabou a conversa: volta ao que fazia
 			elseif os.clock() > e.look then e.look = os.clock() + math.random(6, 14) if e.an.pose == "idle" then e.an:play("look") end end
 		end
+		if id == "brasa" then hammer(e, nxt, root) end
 		if id == "mara" and (e.rod ~= base or os.clock() > (e.rodAt or 0)) then -- a vara dela está fincada no cais ou na mão, nunca nas duas
 			e.rod, e.rodAt = base, os.clock() + 2 -- confere de novo: a peça do cais pode ter saído do aparelho e voltado
 			for _, p in CollectionService:GetTagged("MaraRod") do (p :: BasePart).LocalTransparencyModifier = if base == "fish" then 1 else 0 end
@@ -505,6 +522,8 @@ function C.start()
 	CollectionService:GetInstanceAddedSignal("NpcSpot"):Connect(function(i) if i:IsA("BasePart") then task.defer(attachNpc, i) end end)
 	for _, i in CollectionService:GetTagged("NpcSpot") do if i:IsA("BasePart") then attachNpc(i) end end
 	RunService.RenderStepped:Connect(animateNpcs)
+	-- trovão (WeatherController): quem está em pé leva um susto
+	lp:GetAttributeChangedSignal("Bolt"):Connect(function() for _, e in npcs do if e.an.pose == e.an.base and not SEATED[e.an.pose] then e.an:play("look") end end end)
 	Data.onChange(C.marks)
 
 	-- fecha o diálogo ao se afastar ou entrar em luta

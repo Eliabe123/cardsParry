@@ -1332,6 +1332,7 @@ finish = function(b: any, result: string, extra: any?)
 				slot.pouchRisk = true
 				riskOf[p.player] = foeKey(spec)
 				info.pouchRisk = Pouch.count(slot.pouch)
+				info.pouch = table.clone(slot.pouch) -- a tela mostra os elementos, e o save novo pode chegar depois dela
 			end
 			-- óleo da fogueira: vale 3 lutas em que foi usado
 			if p.oilUsed and not spec.lesson and slot.campfire.oils[p.oilUsed] then
@@ -1358,7 +1359,10 @@ finish = function(b: any, result: string, extra: any?)
 				local team, owned = {}, {}
 				for _, c in p.deck do if c ~= front then table.insert(team, { species = c.species, element = Cards.Species[c.species].element }) end end
 				for _, c in if slot then slot.cards else {} do owned[Cards.Species[c.species].element] = true end
-				msg.why = DefeatTip.reasons({ flask = p.flask, ap = p.ap, parries = st.parries, parryTries = st.parryTries or 0, dodges = st.dodges or 0, dodgeTries = st.dodgeTries or 0,
+				local tr = if slot then slot.trainer else nil
+				local grown = tr and tr.level >= 2 -- no nível 1 a pessoa ainda não conhece a Dona Brasa nem os Talentos
+				msg.why = DefeatTip.reasons({ talent = grown and #tr.talents < math.floor(tr.level / B.Progression.LevelsPerTalent), gold = if slot then slot.gold else 0, armCost = if grown then Gear.UpgradeCosts[Gear.weaponLevel(tr, tr.weapon) + 1] else nil,
+					level = if tr then tr.level else nil, foeLevel = if spec.daily then nil else e.level, flask = p.flask, ap = p.ap, parries = st.parries, parryTries = st.parryTries or 0, dodges = st.dodges or 0, dodgeTries = st.dodgeTries or 0,
 					purple = st.purple or 0, fakes = st.fakes or 0, held = st.held or 0, elite = e.elite, streak = b.streak,
 					mine = if front then Cards.Species[front.species].element else nil, foe = e.element, team = team, owned = owned })
 			end

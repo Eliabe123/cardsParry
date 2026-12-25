@@ -1,6 +1,7 @@
 --!strict
 -- Régua: "em qualquer print, 5 coisas se mexem". Aqui: fumaça nas chaminés, folhas ao vento, poeira de luz e brilho na lagoa
 -- (os bichos e NPCs já andam; a fogueira já tem fogo). Tudo só no cliente e barato.
+-- E o ar de cada região: vaga-lume no campo e na mata de noite, fagulha nas ruínas, pó na toca, neve que sobe no pico.
 local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local CollectionService = game:GetService("CollectionService")
@@ -90,6 +91,61 @@ local function spawnBird(cam: Camera)
 		local flap = math.sin((os.clock() - t0) * 24) * 22
 		wings[1].Rotation = flap
 		wings[2].Rotation = -flap
+	end)
+end
+
+-- O ar da região onde a pessoa está: quatro emissores que já existem e só ligam e desligam, olhados duas vezes por segundo.
+local function fade(...: number): NumberSequence
+	local v = { ... }
+	local ks = {}
+	for i, a in v do ks[i] = NumberSequenceKeypoint.new((i - 1) / (#v - 1), a) end
+	return NumberSequence.new(ks)
+end
+function M.regionAir(lp: Player)
+	local W = require(RS.Shared.Configs.World)
+	local box = anchoredPart("RegionAir", Vector3.new(64, 9, 64))
+	local function make(name: string, color: Color3, size: number, life: NumberRange, speed: NumberRange, spread: number, push: Vector3, alpha: NumberSequence, glow: number): ParticleEmitter
+		local e = Instance.new("ParticleEmitter")
+		e.Name = name e.Texture = "rbxasset://textures/particles/sparkles_main.dds" e.Rate = 0
+		e.Color = ColorSequence.new(color) e.Size = NumberSequence.new(size) e.Lifetime = life e.Speed = speed
+		e.EmissionDirection = Enum.NormalId.Top e.SpreadAngle = Vector2.new(spread, spread) e.Acceleration = push
+		e.Transparency = alpha e.LightEmission = glow e.LightInfluence = 1 - glow
+		e.Parent = box
+		return e
+	end
+	local air = {
+		-- acende, apaga e acende de novo, sem pressa: duas vezes em cinco segundos
+		firefly = make("VagaLume", Color3.fromRGB(236, 255, 120), 0.42, NumberRange.new(4.5, 6), NumberRange.new(0.4, 1.1), 180, Vector3.new(0.1, 0.05, 0), fade(1, 0.05, 0.15, 1, 1, 0.05, 0.2, 1), 1),
+		ember = make("Fagulha", Color3.fromRGB(255, 120, 40), 0.3, NumberRange.new(3, 4.5), NumberRange.new(1.2, 2.6), 25, Vector3.new(0.5, 0.2, 0.2), fade(1, 0.1, 0.2, 0.5, 1), 1),
+		dust = make("Po", Color3.fromRGB(226, 190, 140), 0.26, NumberRange.new(5, 7), NumberRange.new(0.3, 0.8), 180, Vector3.new(0.15, -0.05, 0), fade(1, 0.35, 0.3, 0.4, 1), 0.4),
+		snow = make("Neve", Color3.fromRGB(240, 246, 255), 0.34, NumberRange.new(4, 5), NumberRange.new(3, 5), 22, Vector3.new(0.9, 0.3, 0.4), fade(1, 0.05, 0.1, 0.2, 1), 0.5),
+	}
+	-- o que cada região pede agora
+	local function wanted(x: number, z: number): { [string]: number }
+		local b = W.biome(x, z)
+		local w = RS:GetAttribute("Weather")
+		if b == "peak" then return { snow = 20 } end
+		if W.biome(x, z, 24) == "peak" then return { snow = 8 } end -- a neve começa um pouco antes da pedra
+		local wet = w == "Rain" or w == "Storm"
+		if b == "ruins" then return { ember = if wet then 2 else 6 } end
+		if b == "burrow" then return { dust = 9 } end
+		if b ~= "village" and not wet and Sense.lamps() then return { firefly = 6 } end
+		return {}
+	end
+	M.airOf = wanted
+	task.spawn(function()
+		while true do
+			local root = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			local out = root ~= nil and not lp:GetAttribute("Arena") and not lp:GetAttribute("InBattle")
+			local want = if out and root then wanted(root.Position.X, root.Position.Z) else {}
+			if out and root then box.Position = root.Position + Vector3.new(0, 2, 0) end
+			local k = if Sense.less() then 0.5 else 1
+			for name, e in air do
+				local rate = (want[name] or 0) * k
+				if e.Rate ~= rate then e.Rate = rate end
+			end
+			task.wait(0.5)
+		end
 	end)
 end
 
@@ -262,6 +318,8 @@ function M.start()
 	leaves.Rotation = NumberRange.new(0, 360)
 	leaves.LightEmission = 0.4
 	leaves.Parent = air
+
+	M.regionAir(lp)
 
 	for _, h in CollectionService:GetTagged("House") do if h:IsA("Model") then task.spawn(smokeFor, h) end end
 	CollectionService:GetInstanceAddedSignal("House"):Connect(function(h) if h:IsA("Model") then task.defer(smokeFor, h) end end)

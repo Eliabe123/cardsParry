@@ -6,6 +6,7 @@ local C, box, shade, rng = K.C, K.box, K.shade, K.rng
 local rgb = Color3.fromRGB
 local M = {}
 
+local SNOW = rgb(206, 214, 232)
 -- cor do chão de cada região: base, manchas claras e escuras
 local GROUND: { [string]: { Color3 } } = {
 	grass = { rgb(118, 168, 98), rgb(134, 184, 106), rgb(104, 152, 92) },
@@ -15,7 +16,7 @@ local GROUND: { [string]: { Color3 } } = {
 	meadow = { rgb(146, 190, 100), rgb(172, 206, 112), rgb(128, 176, 94) },
 	forest = { rgb(82, 132, 88), rgb(98, 150, 94), rgb(66, 112, 82) },
 	ruins = { rgb(130, 122, 104), rgb(148, 138, 114), rgb(110, 100, 94) },
-	peak = { rgb(112, 116, 138), rgb(130, 134, 156), rgb(94, 96, 120) },
+	peak = { rgb(112, 116, 138), SNOW, rgb(94, 96, 120) },
 	burrow = { rgb(116, 94, 76), rgb(134, 110, 86), rgb(98, 78, 66) },
 }
 
@@ -31,6 +32,7 @@ function M.ground(root: Instance)
 	end)
 	-- trilhas com borda comida e pedrinhas
 	local edge, body, light = rgb(172, 140, 100), rgb(208, 178, 128), rgb(222, 194, 144)
+	local edge2, body2, light2 = rgb(126, 122, 140), rgb(166, 162, 176), rgb(190, 190, 206) -- na subida do pico a terra dá lugar à pedra
 	for _, p in W.Paths do
 		local x0, z0, x1, z1 = math.huge, math.huge, -math.huge, -math.huge
 		for _, q in p.pts do x0 = math.min(x0, q[1]) z0 = math.min(z0, q[2]) x1 = math.max(x1, q[1]) z1 = math.max(z1, q[2]) end
@@ -46,8 +48,10 @@ function M.ground(root: Instance)
 			end
 			local d = best + math.noise(x * 0.21, z * 0.21, 11) * 1.8 - p.width / 2
 			if d > 0.6 then return nil end
-			if d > -0.7 then return edge end
-			return if math.noise(x * 0.12, z * 0.12, 2) > 0.22 then light else body
+			local cold = W.biome(x, z, math.noise(x * 0.11, z * 0.11, 5) * 14) == "peak"
+			if d > -0.7 then return if cold then edge2 else edge end
+			if math.noise(x * 0.12, z * 0.12, 2) > 0.22 then return if cold then light2 else light end
+			return if cold then body2 else body
 		end)
 	end
 end
@@ -129,6 +133,14 @@ function M.ruins(root: Instance)
 			if rng:NextNumber() < 0.55 then K.deadTree(r, Vector3.new(x, 0.3, z), rng:NextNumber(0.9, 1.5)) else K.rock(r, Vector3.new(x, 0.3, z), rng:NextNumber(0.8, 1.7), rgb(120, 106, 112)) end
 		end
 	end
+	-- estandartes da guarda antiga: o pano rasgado ainda balança. Fincados fora da trilha e sem corpo, para não travar ninguém
+	for i, p in { { -17, -76 }, { -41, -108 }, { -9, -117 }, { -45, -127 }, { -11, -143 }, { -46, -164 }, { -15, -163 } } do
+		local cf = K.at(Vector3.new(p[1], 0.4, p[2]), i * 31 % 40 - 20) * CFrame.Angles(0, 0, if i % 2 == 0 then 0.09 else -0.07)
+		local cloth = if i % 3 == 0 then rgb(112, 74, 96) else rgb(168, 72, 62)
+		box(r, cf * CFrame.new(0, 3.9, 0), 0.4, 7.8, 0.4, C.woodDark) box(r, cf * CFrame.new(0.9, 7.2, 0), 2.6, 0.3, 0.3, C.woodDark) box(r, cf * CFrame.new(0, 8, 0), 0.7, 0.5, 0.7, C.gold)
+		box(r, cf * CFrame.new(1.2, 5.8, 0), 1.9, 2.6, 0.16, cloth, { tag = "Sway" }) box(r, cf * CFrame.new(0.75, 3.9 + (i % 3) * 0.2, 0), 0.8, 1.6, 0.14, shade(cloth, -0.14), { tag = "Sway" })
+		box(r, cf * CFrame.new(1.2, 6, 0.1), 0.7, 0.9, 0.12, C.ember, { tag = "Sway" })
+	end
 	-- pistas da Dona Brasa: martelo nas cinzas, diário queimado, armadura sentada junto da bigorna
 	box(r, K.at(Vector3.new(-18, 0.6, -120), 20), 4, 0.3, 3.4, rgb(72, 66, 74), { shadow = false })
 	box(r, K.at(Vector3.new(-18, 1, -120), 50), 0.4, 0.4, 2.8, C.woodLight) box(r, K.at(Vector3.new(-18, 1.1, -120), 50) * CFrame.new(0, 0, -1.4), 1.6, 0.9, 0.9, C.iron)
@@ -151,6 +163,8 @@ function M.meadow(root: Instance)
 	box(m, S * CFrame.new(0, 6.5, 0), 3, 0.35, 3, rgb(176, 130, 70)) box(m, S * CFrame.new(0, 7, 0), 1.6, 0.9, 1.6, rgb(192, 146, 82))
 	for _, x in { -0.35, 0.35 } do box(m, S * CFrame.new(x, 5.7, 0.78), 0.25, 0.3, 0.1, rgb(50, 36, 50)) end
 	for _, x in { -2.4, 2.4 } do box(m, S * CFrame.new(x, 3.7, 0), 0.9, 0.9, 0.9, rgb(232, 200, 104)) end
+	-- dois lampiões na trilha: quem está começando também anda por aqui de noite
+	K.lamp(root, Vector3.new(22.6, 0.4, 72), Vector3.new(16, 0, 72)) K.lamp(root, Vector3.new(34.4, 0.4, 104), Vector3.new(28, 0, 104))
 	-- a árvore grande com balanço
 	K.roundTree(m, Vector3.new(-2, 0.3, 122), 2.4, rgb(250, 170, 190))
 	for _, x in { 4, 6.4 } do box(m, CFrame.new(x, 7, 122), 0.14, 11, 0.14, C.cream, { shadow = false }) end
@@ -172,6 +186,8 @@ function M.forest(root: Instance)
 		for _, q in kept do if (p - q).Magnitude < gap then return false end end
 		return true
 	end
+	local o3 = W.Bosses.boss3.pos
+	local function summit(p: Vector3): boolean return Vector3.new(p.X - o3.X, 0, p.Z - o3.Z).Magnitude < 74 end
 	local n, tries = 0, 0
 	while n < 170 and tries < 2600 do
 		tries += 1
@@ -181,7 +197,13 @@ function M.forest(root: Instance)
 			table.insert(kept, p)
 			n += 1
 			local b = W.biome(p.X, p.Z)
-			if b == "peak" then K.deadTree(f, p, rng:NextNumber(1, 1.7), rgb(92, 92, 120))
+			if b == "peak" then
+				-- a subida já teve árvore verde (pinheiro ou copa): gasta os mesmos sorteios dela, e o resto do mapa não sai do lugar
+				local green = not summit(p)
+				local round = green and rng:NextNumber() >= 0.25
+				K.deadTree(f, p, rng:NextNumber(1, 1.7), rgb(92, 92, 120))
+				if green then rng:NextInteger(1, 3) end
+				if round then rng:NextNumber() rng:NextNumber() end
 			elseif b == "burrow" then K.deadTree(f, p, rng:NextNumber(1, 1.6))
 			elseif rng:NextNumber() < (if b == "forest" then 0.5 else 0.25) then K.pine(f, p, rng:NextNumber(1, 1.7), greens[rng:NextInteger(1, 3)])
 			else K.roundTree(f, p, rng:NextNumber(0.95, 1.5), if b == "forest" then greens[rng:NextInteger(1, 4)] else rgb(104, 166, 88)) end
@@ -224,7 +246,19 @@ function M.burrow(root: Instance)
 	end
 	box(c, B * CFrame.new(0, 6.6, -4), 22, 14, 3, rgb(34, 24, 40), { solid = true })
 	for i = -2, 2 do box(c, B * CFrame.new(i * 3.4, 12.4 - math.abs(i) * 1.1, 1.6) * CFrame.Angles(0, 0, 0.78), 1.9, 1.9, 1.4, C.cream) end -- dentes de pedra
-	for _, x in { -5, 5 } do box(c, B * CFrame.new(x, 8, -2.3), 1.4, 1, 0.3, rgb(255, 150, 40), { neon = true }) end -- olhos no escuro
+	-- olhos no escuro: piscam, e se fecham para quem chega perto (Controllers/Landmarks)
+	local eyes = Instance.new("Model") eyes.Name = "Peek"
+	eyes:SetAttribute("Hub", B * CFrame.new(0, 8, -2.3)) eyes:SetAttribute("Rate", 1)
+	for _, x in { -5, 5 } do box(eyes, B * CFrame.new(x, 8, -2.3), 1.4, 1, 0.3, rgb(255, 150, 40), { neon = true }) end
+	game:GetService("CollectionService"):AddTag(eyes, "Mover")
+	eyes.Parent = c
+	-- raízes penduradas na boca e capim seco em volta: o bafo da toca balança tudo
+	for i, x in { -9.6, -6.2, 6.4, 10 } do box(c, B * CFrame.new(x, 9.6 - (i % 2) * 0.7, 4.6), 0.4, 4.6 + (i % 2) * 1.6, 0.4, rgb(104, 80, 62), { tag = "Sway", shadow = false }) end
+	for i, a in { 62, 118, 150, 262, 300, 336 } do
+		local p = o + Vector3.new(math.cos(math.rad(a)) * 25.5, 0.5, math.sin(math.rad(a)) * 25.5)
+		if W.pathGap(p.X, p.Z) < 2 then continue end
+		for j = 0, 3 do box(c, K.at(p + Vector3.new(math.cos(j * 1.9) * 0.8, 1 + j % 2 * 0.3, math.sin(j * 1.9) * 0.8), j * 40) * CFrame.Angles(0.14 * (j % 3 - 1), 0, 0.16 * (j % 2)), 0.3, 2 + (j + i) % 3 * 0.6, 0.3, if j % 2 == 0 then rgb(176, 146, 88) else rgb(148, 118, 74), { tag = "Sway", shadow = false }) end
+	end
 	for i = 0, 8 do
 		local a = math.rad(i * 34 + 80)
 		local p = o + Vector3.new(math.cos(a) * 29, 0.3, math.sin(a) * 29)
@@ -247,6 +281,14 @@ function M.peak(root: Instance)
 		if d > 29.5 or (d > 17 and d < 18.6) then return rgb(82, 86, 116) end
 		return if (math.floor(x / 4) + math.floor(z / 4)) % 2 == 0 then rgb(118, 124, 152) else rgb(128, 134, 162)
 	end)
+	-- neve em montinhos: rala no começo da subida, cada vez mais junta perto do cume
+	K.paint(root, -272, -324, -132, -180, 4, 0.52, function(x, z)
+		local far = math.sqrt((x - o.X) ^ 2 + (z - o.Z) ^ 2)
+		if far < 36 or W.biome(x, z) ~= "peak" or W.pathGap(x, z) < 1 then return nil end
+		local n = math.noise(x * 0.09, z * 0.13, 23) + math.noise(x * 0.27, z * 0.27, 9) * 0.35
+		if n < 0.16 + far * 0.0012 then return nil end
+		return if n > 0.5 then rgb(228, 234, 246) else SNOW
+	end, { shadow = false, name = "Snow" })
 	-- agulhas de pedra que se inclinam com o vento, com veio de luz
 	for i = 0, 9 do
 		local a = math.rad(i * 30 + 75)
@@ -276,7 +318,7 @@ function M.peak(root: Instance)
 	end
 	for _ = 1, 10 do
 		local p = o + Vector3.new(rng:NextNumber(-70, 70), 0.3, rng:NextNumber(-48, 70))
-		if (p - o).Magnitude > 40 and W.pathGap(p.X, p.Z) > 5 then K.rock(c, p, rng:NextNumber(1.6, 3.2), st) end
+		if (p - o).Magnitude > 40 and W.pathGap(p.X, p.Z) > 5 then K.rock(c, p, rng:NextNumber(1.6, 3.2), st, SNOW) end
 	end
 end
 
@@ -288,11 +330,12 @@ function M.cliffs(root: Instance)
 		local h = 15 + math.noise(x * 0.02, z * 0.02, 17) * 16 + rng:NextNumber(-2, 2)
 		local col = K.vary(rgb(132, 116, 118), 0.05)
 		box(c, CFrame.new(x, h / 2, z), sx + 1, h, sz + 1, col, { solid = true })
-		box(c, CFrame.new(x, h + 0.7, z), sx + 2.4, 1.6, sz + 2.4, K.vary(rgb(112, 160, 94), 0.06))
+		local cold = W.biome(x, z, 30) == "peak" -- o paredão atrás do pico também tem neve
+		box(c, CFrame.new(x, h + 0.7, z), sx + 2.4, 1.6, sz + 2.4, K.vary(if cold then SNOW else rgb(112, 160, 94), 0.06))
 		local s = h * rng:NextNumber(0.3, 0.6)
 		local off = 10 + rng:NextNumber(0, 3)
 		box(c, CFrame.new(x + inX * off, s / 2, z + inZ * off) * CFrame.Angles(0, rng:NextNumber(-0.12, 0.12), 0), if inX ~= 0 then 9 else sx * 0.7, s, if inZ ~= 0 then 9 else sz * 0.7, shade(col, -0.1), { solid = true })
-		box(c, CFrame.new(x + inX * off, s + 0.4, z + inZ * off), if inX ~= 0 then 10 else sx * 0.74, 1, if inZ ~= 0 then 10 else sz * 0.74, rgb(104, 152, 92))
+		box(c, CFrame.new(x + inX * off, s + 0.4, z + inZ * off), if inX ~= 0 then 10 else sx * 0.74, 1, if inZ ~= 0 then 10 else sz * 0.74, if cold then shade(SNOW, -0.08) else rgb(104, 152, 92))
 	end
 	local step = 25
 	for x = x0, x1, step do wall(x, z0, step, 16, 0, 1) wall(x, z1, step, 16, 0, -1) end

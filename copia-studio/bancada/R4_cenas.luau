@@ -46,5 +46,5 @@ menu("album_cheio", "album", { s = function(s) for id in { brasinha = 1, fagulha
 menu("album_nada", "album", { pl = { level = 2, deck = { "brasinha" }, past = "cacador" } }, function(A, d) A.tap(d, "^%?%?%?") end)
 menu("grupo_so", "party", {})
 menu("cartas_novo", "cards", { pl = novo })
-menu("dia_novo", "daily", { pl = { level = 6, deck = { "brasinha" }, past = "cacador" } }, function(A, d, me) me.hear("DailyInfo", { bossId = "boss3", boss = { pt = "Ventania Coroada", en = "Crowned Storm" }, species = "ventania", level = 14, rule = { id = "x", name = { pt = "Casca Dura", en = "Hard Shell" }, desc = { pt = "Ele começa com um escudo de 25% da vida.", en = "It starts with a shield worth 25% of its health." } }, claimed = false, best = nil, size = 4, board = {}, prize = { gold = 300, seals = 3 }, endsIn = 400 }) end)
+menu("dia_novo", "daily", { pl = { level = 6, deck = { "brasinha" }, past = "cacador" } }, function(A, d, me) me.hear("DailyInfo", { bossId = "boss3", boss = { pt = "Ventania Coroada", en = "High Stormcrown" }, species = "ventania", level = 14, rule = { id = "x", name = { pt = "Casca Dura", en = "Hard Shell" }, desc = { pt = "Ele começa com um escudo de 25% da vida.", en = "It starts with a shield worth 25% of its health." } }, claimed = false, best = nil, size = 4, board = {}, prize = { gold = 300, seals = 3 }, endsIn = 400 }) end)
 return list

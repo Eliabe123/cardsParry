@@ -41,6 +41,18 @@ local P: { [string]: { fps: number, loop: boolean, keys: { Key } } } = {
 		{ v = "forge", h = 1.02 }, { v = "forge", h = 1.07, w = 0.97, r = -9 }, { v = "strike", e = "angry", h = 0.89, w = 1.08, r = 7 }, { v = "strike", e = "angry", p = 2, h = 0.93, w = 1.05, r = 6 }, { v = "strike", p = 2, h = 0.98, r = 4 },
 		{ v = "strike", h = 1, r = 5 }, { v = "strike", h = 1, r = 6 }, { v = "strike", e = "blink", h = 1, r = 6 }, { v = "strike", h = 1.01, r = 6 }, { v = "strike", h = 1.01, r = 5 }, { v = "forge", e = "happy", h = 1.01 }, { v = "forge", e = "happy", h = 1.02 }, { v = "forge", h = 1.01 }, { v = "forge", h = 1 },
 	} },
+	-- ===== o que cada um faz na chuva =====
+	-- Mara escuta a lagoa: olho fechado, balança devagar e sorri quando entende
+	listen = { fps = 4, loop = true, keys = {
+		{ v = "sit", e = "blink", h = 1, r = 2 }, { v = "sit", e = "blink", h = 1.01, r = 3 }, { v = "sit", e = "blink", h = 1.02, r = 4 }, { v = "sit", e = "blink", h = 1.02, r = 3 }, { v = "sit", e = "blink", h = 1.01, r = 0 }, { v = "sit", e = "blink", h = 1, r = -2 },
+		{ v = "sit", e = "blink", h = 0.99, r = -1 }, { v = "sit", h = 1.01, r = 0 }, { v = "sit", e = "happy", p = 2, h = 1.03, r = 1 }, { v = "sit", e = "happy", p = 2, h = 1.02, r = 1 }, { v = "sit", e = "happy", h = 1, r = 1 },
+	} },
+	-- Tito guarda o caderno: curvado por cima dele, treme de frio, espia o céu e se fecha de novo
+	hide = { fps = 8, loop = true, keys = {
+		{ v = "sit", h = 0.92, w = 1.02, r = 12 }, { v = "sit", h = 0.92, w = 1.02, r = 13 }, { v = "sit", e = "blink", h = 0.9, w = 1.03, r = 14 }, { v = "sit", e = "blink", x = 0.4, h = 0.9, w = 1.03, r = 14 }, { v = "sit", e = "blink", h = 0.9, w = 1.03, r = 14 }, { v = "sit", e = "blink", x = 0.4, h = 0.9, w = 1.03, r = 14 },
+		{ v = "sit", h = 0.94, r = 10 }, { v = "sit", h = 1, r = 2 }, { v = "sit", h = 1.04, w = 0.98, r = -6 }, { v = "sit", p = 2, h = 1.05, w = 0.98, r = -7 }, { v = "sit", p = 2, h = 1.05, w = 0.98, r = -7 }, { v = "sit", e = "scared", h = 1.02, r = -4 },
+		{ v = "sit", e = "scared", h = 0.94, w = 1.02, r = 8 }, { v = "sit", e = "blink", h = 0.9, w = 1.03, r = 13 }, { v = "sit", e = "blink", h = 0.91, w = 1.02, r = 13 }, { v = "sit", h = 0.92, w = 1.02, r = 12 },
+	} },
 	-- aceno: agacha, estica o braço e balança três vezes
 	wave = { fps = 9, loop = false, keys = {
 		{ v = "crouch", e = "happy", h = 0.93, w = 1.04 }, { v = "cheer", e = "happy", y = -1, h = 1.06, w = 0.96 }, { v = "cheer", e = "happy", r = -6 }, { v = "cheer", e = "happy", p = 2, r = 6 }, { v = "cheer", e = "happy", r = -6 }, { v = "cheer", e = "happy", p = 2, r = 6 },

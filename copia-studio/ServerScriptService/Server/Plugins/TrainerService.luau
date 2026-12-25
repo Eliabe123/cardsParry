@@ -18,6 +18,7 @@ local Fires = require(Core.Fires)
 local Flags = require(Shared.Configs.Flags)
 local Unlocks = require(Shared.Logic.Unlocks)
 local Deck = require(Shared.Logic.DeckValidator)
+local Pouch = require(Shared.Logic.Pouch)
 local Cards = require(Shared.Configs.Cards)
 local Story = require(Shared.Configs.Story)
 
@@ -80,17 +81,13 @@ local function pastAttr(tr: any): string?
 	return p and p.attr
 end
 
--- A bolsa ao descansar. Devolve o aviso: "pouchsaved" (com o que foi guardado), "pouchlost" ou nil (bolsa vazia).
--- pouchRisk = perdeu a última luta e não tentou de novo: descansar é desistir, e o que estava na bolsa fica pelo caminho.
+-- A bolsa ao descansar. Devolve o aviso ("pouchsaved", "pouchlost" ou nil, bolsa vazia) e o que foi guardado.
+-- pouchRisk = perdeu a última luta e não tentou de novo: descansar é desistir, e metade fica pelo caminho (Logic/Pouch).
 function S.bankPouch(slot: any): (string?, { [string]: number }?)
-	local risk = slot.pouchRisk == true
-	slot.pouchRisk = false
-	if next(slot.pouch) == nil then return nil, nil end
-	local had = slot.pouch
-	slot.pouch = {}
-	if risk then return "pouchlost", nil end
-	for el, n in had do slot.materials[el] = math.min(B.Inventory.MaxMaterials, (slot.materials[el] or 0) + n) end
-	return "pouchsaved", had
+	local lost = if slot.pouchRisk == true then Pouch.lose(slot) else 0
+	if lost == 0 and next(slot.pouch) == nil then slot.pouchRisk = false return nil, nil end
+	local kept = Pouch.keep(slot)
+	return if lost > 0 then "pouchlost" else "pouchsaved", if next(kept) then kept else nil
 end
 
 -- Descansar: devolve a chave do aviso ou nil, e o aviso da bolsa quando houver

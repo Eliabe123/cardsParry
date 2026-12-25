@@ -6,7 +6,7 @@ local F = {}
 F.Branches = {
 	root = { cost = 2, minSync = 50, requires = nil, picks = {
 		a = { name = { pt = "Pele Dura", en = "Tough Skin" }, hp = 0.08, desc = { pt = "+8% de vida.", en = "+8% health." } },
-		b = { name = { pt = "Garra Afiada", en = "Sharp Claw" }, atk = 0.06, desc = { pt = "+6% de ataque.", en = "+6% attack." } } } },
+		b = { name = { pt = "Dente Afiado", en = "Sharp Tooth" }, atk = 0.06, desc = { pt = "+6% de ataque.", en = "+6% attack." } } } },
 	A = { cost = 3, minSync = 70, requires = "root", picks = {
 		a = { name = { pt = "Fôlego Longo", en = "Long Breath" }, hp = 0.12, node = "folego", desc = { pt = "+12% de vida. Ao entrar em campo, cura 10% da sua vida (1 vez por luta).", en = "+12% health. On entering the field, heals 10% of your health (once per fight)." } },
 		b = { name = { pt = "Mão Pesada", en = "Heavy Hand" }, atk = 0.10, node = "golpe", desc = { pt = "+10% de ataque. A 1ª técnica dela na luta custa 1 AP a menos e tira 10 a mais de Postura.", en = "+10% attack. Its first technique of the fight costs 1 AP less and deals 10 extra Posture." } } } },
@@ -14,8 +14,8 @@ F.Branches = {
 		a = { name = { pt = "Coração Firme", en = "Steady Heart" }, hp = 0.10, atk = 0.04, node = "coracao", desc = { pt = "+10% de vida e +4% de ataque. 1 vez por luta, segura você com 1 de vida em vez de deixar cair.", en = "+10% health and +4% attack. Once per fight, keeps you standing with 1 health." } },
 		b = { name = { pt = "Instinto", en = "Instinct" }, atk = 0.14, node = "instinto", desc = { pt = "+14% de ataque. Parry no combo inteiro? A próxima técnica dela causa 25% a mais.", en = "+14% attack. Parried a whole combo? Its next technique deals 25% more." } } } },
 	apex = { cost = 3, minSync = 95, requires = "AorB", picks = {
-		a = { name = { pt = "Ápice da Muralha", en = "Apex of the Wall" }, hp = 0.20, node = "apice_muralha", desc = { pt = "+20% de vida. Overdrive próprio: além do golpe, um escudo de 25% da vida para todos.", en = "+20% health. Its own Overdrive: the strike plus a shield of 25% health for everyone." } },
-		b = { name = { pt = "Ápice da Fúria", en = "Apex of Fury" }, atk = 0.22, node = "apice_furia", desc = { pt = "+22% de ataque. Overdrive próprio: bate duas vezes, a segunda com metade da força.", en = "+22% attack. Its own Overdrive: strikes twice, the second at half strength." } } } },
+		a = { name = { pt = "Último a Cair", en = "Last to Fall" }, hp = 0.20, node = "apice_muralha", desc = { pt = "+20% de vida. Overdrive próprio: além do golpe, um escudo de 25% da vida para todos.", en = "+20% health. Its own Overdrive: the strike plus a shield of 25% health for everyone." } },
+		b = { name = { pt = "Sem Freio", en = "No Brakes" }, atk = 0.22, node = "apice_furia", desc = { pt = "+22% de ataque. Overdrive próprio: bate duas vezes, a segunda com metade da força.", en = "+22% attack. Its own Overdrive: strikes twice, the second at half strength." } } } },
 }
 -- nome do Overdrive de quem tem o Ápice, por classe
 F.ApexNames = {
@@ -23,7 +23,7 @@ F.ApexNames = {
 	Duelist = { a = { pt = "Nem um Arranhão", en = "Not a Scratch" }, b = { pt = "Até o Último Passo", en = "To the Last Step" } },
 	Mage = { a = { pt = "Manto de Cinco Cores", en = "Five-Color Cloak" }, b = { pt = "Tudo de Uma Vez", en = "All at Once" } },
 	Support = { a = { pt = "Abraço da Memória", en = "Memory's Embrace" }, b = { pt = "Canto de Fogueira", en = "Campfire Song" } },
-	Trapper = { a = { pt = "Teia Protetora", en = "Warding Web" }, b = { pt = "Último Nó", en = "Last Knot" } },
+	Trapper = { a = { pt = "Rede de Segurança", en = "Safety Net" }, b = { pt = "Último Nó", en = "Last Knot" } },
 }
 F.Order = { "root", "A", "B", "apex" }
 function F.points(sync: number): number return 3 + math.floor((math.clamp(sync, 50, 100) - 50) / 7) end

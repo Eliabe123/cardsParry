@@ -80,7 +80,7 @@ local P: { [string]: Pose } = {
 	-- caiu: tomba para trás, quica e fica estendido no chão, de barriga para cima
 	down = { fps = 14, loop = false, hold = true, keys = {
 		{ v = "crouch", e = "hurt", x = -1, h = 0.94, w = 1.04, r = -8 }, { v = "crouch", e = "hurt", p = 2, x = 1, y = -1.5, r = -24 }, { v = "fall", e = "hurt", x = 5, y = -2.6, r = -52 }, { v = "fall", e = "hurt", x = 8, y = -0.8, r = -78 },
-		{ v = "fall", e = "hurt", x = 9, r = -90, h = 0.97, w = 0.94 }, { v = "fall", e = "blink", x = 9, y = -1.8, r = -82 }, { v = "fall", e = "blink", x = 9, y = -0.6, r = -85 }, { v = "fall", e = "blink", x = 9, r = -87 },
+		{ v = "fall", e = "hurt", x = 9, y = 0.4, r = -90, h = 0.97, w = 0.94 }, { v = "fall", e = "blink", x = 9, y = -1.8, r = -83 }, { v = "fall", e = "blink", x = 9, y = -0.4, r = -88 }, { v = "fall", e = "blink", x = 9, y = 0.4, r = -90 },
 	} },
 	-- conversar
 	talk = { fps = 9, loop = true, keys = {

@@ -149,7 +149,7 @@ T.toque_com_numero_estranho_nunca_acerta = function()
 end
 T.mapa_regioes_e_trilhas = function()
 	eq(World.biome(0, 8), "village", "centro") eq(World.biome(-48, 52), "pond", "lagoa") eq(World.biome(60, 50), "hill", "morro")
-	eq(World.biome(-290, -270), "peak", "pico") eq(World.biome(335, 115), "burrow", "toca") eq(World.biome(900, 900), "grass", "longe de tudo")
+	eq(World.biome(-290, -270), "peak", "pico") eq(World.biome(-200, -242), "peak", "subida do pico") eq(World.biome(-118, -214), "grass", "trecho verde antes da subida") eq(World.biome(335, 115), "burrow", "toca") eq(World.biome(900, 900), "grass", "longe de tudo")
 	for _, p in World.Paths do
 		for _, pt in p.pts do if World.pathGap(pt[1], pt[2]) > 0 then error("ponto da trilha fora dela") end end
 	end
@@ -242,5 +242,9 @@ T["dica da derrota fala do que a pessoa fez"] = function()
 	if keys({ dodges = 1, dodgeTries = 5 }) ~= "dodge" or keys({ dodges = 3, dodgeTries = 5 }) ~= "" then error("quem só esquiva também recebe dica") end
 	if keys({ held = 3 }) ~= "held" or keys({ held = 2 }) ~= "" then error("golpe segurado") end
 	if keys({ flask = 1, ap = 9, parries = 0, parryTries = 9 }) ~= "flask parry ap" then error("ordem de importância") end
+	-- no fim vem o que dá para fazer agora, e só quando é verdade
+	if keys({ held = 3, talent = true, gold = 300, armCost = 280, level = 8, foeLevel = 9 }) ~= "held talent arm level" then error("ações depois do motivo da luta") end
+	if keys({ gold = 100, armCost = 280, level = 9, foeLevel = 9 }) ~= "save" or Tip.reasons(f({ gold = 100, armCost = 280 }))[1].n ~= 180 then error("sem ouro, diz quanto falta") end
+	if keys({ gold = 9999, level = 9, foeLevel = 5 }) ~= "" then error("arma no máximo e inimigo mais fraco: nada a mandar") end
 end
 return T

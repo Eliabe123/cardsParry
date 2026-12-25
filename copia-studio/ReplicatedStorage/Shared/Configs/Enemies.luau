@@ -43,7 +43,7 @@ E.Bosses = {
 		},
 	},
 	boss3 = {
-		id = "boss3", species = "ventania", name = { pt = "Ventania Coroada", en = "Crowned Storm" }, tier = "Boss3", level = 14, needLevel = 10, needBoss = "boss2", scale = 2.0,
+		id = "boss3", species = "ventania", name = { pt = "Ventania Coroada", en = "High Stormcrown" }, tier = "Boss3", level = 14, needLevel = 10, needBoss = "boss2", scale = 2.0,
 		element = "Wind", rewards = { gold = 520, xp = 980, seal = 5 }, drop = "ventania",
 		combos = {
 			{ { gap = 700, kind = "Normal" }, { gap = 600, kind = "Normal", fake = 420 }, { gap = 800, kind = "Delayed", delay = 450 }, { gap = 700, kind = "Normal" } },

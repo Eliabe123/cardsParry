@@ -249,7 +249,7 @@ function K.device(G, pl, all, opts)
 		return a
 	end
 	local rigs = {}
-	local HD = { rig = function(p)
+	local HD = { appearanceOf = function(p) local i = p.UserId % 4 + 1 return { body = i % 3 + 1, hair = i, outfit = i, skin = i, hairColor = 5 - i } end, rig = function(p)
 		if not p.Parent then return nil end
 		local id = p.UserId
 		if not rigs[id] then rigs[id] = { anim = anim("rig" .. id), root = inst("Part") } end

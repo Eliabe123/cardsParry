@@ -132,14 +132,28 @@ end
 local function askPast()
 	if asking then return end
 	asking = true
-	repeat task.wait(0.2) until lp:GetAttribute("InBattle") == nil and lp:GetAttribute("Arena") == nil and lp:GetAttribute("Cinema") == nil and lp:GetAttribute("Dialog") == nil
-	task.wait(0.7)
-	local s = DataC.slot()
-	if not s or s.trainer.past ~= "" or onStage then asking = false return end
-	lp:SetAttribute("Dialog", true)
-	local g = screen()
-	-- se uma luta começar no meio, a página espera escondida e volta depois
+	local function missing(): any -- a aventura de agora, se ainda falta o passado dela
+		local s = DataC.slot()
+		return if s and s.trainer.past == "" and not onStage then s else nil
+	end
+	-- quadro a quadro: o mapa não pode acender os botões dele entre a luta e a página
+	repeat task.wait() until lp:GetAttribute("InBattle") == nil and lp:GetAttribute("Arena") == nil and lp:GetAttribute("Cinema") == nil and lp:GetAttribute("Dialog") == nil
+	if not missing() then asking = false return end
+	-- "past" e não true: na saída só se apaga o que é nosso, nunca a conversa de outra tela
+	lp:SetAttribute("Dialog", "past")
 	local watch: { RBXScriptConnection } = {}
+	local function free()
+		for _, w in watch do w:Disconnect() end
+		if lp:GetAttribute("Dialog") == "past" then lp:SetAttribute("Dialog", nil) end
+		asking = false
+	end
+	task.wait(0.3) -- a cortina da luta abre com a página já chegando
+	local s = missing()
+	if not s then return free() end
+	local g = screen()
+	-- outra tela abriu e fechou por cima (um aviso da história): a página continua dona da vez
+	table.insert(watch, lp:GetAttributeChangedSignal("Dialog"):Connect(function() if asking and lp:GetAttribute("Dialog") == nil then lp:SetAttribute("Dialog", "past") end end))
+	-- se uma luta começar no meio, a página espera escondida e volta depois
 	local function hide()
 		local free = lp:GetAttribute("InBattle") == nil and lp:GetAttribute("Arena") == nil
 		for _, p in g:GetChildren() do if p.Name == "TitlePage" then (p :: Frame).Visible = free end end
@@ -148,10 +162,8 @@ local function askPast()
 	Pages.create(g, { slot = DataC.slot, account = DataC.account, onChange = DataC.onChange }, function()
 		Pages.past(g, DataC.slot() or s, function(id: string)
 			Net.fire("SetPast", { id = id })
-			for _, w in watch do w:Disconnect() end
-			lp:SetAttribute("Dialog", nil)
-			asking = false
-			UI.toast(L("Vila do Lume. Siga a seta: a Mara trouxe duas varas hoje.", "Ember Village. Follow the arrow: Mara brought two rods today."), T.good, 5)
+			free()
+			UI.toast(L("Siga a seta: a Mara, da lagoa, precisa de você.", "Follow the arrow: Mara, by the pond, needs you."), T.good, 5)
 		end)
 		hide() -- o nome pode ter respondido já no meio da luta
 	end)

@@ -12,6 +12,10 @@ local worlds = 0
 local function world(name, o)
 	o = o or {}
 	local s = M.server(name, { studio = true, attrs = o.attrs })
+	-- quem avisa que alguém subiu de nivel e o CombatService: o teste guarda a mesma funcao
+	local Bus = s.req("ServerScriptService/Server/Core/EventBus")
+	local claim = Bus.claim
+	Bus.claim = function(n) local f = claim(n) if n == "LevelUp" then s.levelUp = f end return f end
 	s.start()
 	M.runFor(3)
 	local R = s.Registry()
@@ -254,6 +258,53 @@ do
 	M.runFor(12)
 	check("e sai do mapa longe dos olhos", c.part.Parent == nil)
 	real.Elite.SpawnChance, real.World.MaxElites = chance, max
+end
+
+-- ===== 4d. a Elite anunciada estreia: a primeira a nascer depois do aviso, uma vez por area, sem passar das vagas =====
+do
+	local s = world("estreia")
+	local real = s.req("ReplicatedStorage/Shared/Configs/BalanceConfig")
+	local chance = real.Elite.SpawnChance
+	real.Elite.SpawnChance = 0
+	local p = s.join(1, { pos = V3.new(300, 3, 300) })
+	M.runFor(4)
+	local WS, slot = s.R.WorldSpawns, s.R.DataService.slot(p)
+	local function wild(zid) local t = {} for _, c in WS.creatures() do if not c.boss and not c.forced and (not zid or c.zone == zid) then table.insert(t, c) end end return t end
+	local function calm(secs) for _ = 1, secs * 2 do for _, c in WS.creatures() do c.aggro = false end M.runFor(0.5) end end
+	local function up(lv) local was = slot.trainer.level slot.trainer.level = lv s.levelUp(p, lv, lv - was) end
+	local function elites(zid) local t = {} for _, c in wild(zid) do if c.elite then table.insert(t, c.elite) end end return table.concat(t, ",") end
+	local function clear(zid, keep) for _, c in wild(zid) do if not (keep and c.elite) then WS.remove(c.id) end end end
+	clear() slot.trainer.level = 6 calm(30)
+	check("nivel 6 sem aviso: nenhuma Elite por estreia", elites() == "", elites())
+	up(7) calm(6)
+	check("ninguem na area: a estreia espera", elites() == "", elites())
+	s.go(p, zoneOf(s, "pond").center + V3.new(0, 3, 30))
+	WS.remove(wild("pond")[1].id) calm(4)
+	check("a primeira a nascer e a Furiosa", elites("pond") == "Furious", elites("pond"))
+	check("so ela, so nesta area", elites() == "Furious", elites())
+	for _ = 1, 8 do clear("pond") calm(2.5) end
+	check("uma vez por area: as seguintes sao comuns", elites("pond") == "", elites("pond"))
+	up(8) calm(6)
+	check("nivel sem poder novo nao estreia nada", elites("pond") == "", elites("pond"))
+	-- com as vagas cheias, uma de longe sai: nunca passam do limite
+	s.go(p, V3.new(300, 3, 300)) calm(1)
+	real.Elite.SpawnChance = 1
+	for _ = 1, 10 do for _, z in { "ruins_fire", "forest" } do clear(z, true) end calm(2.5) end
+	real.Elite.SpawnChance = 0
+	local function n() local k = 0 for _, c in wild() do if c.elite then k += 1 end end return k end
+	check("vagas cheias", n() == real.World.MaxElites, n())
+	up(9) s.go(p, zoneOf(s, "meadow").center + V3.new(0, 3, 0)) clear("meadow")
+	local most = 0
+	for _ = 1, 16 do calm(0.5) most = math.max(most, n()) end
+	check("vagas cheias: a Refletora estreia mesmo assim", elites("meadow") == "Reflective", elites("meadow"))
+	check("e nunca ha Elite acima do limite", most <= real.World.MaxElites, most)
+	-- um novato na area: ele nao conhece o poder, a estreia espera
+	s.join(2, { pos = zoneOf(s, "hill").center + V3.new(0, 3, 0) })
+	calm(4)
+	up(11) s.go(p, zoneOf(s, "hill").center + V3.new(0, 3, 0))
+	for _ = 1, 3 do clear("hill") calm(2.5) end
+	check("com um novato junto a estreia espera", elites("hill") == "", elites("hill"))
+	real.Elite.SpawnChance = chance
 end
 
 -- ===== 5. noite, tempestade e especie seguida =====

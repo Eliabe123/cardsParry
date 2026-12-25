@@ -63,6 +63,14 @@ local MORE: { [string]: { string } } = {
 	-- falar e ir embora (janela da conversa)
 	talk = { "............", ".kkkkkkkkkk.", "kwwwwwwwwwwk", "kwwwwwwwwwwk", "kwbbwbbwbbwk", "kwbbwbbwbbwk", "kwwwwwwwwwwk", "kwwwwwwwwwwk", ".kkwwkkkkkk.", "..kwwk......", "..kwk.......", "...k........" },
 	exit = { "kkkkkkk.....", "ktttttk.....", "ktTTTtk.kk..", "ktTTTtk.kwk.", "ktTTTtkkkwwk", "ktTyTtkwwwwk", "ktTTTtkwwwwk", "ktTTTtkkkwwk", "ktTTTtk.kwk.", "ktTTTtk.kk..", "ktttttk.....", "kkkkkkk....." },
+	-- Opções: trilha, efeitos, tremor, clarão pela metade, letra, celular e idioma
+	music = { "....kkkkkkkk", "....kyyyyyyk", "....kyyyyyyk", "....kykkkkyk", "....kyk..kyk", "....kyk..kyk", "....kyk..kyk", ".kkkkyk.kkyk", "kyyyyykkyyyk", "kyyyyykkyyyk", "kyyyokkkyyok", ".kkkk...kkk." },
+	sound = { "......kk....", ".....kwk..c.", "....kwwk...c", "kkkkwwwk.c.c", "kllwwwwk.c.c", "kllwwwwk.c.c", "kllwwwwk.c.c", "kllwwwwk.c.c", "kkkkwwwk.c.c", "....kwwk...c", ".....kwk..c.", "......kk...." },
+	shake = { "............", "............", "y..kkkkkk..y", ".y.kcccck.y.", "y..kccwck..y", ".y.kcccck.y.", "y..knccnk..y", ".y.knnnnk.y.", "y..knNNnk..y", ".y.kkkkkk.y.", "............", "............" },
+	flash = { ".....yG.....", ".y...yG...G.", "..y.kkkk.G..", "...kwwGGk...", "..kwwwGGGk..", "yykwwwGGGkGG", "yykwwwGGGkGG", "..kwwwGGGk..", "...kwwGGk...", "..y.kkkk.G..", ".y...yG...G.", ".....yG....." },
+	letter = { "............", "......kkkkk.", "......kwwwk.", ".....kwwkwwk", ".....kwkkkwk", ".....kwk.kwk", ".kkk.kwkkkwk", "kwwwkkwwwwwk", "kwkwkkwkkkwk", "kwwwkkwk.kwk", "kwkwkkwk.kwk", "kkkkkkkk.kkk" },
+	phone = { "..kkkkkkkk..", "..kggggggk..", "..kbbbbbbk..", "..kbbbbnbk..", "..kbbbbnbk..", "..kbbnbnbk..", "..kbbnbnbk..", "..knbnbnbk..", "..kbbbbbbk..", "..kggwwggk..", "..kggggggk..", "..kkkkkkkk.." },
+	globe = { "...kkkkkk...", "..kccnnnck..", ".kccnnnnnck.", "kcccnnnnccck", "kcccccnncnnk", "kcnccccccnnk", "knnnccccccnk", "knnnncccccck", "kcnnnccnncck", ".kcnnccnnck.", "..kcncccck..", "...kkkkkk..." },
 	north = { ".....kk.....", "....kyyk....", "...kyyyyk...", "..kyyyyyyk..", ".kyyyyyyyyk.", "kkkkyyyykkkk", "...kyyyok...", "...kyyyok...", "...kyyyok...", "...kyyyok...", "...kooook...", "....kkkk...." },
 	northeast = { "...kkkkkkkkk", "...kyyyyyyyk", "...kyyyyyyyk", "....kkyyyyyk", "....kyyyyyyk", "...kyyyokyyk", "..kyyyok.kyk", ".kyyyok..kyk", "kyyyok...kkk", "kyyok.......", ".kok........", "..k........." },
 }

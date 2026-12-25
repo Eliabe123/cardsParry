@@ -129,6 +129,8 @@ function T.descobertas_na_ordem_e_sem_perder()
 	local slot: any = Schema.newSlot("slot1", "Ana", 0)
 	for _, k in Unlocks.Order do assert(not Unlocks.has(slot, k), "nível 1 não vê " .. k) assert(Unlocks.Items[k].tip.en ~= "", k) end
 	assert(Unlocks.has(slot, "deck"), "o que não está na lista fica sempre à vista")
+	slot.album.captured = { brasinha = 1, pluma = 1 } assert(not Unlocks.has(slot, "album"), "as duas espécies da aula ainda não abrem o Álbum")
+	slot.album.captured.bolha = 1 assert(Unlocks.has(slot, "album"), "a terceira abre") slot.album.captured = {}
 	slot.trainer.level = 2 assert(Unlocks.has(slot, "trainer") and Unlocks.has(slot, "album") and not Unlocks.has(slot, "relics"), "nível 2")
 	slot.flags.relic_perola = true assert(Unlocks.has(slot, "relics"), "quem já tem relíquia vê a aba")
 	slot.stats.bossWins.boss1 = 1 assert(Unlocks.has(slot, "daily"), "venceu o 1º Chefe: Memória do Dia")

@@ -13,6 +13,7 @@ local Music = require(script.Parent.Music)
 local Animator = require(Lib.SpriteAnimator)
 local Scene = require(Lib.ArenaScene)
 local Fx = require(Lib.PixelFx)
+local SpriteBox = require(Lib.SpriteBox)
 local Icons = require(Lib.Icons)
 local El = require(RS.Shared.Logic.Elements)
 local CardReveal = require(Lib.CardReveal)
@@ -109,7 +110,7 @@ local function keepOnScreen(cam: Camera, pos: Vector3, text: string, big: boolea
 	local x = math.clamp(at.X, half, math.max(half, size.X - half))
 	local studs = 2 * at.Z * math.tan(math.rad(cam.FieldOfView / 2)) / size.Y
 	-- embaixo dos painéis o texto também sumia: o teto é o pé do que estiver em cima dele (inimigo, Turno, faixa da mensagem do Chefe)
-	local lid = 24 * k
+	local lid = 40 * k -- cabe o número grande, o salto dele e o tranco da câmera no Parry
 	local sc = gui and els.topW and gui:FindFirstChildOfClass("UIScale")
 	if sc then
 		local s, room = sc.Scale, (if big then 19 else 14) * k
@@ -123,8 +124,10 @@ local function keepOnScreen(cam: Camera, pos: Vector3, text: string, big: boolea
 	return pos + cam.CFrame.RightVector * (x - at.X) * studs - cam.CFrame.UpVector * (y - at.Y) * studs
 end
 local function popup(worldPos: Vector3, text: string, color: Color3, big: boolean?)
+	if view.film then return end -- na cena do Chefe não há interface: um número solto ali não conta nada
 	worldPos += freeLane(worldPos)
 	local p = Instance.new("Part")
+	p.Name = "Popup"
 	local cam = workspace.CurrentCamera
 	-- na frente dos sprites, na mesma linha do olhar: assim o número aparece em cima de quem levou, e não ao lado
 	-- 4 studs: o anel e as faíscas do golpe chegam 3, e tapavam o número
@@ -292,15 +295,19 @@ local function bossShot(): Vector3
 	local size, d = view.enemySize or 12, view.dist or 24
 	local n = if state then #state.others + 1 else 1
 	local up = if n > 2 then 0.3 else 0.15
-	local far = math.clamp(size * 1.08 / (math.max(0.2, low - top) * 2 * TAN), d - (if n > 1 then 0.8 else 2.2), d + 12)
-	local mid = 1.4 + size * 0.5 -- centro do desenho e do aviso, contado do chão da arena
+	-- quando ele ergue os braços ou a galhada, a câmera abre até o ponto mais alto do desenho; no turno da pessoa ela volta a chegar perto
+	-- 0.93: o pico do pulo dura um quadro só, e a carta e o Treinador não podem ficar pequenos por ele
+	local tall = if (defense or mode == "defense") and view.enemyBox then math.max(1, view.enemyBox.up * 0.93) else 1
+	local far = math.clamp(size * (tall + (if tall > 1.04 then 0.04 else 0.08)) / (math.max(0.2, low - top) * 2 * TAN), d - (if n > 1 then 0.8 else 2.2), d + 16)
+	local mid = 1.4 + size * tall * 0.5 -- centro do desenho e do aviso, contado do chão da arena
 	local lift = 0
 	for _ = 1, 3 do -- a altura muda a inclinação, que muda a altura: três voltas bastam
 		local rise = d * up + lift * 0.6
 		local see = math.sqrt(far * far + rise * rise)
 		lift = (mid - (1 - top - low) * TAN * see * see / far - 5) / 0.4
 	end
-	return Vector3.new(0, math.clamp(lift, -3, 9), d - far)
+	-- armado, o braço de trás saía pela direita da tela do PC
+	return Vector3.new(if tall > 1.04 and n == 1 then 1 else 0, math.clamp(lift, -3, 9), d - far)
 end
 -- a câmera olha para um golpe por um instante e volta sozinha
 local function lookFor(name: string, secs: number) view.hot = (FOCUS :: any)[name] view.hotUntil = os.clock() + secs end
@@ -367,6 +374,17 @@ seatEnemy = function(enemyInfo: any)
 	an:warm({ "idle", "windup", "attack", "hurt" }, true)
 	view.enemyAn = an
 	view.enemySize = size
+	-- o desenho do preparo e do golpe sai da caixa parada: a câmera e o bote (reachOf) usam a medida de verdade, um desenho por quadro
+	local box = { up = 1, hit = 0.42, hurt = 0.42 }
+	view.enemyBox = box
+	task.spawn(function()
+		local spec = { kind = "creature", species = enemyInfo.species }
+		local low = 4.6 / size -- a altura da carta: braço que passa por cima não tapa ninguém
+		local function rest() task.wait() end
+		box.up = math.max(1, SpriteBox.measure(spec, "windup", nil, rest).top)
+		box.hit = SpriteBox.measure(spec, "attack", low, rest).front
+		box.hurt = SpriteBox.measure(spec, "hurt", low, rest).front
+	end)
 	-- Elite: luz e faíscas da cor dela (Configs/Enemies)
 	local el = enemyInfo.elite and Enemies.Elites[enemyInfo.elite]
 	if el then
@@ -561,7 +579,7 @@ local function buildGui()
 	UI.px(els.qteTrack, T.edge, 2, 12)
 	els.qteZone = UI.frame(els.qteTrack, { Size = UDim2.fromScale(0.1, 1), BackgroundColor3 = T.good, BackgroundTransparency = 0.25, ZIndex = 10 })
 	els.qteMark = UI.frame(els.qteTrack, { Size = UDim2.new(0, 6, 1.4, 0), Position = UDim2.new(0, 0, -0.2, 0), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 11 })
-	els.qteBtn = UI.button(root, L("nowQTE"), nil, { Size = UDim2.fromOffset(354, 54), Position = UDim2.new(1, -360, 1, -60), BackgroundColor3 = Color3.fromRGB(30, 110, 70), Font = T.fontPixel, TextSize = 20, Visible = false, ZIndex = 8 })
+	els.qteBtn = UI.button(root, "", nil, { Size = UDim2.fromOffset(354, 54), Position = UDim2.new(1, -360, 1, -60), BackgroundColor3 = Color3.fromRGB(30, 110, 70), Font = T.fontPixel, TextSize = 20, Visible = false, ZIndex = 8 })
 	els.qteBtn.Selectable = false
 	bound[#bound + 1] = Input.bindButton("Confirm", els.qteBtn)
 	-- submenu: troca de lugar com os botões; com mais de 6 opções, rola
@@ -643,8 +661,21 @@ local function contactPos(): Vector3
 	local c = view["card_" .. eyeId] :: BasePart?
 	if not e then return view.center or Vector3.zero end
 	local size = view.enemySize or 6
-	local y = if c then c.Position.Y + 0.6 else e.Position.Y
-	return Vector3.new(e.Position.X - size * 0.42, y, e.Position.Z + 0.5)
+	local home = if c then view["home_" .. eyeId] or c.Position else nil
+	if home then return Vector3.new(home.X + 2.4, home.Y + 0.6, e.Position.Z + 0.5) end
+	return Vector3.new(e.Position.X - size * 0.42, e.Position.Y, e.Position.Z + 0.5)
+end
+-- quanto o inimigo anda no bote para a ponta do desenho encostar na carta sem tapar ela. front = a ponta, em tamanhos dele
+local function reachOf(front: number): number
+	local edge = -math.huge
+	for id in shown do local h = view["home_" .. id] if h then edge = math.max(edge, h.X + 1.9) end end
+	local most = if view.enemyBoss then 11.5 else 14
+	if edge == -math.huge then -- nenhuma carta de pé: quem não pode sumir é a pessoa
+		local r = userRig(eyeId)
+		if not r or not r.root then return most end
+		edge = r.root.Position.X + 2.2
+	end
+	return math.clamp((view.enemyHome :: Vector3).X - (view.enemySize or 5) * front - edge, 2, most)
 end
 local hsToken = 0
 local function hitstop(ms: number)
@@ -654,6 +685,11 @@ local function hitstop(ms: number)
 	local my = hsToken
 	task.delay(ms / 1000, function() if hsToken == my then Animator.paused = false end end)
 end
+-- O limite de um texto que se ajusta sozinho (TextScaled) é em pontos da tela, e não cresce com a interface: no PC a mensagem ficava menor que a dica.
+local function fitSize(o: Instance, n: number): number
+	local sc = gui and gui:FindFirstChildOfClass("UIScale")
+	return math.floor(n * (if sc then sc.Scale else 1) * UI.textK(o) + 0.5)
+end
 -- Lugar da mensagem do turno. Contra Chefe ela fica em cima dos heróis: no meio da tela tapava o rosto dele e o aviso do golpe.
 -- A faixa escura cresce com a linha pequena.
 local function placeMsg()
@@ -662,7 +698,7 @@ local function placeMsg()
 	if not sc then return end
 	local wide = workspace.CurrentCamera.ViewportSize.X / sc.Scale
 	local boss = view.enemyBoss == true
-	els.fit.MaxTextSize = math.floor((if boss then 27 else 30) * UI.textK(els.banner) + 0.5)
+	els.fit.MaxTextSize = fitSize(els.banner, if boss then 27 else 30)
 	local w = if boss then math.min(math.floor(wide * 0.5) - 16, 330) else 420
 	local size = math.floor(14 * UI.textK(els.banner) + 0.5)
 	local text = els.hint.Text
@@ -703,7 +739,7 @@ local function callout(text: string, color: Color3, secs: number)
 	calloutLbl = l
 	-- frase comprida encolhe até caber em uma linha
 	l.TextScaled = true
-	UI.new("UITextSizeConstraint", l, { MaxTextSize = 46, MinTextSize = 18 })
+	UI.new("UITextSizeConstraint", l, { MaxTextSize = fitSize(l, 46), MinTextSize = 18 })
 	-- faixa escura que some nas pontas: sem ela a fala do Chefe se perdia na lava
 	local bg = UI.frame(gui :: ScreenGui, { Size = if left then l.Size + UDim2.fromOffset(16, 4) else UDim2.new(0.8, 0, 0, 56), Position = if left then l.Position - UDim2.fromOffset(8, 2) else UDim2.new(0.1, mid, 0.17, down - 6), BackgroundColor3 = T.ink, BackgroundTransparency = 0.25, ZIndex = 31 })
 	l.Destroying:Once(function() bg:Destroy() end)
@@ -852,6 +888,12 @@ local function lessonButtons(s: any, canAct: boolean, burst: boolean, thirst: bo
 		local b = els["b_" .. name]
 		b.Visible = on[name] == true
 		if not b.Visible then UI.off(b, true) end
+	end
+	-- a primeira captura: enquanto dá para prender, o Selo é o botão principal, e nenhum outro fica dourado. Sem a chance em %, que a aula não explica
+	if on.seal then
+		els.b_seal.Text = L("seal")
+		local go = canAct and s.sealOk == true and s.you.seals > 0
+		if go then UI.main(els.b_seal) UI.gold(els.b_flask, false) UI.gold(els.b_overdrive, false) else UI.gold(els.b_seal, false) end
 	end
 	els.tl.Visible = false
 	-- o painel da pessoa cresce junto: vida e carta, depois AP, depois Overdrive
@@ -1179,6 +1221,7 @@ local function progressOf(h: any, ms: number): number
 	return math.clamp((ms - h.CueMs) / span, 0, 1)
 end
 
+local HUSH = 1300 -- pausa (ms) que já é silêncio de Chefe: a mais longa das criaturas comuns é 1100
 local function endDefenseSend()
 	if not defense then return end
 	local d = defense
@@ -1204,7 +1247,7 @@ local function secsToFirstCue(): number?
 	return math.min(h.CueMs, h.FakeAtMs or h.CueMs) / 1000 - (os.clock() - defense.start)
 end
 -- Cada aviso de golpe tem som e forma próprios (Logic/Pattern.cues): círculo branco = comum, quadrado laranja = ele está segurando,
--- losango roxo = especial. O clarão branco é sempre o "já!", e nunca aparece na finta nem no especial.
+-- losango roxo = especial. O clarão branco é sempre o "já!", e nunca aparece na finta nem no especial. No mesmo instante a forma engrossa.
 local CUE = { cue = { "ring", Color3.fromRGB(236, 240, 255) }, hold = { "hold", T.break_ }, special = { "special", T.trap } } :: { [string]: { any } }
 -- O golpe segurado e a finta são ditos por escrito nas duas primeiras vezes desta sessão, e aí o "JÁ!" aparece junto do clarão
 local told: { [string]: number } = {}
@@ -1212,8 +1255,9 @@ local function explain(kind: string, i: number): boolean
 	if defense.view or (told[kind] or 0) >= 2 then return false end
 	told[kind] = (told[kind] or 0) + 1
 	defense.told = i
-	if kind == "hold" then say(two("SEGUROU!", "HOLDING!"), T.break_, two("Quadrado laranja: espere o clarão.", "Orange square: wait for the flash."))
-	else say(two("FINTA!", "FEINT!"), T.text, two("Sem clarão, não aperte.", "No flash, no press.")) end
+	-- com "Menos clarão" o corpo não clareia: quem diz o "já!" é o desenho em volta, que engrossa
+	if kind == "hold" then say(two("SEGUROU!", "HOLDING!"), T.break_, if Animator.calm then two("Quadrado laranja: espere ele engrossar.", "Orange square: wait until it thickens.") else two("Quadrado laranja: espere o clarão.", "Orange square: wait for the flash."))
+	else say(two("FINTA!", "FEINT!"), T.text, if Animator.calm then two("Nada em volta dele? Não aperte.", "Nothing around it? Don't press.") else two("Sem clarão, não aperte.", "No flash, no press.")) end
 	return true
 end
 local function warnHit(name: string, i: number)
@@ -1231,7 +1275,7 @@ local function warnHit(name: string, i: number)
 		if an then an:play("windup") end
 		local look = CUE[name]
 		if tells[i] then tells[i].destroy() end
-		tells[i] = Fx.tell(look[1], look[2], (view.enemySize or 5) * (if view.enemyBoss then 1.35 else 1.7)) -- em volta do Chefe, um aviso maior saía da tela
+		tells[i] = Fx.tell(look[1], look[2], (view.enemySize or 5) * (if view.enemyBoss then 1.35 else 1.55)) -- em volta do Chefe, um aviso maior saía da tela
 		-- golpe novo, mensagem nova: o "PARRY! +1 AP" do anterior ficava aceso até o fim do combo
 		local said = name == "special" or defense.view or defense.told == i
 		if not said and not (name == "hold" and explain("hold", i)) then say(L("defend"), T.bad) end
@@ -1253,7 +1297,7 @@ local function drawTells(ms: number)
 		else
 			local special = h.Telegraph == "SpecialTrap"
 			local open = ms >= h.ImpactMs - (if special then defense.windows.DodgeWindowMs else defense.windows.ParryWindowMs)
-			t.set(at, progressOf(h, ms), if open and not defense.view then (if special then T.dodge else T.parry) else nil)
+			t.set(at, progressOf(h, ms), if open and not defense.view then (if special then T.dodge else T.parry) else nil, ms >= h.ImpactMs - Pattern.GO_MS) -- engrossa junto do som do "já!"
 		end
 	end
 end
@@ -1268,6 +1312,7 @@ local function onSeed(seed: any)
 	els.qte.Visible = false
 	els.qteBtn.Visible = false
 	-- view = quem assiste ou está caído: vê o golpe sair, sem botão e sem resposta
+	view.lunge, view.creep = nil, 0
 	defense = { view = seed.nonce == "", canTrap = seed.canTrap == true, nonce = seed.nonce, turn = seed.turn, presses = {}, hits = seed.hits, start = os.clock(), windows = seed.windows, resolved = {}, duration = seed.durationMs, announced = {}, cues = Pattern.cues(seed.hits), cueAt = 1 }
 	pattern = seed
 	C.refresh()
@@ -1321,6 +1366,13 @@ local function judgeNow(action: string, t: number)
 end
 
 -- ===== QTE =====
+-- o botão só manda apertar quando o risco está no verde. Antes e depois ele continua valendo o toque, só não grita
+local function qteHot(hot: boolean)
+	if not els.qteBtn then return end
+	els.qteBtn.Text = if hot then L("nowQTE") else two("Espere o verde", "Wait for green")
+	els.qteBtn.BackgroundColor3 = if hot then Color3.fromRGB(30, 110, 70) else T.panel2
+	UI.gold(els.qteBtn, hot)
+end
 local function onQTE(seed: any)
 	if not active or seed.battleId ~= battleId then return end
 	mode = "qte"
@@ -1334,6 +1386,7 @@ local function onQTE(seed: any)
 	local w = (seed.windowMs * 2) / seed.durationMs
 	els.qteZone.Size = UDim2.fromScale(w, 1)
 	els.qteZone.Position = UDim2.fromScale(seed.targetMs / seed.durationMs - w / 2, 0)
+	qteHot(false)
 	if qte.breath then say(L("lastBreath"), T.accent, two("Acerte no verde e dê 1 AP a um amigo.", "Hit the green to give a friend 1 AP.")) Sfx.play("reveal", 0, 0.7) else say("", T.text) end
 end
 local function qteSend(ms: number)
@@ -1466,7 +1519,7 @@ local function cardStrip(ev: any, title: string, sub: string?, color: Color3, ba
 		UI.label(f, sub, { Size = UDim2.new(1, -96, 0, 27), Position = UDim2.fromOffset(90, 34), Font = T.fontBold, TextSize = 13, TextColor3 = T.text, ZIndex = 31 })
 	end
 	local name = UI.label(f, title, { Size = UDim2.new(1, -102, 0, if sub then 28 else 66), Position = UDim2.fromOffset(90, if sub then 5 else 0), Font = T.fontBold, TextSize = 28, TextScaled = true, TextColor3 = color, TextWrapped = false, ZIndex = 31 })
-	UI.new("UITextSizeConstraint", name, { MaxTextSize = if sub then 28 else 34, MinTextSize = 14 })
+	UI.new("UITextSizeConstraint", name, { MaxTextSize = fitSize(name, if sub then 28 else 34), MinTextSize = 14 })
 	local hold = UI.frame(f, { Size = UDim2.fromOffset(54, 54), Position = UDim2.fromOffset(18, 6), BackgroundTransparency = 1, ZIndex = 31 })
 	Animator.new(hold, { kind = "creature", species = ev.species, shiny = ev.shiny == true }):track():play("attack")
 	Sfx.play("cry", 0.02, 1.6, voiceOf(ev.species) * 0.85)
@@ -2053,8 +2106,29 @@ local function onStarted(info: any)
 					end
 				end
 			end
+			-- silêncio comprido no meio do combo: a mensagem velha sai, e o Chefe dá um passo devagar. Sem pose de preparo, sem som e sem dizer
+			-- quanto falta: só conta que ele não terminou
+			local still = false
+			for i = 2, #defense.hits do
+				local gone, h = defense.hits[i - 1].ImpactMs, defense.hits[i]
+				local nxt = h.FakeAtMs or h.CueMs
+				if nxt - gone >= HUSH and ms >= gone + 450 and ms < nxt then
+					still = true
+					if defense.hush ~= i then
+						defense.hush = i
+						if not defense.view then say(two("Não acabou...", "Not over yet..."), T.text) end
+					end
+				end
+			end
+			view.creep = if still and view.enemyBoss then math.min(2, (view.creep or 0) + dt * 1.6) elseif (view.lunge or 0) * best >= (view.creep or 0) then 0 else view.creep
+			-- aparado, ele trava com o corpo encostado no Parry; no golpe, quem encosta é a garra
+			local parried = false
+			for i, h in defense.hits do if ms >= h.ImpactMs - 260 and ms < h.ImpactMs + 330 then local r = defense.resolved[i] parried = r == "Parry" or r == "TrapSuccess" end end
+			local box = view.enemyBox
+			local far = reachOf(if parried then box.hurt else box.hit)
+			view.lunge = if view.lunge then view.lunge + (far - view.lunge) * (1 - math.exp(-28 * dt)) else far
 			local home = view.enemyHome :: Vector3
-			(view.enemyPart :: BasePart).Position = home + Vector3.new((if view.enemyBoss then -11.5 else -14) * best, 0, 0) -- o Chefe é largo: mais que isso ele tapava a carta
+			(view.enemyPart :: BasePart).Position = home - Vector3.new(math.max(view.lunge * best, view.creep), 0, 0)
 			drawTells(ms)
 			if els.trapBtn and els.trapBtn.Visible then
 				if els.trapLit ~= special then els.trapLit = special UI.gold(els.trapBtn, special) end
@@ -2084,6 +2158,8 @@ local function onStarted(info: any)
 			local ms = (os.clock() - qte.start) * 1000
 			if RunService:IsStudio() and lp:GetAttribute("DevBotQTE") and not qte.sent and ms >= qte.target then qteSend(qte.target) end
 			els.qteMark.Position = UDim2.new(math.clamp(ms / qte.duration, 0, 1), -3, -0.2, 0)
+			local hot = math.abs(ms - qte.target) <= qte.window
+			if hot ~= (qte.hot == true) then qte.hot = hot qteHot(hot) end
 			if ms > qte.duration then qteSend(qte.duration + 1) end
 		end
 	end)
@@ -2142,6 +2218,8 @@ C.onStage = nil :: ((string, string) -> ())?
 function C.cinema(on: boolean, quick: boolean?)
 	if not active then return end
 	if gui then gui.Enabled = not on end
+	view.film = on
+	if on then for _, p in workspace:GetChildren() do if p.Name == "Popup" then p:Destroy() end end end -- os do turno anterior boiavam na cena
 	if on and view.enemyPart then
 		local p = (enemySparkPos() or Vector3.zero) + Vector3.new(0, -0.5, 0)
 		-- longe o bastante para o Chefe inteiro caber entre as faixas pretas

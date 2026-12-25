@@ -1,6 +1,6 @@
 --!strict
--- Chão molhado, só na tela de cada um: poças que nascem com a chuva e secam depois, respingo de quem pisa nelas,
--- e pegadas que duram 20 s na lama da Lagoa (e nas trilhas, quando chove). A espécie que você segue deixa pegada dourada.
+-- Chão molhado, só na tela de cada um: poças que nascem com a chuva e secam depois, respingo de quem pisa nelas ou anda na lagoa,
+-- e pegadas que duram 20 s na neve do pico, na lama da Lagoa (e nas trilhas, quando chove). A espécie que você segue deixa pegada dourada.
 -- Peças reaproveitadas e um laço lento: nada aqui roda por quadro.
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -70,13 +70,19 @@ local function setPuddle(p: Puddle, up: boolean)
 		TweenService:Create(w, TweenInfo.new(6, Enum.EasingStyle.Sine), goal):Play()
 	end
 end
-local function ripple(p: Puddle)
+local function ring(at: Vector3, size: number, secs: number)
 	local g = plate("Ripple", rgb(222, 240, 255))
 	g.Material = Enum.Material.Neon
-	g.CFrame = CFrame.new(p.x + (math.random() - 0.5) * p.size * 0.6, (p.y :: number) + 0.09, p.z + (math.random() - 0.5) * p.size * 0.5)
+	g.CFrame = CFrame.new(at)
 	g.Transparency = 0.35
-	TweenService:Create(g, TweenInfo.new(0.5, Enum.EasingStyle.Quad), { Size = Vector3.new(0.9, 0.03, 0.9), Transparency = 1 }):Play()
-	task.delay(0.55, function() g:Destroy() end)
+	TweenService:Create(g, TweenInfo.new(secs, Enum.EasingStyle.Quad), { Size = Vector3.new(size, 0.03, size), Transparency = 1 }):Play()
+	task.delay(secs + 0.05, function() g:Destroy() end)
+end
+local function ripple(p: Puddle) ring(Vector3.new(p.x + (math.random() - 0.5) * p.size * 0.6, (p.y :: number) + 0.09, p.z + (math.random() - 0.5) * p.size * 0.5), 0.9, 0.5) end
+-- pé na água: gotas em volta e, para quem é o dono do pé, o som
+local function splash(x: number, y: number, z: number, mine: boolean, loud: number)
+	Fx.burst(Vector3.new(x, y + 0.6, z), rgb(170, 208, 240), if Sense.less() then 3 else 6, 6, { life = 0.45 })
+	if mine then Sfx.play("step", 0.15, loud, 0.7) end
 end
 
 -- ===== Pegadas =====
@@ -90,7 +96,9 @@ local function step(who: Instance, pos: Vector3, big: number, wet: boolean, gold
 	local d = Vector3.new(pos.X - e.pos.X, 0, pos.Z - e.pos.Z)
 	if d.Magnitude < STRIDE then return end
 	e.pos = pos
-	if d.Magnitude > 12 or not W.muddy(pos.X, pos.Z, wet) then return end -- teletransporte não deixa rastro
+	if d.Magnitude > 12 then return end
+	local snow = W.snowy(pos.X, pos.Z)
+	if not snow and not W.muddy(pos.X, pos.Z, wet) then return end -- teletransporte não deixa rastro
 	local y = groundY(pos.X, pos.Z, pos.Y + 1)
 	if not y or y > 1.2 then return end -- em cima do cais, da ponte ou da pedra não
 	e.side = -e.side
@@ -101,7 +109,7 @@ local function step(who: Instance, pos: Vector3, big: number, wet: boolean, gold
 	if pr.tween then pr.tween:Cancel() end
 	local dir = d.Unit
 	local side = Vector3.new(-dir.Z, 0, dir.X) * e.side * 0.42 * big
-	pr.part.Color = if gold then rgb(236, 190, 84) else rgb(112, 86, 66)
+	pr.part.Color = if gold then rgb(236, 190, 84) elseif snow then rgb(164, 176, 206) else rgb(112, 86, 66)
 	pr.part.Size = Vector3.new(0.42 * big, 0.05, 0.72 * big)
 	pr.part.CFrame = CFrame.lookAt(Vector3.new(pos.X, y + 0.035, pos.Z) + side, Vector3.new(pos.X, y + 0.035, pos.Z) + side + dir)
 	pr.part.Transparency = if gold then 0.15 else 0.35
@@ -133,7 +141,9 @@ function M.start()
 			if rain and #near > 0 and not less and not lp:GetAttribute("Arena") then ripple(near[math.random(1, #near)]) end
 		end
 	end)
-	-- quem anda: pegada na lama, respingo na poça
+	-- quem anda: pegada na lama, respingo na poça e na lagoa
+	local waded: { [Player]: number } = {}
+	Players.PlayerRemoving:Connect(function(p) waded[p] = nil end)
 	task.spawn(function()
 		while true do
 			task.wait(0.2)
@@ -152,11 +162,20 @@ function M.start()
 				if not r or p:GetAttribute("InBattle") or (r.Position - from).Magnitude > SEE then continue end
 				local before = last[p]
 				step(p, r.Position, 1, muddy, false)
+				-- na água rasa da lagoa (no cais e no barco não): um passo sim, um não, espirra e deixa um anel que abre
+				local x, z = r.Position.X, r.Position.Z
+				if W.shore(x, z) < 20 and r.AssemblyLinearVelocity.Magnitude > 4 and os.clock() > (waded[p] or 0) then
+					local y = groundY(x, z, r.Position.Y + 1)
+					if y and y < 0.9 and r.Position.Y - y < 4.5 then
+						waded[p] = os.clock() + 0.36
+						splash(x, y, z, p == lp, 0.55)
+						ring(Vector3.new(x, y + 0.12, z), 3.2, 0.7)
+					end
+				end
 				if wet <= 0 or not before then continue end
 				for _, q in puddles do
 					if q.up and q.y and math.abs(r.Position.Y - q.y) < 5 and (r.Position.X - q.x) ^ 2 + (r.Position.Z - q.z) ^ 2 < (q.size * 0.55) ^ 2 and r.AssemblyLinearVelocity.Magnitude > 4 then
-						Fx.burst(Vector3.new(r.Position.X, q.y + 0.6, r.Position.Z), rgb(170, 208, 240), if Sense.less() then 3 else 6, 6, { life = 0.45 })
-						if p == lp then Sfx.play("step", 0.15, 0.7, 0.7) end
+						splash(x, q.y, z, p == lp, 0.7)
 					end
 				end
 			end

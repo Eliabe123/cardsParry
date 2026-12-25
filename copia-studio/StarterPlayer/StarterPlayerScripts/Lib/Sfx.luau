@@ -1,29 +1,30 @@
 --!strict
--- Sons que já vêm com o Roblox, tocados pela Audio API (AudioPlayer -> AudioDeviceOutput). Sem áudio, o jogo segue.
+-- Sons que já vêm com o Roblox, tocados pela Audio API (AudioPlayer -> Mixer). Sem áudio, o jogo segue.
 local SoundService = game:GetService("SoundService")
+local Mixer = require(script.Parent.Mixer)
 local Sfx = {}
-local out: AudioDeviceOutput? = nil
 Sfx.volume = 0.8 -- efeitos (opção do jogador)
 Sfx.music = 0.7 -- música (opção do jogador), lida por Controllers/Music
 Sfx.muted = false
-local lib: { [string]: { id: string, pitch: number, vol: number, exact: boolean? } } = { -- exact = aviso de golpe: o tom quase não varia
+-- exact = aviso de golpe: o tom quase não varia, e a música abaixa enquanto ele soa. pan = lado da cena (inimigo à direita, Treinador à esquerda)
+local lib: { [string]: { id: string, pitch: number, vol: number, exact: boolean?, pan: number?, bus: string?, long: number? } } = {
 	parry = { id = "rbxasset://sounds/swordlunge.wav", pitch = 1.5, vol = 1.0 },
 	swordlunge_parry = { id = "rbxasset://sounds/swordlunge.wav", pitch = 1.5, vol = 1.0 },
 	perfect = { id = "rbxasset://sounds/electronicpingshort.wav", pitch = 1.8, vol = 0.9 },
-	dodge = { id = "rbxasset://sounds/swordslash.wav", pitch = 1.9, vol = 0.7 },
+	dodge = { id = "rbxasset://sounds/swordslash.wav", pitch = 1.9, vol = 0.7, pan = -0.25 },
 	hit = { id = "rbxasset://sounds/impact_water.mp3", pitch = 0.8, vol = 1.0 },
 	-- avisos de golpe: cada tipo tem um som que não se confunde com outro (dá para defender de olhos fechados)
-	cue = { id = "rbxasset://sounds/switch.mp3", pitch = 0.9, vol = 1.1, exact = true },
-	hold = { id = "rbxasset://sounds/unsheath.wav", pitch = 0.95, vol = 0.8, exact = true }, -- a lâmina sai devagar: ele está segurando
-	go = { id = "rbxasset://sounds/metal.mp3", pitch = 1.35, vol = 1.6, exact = true }, -- "já!": o golpe vem, aperte
-	gosp = { id = "rbxasset://sounds/swoosh.wav", pitch = 0.7, vol = 1.5, exact = true }, -- "já!" do golpe especial: saia daí
-	bell1 = { id = "rbxasset://sounds/electronicpingshort.wav", pitch = 0.5, vol = 1.3, exact = true },
-	bell2 = { id = "rbxasset://sounds/electronicpingshort.wav", pitch = 0.53, vol = 1.1, exact = true },
-	fake = { id = "rbxasset://sounds/clickfast.wav", pitch = 0.6, vol = 0.5 },
+	cue = { id = "rbxasset://sounds/switch.mp3", pitch = 0.9, vol = 1.6, exact = true, pan = 0.3 },
+	hold = { id = "rbxasset://sounds/unsheath.wav", pitch = 0.95, vol = 1.7, exact = true, pan = 0.3 }, -- a lâmina sai devagar: ele está segurando
+	go = { id = "rbxasset://sounds/metal.mp3", pitch = 1.35, vol = 1.8, exact = true, pan = 0.3 }, -- "já!": o golpe vem, aperte
+	gosp = { id = "rbxasset://sounds/swoosh.wav", pitch = 0.7, vol = 1.6, exact = true, pan = 0.3 }, -- "já!" do golpe especial: saia daí
+	bell1 = { id = "rbxasset://sounds/electronicpingshort.wav", pitch = 0.5, vol = 1.3, exact = true, pan = 0.3 },
+	bell2 = { id = "rbxasset://sounds/electronicpingshort.wav", pitch = 0.53, vol = 1.1, exact = true, pan = 0.3 },
+	fake = { id = "rbxasset://sounds/clickfast.wav", pitch = 0.6, vol = 0.8, pan = 0.2 },
 	-- vozes curtas, tiradas de um grito só em tons diferentes
-	grunt = { id = "rbxasset://sounds/uuhhh.mp3", pitch = 1.22, vol = 0.32 }, -- o Treinador leva um golpe
+	grunt = { id = "rbxasset://sounds/uuhhh.mp3", pitch = 1.22, vol = 0.32, pan = -0.3 }, -- o Treinador leva um golpe
 	cry = { id = "rbxasset://sounds/uuhhh.mp3", pitch = 2.0, vol = 0.4 }, -- a carta chama (o tom muda com a espécie)
-	growl = { id = "rbxasset://sounds/uuhhh.mp3", pitch = 0.36, vol = 1.0 }, -- o Chefe ruge
+	growl = { id = "rbxasset://sounds/uuhhh.mp3", pitch = 0.36, vol = 1.0, pan = 0.2 }, -- o Chefe ruge
 	rumble = { id = "rbxasset://sounds/HalloweenThunder.wav", pitch = 1.5, vol = 0.7 },
 	click = { id = "rbxasset://sounds/button.wav", pitch = 1.1, vol = 0.5 },
 	hover = { id = "rbxasset://sounds/clickfast.wav", pitch = 1.6, vol = 0.18 },
@@ -37,6 +38,8 @@ local lib: { [string]: { id: string, pitch: number, vol: number, exact: boolean?
 	page = { id = "rbxasset://sounds/snap.mp3", pitch = 1.7, vol = 0.14 },
 	talk = { id = "rbxasset://sounds/clickfast.wav", pitch = 1.0, vol = 0.32 },
 	step = { id = "rbxasset://sounds/action_footsteps_plastic.mp3", pitch = 1.0, vol = 0.2 },
+	thunder = { id = "rbxasset://sounds/HalloweenThunder.wav", pitch = 1.5, vol = 0.8, bus = "Place", long = 14 }, -- o trovão da tempestade rola até o fim
+	anvil = { id = "rbxasset://sounds/metal.mp3", pitch = 0.78, vol = 0.3, bus = "Place" }, -- o martelo da Dona Brasa: mais grave que o "já!" da luta
 }
 -- jit = quanto o tom de cada camada varia (0,12 se não disser)
 Sfx.layers = {
@@ -52,13 +55,6 @@ function Sfx.pickVariant(name: string): (number, number)
 	if i == lastVariant[name] then i = i % #VARIANTS + 1 end
 	lastVariant[name] = i
 	return VARIANTS[i][1], VARIANTS[i][2]
-end
-local function output(): AudioDeviceOutput
-	if out and out.Parent then return out end
-	local o = Instance.new("AudioDeviceOutput")
-	o.Parent = SoundService
-	out = o
-	return o
 end
 function Sfx.play(name: string, pitchJitter: number?, volMul: number?, pitchMul: number?)
 	if Sfx.muted or Sfx.volume <= 0 then return end
@@ -83,10 +79,10 @@ function Sfx.play(name: string, pitchJitter: number?, volMul: number?, pitchMul:
 		p.Parent = SoundService
 		local w = Instance.new("Wire")
 		w.SourceInstance = p
-		w.TargetInstance = output()
+		w.TargetInstance = Mixer.pan(s.bus or (if s.exact then "Warn" else "Sfx"), s.pan or 0)
 		w.Parent = p
 		p.Ended:Once(function() p:Destroy() end)
-		task.delay(4, function() if p.Parent then p:Destroy() end end)
+		task.delay(s.long or 4, function() if p.Parent then p:Destroy() end end)
 		p:Play()
 	end)
 	if not ok then Sfx.muted = true end

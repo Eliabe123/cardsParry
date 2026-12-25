@@ -82,6 +82,74 @@ for _, id in { "forjao", "tocaia", "ventania" } do
 	an:destroy()
 end
 
+-- ===== as 17 comuns: preparo, golpe e "levou o golpe" mudam a forma, não só a inclinação =====
+do
+	local An = d.req(d.top.Lib.SpriteAnimator)
+	local common, least, who = {}, 1, ""
+	for id, def in Art.Species do if def.light then table.insert(common, id) end end
+	table.sort(common)
+	check("17 criaturas comuns com desenho de golpe", #common == 17, #common)
+	-- quanto a linha mais baixa está acima do chão, e de onde até onde vai o apoio (as 3 linhas de baixo), a partir do meio da folha
+	local function foot(g)
+		local n, up, l, r = #g, nil, 99, -99
+		for y = n, 1, -1 do
+			local a = g[y]:find("[^%.]")
+			if a then up = up or n - y l = math.min(l, a - n / 2) r = math.max(r, n + 1 - g[y]:reverse():find("[^%.]") - n / 2) end
+			if up and n - y - up >= 2 then break end
+		end
+		return up, l, r
+	end
+	for _, name in { "attack", "hurt", "cast" } do
+		local a, b = G.poseOf({ kind = "creature", species = "brasinha" }, name), G.poses[name]
+		check(name .. " das comuns: mesma duração", a.fps == b.fps and a.frames == b.frames, a.frames)
+	end
+	local shape = { aim = {}, fire = {} }
+	for _, id in common do
+		local spec = { kind = "creature", species = id }
+		local pal = G.palette(spec)
+		local stand = G.grid(spec, "stand", "open", 1)
+		local up0, l0, r0 = foot(stand)
+		for _, v in { "aim", "fire", "ouch" } do for p = 1, 2 do
+			local tag = ("%s %s %d"):format(id, v, p)
+			local g = G.grid(spec, v, if v == "ouch" then "hurt" else "angry", p)
+			local k = diff(stand, g)
+			if k < least then least, who = k, tag end
+			check(tag .. ": pelo menos 12% dos pontos mudam", k >= 0.12, k)
+			check(tag .. ": nada cortado em cima", g[1]:find("[^%.]") == nil and g[2]:find("[^%.]") == nil)
+			for y, row in g do
+				if row:sub(1, 1) ~= "." or row:sub(-1) ~= "." then check(tag .. ": cortou na beira", false, y) end
+				for ch in row:gmatch("[^%.]") do if not pal[ch] then check(tag .. ": cor que não existe", false, ch) end end
+			end
+			local up, l, r = foot(g)
+			check(tag .. ": o pé fica no chão", math.abs(up - up0) <= 1, up .. " x " .. up0)
+			check(tag .. ": o pé fica no mesmo lugar", l <= r0 and r >= l0, ("%d a %d x %d a %d"):format(l, r, l0, r0))
+			if shape[v] and p == 1 then shape[v][id] = g end
+		end end
+		for _, p in { "windup", "attack", "hurt", "cast" } do local m, w = outside(spec, p) check(id .. " " .. p .. ": cabe na folga do letreiro", m <= 1.2, ("%.2f "):format(m) .. w) end
+		-- a carta e o inimigo guardam os mesmos desenhos de sempre, e nada nasce depois do aquecimento
+		for _, names in { { "idle", "attack" }, { "idle", "windup", "attack", "hurt" } } do
+			local holder = K.inst("Frame") holder.Parent = d.pg
+			local an = An.new(holder, spec, #names == 4)
+			K.frames(30) an:warm(names, true) wait(3)
+			local function count() local n = 0 for _ in an.cache do n += 1 end return n end
+			local before = count()
+			check(id .. ": até " .. (if #names == 4 then 12 else 8) .. " desenhos guardados", before <= (if #names == 4 then 12 else 8), before)
+			for _, p in names do if p ~= "idle" then an:play(p) for i = 1, 40 do an:update(1 / 30) if i == 4 then an:flash(0.1) end end end end
+			an:play("cast") for _ = 1, 40 do an:update(1 / 30) end
+			check(id .. ": nenhum desenho nasce na hora do golpe", count() == before, before .. " -> " .. count())
+			an:play("attack") for _ = 1, 8 do an:update(0.14 / 8) end
+			check(id .. ": no impacto o corpo está batendo", G.poseOf(spec, "attack").keys[an.frame].v == "fire", an.frame)
+			an:destroy()
+		end
+	end
+	for v, list in shape do for i, a in common do for j = i + 1, #common do
+		local g, h, both, any = list[a], list[common[j]], 0, 0
+		for y = 1, #g do for x = 1, #g do local p, q = g[y]:sub(x, x) ~= ".", h[y]:sub(x, x) ~= "." if p or q then any += 1 if p and q then both += 1 end end end end
+		check(("%s: a sombra de %s e a de %s não se confundem"):format(v, a, common[j]), both / any < 0.86, ("%.2f"):format(both / any))
+	end end end
+	print(("  17 comuns: o desenho que menos muda é %s, com %d%% dos pontos"):format(who, least * 100))
+end
+
 -- ===== as 20 cartas =====
 local kinds = {}
 for id in Art.Species do table.insert(kinds, id) end
@@ -115,6 +183,14 @@ for name, p in G.poses do
 end
 -- caído: deitado de verdade (quase reto) e mais baixo que meio corpo
 do local ks = G.poses.down.keys local l = ks[#ks] check("queda deitada", l.v == "fall" and math.abs(l.r) >= 80, l.r) end
+-- e encostado: nuca, costas e calcanhar na mesma linha, em todos os cabelos, adereços e no Manto de Folhas (deitado, a esquerda do desenho é o chão)
+for hair = 1, 3 do for _, o in { { 1 }, { 1, "hat" }, { 1, "hood" }, { 1, "band" }, { 1, "beard" }, { 1, "apron" }, { 6 } } do
+	local g = G.grid({ kind = "trainer", appearance = { hair = hair, outfit = o[1], prop = o[2] } }, "fall", "blink", 1)
+	local first, touch = 99, 0
+	for _, row in g do local a = row:find("[^%.]") if a then first = math.min(first, a) end end
+	for _, row in g do local a = row:find("[^%.]") if a and a <= first + 1 then touch += 1 end end
+	check(("caído encosta no chão: cabelo %d, %s"):format(hair, o[2] or (if o[1] == 6 then "folhas" else "sem adereço")), touch >= 16, touch)
+end end
 
 -- ===== arenas =====
 K.frames(30)

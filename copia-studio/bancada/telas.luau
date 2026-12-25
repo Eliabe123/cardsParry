@@ -131,7 +131,7 @@ function X.new(o)
 			["Controllers/Consequences"] = { spots = { lagoa = { V3.new(-46, 2.5, 52), 25 }, vento = { V3.new(68, 3.6, 28), 18 }, ruina = { V3.new(-38.5, 4, -118), 21 } } },
 			["Lib/Logo"] = { new = function(g) local f = inst("Frame") f.Parent = g return { frame = f, slam = function() end } end },
 			["Lib/TurnScene"] = { new = function() return { step = function() end, close = function() end } end },
-			["Lib/Pixel"] = { render = function(_, _, p) local f = inst("Frame") f.Parent = p return f end },
+			["Lib/Pixel"] = { render = function(_, _, p) local f = inst("Frame") f.Parent = p return f end, edge = function() return {} end },
 		},
 		onWarn = function(...) table.insert(warns, table.concat({ ... }, " ")) end,
 	})

@@ -11,17 +11,19 @@ local lp = game:GetService("Players").LocalPlayer
 local Lib = script.Parent.Parent.Lib
 local Sfx = require(Lib.Sfx)
 local Songs = require(Lib.Songs)
+local Mixer = require(Lib.Mixer)
 
 local M = {}
 -- hz: nota de verdade de cada gravação, medida com AudioAnalyzer. Sem isto o baixo e a melodia ficavam meio tom um do outro
-local INST: { [string]: { id: string, hz: number, vol: number, wet: boolean, voices: number } } = {
-	bass = { id = "rbxasset://sounds/bass.wav", hz = 66.4, vol = 0.42, wet = false, voices = 4 },
-	bell = { id = "rbxasset://sounds/electronicpingshort.wav", hz = 919, vol = 0.62, wet = true, voices = 8 },
-	pad = { id = "rbxasset://sounds/electronicpingshort.wav", hz = 919, vol = 0.34, wet = true, voices = 9 },
-	wood = { id = "rbxasset://sounds/button.wav", hz = 182, vol = 0.2, wet = true, voices = 6 },
-	kick = { id = "rbxasset://sounds/button.wav", hz = 182, vol = 0.5, wet = false, voices = 3 },
-	snare = { id = "rbxasset://sounds/snap.mp3", hz = 1046, vol = 0.2, wet = false, voices = 3 },
-	hat = { id = "rbxasset://sounds/switch.mp3", hz = 1139, vol = 0.3, wet = false, voices = 4 },
+-- pan: lugar de cada voz, da esquerda (-1) à direita (1). As três notas do acorde se abrem; baixo e bumbo ficam no meio
+local INST: { [string]: { id: string, hz: number, vol: number, wet: boolean, voices: number, pan: { number }, echo: boolean? } } = {
+	bass = { id = "rbxasset://sounds/bass.wav", hz = 66.4, vol = 0.42, wet = false, voices = 4, pan = { 0 } },
+	bell = { id = "rbxasset://sounds/electronicpingshort.wav", hz = 919, vol = 0.62, wet = true, voices = 8, pan = { -0.12 }, echo = true },
+	pad = { id = "rbxasset://sounds/electronicpingshort.wav", hz = 919, vol = 0.34, wet = true, voices = 9, pan = { -0.7, 0, 0.7 } },
+	wood = { id = "rbxasset://sounds/button.wav", hz = 182, vol = 0.2, wet = true, voices = 6, pan = { -0.45, 0.45 } },
+	kick = { id = "rbxasset://sounds/button.wav", hz = 182, vol = 0.5, wet = false, voices = 3, pan = { 0 } },
+	snare = { id = "rbxasset://sounds/snap.mp3", hz = 1046, vol = 0.2, wet = false, voices = 3, pan = { 0.15 } },
+	hat = { id = "rbxasset://sounds/switch.mp3", hz = 1139, vol = 0.3, wet = false, voices = 4, pan = { 0.4 } },
 }
 -- tema de cada lugar; onde não há lugar nenhum (estrada) continua o tema do último
 local PLACES: { [string]: string } = { village = "village", pond = "pond", ruins_fire = "ruins", hill = "hill", forest = "forest", meadow = "world", lair = "lair" }
@@ -40,11 +42,11 @@ local lap = 0 -- voltas desde que a fase do Chefe começou: par = a parte da fas
 local TURN = 32 -- virada: 4 compassos
 local turn = 0 -- colcheias que faltam da virada
 local running = false
-local bus: { fader: AudioFader, filter: AudioFilter, wet: AudioFader, dry: AudioFader }? = nil
+local bus: { fader: AudioFader, filter: AudioFilter, send: AudioFader, echo: AudioEcho }? = nil
 local pool: { [string]: { list: { AudioPlayer }, i: number } } = {}
 local rng = Random.new()
 
-local function wire(a: Instance, b: Instance) local w = Instance.new("Wire") w.SourceInstance = a w.TargetInstance = b w.Parent = a end
+local wire = Mixer.wire
 local function build()
 	local root = Instance.new("Folder") root.Name = "Music" root.Parent = SoundService
 	local function add(class: string, name: string): any local i = Instance.new(class) i.Name = name i.Parent = root return i end
@@ -52,15 +54,18 @@ local function build()
 	local reverb = add("AudioReverb", "Room") reverb.DecayTime = 2.2 reverb.WetLevel = -9 reverb.HighCutFrequency = 6000
 	local filter = add("AudioFilter", "Muffle") filter.FilterType = Enum.AudioFilterType.Lowpass12dB filter.Frequency = 20000
 	local fader = add("AudioFader", "Volume")
-	local limit = add("AudioLimiter", "Limit") limit.MaxLevel = -3
-	local out = add("AudioDeviceOutput", "MusicOut")
-	wire(wet, reverb) wire(reverb, filter) wire(dry, filter) wire(filter, fader) wire(fader, limit) wire(limit, out)
-	bus = { fader = fader, filter = filter, wet = wet, dry = dry }
+	-- o eco responde à melodia do outro lado, no compasso da música, e enche o vazio entre as notas
+	local send, echo = add("AudioFader", "Send"), add("AudioEcho", "Echo")
+	send.Volume = 0 echo.DryLevel = -80 echo.WetLevel = 0 echo.Feedback = 0.34 echo.DelayTime = 0.9
+	wire(send, echo) wire(echo, Mixer.pan("eco", 0.55, wet))
+	wire(wet, reverb) wire(reverb, filter) wire(dry, filter) wire(filter, fader) wire(fader, Mixer.bus("Music"))
+	bus = { fader = fader, filter = filter, send = send, echo = echo }
 	for name, d in INST do
 		local list = {}
-		for _ = 1, d.voices do
+		for i = 1, d.voices do
 			local p = Instance.new("AudioPlayer") p.Name = name p.Asset = d.id p.Parent = root
-			wire(p, if d.wet then wet else dry)
+			wire(p, Mixer.pan(if d.wet then "sala" else "seco", d.pan[(i - 1) % #d.pan + 1], if d.wet then wet else dry))
+			if d.echo then wire(p, send) end
 			table.insert(list, p)
 		end
 		pool[name] = { list = list, i = 0 }
@@ -185,6 +190,9 @@ function M.start()
 		b.fader.Volume += (vol - b.fader.Volume) * k
 		local cut = if low and mood ~= "victory" and mood ~= "defeat" then 1400 else 20000
 		b.filter.Frequency += (cut - b.filter.Frequency) * k
+		-- eco: largo no mundo calmo, curto na luta, nenhum na hora de se defender
+		local reply = if mood == "world" then 0.34 elseif defending or low then 0 else 0.16
+		b.send.Volume += (reply - b.send.Volume) * k
 		local t = os.clock()
 		if t < due then return end
 		if mood == "world" then
@@ -207,6 +215,7 @@ function M.start()
 			if mood == "world" and here ~= "camp" then rest = t + rng:NextNumber(30, 55) * (if isNight() then 1.3 else 1) return end
 			song = songNow() -- no Chefe, a volta seguinte pode ser outra parte
 		end
+		if at == 0 then b.echo.DelayTime = step * 3 end
 		if vol > 0 then play(song, at) end
 		at += 1
 		turn = math.max(0, turn - 1)

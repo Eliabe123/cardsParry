@@ -158,9 +158,9 @@ function M.start()
 				local top = if wide then math.min(o.Y + z.Y / 2 - h / 2, bottom - h) else e.tlY or 6
 				box.Size = UDim2.fromOffset(w, h)
 				txt.TextSize = if wide then 15 else 14
-				-- botão da fileira de baixo: a seta taparia o botão de cima, então quem aponta é uma moldura dourada
+				-- botão da fileira de baixo: a seta taparia o botão de cima, então quem aponta é uma moldura dourada. O Selo ganha as duas
 				local low = p.mode == "player" and p.menu == "main" and (target == e.b_cards or target == e.b_attack)
-				if low then
+				if low or target == e.b_seal then
 					ring.Position, ring.Size = UDim2.fromOffset(o.X, o.Y), UDim2.fromOffset(z.X, z.Y)
 					rs.Color, rs.Transparency = T.accent, 0.2 + swing / 20
 					ring.Visible = true

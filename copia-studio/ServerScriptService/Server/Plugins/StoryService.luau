@@ -66,6 +66,8 @@ local function bonusText(pl: Player, slot: any, b: Dice.Bonus): string
 	local attr = b.attr and (Talents.Attributes :: any)[b.attr]
 	if b.talents > 0 and attr then table.insert(parts, ("+%d %s"):format(b.talents, L(attr, pl))) end
 	if #parts > 0 then return L({ pt = "Seu bônus: ", en = "Your bonus: " }, pl) .. table.concat(parts, "  ") end
+	-- quem ainda não tem Talento nenhum não sabe o que é isso: a linha só aparece quando serve
+	if attr and #slot.trainer.talents == 0 then return "" end
 	return if attr then L({ pt = "Talentos de " .. attr.pt .. " ajudam aqui", en = attr.en .. " Talents help here" }, pl) else L({ pt = "Sem bônus aqui", en = "No bonus here" }, pl)
 end
 -- em grupo, quem tem o maior bônus fala por todos
@@ -87,7 +89,7 @@ local function endingLabel(pl: Player, team: { Player }, cid: string, k: string)
 	local why = bonusText(pl, slot, b)
 	if #team > 1 and b.total > 0 then why = ("+%d  ·  "):format(b.total) .. L({ pt = who.DisplayName .. " fala pelo grupo", en = who.DisplayName .. " speaks for the party" }, pl) end
 	if not Flags.isOn("D20") then return head .. "\n" .. cost .. "\n" .. L({ pt = "Sem dado hoje: vale o que você sabe", en = "No die today: what you know counts" }, pl) end
-	return ("%s  ·  d20: %s\n%s\n%s"):format(head, L({ pt = ("%d ou mais"):format(Dice.need(e.d20, b.total)), en = ("%d or more"):format(Dice.need(e.d20, b.total)) }, pl), cost, why)
+	return (("%s  ·  d20: %s\n%s\n%s"):format(head, L({ pt = ("%d ou mais"):format(Dice.need(e.d20, b.total)), en = ("%d or more"):format(Dice.need(e.d20, b.total)) }, pl), cost, why):gsub("\n$", ""))
 end
 
 -- quem vota: gente do grupo, perto do morador, livre, com o mesmo contrato pronto. Quem já fez ajuda, mas não vota.
@@ -153,7 +155,7 @@ local function view(pl: Player, npc: string, arrived: boolean?)
 		if st.state == "none" then
 			if slot.trainer.level >= ct.level then
 				title = L(ct.title, pl)
-				text = L(ct.intro, pl)
+				say(ct.intro)
 				-- em cima, o que a pessoa responde; embaixo, o que o botão faz
 				local accept = L({ pt = "Aceitar contrato", en = "Accept contract" }, pl)
 				table.insert(opts, { id = "accept", label = if ct.yes then L(ct.yes, pl) .. "\n" .. accept else accept })
@@ -166,7 +168,7 @@ local function view(pl: Player, npc: string, arrived: boolean?)
 			local n0 = 0 for _ in st.clues do n0 += 1 end
 			title = L(ct.title, pl)
 			note = ("%s %d/%d"):format(L({ pt = "Pistas", en = "Clues" }, pl), n0, #ct.clues)
-			text = L(ct.search, pl)
+			say(ct.search)
 		elseif st.state == "ready" then
 			deciding = true
 			title = L(ct.title, pl)
@@ -182,7 +184,7 @@ local function view(pl: Player, npc: string, arrived: boolean?)
 		elseif st.state == "hunt" then
 			ensureHunt(pl, cid)
 			title = L(ct.title, pl)
-			text = L(ct.hunt, pl)
+			say(ct.hunt)
 		else
 			-- tudo resolvido: cada final tem a sua fala; a do narrador aparece na hora em que o contrato acaba
 			local e = ct.endings[st.ending or ""]

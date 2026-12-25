@@ -161,6 +161,7 @@ function W.start()
 		if not cam then return end
 		local now = os.clock()
 		local film = lp:GetAttribute("Cinema") ~= nil
+		local naming = lp:GetAttribute("Naming") ~= nil -- o nome do lugar está na tela
 		local me = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 		local here = if me then me.Position else nil
 		local ease = 1 - math.exp(-12 * dt)
@@ -193,7 +194,7 @@ function W.start()
 			elseif v.an.pose == "walk" then v.an:play("idle") end
 			local dist = if here then (here - nxt).Magnitude else math.huge
 			-- nome só de perto: de longe vira poluição
-			local named = not film and not v.leaving and dist < NEAR_NAME
+			local named = not film and not naming and not v.leaving and dist < NEAR_NAME
 			if v.label.Visible ~= named then v.label.Visible = named end
 			if named then
 				local color = if v.alert then ALERT elseif v.elite == nil and not v.boss and fresh(v.species) then UI.T.accent else v.tint

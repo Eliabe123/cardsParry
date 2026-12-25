@@ -84,7 +84,8 @@ end
 -- ===== chao molhado e "Menos efeitos" =====
 do
 	local CS
-	X.K.onNew(function(o) rawset(o, "HasTag", function(_, t) for _, i in CS and CS:GetTagged(t) or {} do if i == o then return true end end return false end) end)
+	local effects = {}
+	X.K.onNew(function(o) if o.ClassName == "ColorCorrectionEffect" then table.insert(effects, o) end rawset(o, "HasTag", function(_, t) for _, i in CS and CS:GetTagged(t) or {} do if i == o then return true end end return false end) end)
 	local d = X.new({ noIntro = true, players = { { level = 3, deck = { "brasinha" }, past = "cacador" } } })
 	CS = d.CS
 	function CS.HasTag(_, i, t) for _, x in CS:GetTagged(t) do if x == i then return true end end return false end
@@ -141,7 +142,61 @@ do
 	check("e somem em 20 segundos", count("Footprint") == 0, count("Footprint"))
 	for i = 0, 8 do d.go(me, V3.new(72 + i * 2, 3, 21)) run(0.4) end
 	check("na trilha seca nao fica pegada", count("Footprint") == 0, count("Footprint"))
+	-- o ar de cada regiao, e nada disso na luta
+	local function calmly() d.cam.CameraType = require("@lune/roblox").Enum.CameraType.Custom d.lp:SetAttribute("InBattle", nil) d.lp:SetAttribute("Arena", nil) d.lp:SetAttribute("Telling", nil) end
+	local function airAt(x, z, clock) d.RS:SetAttribute("Clock", clock) d.go(me, V3.new(x, 3, z)) for _ = 1, 8 do calmly() run(0.1) end local on = {} for _, e in d.ws:FindFirstChild("RegionAir"):GetChildren() do if e.Rate > 0 then table.insert(on, e.Name .. e.Rate) end end return table.concat(on, " ") end
+	local a = { airAt(30, 104, 22), airAt(30, 104, 12), airAt(-28, -110, 12), airAt(335, 115, 12), airAt(-200, -242, 12), airAt(0, 20, 22) }
+	check("ar da regiao: vaga-lume so de noite, fagulha, po, neve, e a vila sem nada", table.concat(a, "|") == "VagaLume6||Fagulha6|Po9|Neve20|", table.concat(a, "|"))
+	-- tempestade: um clarao e, de 1 a 3 s depois, o trovao; nunca em luta; "Menos clarao" deixa so o som
+	local Sfx = d.req(d.top.Lib.Sfx)
+	local tw, bangs, flashes = Sfx.play, {}, {}
+	Sfx.play = function(name, ...) if name == "thunder" then table.insert(bangs, W.clock) end return tw(name, ...) end
+	local sky for _, o in effects do if o.Name == "Clarao" then sky = o end end
+	local lit = false
+	local function storm(secs, fight) table.clear(bangs) table.clear(flashes) for _ = 1, secs * 20 do if fight then d.lp:SetAttribute("InBattle", "x") else calmly() end run(0.05) local on = (sky.Brightness or 0) > 0.01 if on and not lit then table.insert(flashes, W.clock) end lit = on end end
+	d.RS:SetAttribute("Weather", "Storm")
+	storm(70)
+	local fair, gaps = #flashes >= 4 and #flashes <= 9, {}
+	for i, f in flashes do local b = bangs[i] if b then local g = b - f table.insert(gaps, ("%.1f"):format(g)) fair = fair and g > 0.8 and g < 3.2 end if i > 1 then fair = fair and f - flashes[i - 1] > 7 end end
+	check("raio e trovao na tempestade, com espera que muda", fair and #bangs >= #flashes - 1, #flashes .. " raios, esperas: " .. table.concat(gaps, " "))
+	storm(4, true) storm(40, true)
+	check("em luta nao ha raio nem trovao", #flashes == 0 and #bangs == 0, #flashes .. ", " .. #bangs)
+	pushSettings("reducedFlash", true) storm(40)
+	check("menos clarao: so o trovao", #flashes == 0 and #bangs >= 2, #flashes .. ", " .. #bangs)
+	pushSettings("reducedFlash", false) d.RS:SetAttribute("Weather", "Clear") Sfx.play = tw run(2)
+	-- cada hora tem luz propria, e a tarde tem dois tempos (ouro as 16h, brasa as 17h30)
+	local lights, seen, same = sky.Parent, {}, 0
+	for _, h in { 6, 12, 16.2, 17.6, 21 } do
+		d.RS:SetAttribute("Clock", h) for _ = 1, 20 do calmly() run(0.5) end
+		local o, t = lights.OutdoorAmbient, lights.ColorShift_Top
+		for _, q in seen do if math.abs(q[1].R - o.R) + math.abs(q[1].G - o.G) + math.abs(q[1].B - o.B) < 0.12 then same += 1 end end
+		table.insert(seen, { o, t })
+	end
+	check("manha, dia, ouro, brasa e noite: cinco luzes diferentes", same == 0 and seen[3][2] ~= nil and seen[3][2].R > 0.15, same)
+	-- lagoa: quem anda na agua rasa espirra; no cais, nao
+	local Fx = d.req(d.top.Lib.PixelFx)
+	local drops, burst = 0, Fx.burst
+	Fx.burst = function(...) drops += 1 return burst(...) end
+	local function stroll(x, z) drops = 0 for i = 0, 5 do d.lp:SetAttribute("InBattle", nil) d.lp:SetAttribute("Arena", nil) d.go(me, V3.new(x, 3, z + i)) d.root(me).AssemblyLinearVelocity = V3.new(8, 0, 0) run(0.4) end return drops end
+	local inWater, beach = stroll(-54, 52), stroll(-14, 52)
+	rawset(d.ws, "Raycast", function(_, from) return { Position = V3.new(from.X, 1.75, from.Z) } end)
+	local dock = stroll(-42, 38)
+	check("na lagoa respinga; na praia e no cais, nao", inWater >= 4 and beach == 0 and dock == 0, ("%d, %d, %d"):format(inWater, beach, dock))
+	Fx.burst = burst
 	check("sem erros nas telas do mapa", #X.K.errors == 0, X.K.errors[1] and X.K.errors[1].err)
+end
+-- ===== pegadas na neve da subida do pico =====
+do
+	local d = X.new({ noIntro = true, players = { { level = 3, deck = { "brasinha" }, past = "cacador" } } })
+	local me = d.all[1]
+	run(2) still(d)
+	rawset(d.ws, "Raycast", function(_, from) return { Position = V3.new(from.X, 0.5, from.Z) } end)
+	X.K.spawn(d.req(d.top.Controllers.WetGround).start)
+	d.cam.CFrame = require("@lune/roblox").CFrame.new(-190, 20, -210)
+	for i = 0, 8 do d.go(me, V3.new(-180 - i * 2, 3, -236)) run(0.4) end
+	local n = 0
+	for _, p in d.ws:FindFirstChild("WetGround"):GetChildren() do if p.Name == "Footprint" and p.Transparency < 0.9 then n += 1 end end
+	check("na neve da subida fica pegada, mesmo sem chuva", n >= 6, n)
 end
 -- ===== fogueira viva, titulo e gesto =====
 do

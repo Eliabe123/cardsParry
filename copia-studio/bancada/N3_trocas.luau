@@ -111,6 +111,7 @@ local function check(d, name, guis, act, o)
 	print(("%s %-34s %s s  som %-7s comeca em %.3f s%s"):format(if #why == 0 then "   ok " else "FALHOU", name, if m.secs then ("%.2f"):format(m.secs) else "-", tostring(m.sound), m.wait or -1, if #why > 0 then "\n         " .. table.concat(why, "\n         ") else ""))
 end
 
+local function is(name, ok, info) if ok then good += 1 else bad += 1 end print((if ok then "   ok  " else "FALHOU ") .. name .. (if ok or info == nil then "" else "  |  " .. tostring(info))) end
 local function save(s) s.gold = 640 for _, id in { "brasinha", "bolha" } do s.album.seen[id] = true s.album.captured[id] = 2 end end
 local function device(o)
 	o.fps = 60
@@ -154,6 +155,43 @@ test("primeira vez", function()
 	A.wait(1)
 	-- o cartão escolhido acende por um instante antes de sair
 	check(d, "passado -> mapa", G, function() A.tap(d, "^Ferreiro") end)
+end)
+-- no mapa, com a abertura carregada e sem passado escolhido
+local function village()
+	local d = device({ intro = true, players = { VET }, t = 5 })
+	A.tap(d, "^JOGAR") A.wait(1) A.tap(d, "^Continuar") A.wait(4)
+	d.me.slot.trainer.past = "" d.G.Data.push(d.me) A.wait(1)
+	return d
+end
+test("aula acabou", function()
+	-- telas2-2: entre o resultado da aula e "Quem é você?" o mapa não acende nada
+	for _, pulled in { false, true } do
+		local d = village()
+		local G = { "Intro", "WorldHud", "Hub" }
+		d.lp:SetAttribute("InBattle", "aula") d.lp:SetAttribute("Arena", true) A.wait(1)
+		d.me.hear("TutorialDone", {}) A.wait(1)
+		local set, lit = { WorldHud = true, Hub = true }, 0
+		check(d, "resultado da aula -> criacao" .. (if pulled then " (2a vez)" else ""), G, function() d.lp:SetAttribute("InBattle", nil) d.lp:SetAttribute("Arena", nil) end, { secs = 0.8 })
+		for _ = 1, 60 do for _, e in look(d, set) do if e.a > 0.05 and e.on > 0.05 then lit += 1 end end A.wait(FRAME) end
+		is("o mapa espera apagado", lit == 0, lit)
+		is("Dialog e da criacao", d.lp:GetAttribute("Dialog") == "past", d.lp:GetAttribute("Dialog"))
+		if pulled then
+			-- puxada para uma luta com a página aberta, e uma tela da história que abriu e fechou por cima
+			d.lp:SetAttribute("InBattle", "x") A.wait(0.5) d.lp:SetAttribute("Dialog", nil) A.wait(0.2) d.lp:SetAttribute("InBattle", nil) A.wait(0.5)
+			is("depois da luta a pagina ainda segura o mapa", d.lp:GetAttribute("Dialog") == "past")
+		end
+		A.tap(d, "^Pronto") A.wait(1.2) A.tap(d, "^Ferreiro") A.wait(1)
+		is("escolheu: Dialog solto", d.lp:GetAttribute("Dialog") == nil, d.lp:GetAttribute("Dialog"))
+	end
+	-- o passado chegou por outro caminho no meio da espera: solta e não abre página nenhuma
+	local d = village()
+	d.me.hear("TutorialDone", {}) A.wait(0.1)
+	is("a espera ja segura", d.lp:GetAttribute("Dialog") == "past", d.lp:GetAttribute("Dialog"))
+	d.me.slot.trainer.past = "cacador" d.G.Data.push(d.me) A.wait(1)
+	is("passado ja escolhido: Dialog solto", d.lp:GetAttribute("Dialog") == nil and not d.findBtn("^Pronto"), d.lp:GetAttribute("Dialog"))
+	-- refazer a aula de quem já tem passado não encosta em nada
+	d.me.hear("TutorialDone", {}) A.wait(0.05)
+	is("aula refeita: nada preso", d.lp:GetAttribute("Dialog") == nil)
 end)
 test("aventuras -> aula", function()
 	local d = device({ intro = true, players = { VET }, t = 5, s = function(_, pl) pl.account.slots.slot2 = nil end })
@@ -215,6 +253,48 @@ test("votacao", function()
 	check(d, "votacao abre", { "StoryTop" }, function() d.me.hear("StoryVoteState", vote(4)) end)
 	A.wait(0.5)
 	check(d, "votacao fecha", { "StoryTop" }, function() d.me.hear("StoryVoteState", vote(0)) end)
+end)
+-- telas2-6: a escolha que mais se repete vira a página, e o dado e a carta de presente não nascem com a palavra parada
+test("talento", function()
+	local d = device({ players = { VET } })
+	d.mod.HubController.openTab("trainer") A.wait(1)
+	local function deal(list, got) return function() d.me.slot.trainer.talentRolls = list if got then table.insert(d.me.slot.trainer.talents, got) end d.G.Data.push(d.me) d.G.Data.push(d.me) end end
+	d.G.handlers.OfferTalents = deal({ "gatilho", "calma", "detonar" })
+	d.G.handlers.ChooseTalent = deal({}, "gatilho")
+	local function pages() local n = 0 for _, x in d.log do if x.kind == "sfx" and x[1] == "page" then n += 1 end end return n end
+	local was = pages()
+	check(d, "Talento novo: Ver -> tres opcoes", { "Hub" }, function() A.tap(d, "^Ver$") end)
+	A.wait(1)
+	check(d, "Aprender -> lista", { "Hub" }, function() A.tap(d, "^Aprender") end)
+	d.G.Data.push(d.me) A.wait(1)
+	is("a pagina vira uma vez so em cada troca", pages() - was == 2, pages() - was)
+end)
+test("dado", function()
+	local d = device({ players = { VET } })
+	-- o número do dado rola por 1,5 s de propósito: aqui se mede só a legenda
+	d.me.hear("D20Roll", { roll = 15, need = 12, ok = true })
+	local first, last, t0, t1 = nil, nil, nil, nil
+	for _ = 1, 60 do
+		A.wait(FRAME)
+		for _, e in look(d, { StoryTop = true }) do if #e.text > 3 and e.text:find("12") then
+			if not first then first, t0 = e, A.W.clock end
+			if not last or math.abs(e.y - last.y) > 0.1 or math.abs(e.a - last.a) > 0.01 then t1 = A.W.clock end
+			last = e
+		end end
+	end
+	is("a legenda do dado nasce apagada e sobe", first and first.a < 0.4 and first.y - last.y > 8 and last.a > 0.95, first and first.a)
+	is("em 0,15 a 0,35 s", first and t1 - t0 + FRAME >= MIN and t1 - t0 <= MAX, first and t1 - t0)
+	A.wait(4)
+end)
+test("presente", function()
+	local d = device({ players = { VET } })
+	check(d, "carta de presente: o titulo sobe", { "Story" }, function() d.me.hear("CardGift", { species = "chispa", sync = 82, from = "O Eco da Lagoa" }) end, { secs = 0.4 })
+	while not d.findBtn("^Continuar") do A.wait(FRAME / 2) end
+	local go = d.findBtn("^Continuar")
+	is("Continuar vem de fora da tela", (Tela.layout(d) or true) and Tela.rect[go].y > 330, Tela.rect[go] and Tela.rect[go].y)
+	A.wait(0.6)
+	is("Continuar e o botao principal", go:GetAttribute("Gold") == true and go:GetAttribute("PadFirst") == true)
+	check(d, "carta de presente sai", { "Story" }, function() A.tap(d, "^Continuar") end)
 end)
 
 for _, t in T do

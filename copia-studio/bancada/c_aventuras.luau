@@ -82,7 +82,7 @@ test("bolsa: descansar guarda; desistir da revanche perde", function()
 	eq(slot.materials.Water, 4, "guardado") eq(next(slot.pouch), nil, "bolsa vazia")
 	s.D.addMaterial(pl, "Water", 2) slot.pouchRisk = true
 	T.clear(pl) s.fire(pl, "CampRest", true) M.runFor(0.5)
-	eq(T.keys(s, pl, "TrainerNotice"), "rested pouchlost", "avisos") eq(slot.materials.Water, 4, "nao entrou") eq(slot.pouchRisk, false, "risco acabou")
+	eq(T.keys(s, pl, "TrainerNotice"), "rested pouchlost", "avisos") eq(slot.materials.Water, 5, "metade entrou, metade ficou") eq(slot.pouchRisk, false, "risco acabou")
 	-- longe da fogueira nao guarda
 	s.D.addMaterial(pl, "Water", 3) s.go(pl, V3.new(120, 3, 0)) M.runFor(1)
 	eq(T.ask(s, pl, "CampRest", true, "TrainerNotice").key, "far", "longe") eq(slot.pouch.Water, 3, "continua na bolsa")

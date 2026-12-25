@@ -132,8 +132,8 @@ local function gate(root: Instance, pos: Vector3, to: Vector3, text: string)
 	box(m, B * CFrame.new(0, 12.3, 0), 12.4, 0.7, 1.5, rgb(200, 108, 86))
 	local s = box(m, B * CFrame.new(0, 9.1, 0), 9, 1.7, 0.5, C.woodLight)
 	for _, f in { Enum.NormalId.Front, Enum.NormalId.Back } do
-		local g = Instance.new("SurfaceGui") g.Face = f g.PixelsPerStud = 32 g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud g.MaxDistance = 140 g.LightInfluence = 0.8 g.Parent = s
-		local l = Instance.new("TextLabel") l.BackgroundTransparency = 1 l.Size = UDim2.fromScale(0.94, 0.76) l.Position = UDim2.fromScale(0.03, 0.12) l.Text = text l.TextScaled = true l.Font = Enum.Font.GothamBold l.TextColor3 = rgb(58, 36, 34) l.Parent = g
+		local g = Instance.new("SurfaceGui") g.Face = f g.PixelsPerStud = 32 g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud g.MaxDistance = 140 g.LightInfluence = 0.25 g.Parent = s
+		local l = Instance.new("TextLabel") l.BackgroundTransparency = 1 l.Size = UDim2.fromScale(0.94, 0.76) l.Position = UDim2.fromScale(0.03, 0.12) l.Text = text l.TextScaled = true l.Font = Enum.Font.GothamBold l.TextColor3 = K.SIGN_INK l.TextStrokeColor3 = rgb(58, 36, 34) l.TextStrokeTransparency = 0.1 l.Parent = g
 		game:GetService("CollectionService"):AddTag(l, "SignText")
 	end
 end
@@ -202,7 +202,7 @@ end
 
 function V.pond(root: Instance)
 	local c = W.Pond.center
-	local function dist(x: number, z: number): number return math.sqrt((x - c.X) ^ 2 + (z - c.Z) ^ 2) + math.noise(x * 0.09, z * 0.09, 21) * 7 end
+	local dist = W.shore
 	K.paint(root, c.X - 30, c.Z - 30, c.X + 30, c.Z + 30, 2, 0.5, function(x, z)
 		local d = dist(x, z)
 		if d > 21 then return nil end

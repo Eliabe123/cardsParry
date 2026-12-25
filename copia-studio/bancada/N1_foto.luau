@@ -1,6 +1,6 @@
 --!nocheck
 -- Obra N1: a luta inteira na foto, com os bonecos, o aviso de golpe e os números no lugar em que a câmera os vê (D_tela.world).
--- uso: FOTO=N1_foto bash A_foto.sh <pasta> [cena] [w] [h]; EN=1 em inglês, TS=1.3 letra maior, PAD=1 com controle
+-- uso: FOTO=N1_foto bash A_foto.sh <pasta> [cena] [w] [h]; EN=1 em inglês, TS=1.3 letra maior, PAD=1 com controle, CALM=1 com "Menos clarão"
 local process = require("@lune/process")
 local A = require("./D_apoio")
 for _, x in { "Lib/PixelFx" } do table.insert(A.Real, x) end
@@ -58,6 +58,7 @@ local function novo(o)
 	for _, p in d.all do
 		p.slot.tutorialDone = true p.slot.firstCaptureDone = true
 		if process.env.EN == "1" then p.account.settings.language = "en" end
+		if process.env.CALM then p.account.settings.reducedFlash = true end
 		if process.env.TS then p.account.settings.textScale = tonumber(process.env.TS) end
 		d.G.Data.push(p)
 	end
@@ -150,6 +151,46 @@ if quer("numeros") then
 	wait(nil, 0.4) foto(d, "numeros_reacao_sobe")
 	b.enemy.hp = 1 d.press("Attack") wait(function() return b.done end, 5) wait(nil, 2.6) foto(d, "numeros_chefe_descansa")
 end
+-- o aviso em cima de uma criatura clara e de uma escura, e o golpe segurado
+for _, q in { { "claro", "bolha", "#cfe4f4,#e9dcc0 45%,#a89a80 60%" }, { "escuro", "cascalho", "#20242e,#3a3a48 45%,#1c1a22 60%" } } do
+	if quer(q[1]) then
+		local d = novo({ level = 8 })
+		local b = luta(d, { kind = "mob", species = q[2], level = 8 })
+		tint = q[3]
+		b.byUser[d.me.UserId].hp = 9999 b.byUser[d.me.UserId].maxHp = 9999
+		local seed d.Net.on("CombatEnemyPatternSeed", function(x) seed = x d.t0 = W.clock end)
+		d.press("Attack") wait(function() return seed ~= nil end, 10)
+		local h = seed.hits
+		ate(d, h[1].CueMs + 150) foto(d, q[1] .. "_aviso")
+		ate(d, h[1].ImpactMs - 250) foto(d, q[1] .. "_engrossa")
+		ate(d, h[1].ImpactMs - 90) foto(d, q[1] .. "_ja")
+		ate(d, h[1].ImpactMs + 30) foto(d, q[1] .. "_golpe")
+		d.G.C.leave(d.me)
+	end
+end
+if quer("silencio") then
+	-- a pausa comprida do Chefe 3: a mensagem velha sai e ele chega um passo mais perto
+	local d = novo({ level = 14 })
+	local b = luta(d, { kind = "boss", bossId = "boss3", level = 9 })
+	b.byUser[d.me.UserId].hp = 9999 b.byUser[d.me.UserId].maxHp = 9999
+	b.enemy.def.combos[1] = { { gap = 900, kind = "Normal" }, { gap = 2000, kind = "Normal" } }
+	b.enemy.def.phases[1].combos = { 1 } b.enemy.def.phases[1].first = nil
+	local seed d.Net.on("CombatEnemyPatternSeed", function(x) seed = x d.t0 = W.clock end)
+	d.press("Attack") wait(function() return seed ~= nil end, 10)
+	ate(d, seed.hits[1].ImpactMs - 60) d.press("Parry")
+	ate(d, seed.hits[1].ImpactMs + 300) foto(d, "silencio_antes")
+	ate(d, seed.hits[1].ImpactMs + 1500) foto(d, "silencio_passo")
+	d.G.C.leave(d.me)
+end
+if quer("qte") then
+	local d = novo({ level = 8 })
+	luta(d, { kind = "mob", species = "pluma", level = 8 })
+	for i, at in { 300, 1000 } do
+		d.me.hear("CombatQTESeed", { battleId = peek(d).battleId, nonce = "x" .. i, targetMs = 1000, windowMs = 220, durationMs = 1600 })
+		wait(nil, at / 1000) foto(d, if i == 1 then "qte_espere" else "qte_agora") wait(nil, 2)
+	end
+	d.G.C.leave(d.me)
+end
 if quer("combo") then
 	-- criatura comum: a mensagem do golpe anterior sai quando o próximo começa
 	local d = novo({ level = 8 }) d.me.slot.stats.streak = 7
@@ -173,8 +214,11 @@ if quer("final") then
 		wait(nil, 4) foto(d, "final_" .. nome) g:Destroy()
 	end
 	painel("vitoria", { win = true, result = "Victory", species = "gotinha", rank = "B", rewards = { eligible = true, xp = 90, gold = 25, seals = 1, rank = "B", level = 7, streak = 4, oilLeft = 2, prize = { gold = 300, seals = 3 }, materials = { element = "Water", n = 2 } } })
-	painel("elite", { win = false, result = "Defeat", why = { { k = "elite", a = "Reflective" } }, rewards = { streakLost = 3, pouchRisk = 14 } })
+	painel("elite", { win = false, result = "Defeat", why = { { k = "elite", a = "Reflective" } }, rewards = { streakLost = 3, pouchRisk = 14, pouch = { Fire = 5, Water = 6, Earth = 3 } } })
+	painel("nivel", { win = true, result = "Victory", species = "gotinha", rank = "A", rewards = { eligible = true, xp = 140, gold = 25, seals = 1, rank = "A", level = 8, levelUps = 1, streak = 4, oilLeft = 2, prize = { gold = 300, seals = 3 }, materials = { element = "Water", n = 2 }, pouchSafe = true } })
+	painel("arma", { win = false, result = "Defeat", why = { { k = "arm", n = 280 } }, rewards = {} })
+	painel("nivel_dele", { win = false, result = "Defeat", bossId = "boss2", retry = true, why = { { k = "level", n = 9, m = 8 } }, rewards = { grit = 2, pouchRisk = 5, pouch = { Wind = 5 } } }, true)
 	painel("sequencia", { win = false, result = "Defeat", why = { { k = "streak", n = 7, m = 84 } }, rewards = { streakLost = 7 } })
-	painel("elemento", { win = false, result = "Defeat", bossId = "boss3", retry = true, why = { { k = "weak", a = "Earth", b = "Wind", s = "brasinha" } }, rewards = { grit = 3, pouchRisk = 27 } }, true)
+	painel("elemento", { win = false, result = "Defeat", bossId = "boss3", retry = true, why = { { k = "weak", a = "Earth", b = "Wind", s = "brasinha" } }, rewards = { grit = 3, pouchRisk = 27, pouch = { Fire = 5, Water = 6, Lightning = 4, Wind = 2, Earth = 10 } } }, true)
 end
 print("fotos: " .. n .. ", erros: " .. bad)

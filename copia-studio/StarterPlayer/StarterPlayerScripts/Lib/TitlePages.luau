@@ -16,7 +16,6 @@ local Net = require(RS.Shared.NetClient)
 local Cards = require(RS.Shared.Configs.Cards)
 local Looks = require(RS.Shared.Configs.Looks)
 local Story = require(RS.Shared.Configs.Story)
-local Talents = require(RS.Shared.Configs.Talents)
 local Text = require(RS.Shared.Configs.Text)
 local Rules = require(RS.Shared.Logic.MenuRules)
 local T, L = UI.T, K.L
@@ -299,8 +298,15 @@ function P.past(gui: Instance, slot: any, done: (string) -> ()): Frame
 		end
 		line(Text.pick(p), 122, 26, { TextSize = 21, Font = T.fontBold, TextColor3 = T.accent })
 		line(Text.pick(p.line), 148, 38, { TextSize = 15 })
-		line(p.who .. L(" confia em você", " trusts you"), 192, 20, { TextSize = 13, Font = T.fontBold, TextColor3 = T.good })
-		line(L("Jeito para ", "A knack for ") .. Text.pick(Talents.Attributes[p.attr]), 212, 20, { TextSize = 13, Font = T.fontBold, TextColor3 = T.good })
+		-- o que muda, em desenho: quem já gosta de você, e o que o 1º Talento melhora. Os nomes a pessoa conhece depois
+		local npc = nil
+		for _, n in Story.Npcs do if n.name == p.who then npc = n end end
+		if npc then
+			K.face(b, npc.app, 48, UDim2.new(0.5, -66, 1, -62), 3)
+			Icons.put(b, "heart", 22, UDim2.new(0.5, -32, 1, -32), 5)
+		end
+		Icons.put(b, K.Attr[p.attr], 40, UDim2.new(0.5, 16, 1, -58), 3)
+		Icons.put(b, "plus", 20, UDim2.new(0.5, 46, 1, -30), 5)
 	end
 	return f
 end

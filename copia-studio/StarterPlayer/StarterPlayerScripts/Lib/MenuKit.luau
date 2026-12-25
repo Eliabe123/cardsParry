@@ -15,6 +15,8 @@ local K = {}
 K.W, K.H = 490, 268 -- área das páginas
 K.Warm = Color3.fromRGB(66, 56, 44) -- fundo do que está valendo
 K.Pick = Color3.fromRGB(104, 78, 30) -- fundo do que está escolhido
+-- o desenho de cada atributo de Talento, igual no Menu e no passado
+K.Attr = { vit = "heart", arm = "crossbow", mae = "overdrive", esp = "cards", ref = "dodge" } :: { [string]: string }
 -- o que o Menu entrega para cada página
 export type Ctx = {
 	body: Frame, slot: any, account: any, settings: any, now: number, page: string?,
@@ -100,7 +102,8 @@ function K.dot(parent: Instance, pos: UDim2?, z: number?): Frame
 end
 
 -- ===== Linha: desenho, título, explicação e um botão à direita =====
--- opts: icon, tone, species, look (Treinador), on, mark, main (o botão principal da tela), off, coin, bw (largura do botão), fresh, tint (cor do título), min (altura)
+-- opts: icon, tone, species, look (Treinador), on, mark, main (o botão principal da tela), off, coin, bw (largura do botão), fresh, tint (cor do título), min (altura),
+-- also = { palavra, função }: um segundo botão, à esquerda do primeiro
 function K.row(parent: Instance, head: string, sub: string?, btn: string?, cb: (() -> ())?, opts: any?): Frame
 	local o = opts or {}
 	local w = widthOf(parent)
@@ -109,7 +112,7 @@ function K.row(parent: Instance, head: string, sub: string?, btn: string?, cb: (
 	local x = 12
 	if o.icon or o.species or o.look then x = if o.icon then 54 else 62 end
 	local bw = if btn then o.bw or 110 else 0
-	local tw = w - x - (if btn then bw + 12 else 10)
+	local tw = w - x - (if btn then bw + 12 else 10) - (if o.also then bw + 6 else 0)
 	local fw = if o.fresh then 52 else 0
 	local h1, hs, h2, ss
 	h1, hs = K.text(r, head, x, 0, tw - fw, 14, { Font = T.fontBold, TextColor3 = o.tint or T.text }, 2)
@@ -134,6 +137,7 @@ function K.row(parent: Instance, head: string, sub: string?, btn: string?, cb: (
 			b:SetAttribute("PadFirst", true)
 			if not o.off then UI.main(b) end
 		end
+		if o.also then UI.button(r, o.also[1], o.also[2], { Name = "Also", Size = UDim2.fromOffset(bw, 44), Position = UDim2.new(1, -bw * 2 - 10, 0.5, -22), TextSize = 13 }) end
 		if o.coin then UI.cap(b, "coin", "mid", 18) end
 		if o.off then UI.off(b, true) end
 		if o.mark and not o.off then UI.gold(b, true) end
@@ -190,17 +194,19 @@ function K.pages(c: Ctx, list: { Page }, x: number?, w: number?): number
 	return 50
 end
 -- escolha entre poucos valores, todos à vista
-function K.choice(parent: Instance, head: string, sub: string, labels: { string }, cur: number, cb: (number) -> (), bw: number?)
+function K.choice(parent: Instance, head: string, sub: string, labels: { string }, cur: number, cb: (number) -> (), bw: number?, icon: string?)
 	local w = widthOf(parent)
 	local r = UI.frame(parent, { BackgroundColor3 = T.panel2, LayoutOrder = K.next() })
 	UI.px(r, T.line)
 	local each = bw or 56
-	local tw = w - #labels * (each + 4) - 22
-	local h1, hs = K.text(r, head, 12, 0, tw, 14, { Font = T.fontBold })
-	local h2, ss = K.text(r, sub, 12, 0, tw, 12, { TextColor3 = T.dim })
+	local x = if icon then 50 else 12
+	local tw = w - #labels * (each + 4) - x - 10
+	local h1, hs = K.text(r, head, x, 0, tw, 14, { Font = T.fontBold })
+	local h2, ss = K.text(r, sub, x, 0, tw, 12, { TextColor3 = T.dim })
+	if icon then Icons.put(r, icon, 30, UDim2.new(0, 11, 0.5, -15), 2) end
 	local h = math.max(54, hs + ss + 14)
 	r.Size = UDim2.fromOffset(w, h)
-	h1.Position, h2.Position = UDim2.fromOffset(12, (h - hs - ss) / 2), UDim2.fromOffset(12, (h - hs - ss) / 2 + hs)
+	h1.Position, h2.Position = UDim2.fromOffset(x, (h - hs - ss) / 2), UDim2.fromOffset(x, (h - hs - ss) / 2 + hs)
 	for i, t in labels do
 		local on = i == cur
 		local b = UI.button(r, t, function() if i ~= cur then cb(i) end end, { Size = UDim2.fromOffset(each, 44), Position = UDim2.new(1, -(#labels - i + 1) * (each + 4) - 2, 0.5, -22), TextSize = 12, BackgroundColor3 = if on then K.Pick else T.bg })
@@ -233,6 +239,13 @@ function K.sprite(parent: Instance, spec: any, size: number, pos: UDim2, live: b
 	local an = Animator.new(h, spec)
 	if live then an:track() end
 	return an
+end
+-- só o rosto, num quadrinho: quem é a pessoa, para quem ainda não sabe o nome
+function K.face(parent: Instance, app: any, size: number, pos: UDim2, z: number?): Frame
+	local h = UI.frame(parent, { Name = "Face", Size = UDim2.fromOffset(size, size), Position = pos, BackgroundColor3 = T.bg, ClipsDescendants = true, ZIndex = z or 3 })
+	local art = math.floor(size * 1.8)
+	Animator.new(UI.frame(h, { Size = UDim2.fromOffset(art, art), Position = UDim2.new(0.5, -art / 2, 0, -math.floor(size * 0.1)), BackgroundTransparency = 1, ZIndex = z or 3 }), { kind = "trainer", appearance = app } :: any)
+	return h
 end
 -- silhueta de quem ainda não foi visto: mais clara que o fundo, para dar vontade de descobrir
 function K.darken(root: Instance)

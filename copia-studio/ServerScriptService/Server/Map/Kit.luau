@@ -107,11 +107,11 @@ function K.deadTree(parent: Instance, pos: Vector3, s: number, color: Color3?)
 	box(parent, cf * CFrame.new(-1.2 * s, 6.6 * s, 0.3 * s) * CFrame.Angles(0.2, 0, 0.8), 0.5 * s, 3 * s, 0.5 * s, shade(col, -0.1))
 	box(parent, cf * CFrame.new(0.4 * s, 8 * s, 0) * CFrame.Angles(0, 0, -0.25), 0.5 * s, 3 * s, 0.5 * s, col)
 end
-function K.rock(parent: Instance, pos: Vector3, s: number, color: Color3?)
+function K.rock(parent: Instance, pos: Vector3, s: number, color: Color3?, top: Color3?)
 	local col = vary(color or C.stone, 0.08)
 	local cf = K.at(pos, rng:NextNumber(0, 360))
 	box(parent, cf * CFrame.new(0, 0.7 * s, 0) * CFrame.Angles(0.1, 0, 0.08), 3 * s, 2 * s, 2.4 * s, col, { solid = true })
-	box(parent, cf * CFrame.new(0.3 * s, 1.7 * s, -0.1 * s) * CFrame.Angles(0.12, 0.3, 0), 1.9 * s, 1.1 * s, 1.6 * s, shade(col, 0.14))
+	box(parent, cf * CFrame.new(0.3 * s, 1.7 * s, -0.1 * s) * CFrame.Angles(0.12, 0.3, 0), 1.9 * s, 1.1 * s, 1.6 * s, top or shade(col, 0.14))
 	box(parent, cf * CFrame.new(1.7 * s, 0.4 * s, 0.7 * s) * CFrame.Angles(0, 0.6, 0.1), 1.4 * s, 1.1 * s, 1.3 * s, shade(col, -0.14))
 end
 function K.bush(parent: Instance, pos: Vector3, s: number, color: Color3, berry: Color3?)
@@ -183,6 +183,7 @@ function K.hay(parent: Instance, pos: Vector3, yaw: number)
 	for _, x in { -1, 1 } do box(parent, cf * CFrame.new(x, 1.3, 0), 0.25, 2.7, 2.7, rgb(190, 146, 70)) end
 	box(parent, cf * CFrame.new(0.4, 2.7, 0.2), 2.8, 0.25, 1.8, rgb(246, 220, 134))
 end
+K.SIGN_INK = rgb(255, 238, 204) -- letra clara com contorno escuro: lê de dia na madeira clara e de noite no escuro
 function K.sign(parent: Instance, pos: Vector3, yaw: number, lines: { string })
 	local m = K.model(parent, "Sign")
 	local cf = K.at(pos, yaw)
@@ -190,8 +191,8 @@ function K.sign(parent: Instance, pos: Vector3, yaw: number, lines: { string })
 	for i, t in lines do
 		local b = box(m, cf * CFrame.new(0, 5 - i * 1.5, 0.35), 6.6, 1.3, 0.35, if i % 2 == 1 then C.woodLight else C.wood)
 		for _, f in { Enum.NormalId.Front, Enum.NormalId.Back } do
-			local g = Instance.new("SurfaceGui") g.Face = f g.PixelsPerStud = 32 g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud g.MaxDistance = 90 g.LightInfluence = 0.8 g.Parent = b
-			local l = Instance.new("TextLabel") l.BackgroundTransparency = 1 l.Size = UDim2.fromScale(0.94, 0.8) l.Position = UDim2.fromScale(0.03, 0.1) l.Text = t l.TextScaled = true l.Font = Enum.Font.GothamBold l.TextColor3 = rgb(58, 36, 34) l.Parent = g
+			local g = Instance.new("SurfaceGui") g.Face = f g.PixelsPerStud = 32 g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud g.MaxDistance = 90 g.LightInfluence = 0.25 g.Parent = b
+			local l = Instance.new("TextLabel") l.BackgroundTransparency = 1 l.Size = UDim2.fromScale(0.94, 0.8) l.Position = UDim2.fromScale(0.03, 0.1) l.Text = t l.TextScaled = true l.Font = Enum.Font.GothamBold l.TextColor3 = K.SIGN_INK l.TextStrokeColor3 = rgb(58, 36, 34) l.TextStrokeTransparency = 0.1 l.Parent = g
 			game:GetService("CollectionService"):AddTag(l, "SignText")
 		end
 	end
