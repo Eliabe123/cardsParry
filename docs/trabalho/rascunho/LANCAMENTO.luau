@@ -53,7 +53,10 @@ TESTES (código de 25/12/2026)
        3ª, 25/12, código da versão 258 (o experiente rodou com o mesmo código, menos o lugar dos números na tela): os 3 robôs venceram os 3 Chefes, 265 lutas, 0 erros
          Iniciante 128 min, 103 lutas, 7 derrotas. Médio 62 min, 83 lutas, 2 derrotas. Experiente 48 min, 79 lutas, 0 derrotas
          Uma parada no meio: às 14h00 o Roblox desligou o servidor de edição em equipe e o Studio fechou o teste. O médio recomeçou do zero
-       4ª, no código assinado: @VOLTA4@
+       4ª, 25/12, código da versão 263: os 3 robôs venceram os 3 Chefes, 257 lutas, 0 erros
+        Iniciante 140 min, 100 lutas, 8 derrotas. Médio 64 min, 83 lutas, 1 derrota. Experiente 52 min, 74 lutas, 0 derrotas
+        NÃO vale como a volta da assinatura: depois dela o dono achou o jogo vazio e sem objetivo, e o jogo vai mudar (docs/trabalho/PLANO-GRACA.md)
+      5ª, no código assinado: @VOLTA5@
      O robô médio escolhe sempre o melhor baralho contra o Chefe; gente de verdade nem sempre. Com baralho comum ele vence o Chefe 3 em 28%, e a meta das Regras é 2 em 5. Olhar isto primeiro com gente de verdade
  14 dias de design ............... começou em 23/12/2026; andamento em docs/trabalho/DESIGN-14-DIAS.md
 
