@@ -56,6 +56,15 @@ function L.new(root)
 	local T = w.req(at("ServerScriptService/Server/Plugins/TrainerService"))
 	T.start() -- registra talentos, relíquias, passivas e refeições de verdade
 	G.Trainer = T
+	-- as Lembranças (G3), quando a cópia medida já as tem
+	pcall(function()
+		G.Keep = w.req(at("ReplicatedStorage/Shared/Configs/Keepsakes"))
+		G.KeepRules = w.req(at("ReplicatedStorage/Shared/Logic/KeepsakeRules"))
+		local KS = w.req(at("ServerScriptService/Server/Plugins/KeepsakeService"))
+		KS.init()
+		w.req(at("ServerScriptService/Server/Core/Registry")).KeepsakeService = KS
+		G.Keeps = KS
+	end)
 	local C = w.req(at("ServerScriptService/Server/Plugins/CombatService"))
 	C.init() C.start()
 	G.C = C

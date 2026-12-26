@@ -95,8 +95,12 @@ A cada 2 a 3 minutos de mapa, um. Junta com as 8 pessoas da estrada, que já exi
 * **Estrela:** cai a uns 70 passos, com um facho de luz por 40 s. Lá dentro, Selo ou material raro.
 
 ## 7. Lembranças (a luta tem escolha)
-A cada 3 vitórias no mapa, escolher 1 de 3. Valem até o próximo Chefe cair. Perdeu uma luta: a última se apaga. Usam os ganchos que já existem (`ModifierRegistry`).
-1. **Faísca na mão:** Parry perfeito causa dano. 2. **Fôlego de gato:** desviar dá 1 AP. 3. **Pressa:** o primeiro golpe da luta sempre é crítico. 4. **Pedra no sapato:** Postura quebrada dura mais um turno. 5. **Sopa da Brasa:** cura 6% ao vencer. 6. **Vidro:** você causa 35% a mais e recebe 20% a mais. 7. **Eco:** a mesma técnica duas vezes seguidas custa 1 a menos. 8. **Troca-troca:** trocar de carta dá 20% de dano no próximo golpe. 9. **Teimosia:** uma vez por luta, fica com 1 de vida. 10. **Vento a favor:** Reações causam 30% a mais. 11. **Caçador de aura:** Elite dá o dobro. 12. **Silêncio:** sem usar técnica no turno, o próximo Parry vale por dois.
+A 1ª vitória no mapa dá uma escolha de 1 entre 3; depois, uma a cada 3 vitórias, até 5 na mão. Os números moram em `Configs/Keepsakes`.
+1. **Estalo de Dedo:** cada Parry solta uma faísca que machuca. 2. **Fôlego de Gato:** cada Esquiva dá 1 AP. 3. **Pressa:** o primeiro golpe da luta vale por dois. 4. **Pedra no Sapato:** Postura quebrada dura um turno a mais. 5. **Barriga Cheia:** toda luta começa com um escudo de 15% da vida. 6. **Copo de Vidro:** causa 35% a mais e leva 20% a mais. 7. **Eco:** repetir a mesma técnica no turno seguinte custa 1 AP a menos. 8. **Troca-Troca:** a carta que entra em campo já chega batendo. 9. **Teimosia:** uma vez por luta, fica de pé com 1 de vida. 10. **Vento a Favor:** Reação causa 30% a mais. 11. **Caçador de Aura:** Elite paga em dobro. 12. **Silêncio:** turno sem técnica, e o próximo Parry vale por dois.
+
+**Quando se perde:** derrota para criatura comum apaga a última. Derrota para Chefe não apaga nada: a pessoa já perdeu a luta, não perde também a vontade de tentar de novo. Venceu o Chefe: todas viram luz, 40 de ouro cada. Quem só ajudou num Chefe que ainda não podia enfrentar fica com as suas. Queda de internet não apaga. Não valem na aula nem na Memória do Dia.
+
+**Medido no simulador** (jogador médio, Chefe 2): sem nenhuma 71%; com 1, 2, 3, 4 e 5 quaisquer: 74, 78, 81, 83 e 84%. No Chefe 3: 32% sem, 49% com cinco. O alvo dos Chefes se acerta na G4.
 
 ## 8. Procurados (lutas que ninguém esquece)
 Quadro do Seu Bento, a partir da 1ª chama. Cada um tem lugar, hora, regra e piada próprios, e prêmio único.
