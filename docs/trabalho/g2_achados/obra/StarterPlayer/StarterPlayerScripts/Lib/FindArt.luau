@@ -194,7 +194,7 @@ function A.scope(pos: Vector3, yaw: number): Piece
 	local k = new("Scope", pos, yaw)
 	for i = 0, 2 do
 		local a = i / 3 * math.pi * 2 + 0.5
-		add(k, math.cos(a) * 0.55, 1.1, math.sin(a) * 0.55, 0.22, 2.4, 0.22, WOOD, { rot = CFrame.Angles(math.sin(a) * 0.42, 0, -math.cos(a) * 0.42) })
+		add(k, math.cos(a) * 0.55, 1.1, math.sin(a) * 0.55, 0.22, 2.4, 0.22, WOOD, { rot = CFrame.Angles(-math.sin(a) * 0.42, 0, math.cos(a) * 0.42) })
 	end
 	add(k, 0, 2.2, 0, 0.6, 0.3, 0.6, IRON)
 	local up = CFrame.Angles(-0.2, 0, 0)

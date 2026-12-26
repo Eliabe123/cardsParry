@@ -170,6 +170,16 @@ local got = R.count(slot)
 check("Menu, Metas: a conta e as regioes", hub and said(F.Menu.title.pt .. "  ·  " .. got .. " de 24", hub) and said("Mata Funda: ", hub) and said("Morro do Vento: ", hub), got)
 check("com o Menu aberto nao ha cartao", card() == nil)
 d.mod.HubController.toggle(false) run(1)
+-- todo cartão cabe na tela pequena com a letra maior
+me.account.settings.textScale = 1.3 push() safe() d.go(me, V3.new(420, 3, 420)) run(2)
+for _, f in F.List do
+	if f.kind == "scope" then continue end
+	me.hear("FindGot", { id = f.id, prize = f.prize and { gold = f.prize.gold, seals = f.prize.seals, mat = f.prize.mat, n = f.prize.n, relic = f.prize.relic and "brasa" }, count = 24 }) run(0.6)
+	c = card()
+	local low = 0 for _, l in find(c, "TextLabel") do low = math.max(low, l.Position.Y.Offset + l.Size.Y.Offset) if l.Position.X.Offset + l.Size.X.Offset > 336 then low = 999 end end
+	check("cartao cabe com letra grande: " .. f.id, c and c.Size.Y.Offset <= 200 and low <= c.Size.Y.Offset, low .. " em " .. c.Size.Y.Offset)
+end
+me.account.settings.textScale = 1 push() run(10)
 -- ===== 9. luta e chave =====
 slot.finds.praca = nil push() go("praca") run(2)
 me:SetAttribute("InBattle", "x") run(0.5) press("praca") run(1) check("em luta nao abre", slot.finds.praca == nil) me:SetAttribute("InBattle", nil) run(1)

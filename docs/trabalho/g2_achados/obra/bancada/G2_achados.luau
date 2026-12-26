@@ -220,6 +220,19 @@ near("luneta_pico") ask("luneta_pico") near("pijama") RSx:SetAttribute("Night", 
 local total, all = R.count(me) check("achou tudo", total == all, total)
 check("nada mais para farejar", R.nearest(me, F.ById.praca.pos, 999, night) == nil and #R.around(me, F.ById.luneta_morro.pos, 999) == 0)
 
+-- ===== o cenário de teste =====
+local Sc = s.req("ServerScriptService/Server/Tests/Scenarios")
+local function where() return p.Character:FindFirstChild("HumanoidRootPart").Position end
+for _, id in { "praca", "brasa", "cipo", "luneta_pico" } do
+	RSx:SetAttribute("FxFind", id) Sc.achados(reg, p) M.runFor(0.2)
+	check("cenario leva a 12 passos de " .. id, math.abs(R.flat(where(), F.ById[id].pos) - 12) < 0.1 and me.finds[id] == nil, R.flat(where(), F.ById[id].pos))
+	local lock = F.ById[id].lock
+	if lock then check("com a carta certa na frente", Cards.Species[me.cards[me.vanguard].species].element == lock) end
+end
+RSx:SetAttribute("FxFind", "zero") Sc.achados(reg, p) check("cenario zero", R.count(me) == 0)
+RSx:SetAttribute("FxFind", "nada") check("cenario com id errado avisa", tostring(Sc.achados(reg, p)):find("desconhecido") ~= nil)
+RSx:SetAttribute("FxFind", "all") Sc.achados(reg, p) check("cenario all: falta um nome", R.count(me) == 23 and R.names(me) == 11 and me.finds.ultimo == nil)
+for _, f in F.List do me.finds[f.id] = true end me.finds.ultimo = true
 -- ===== 6. save =====
 s.leave(p) M.runFor(12)
 local again = s.join(1, { pos = V3.new(0, 3, 30) }) M.runFor(6)

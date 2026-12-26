@@ -1,0 +1,150 @@
+{
+ "novos": [
+  "C:/cardsParry/.obra/g2_achados/ReplicatedStorage/Shared/Configs/Finds.luau",
+  "C:/cardsParry/.obra/g2_achados/ReplicatedStorage/Shared/Logic/FindRules.luau",
+  "C:/cardsParry/.obra/g2_achados/ServerScriptService/Server/Plugins/FindService.luau",
+  "C:/cardsParry/.obra/g2_achados/StarterPlayer/StarterPlayerScripts/Controllers/FindsController.luau",
+  "C:/cardsParry/.obra/g2_achados/StarterPlayer/StarterPlayerScripts/Lib/FindArt.luau",
+  "C:/cardsParry/.obra/g2_achados/bancada/G2_achados.luau",
+  "C:/cardsParry/.obra/g2_achados/bancada/G2_achados_mapa.luau",
+  "C:/cardsParry/.obra/g2_achados/bancada/G2_achados_tela.luau",
+  "C:/cardsParry/.obra/g2_achados/bancada/G2_apoio.luau"
+ ],
+ "mudados": [
+  {
+   "arquivo": "ReplicatedStorage/Shared/Configs/Flags.luau",
+   "porque": "Chave Finds = true. Desligada: as peças, as criaturas dos baús e os pedidos param."
+  },
+  {
+   "arquivo": "ReplicatedStorage/Shared/Logic/PlayerSchema.luau",
+   "porque": "slot.finds = { [id] = true }. Save antigo sem o campo entra vazio; valor que não é true é descartado."
+  },
+  {
+   "arquivo": "ReplicatedStorage/Shared/Configs/Cosmetics.luau",
+   "porque": "Título 'lembra' (Quem Lembra / The One Who Remembers)."
+  },
+  {
+   "arquivo": "ReplicatedStorage/Shared/Configs/BalanceConfig.luau",
+   "porque": "Combat.AmbushDelay = 2: tempo até o golpe de quem acordou."
+  },
+  {
+   "arquivo": "ReplicatedStorage/Shared/Configs/Pavio.luau",
+   "porque": "Falas do faro, da regra do bicho que dorme e dos marcos 4, 8 e 12."
+  },
+  {
+   "arquivo": "ServerScriptService/Server/Map/Wilds.luau",
+   "porque": "Árvore ou pedra solta que nasceria em cima de um achado é tirada, sem mudar os sorteios do resto."
+  },
+  {
+   "arquivo": "ServerScriptService/Server/Plugins/FieldService.luau",
+   "porque": "Aceita o atributo Sneak (ponta dos pés perto da criatura que dorme)."
+  },
+  {
+   "arquivo": "ServerScriptService/Server/Plugins/WorldSpawns.luau",
+   "porque": "A patrulha e o botão de lutar ignoram a criatura do baú; a luta dela começa com ambush; S.team exposto."
+  },
+  {
+   "arquivo": "ServerScriptService/Server/Plugins/CombatService.luau",
+   "porque": "spec.ambush: a criatura golpeia antes da 1ª rodada."
+  },
+  {
+   "arquivo": "ServerScriptService/Server/Tests/Scenarios.luau",
+   "porque": "Cenário S.achados."
+  },
+  {
+   "arquivo": "StarterPlayer/StarterPlayerScripts/Controllers/PavioController.luau",
+   "porque": "M.sense (chama inclina e brilha), M.where, e M.say diz se falou."
+  },
+  {
+   "arquivo": "StarterPlayer/StarterPlayerScripts/Controllers/CombatController.luau",
+   "porque": "Mostra rodada 1, não 0, no golpe de susto."
+  },
+  {
+   "arquivo": "StarterPlayer/StarterPlayerScripts/Controllers/WorldController.luau",
+   "porque": "Não religa o botão de lutar da criatura que dorme."
+  },
+  {
+   "arquivo": "StarterPlayer/StarterPlayerScripts/Controllers/WorldHud.luau",
+   "porque": "O radar não aponta a criatura do baú."
+  },
+  {
+   "arquivo": "StarterPlayer/StarterPlayerScripts/Controllers/Flora.luau",
+   "porque": "Sem capim a 3 passos de um achado."
+  },
+  {
+   "arquivo": "StarterPlayer/StarterPlayerScripts/Lib/WorldSense.luau",
+   "porque": "A criatura do baú de outra pessoa não aparece na sua tela."
+  },
+  {
+   "arquivo": "StarterPlayer/StarterPlayerScripts/Lib/MenuAlbum.luau",
+   "porque": "Menu > Álbum > Metas, no fim da lista: Achados N de 24 e quantos faltam por região."
+  },
+  {
+   "arquivo": "bancada/telas.luau",
+   "porque": "Liga o FindsController e aceita o.plugins (plugins de verdade a mais que o teste pedir)."
+  },
+  {
+   "arquivo": "bancada/B2_telas.luau",
+   "porque": "Duas linhas. calm() mais cedo: em alguns sorteios um bicho puxava a pessoa para a luta e 3 conferências falhavam, também no código original. E a chave Finds desligada na contagem de respingos, porque o brilho dos achados também usa Fx.burst e estava sendo contado."
+  },
+  {
+   "arquivo": "bancada/LEIA.md",
+   "porque": "Três linhas sobre os testes novos."
+  }
+ ],
+ "testes": [
+  {
+   "nome": "ferramentas/confere.sh",
+   "resultado": "280 arquivos, 0 com erro (rodado no fim)."
+  },
+  {
+   "nome": "G2_achados",
+   "resultado": "362 conferidos, 0 falhas. Cobre: perto e longe, pedir duas vezes e dois toques no mesmo instante, no meio da luta, pedido estragado, chave desligada, noite, chuva, elemento, criatura (chegar sem acordar, acordar, perder, vencer, duas pessoas), marcos, final e título, lunetas, cenário, save antigo e save estragado."
+  },
+  {
+   "nome": "G2_achados_mapa",
+   "resultado": "1681 conferidos, 0 falhas (3 sorteios do mapa). Antes, com 12 sorteios: 2410 conferidos, 0 falhas."
+  },
+  {
+   "nome": "G2_achados_tela",
+   "resultado": "110 conferidos, 0 falhas. Em 666x374, contra o FindService de verdade: baú, pedra, luneta, fachos, luzes e cena do Lume, faro, placas da criatura, luta aberta com o golpe dela, Menu, cartões com letra 1,3 e chave desligada."
+  },
+  {
+   "nome": "bancada_toda.sh (lista inteira)",
+   "resultado": "Todos os testes que existem nesta cópia terminaram com saída 0, mas o B2_telas mostrou 4 falhas. Três vinham do sorteio (acontecem também no código original) e uma era o brilho dos achados contado como respingo. Corrigi o teste e rodei só ele de novo, com 12 sorteios: 67 conferidos, 0 falhas em todos. A lista inteira não foi repetida depois disso."
+  },
+  {
+   "nome": "R3_saves",
+   "resultado": "6 ok, 0 falhas em 9 s. Na linha de base, antes das minhas mudanças, tinha estourado o limite de 420 s; não investiguei por quê."
+  },
+  {
+   "nome": "G3_lembrancas e G3_tela",
+   "resultado": "Saída 1: esses arquivos não existem nesta cópia. O bancada_toda.sh foi mudado por outra pessoa enquanto rodava e acusou erro de sintaxe na linha 18 no fim; todos os testes da lista anterior já tinham rodado."
+  },
+  {
+   "nome": "Imagens geradas aqui",
+   "resultado": "Desenhei as peças em blocos, os cartões, a luneta e o Menu (português, e inglês com letra 1,3) e olhei. Achei e corrigi o tripé da luneta, que estava de cabeça para baixo; não redesenhei a imagem depois da correção."
+  }
+ ],
+ "cenario": "Cenário \"achados\", atributo FxFind no ReplicatedStorage. FxFind = id: leva a pessoa a 12 passos da frente daquele achado e põe carta de Água ou Fogo na frente do deck se o fecho pedir. Ids dos baús: praca, horta, forja, raizes_sono, neve, luar, pijama, sapo, brasa, cipo. Nomes: joca, dalva, nando, quim, zefa, tonho, gil, bia, filo, gaspar, ondina, lurdes. Lunetas: luneta_morro, luneta_pico. FxFind = \"all\": tudo achado menos o nome da Lurdes; toque em Lembrar e volte ao Lume para ver a cena dos doze nomes e ganhar o título. FxFind = \"zero\": nada achado. O que esperar: em praca, brilho a cada 3 s, Pavio inclinado soltando faíscas, botão Abrir, tremor, tampa que salta, +50 no ar e cartão \"Achados N de 24\". Em forja, ande só durante o ronco; andar na placa NÃO SE MEXA acorda a criatura e a luta abre com o golpe dela. luar e pijama pedem noite (atributo Night), sapo pede chuva (Weather = Rain). Em luneta_morro, a câmera passeia 6 s e os fachos ficam 20 s.",
+ "nao_conferido": [
+  "Nada foi visto no Roblox Studio nem em celular: som, brilho, luz, movimento da câmera e desempenho a 30 fps só foram conferidos na bancada.",
+  "Se a ponta dos pés e o tempo da espiada (1,2 a 1,6 s, com 0,4 s de folga) ficam gostosos de jogar com rede real. Os números estão em Finds.Nap.",
+  "Se o enquadramento dos três olhares de cada luneta e da cena do Lume ficou bonito. Os números estão em views (Configs/Finds) e em M.last (FindsController).",
+  "Se o cartão embaixo no centro atrapalha os controles de toque em aparelho de verdade.",
+  "Junção com as outras partes feitas em paralelo, que mexem em alguns dos mesmos arquivos (Scenarios, Flags, PlayerSchema, WorldSpawns, telas.luau).",
+  "O bancada_toda.sh fica fora da minha cópia: falta acrescentar G2_achados, G2_achados_mapa e G2_achados_tela à lista dele."
+ ],
+ "decisoes": [
+  "Perto da criatura que dorme a pessoa anda na ponta dos pés (4,6 passos por segundo) e o botão desse baú só aparece a 5 passos. Sem isso dava para correr até o baú numa roncada só.",
+  "A criatura do baú existe só para a pessoa: ninguém rouba nem acorda a de outra. Perdeu a luta, ela volta a dormir. Venceu, o baú fica liberado só enquanto a pessoa está no servidor; se sair sem abrir, a criatura volta.",
+  "Cada achado chama calm() no servidor: nenhum bicho do mapa ataca durante a cena (5 s; 9 s na luneta).",
+  "Baú de relíquia dá a primeira que falta. Se a pessoa já tem todas, vira ouro no preço da relíquia na loja.",
+  "Com a chave WorldLife desligada (sem noite nem chuva), os baús de noite e de chuva abrem a qualquer hora, para ninguém ficar preso em 21 de 24.",
+  "O título é entregue na cena do Lume, não na 12ª pedra: é o motivo para voltar à vila. O cartão da 12ª pedra manda a pessoa para lá.",
+  "A pedra não mostra o nome no botão antes da hora: diz 'um nome apagado'.",
+  "Fachos da luneta: baú é coluna inteira, nome é coluna em três pedaços, para não depender da cor. As placas da criatura também mudam de forma: redonda com olho fechado, quadrada com olho aberto.",
+  "Criei Lib/FindArt.luau, que não estava no pedido, para separar o desenho das peças da lógica da tela.",
+  "No Menu os achados ficam no fim de Metas, por ser o lugar discreto pedido; é preciso rolar a lista para ver. Para dar mais destaque, basta mover uma linha em MenuAlbum."
+ ]
+}

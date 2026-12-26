@@ -10,7 +10,7 @@
 | Parte | Onde | Como está |
 | :--- | :--- | :--- |
 | G3a Lembranças (escolher 1 de 3 poderes) | `.obra/graca`, guardada em `graca/obra` | Escrita. Testes próprios: 195 e 86 provas, 0 falhas. Bancada inteira rodada (60 itens, `.obra/bancada_g3a.txt`): dois acusaram, os dois explicados abaixo. **Nunca vista no Studio** |
-| G2 achados do mapa | `.obra/g2_achados`, retrato das 14h em `g2_achados/obra` | Um construtor ainda escrevendo. Sem revisão |
+| G2 achados do mapa | `.obra/g2_achados`, guardada em `g2_achados/obra` | O construtor terminou às 14h25. Relato dele, com testes e o que ficou sem conferir: `g2_achados/RELATORIO.json`. **Falta eu revisar e juntar**; nunca vista no Studio |
 | G2 acontecimentos | `.obra/g2_acontece`, retrato das 14h em `g2_acontece/obra` | Um construtor ainda escrevendo. Sem revisão |
 
 **Os dois da bancada**
