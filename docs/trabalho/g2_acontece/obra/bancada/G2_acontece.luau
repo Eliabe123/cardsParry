@@ -107,7 +107,8 @@ do
 	end
 	check("elementos diferentes, mesmo que a regiao so tenha um", mixed)
 	check("sem par possivel, sem briga", R.pair({ "x" }, { "y" }, e, 0, 0) == nil and R.pair({}, {}, e, 0, 0) == nil)
-	check("a dourada nunca e das que ficam azuis ou verdes", R.golden({ "pilha", "zunido", "pedraio" }, function(id) return ({ pilha = 1, zunido = 2.8, pedraio = 3.4 })[id] end) == "zunido")
+	local function big(id) return ({ pilha = 2.5, zunido = 2.8, pedraio = 3.6 })[id] end
+	check("a dourada e das pequenas da regiao", R.golden({ "pedraio", "pilha", "zunido" }, big, 0) == "pilha" and R.golden({ "pedraio", "pilha", "zunido" }, big, 1) == "zunido" and R.golden({}, big, 0.5) == nil)
 	check("a dourada anda um pouco menos do que a pessoa", R.pace(16) < 16 and R.pace(16) > 13 and R.pace(17.6) < 17.6 and R.pace(200) == H.Golden.Fast and R.pace(0) == H.Golden.Slow)
 	check("e vai cansando", R.tired(0) == 1 and R.tired(8) < 1 and R.tired(8) > R.tired(16) and R.tired(99) == R.tired(H.Golden.TireIn))
 	check("lugar na frente ganha de lugar atras", R.score(60, 40, 80, 1) > R.score(60, 40, 80, 0) and R.score(60, 40, 80, 0) > R.score(60, 40, 80, -1))
@@ -293,6 +294,8 @@ do
 	put(p, ROAD) HS.force(p, "golden") w0 = wealth(slot)
 	M.runFor(70)
 	check("ignorar nao custa nada e tudo some", wealth(slot) >= w0 and left(s) == 0 and HS.live(p) == nil, left(s))
+	put(p, ROAD) HS.force(p, "golden") m = HS.live(p) M.runFor(24)
+	check("ninguem correu: ela espera por perto, provocando", m.phase == "on" and flat(m.pos, ROAD) < 40 and (m.body:GetAttribute("Look") or 0) >= 4, flat(m.pos, ROAD) .. " " .. tostring(m.body:GetAttribute("Look")))
 	-- longe demais
 	put(p, ROAD) HS.force(p, "golden") put(p, V3.new(-200, 3, -100)) M.runFor(1)
 	check("afastou demais: acaba", HS.live(p) == nil and left(s) == 0 and last(s, p, "end").how == "far")
@@ -340,6 +343,8 @@ do
 	check("a criatura e so dela", c.part:GetAttribute("Owner") == p.UserId and c.part:GetAttribute("Only") == true)
 	put(q, m.pos) go(q, c)
 	check("outra pessoa nao entra", C.battleOf(q) == nil and not c.engaged)
+	put(p, m.pos + V3.new(60, 0, 0)) go(p, c)
+	check("de longe nao comeca", C.battleOf(p) == nil and not c.engaged)
 	step()
 	local b, till = C.battleOf(p), m.till
 	check("Ajudar comeca a luta, com a vida inteira e sem revanche", b ~= nil and b.enemy.species == c.species and b.enemy.hp == b.enemy.maxHp and not b.spec.retry)

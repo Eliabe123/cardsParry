@@ -323,8 +323,8 @@ end
 local function attachGolden(v: View)
 	local src = v.src
 	local species = src:GetAttribute("Species") :: string
-	local size = Cards.Species[species].size * 2.4
-	local bb, an = Animator.billboard(v.part, { kind = "creature", species = species, shiny = true }, size, size * 0.3, true)
+	local size = Cards.Species[species].size * 2 -- menor do que as soltas
+	local bb, an = Animator.billboard(v.part, { kind = "creature", species = species, gold = true }, size, size * 0.3, true)
 	bb.Name = "Sprite"
 	bb.Parent = v.part
 	v.an = an

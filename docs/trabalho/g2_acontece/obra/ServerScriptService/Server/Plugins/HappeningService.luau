@@ -224,7 +224,7 @@ MAKE.golden = function(pl, m, me, way, _)
 	end
 	if not at then return nil end
 	m.zone = zoneAt(at)
-	local species = R.golden(idsOf(m.zone), function(id) return Cards.Species[id].size end) or Cards.Starter
+	local species = R.golden(idsOf(m.zone), function(id) return Cards.Species[id].size end, rnd()) or Cards.Starter
 	local now = os.clock()
 	local hum = pl.Character and pl.Character:FindFirstChildOfClass("Humanoid") :: Humanoid?
 	m.pos, m.till = at, now + g.Hello + g.Pass + g.Seconds
@@ -399,6 +399,7 @@ local function run(pl: Player, m: Live)
 			q.dodge, q.nextDodge = now + g.DodgeFor, now + g.DodgeEvery
 			dir, speed = turn(away, if rnd() < 0.5 then g.DodgeTurn else -g.DodgeTurn), pace * g.DodgePace
 			body:SetAttribute("Dodge", (body:GetAttribute("Dodge") or 0) + 1)
+		elseif gap > g.Wait and now < q.nextLook then return -- espera, para a graça não acabar cedo
 		elseif gap > g.LookFrom and now >= q.nextLook then
 			q.look, q.nextLook = now + g.LookFor, now + g.LookEvery
 			body:SetAttribute("Look", (body:GetAttribute("Look") or 0) + 1)

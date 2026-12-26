@@ -57,11 +57,12 @@ function R.pair(home: { string }, more: { string }, element: (string) -> string,
 	end
 	return nil, nil
 end
--- a dourada: a menor da região cuja cor rara é mesmo dourada
-function R.golden(home: { string }, size: (string) -> number): string?
-	local best: string? = nil
-	for _, id in home do if not H.Golden.never[id] and (not best or size(id) < size(best) or (size(id) == size(best) and id < best)) then best = id end end
-	return best
+-- a dourada: uma das menores da região
+function R.golden(home: { string }, size: (string) -> number, r: number): string?
+	local least, list = math.huge, {}
+	for _, id in home do least = math.min(least, size(id)) end
+	for _, id in home do if size(id) <= least + H.Golden.Small then table.insert(list, id) end end
+	return list[math.min(#list, math.floor(r * #list) + 1)]
 end
 
 -- nota de um lugar: perto do meio da faixa e, mais do que isso, para o lado aonde a pessoa vai. dot = de -1 (atrás) a 1 (na frente)

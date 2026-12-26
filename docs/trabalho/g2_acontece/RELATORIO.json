@@ -1,0 +1,122 @@
+{
+ "novos": [
+  "C:/cardsParry/.obra/g2_acontece/ReplicatedStorage/Shared/Configs/Happenings.luau",
+  "C:/cardsParry/.obra/g2_acontece/ReplicatedStorage/Shared/Logic/HappeningRules.luau",
+  "C:/cardsParry/.obra/g2_acontece/ServerScriptService/Server/Plugins/HappeningService.luau",
+  "C:/cardsParry/.obra/g2_acontece/StarterPlayer/StarterPlayerScripts/Controllers/HappeningsController.luau",
+  "C:/cardsParry/.obra/g2_acontece/bancada/G2_acontece.luau",
+  "C:/cardsParry/.obra/g2_acontece/bancada/G2_acontece_tela.luau"
+ ],
+ "mudados": [
+  {
+   "arquivo": "C:/cardsParry/.obra/g2_acontece/ReplicatedStorage/Shared/Configs/Flags.luau",
+   "porque": "Chave Happenings = true."
+  },
+  {
+   "arquivo": "C:/cardsParry/.obra/g2_acontece/ServerScriptService/Server/Plugins/CombatService.luau",
+   "porque": "Campo foeHp no spec: fração da vida com que a criatura começa (nunca abaixo de 1 nem acima da vida inteira)."
+  },
+  {
+   "arquivo": "C:/cardsParry/.obra/g2_acontece/ServerScriptService/Server/Plugins/WorldSpawns.luau",
+   "porque": "Criatura de acontecimento (c.only): só o dono começa a luta, só de perto e sem revanche. Passa c.foeHp para a luta."
+  },
+  {
+   "arquivo": "C:/cardsParry/.obra/g2_acontece/ServerScriptService/Server/Plugins/RoadService.luau",
+   "porque": "Pergunta a HappeningService.roadMay antes de pôr alguém na estrada. Nova função S.wants, para o diretor saber que a estrada ainda tem quem mostrar."
+  },
+  {
+   "arquivo": "C:/cardsParry/.obra/g2_acontece/ServerScriptService/Server/Tests/Scenarios.luau",
+   "porque": "Cenário S.acontece (lê FxHappen). Em S.volta, os robôs ignoram as criaturas de acontecimento ao caçar."
+  },
+  {
+   "arquivo": "C:/cardsParry/.obra/g2_acontece/StarterPlayer/StarterPlayerScripts/Lib/WorldSense.luau",
+   "porque": "Criatura marcada Only de outra pessoa conta como de fora, mesmo para o grupo."
+  },
+  {
+   "arquivo": "C:/cardsParry/.obra/g2_acontece/StarterPlayer/StarterPlayerScripts/Lib/SpriteArt.luau",
+   "porque": "A.palette ganhou um terceiro argumento, gold: a criatura inteira em tons de ouro. A cor rara de sempre misturava violeta e não parecia de ouro."
+  },
+  {
+   "arquivo": "C:/cardsParry/.obra/g2_acontece/StarterPlayer/StarterPlayerScripts/Lib/SpriteGen.luau",
+   "porque": "Repassa o campo gold do desenho para a paleta."
+  },
+  {
+   "arquivo": "C:/cardsParry/.obra/g2_acontece/StarterPlayer/StarterPlayerScripts/Controllers/WorldController.luau",
+   "porque": "W.act (pose e empurrão por um instante, para os encontrões) e W.drawn (a peça desenhada, onde fica o balão)."
+  },
+  {
+   "arquivo": "C:/cardsParry/.obra/g2_acontece/StarterPlayer/StarterPlayerScripts/Controllers/WorldHud.luau",
+   "porque": "H.below, o espaço da plaquinha na mesma coluna, embaixo do objetivo e do Faro. H.arrow, a seta reaproveitada."
+  },
+  {
+   "arquivo": "C:/cardsParry/.obra/g2_acontece/StarterPlayer/StarterPlayerScripts/Controllers/LumeController.luau",
+   "porque": "A primeira fala na vila de quem foi salvo lembra do cerco."
+  },
+  {
+   "arquivo": "C:/cardsParry/.obra/g2_acontece/ReplicatedStorage/Shared/Configs/Pavio.luau",
+   "porque": "Falas do Pavio para cada acontecimento e para cada fim (pt e en)."
+  },
+  {
+   "arquivo": "C:/cardsParry/.obra/g2_acontece/bancada/telas.luau",
+   "porque": "Carrega o HappeningsController nas telas da bancada."
+  },
+  {
+   "arquivo": "C:/cardsParry/.obra/g2_acontece/bancada/B2_mundo.luau",
+   "porque": "O trecho da estrada roda com Flag_Happenings = false, porque ele mede os tempos da estrada sozinha. A estrada junto com os acontecimentos é medida em G2_acontece."
+  }
+ ],
+ "testes": [
+  {
+   "nome": "ferramentas/confere.sh",
+   "resultado": "277 arquivos, 0 com erro"
+  },
+  {
+   "nome": "G2_acontece (regras e servidor de verdade)",
+   "resultado": "157 conferidos, 0 falhas, em 8 sementes. Cobre: duas horas de mapa com intervalos e lugares; estrada somada; os quatro tipos com vitória, derrota, fuga e demora; pedir duas vezes; de longe; no meio da luta; outra pessoa; save antigo e save estragado; chave desligada; troca de aventura; saída do jogo; foeHp; cenário."
+  },
+  {
+   "nome": "Dourada, corrida simulada (dentro de G2_acontece)",
+   "resultado": "Pega em 80 de 80 com os dois robôs. Mediana de 7 s para o robô perfeito e de 11 s para o que mira com atraso, como uma pessoa no toque. A conta inclui 3,4 s de abertura. Se ninguém corre, ela para por perto e fica provocando."
+  },
+  {
+   "nome": "G2_acontece_tela (telas de verdade com o serviço de verdade)",
+   "resultado": "308 conferidos, 0 falhas. Cobre: aparece, reage e some; prêmio na tela; o dos outros não aparece; aviso segurado por uma cena; menos efeitos; pt e en; letra 1,3; 666x374 e 844x390 com o Faro; textos medidos com a fonte real; fala na vila."
+  },
+  {
+   "nome": "volta experiente 1 e volta experiente 2 (S.volta com os acontecimentos ligados)",
+   "resultado": "Os 3 Chefes vencidos em 51 e 49 min de jogo, 0 erros no servidor e 0 na tela."
+  },
+  {
+   "nome": "B2_mundo e B2_criaturas",
+   "resultado": "39 e 70 conferidos, 0 falhas"
+  },
+  {
+   "nome": "bancada_toda.sh, lista completa",
+   "resultado": "Todos os testes que existem na minha cópia saíram com 0, menos R3_saves, que bateu no teto de 420 s sem terminar. Ele já batia nesse teto antes das minhas mudanças. G3_lembrancas e G3_tela falharam porque não existem na minha cópia: entraram na lista enquanto ela rodava. Depois dessa rodada só mudei a checagem de distância em WorldSpawns e os meus testes, e rodei de novo confere.sh, B2_criaturas, G2_acontece, G2_acontece_tela e a volta."
+  },
+  {
+   "nome": "R3_saves",
+   "resultado": "Não terminou: teto de 420 s na bancada, e a segunda tentativa, sozinha, foi interrompida. Na parte que rodou: 3536 saves estragados pela migração, 0 com problema."
+  }
+ ],
+ "cenario": "Cenário \"acontece\". No ReplicatedStorage, ponha o atributo FxHappen = \"golden\", \"siege\", \"brawl\" ou \"star\" e rode o cenário (sem o atributo vale golden). Se a pessoa estiver na vila ou a menos de 60 passos de um Chefe, ele a leva para a trilha antes. O aviso aparece na hora: som, fala do Pavio e plaquinha embaixo do objetivo, com desenho, nome, segundos, passos e seta.\n- golden: uma criatura pequena, toda de ouro, ri, cruza a frente da pessoa e dispara. Chegue a 5 passos: estouro, moedas voando, +60 de ouro e +1 Selo. Se fugir, abre um buraco, ri e deixa um monte de 12 de ouro por 18 s.\n- siege: alguém da estrada treme e grita em balão ao lado de uma criatura. \"Ajudar\" começa a luta. Na volta a pessoa agradece, dá o presente e vai embora. Sem ajuda por 75 s, conta como se virou.\n- brawl: duas criaturas trocam encontrões e discutem em balão. \"Enfrentar\" diz \"cansada: metade da vida\". Sem ninguém por 45 s, fazem as pazes e saem juntas.\n- star: risco por cima da cabeça, assobio que desce, pancada e facho de luz por 40 s. \"Pegar\" dá 1 Selo ou 3 materiais.\nSem o cenário, o primeiro vem sozinho entre 40 e 60 s de mapa livre.",
+ "nao_conferido": [
+  "Nada foi visto no Roblox Studio: som, brilho do facho, risco no céu, tremor da câmera e ritmo da corrida só passaram pela bancada e por fotos da interface.",
+  "Os lugares foram conferidos no servidor de mentira, onde não há casas, pedras nem árvores para bater. No mapa real, o desvio e o caminho a pé dependem de Ground.free e Ground.step, os mesmos das criaturas. Vale ver a Dourada correr na Mata Funda e perto das Ruínas.",
+  "R3_saves não terminou na minha cópia, nem antes nem depois das mudanças. Save antigo e save estragado foram testados em G2_acontece só para o que esta parte usa (road e flags).",
+  "Desempenho em celular simples não foi medido. São no máximo 14 moedas (metade com menos efeitos) e um acontecimento por pessoa.",
+  "G2_acontece e G2_acontece_tela precisam entrar na lista de ferramentas/bancada_toda.sh, que fica fora da minha cópia."
+ ],
+ "decisoes": [
+  "Estrada e acontecimentos dividem um relógio só. O primeiro da visita é sempre a Dourada ou a Estrela, o seguinte é alguém da estrada, e depois vem um encontro na estrada a cada dois acontecimentos. Se nada couber no lugar por 25 s, a estrada passa na frente.",
+  "Prêmios: Dourada 60 de ouro e 1 Selo (12 de ouro se fugir); cerco 1 Selo e mais 40 de ouro ou 3 materiais; estrela 1 Selo ou 3 materiais. Todos os números estão em Configs/Happenings.",
+  "A Dourada vai cansando ao longo da corrida. Sem isso, o robô que joga como uma pessoa no toque só a pegava em 4 a 10 de cada 80 vezes. Ela dribla duas vezes e não dá para pegá-la durante a graça da abertura: quem chega perto a assusta e ela dispara.",
+  "O ouro que ela deixa ao fugir é um monte para pegar, não cai sozinho no bolso.",
+  "Perdeu ou fugiu no cerco ou na briga: sem botão de tentar de novo, porque a criatura já foi embora.",
+  "Um amigo do grupo que esteja perto entra na luta como sempre, mas não vê nem começa o acontecimento do outro.",
+  "Durante a Dourada e a Estrela, as criaturas soltas não perseguem a pessoa.",
+  "Quem for salvo outra vez tem outra fala. Quem já mora na vila só é cercado quando não resta mais ninguém para salvar.",
+  "Não há pedido novo da tela para o servidor: tudo passa pelos botões do mapa e pela distância medida no servidor.",
+  "A plaquinha conta em passos, como pedido. O painel do objetivo continua em metros, e a diferença aparece quando os dois estão na tela."
+ ]
+}

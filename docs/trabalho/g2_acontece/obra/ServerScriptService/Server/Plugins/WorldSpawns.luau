@@ -268,6 +268,8 @@ local function makeCreature(zone: any, speciesId: string, boss: string?, forced:
 		local mine = meant(c, pl)
 		if not mine then Router.send("WorldNotice", pl, { text = { pt = "Esta criatura faz parte do contrato de outra pessoa.", en = "This creature belongs to someone else's contract." } }) return end
 		if mine.engaged or mine.leaving then return end
+		local r = rootOf(pl)
+		if mine.only and (not r or flat(r.Position, mine.part.Position) > mine.prompt.MaxActivationDistance + 6) then return end -- acontecimento: só de perto
 		if boss then
 			-- chefes pedem nível e o Chefe anterior vencido
 			local slot = Data.slot(pl)

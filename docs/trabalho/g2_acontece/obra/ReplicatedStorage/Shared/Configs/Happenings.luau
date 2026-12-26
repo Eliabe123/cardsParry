@@ -30,14 +30,15 @@ H.Golden = {
 	Seconds = 25,
 	Catch = 5,
 	Pace = 0.93, Slow = 12, Fast = 16, -- parte da velocidade da pessoa, entre estes limites
-	Tired = 0.74, TireIn = 17, -- e vai cansando: a tantos segundos de corrida só sobra esta parte do passo
+	Tired = 0.78, TireIn = 20, -- e vai cansando: a tantos segundos de corrida só sobra esta parte do passo
 	Zig = 32, ZigEvery = 1.5, -- graus para cada lado e segundos de um vai e volta
 	LookFrom = 17, LookFor = 0.6, LookEvery = 3.2, -- com folga, para e olha para trás
+	Wait = 27, -- ninguém veio atrás: a esta distância ela para e fica provocando
 	DodgeFrom = 8, DodgeFor = 0.55, DodgeTurn = 72, DodgePace = 1.2, DodgeEvery = 2.6, Dodges = 2, -- quase pega: um drible, e só dois por corrida
 	Forget = 95,
 	give = { gold = 60, seals = 1 } :: Give,
 	drop = { gold = 12 } :: Give, DropSeconds = 18, DropNear = 5, -- o que cai quando ela some no buraco
-	never = { pilha = true, chispa = true } :: { [string]: boolean }, -- a cor rara destas duas não é dourada
+	Small = 0.5, -- vale qualquer uma da região até tanto maior do que a menor
 }
 -- ===== Cerco: alguém da estrada e uma criatura =====
 H.Siege = { Near = 34, Far = 58, Apart = 5.5, Seconds = 75, Forget = 130, Cry = 6 } -- Cry = segundos entre um grito e outro
@@ -49,7 +50,7 @@ H.Star = { Near = 60, Far = 80, Fall = 1.7, Seconds = 40, Forget = 170, Reach = 
 -- ===== Plaquinha =====
 H.Plate = {
 	golden = { icon = "coin", name = { pt = "Dourada à solta!", en = "Golden runaway!" } },
-	drop = { icon = "coin", name = { pt = "Caiu ouro da toca", en = "She dropped some gold" } },
+	drop = { icon = "coin", name = { pt = "Caiu ouro da toca", en = "She dropped gold" } },
 	siege = { icon = "talk", name = { pt = "Socorro: %s", en = "Help: %s" } },
 	brawl = { icon = "attack", name = { pt = "Briga de bicho", en = "Critter brawl" } },
 	star = { icon = "star", name = { pt = "Caiu uma estrela", en = "A star fell" } },

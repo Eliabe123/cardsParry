@@ -11,7 +11,7 @@
 | :--- | :--- | :--- |
 | G3a Lembranças (escolher 1 de 3 poderes) | `.obra/graca`, guardada em `graca/obra` | Escrita. Testes próprios: 195 e 86 provas, 0 falhas. Bancada inteira rodada (60 itens, `.obra/bancada_g3a.txt`): dois acusaram, os dois explicados abaixo. **Nunca vista no Studio** |
 | G2 achados do mapa | `.obra/g2_achados`, guardada em `g2_achados/obra` | O construtor terminou às 14h25. Relato dele, com testes e o que ficou sem conferir: `g2_achados/RELATORIO.json`. **Falta eu revisar e juntar**; nunca vista no Studio |
-| G2 acontecimentos | `.obra/g2_acontece`, retrato das 14h em `g2_acontece/obra` | Um construtor ainda escrevendo. Sem revisão |
+| G2 acontecimentos | `.obra/g2_acontece`, guardada em `g2_acontece/obra` | O construtor terminou às 14h40. Relato dele: `g2_acontece/RELATORIO.json`. **Falta eu revisar e juntar**; nunca vista no Studio |
 
 **Os dois da bancada**
 * `R2_historia`, 6 falhas: o robô do teste não sabia escolher na janela nova. Ensinei o robô: 96 conferidos, 0 falhas.
@@ -20,7 +20,7 @@
 **Próximo passo, nesta ordem**
 1. Lembrança "Pressa": de vale por dois para **vale por três** (`Keepsakes.Num.rush`, textos, `keepScene` e o teste). Hoje só rende +1 ponto contra o Chefe 2. Medir de novo com `simula/lembrancas`.
 2. Levar a G3a ao Studio, com o conserto do save, com `ferramentas/leva.sh`, olhar no PC e no celular, 136 testes, salvar, gravar.
-3. Quando os dois construtores da G2 acabarem: revisar, juntar um de cada vez (base `copia-studio`), bancada, Studio.
+3. As duas partes da G2 (construtores já terminaram): ler os relatórios, revisar código e sensação, juntar um de cada vez (base `copia-studio`), bancada, Studio.
 4. G3b, os oito Procurados: desenho fechado em `graca/DESENHO.md`, nenhum código ainda. Depois G4 (passos novos e XP) e G5 (Fenda).
 5. Volta dos robôs anotando novidade por minuto, críticos, testes de grupo, última volta, papéis do Studio, revisão em sessão nova, assinatura.
 
