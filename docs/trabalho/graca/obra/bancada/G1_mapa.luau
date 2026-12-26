@@ -11,10 +11,14 @@ M.spawn(s, function() s.req("ServerScriptService/Server/Plugins/MapBuilder").bui
 M.runFor(60)
 local world = s.workspace:FindFirstChild("World")
 check("o mapa nasceu", world ~= nil)
+local all = {}
+local function walk(x, inLume) for _, c in x:GetChildren() do table.insert(all, { o = c, lume = inLume or c.Name == "Lume" }) walk(c, inLume or c.Name == "Lume") end end
+if world then walk(world, false) end
 if world then
 	local lume, houses, arms, glass, core = world:FindFirstChild("Lume"), {}, {}, 0, nil
 	check("o Lume existe", lume ~= nil)
-	for _, o in world:GetDescendants() do
+	for _, e in all do
+		local o = e.o
 		local n = o:GetAttribute("Flame")
 		if o.Name == "House" and n then houses[n] = o end
 		if o.Name:sub(1, 3) == "Arm" and n then arms[n] = o end
@@ -27,8 +31,9 @@ if world then
 	check("botao de acender nasce escondido", pp ~= nil and pp.Enabled == false)
 	-- nenhuma outra peça que barra a passagem encosta nos degraus
 	local J = s.req("ReplicatedStorage/Shared/Configs/Journey")
-	for _, o in world:GetDescendants() do
-		if lume and o:IsA("BasePart") and o.CanCollide and not o:IsDescendantOf(lume) and o.Position.Y > 0.9 and o.Position.Y < 12 and o.Size.X < 30 then
+	for _, e in all do
+		local o = e.o
+		if lume and (o.ClassName == "Part" or o.ClassName == "WedgePart") and o.CanCollide and not e.lume and o.Position.Y > 0.9 and o.Position.Y < 12 and o.Size.X < 30 then
 			local d = V3.new(o.Position.X - J.Pos.X, 0, o.Position.Z - J.Pos.Z).Magnitude - math.max(o.Size.X, o.Size.Z) / 2
 			if d < 6.5 then check("caminho livre em volta do Lume", false, o.Name .. " em " .. tostring(o.Position)) end
 		end

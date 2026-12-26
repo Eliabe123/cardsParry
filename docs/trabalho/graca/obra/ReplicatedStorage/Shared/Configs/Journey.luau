@@ -62,5 +62,48 @@ J.Houses = {
 	{ flame = 2, pos = Vector3.new(0, 0, -36) },
 	{ flame = 3, pos = Vector3.new(-14, 0, 56) },
 }
+-- quem volta com cada chama e onde fica. Nome, ofício e roupa são os da estrada (Configs/Road); as falas são de quem agora tem casa
+J.Folk = {
+	cida = { flame = 1, pos = Vector3.new(-21, 0, -9), pitch = 1.1, lines = {
+		{ pt = "O chá é por conta da casa. A casa é minha! Eu tenho uma CASA.", en = "Tea's on the house. It's my house! I have a HOUSE." },
+		{ pt = "Folha ou brasa? Decide com o nariz.", en = "Leaf or ember? Let your nose decide." },
+		{ pt = "Quando estava tudo cinza, nem cheiro ficava. Sente agora.", en = "When it was all gray, not even smells would stay. Smell it now." },
+	} },
+	bento = { flame = 1, pos = Vector3.new(-12, 0, -26), pitch = 0.75, lines = {
+		{ pt = "Voltei ao posto. O joelho pediu férias. Neguei.", en = "Back at my post. My knee asked for leave. Denied." },
+		{ pt = "Parry é igual a porta: se fecha na hora certa.", en = "A Parry is like a door: you shut it at the right time." },
+		{ pt = "Vi você passar três vezes. Anotei as três. Força do hábito.", en = "Saw you walk by three times. Logged all three. Old habits." },
+	} },
+	nilo = { flame = 2, pos = Vector3.new(7, 0, -26), pitch = 1.15, lines = {
+		{ pt = "Achei a vila! Só levei cinco dias e você.", en = "I found the village! It only took five days and you." },
+		{ pt = "Mapa novo. Desta vez escrevi 'em cima' na parte de cima.", en = "New map. This time I wrote 'up' on the top part." },
+		{ pt = "Se eu me perder aqui dentro, não conta para ninguém.", en = "If I get lost in here, don't tell anyone." },
+	} },
+	iris = { flame = 2, pos = Vector3.new(-5, 0, -25), pitch = 1.25, lines = {
+		{ pt = "Agora que todo mundo tem nome, entregar carta ficou fácil.", en = "Now that everyone has a name, delivering mail got easy." },
+		{ pt = "A sua carta ainda não chegou. Quem escreve para você escreve devagar.", en = "Your letter isn't here yet. Whoever writes to you writes slowly." },
+		{ pt = "Corro melhor com vento contra. É birra.", en = "I run better against the wind. Out of spite." },
+	} },
+	rufo = { flame = 2, pos = Vector3.new(20, 0, 5), pitch = 0.7, lines = {
+		{ pt = "Eu carregava pedra sem saber para onde. Era para cá.", en = "I was hauling rocks without knowing where to. It was here." },
+		{ pt = "Precisou levantar alguma coisa, chama. Menos o ânimo da Dona Brasa.", en = "Need something lifted? Call me. Except Dona Brasa's mood." },
+		{ pt = "Caixa nova. Pedra velha. Tudo em ordem.", en = "New crate. Old rocks. All in order." },
+	} },
+	otto = { flame = 3, pos = Vector3.new(-8, 0, 45), pitch = 0.85, lines = {
+		{ pt = "Escrevi a sua história. Aumentei um pouco o dragão. Que dragão? Exatamente.", en = "I wrote your story. I made the dragon a bit bigger. What dragon? Exactly." },
+		{ pt = "Conta de novo a parte do pico. Devagar.", en = "Tell me the part about the peak again. Slowly." },
+		{ pt = "Toda história precisa de um fim. A sua eu deixei aberta.", en = "Every story needs an ending. I left yours open." },
+	} },
+	aurora = { flame = 3, pos = Vector3.new(-21, 0, 44), pitch = 1.05, lines = {
+		{ pt = "Pintei a casa de amarelo. Ela pediu. Casa pede, sim.", en = "I painted the house yellow. It asked me to. Houses do ask." },
+		{ pt = "O céu hoje ficou bom. Eu só dei uns retoques.", en = "The sky came out well today. I only touched it up." },
+		{ pt = "Não se mexe! Pronto. Pode piscar.", en = "Don't move! Done. You may blink." },
+	} },
+	lia = { flame = 3, pos = Vector3.new(4, 0, 44), pitch = 1.35, lines = {
+		{ pt = "Minha pipa desceu sozinha! Ficou com saudade.", en = "My kite came down on its own! It missed me." },
+		{ pt = "O Tito disse que eu corro menos que ele. O Tito mente.", en = "Tito says I'm slower than him. Tito lies." },
+		{ pt = "Daqui de cima dá para ver... nada. Eu sou baixinha.", en = "From up here you can see... nothing. I'm short." },
+	} },
+} :: { [string]: { flame: number, pos: Vector3, pitch: number, lines: { T } } }
 J.Forgotten = { pt = "Casa esquecida. Ninguém lembra de quem é.", en = "Forgotten house. Nobody remembers whose it is." }
 return J
