@@ -63,7 +63,7 @@ local function free(): boolean
 end
 function M.say(why: string)
 	local e = P.When[why]
-	if not e or not Flags.isOn("Pavio") or (e.once and said[why]) then return end
+	if not e or not Flags.isOn("Pavio") or Data.settings().quietGuide == true or (e.once and said[why]) then return end
 	if not free() then if e.first then queue = why end return end
 	local now = os.clock()
 	if Balloon.busy(body) and not e.first then return end

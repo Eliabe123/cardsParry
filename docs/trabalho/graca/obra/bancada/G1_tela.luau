@@ -23,10 +23,12 @@ for n, h in J.Houses do
 	local wall, glass = part(m, "Part", h.pos + V3.new(0, 4, 0)), part(m, "Glass", h.pos + V3.new(0, 5, 0), C3.fromRGB(255, 220, 150))
 	d.CS:AddTag(glass, "NightLight")
 	m.Parent = d.ws d.CS:AddTag(m, "House")
-	houses[n] = { m = m, wall = wall, glass = glass }
+	local tag = K.inst("TextLabel") tag.Text = "?" tag:SetAttribute("Flame", n) tag.Parent = wall d.CS:AddTag(tag, "HousePlate")
+	houses[n] = { m = m, wall = wall, glass = glass, tag = tag }
 	local cup = part(d.ws, "Arm" .. n, J.Pos + V3.new(n * 3 - 6, 9, 3)) cup:SetAttribute("Flame", n) d.CS:AddTag(cup, "LumeArm")
 	arms[n] = cup
 end
+local varal = K.inst("Model") varal:SetAttribute("Flame", 3) local flag = part(varal, "Flag", V3.new(3, 12, 3)) varal.Parent = d.ws d.CS:AddTag(varal, "LumeGray")
 local pane = part(d.ws, "LumeGlass", J.Pos + V3.new(0, 14, 0)) d.CS:AddTag(pane, "LumeGlass")
 run(3)
 d.go(me, V3.new(0, 3, 30)) run(4)
@@ -35,9 +37,12 @@ local function isRed(n) local c = houses[n].wall.Color return math.abs(c.R - RED
 check("a tela sabe que nada esta aceso", Lume.stage() == 0, Lume.stage())
 for n = 1, 3 do
 	check("casa " .. n .. " cinza", not isRed(n), houses[n].wall.Color)
+	check("placa " .. n .. " sem nome", houses[n].tag.Text == "?", houses[n].tag.Text)
 	check("janela " .. n .. " nao acende", houses[n].glass:GetAttribute("Forgot") == true)
 	check("braco " .. n .. " apagado", arms[n]:FindFirstChild("PixelFlame") == nil)
 end
+local function flagRed() return math.abs(flag.Color.R - RED.R) < 0.02 and math.abs(flag.Color.G - RED.G) < 0.02 end
+check("varal cinza", not flagRed(), flag.Color)
 check("ninguem voltou ainda", folk() == 0, folk())
 -- o Pavio
 local pavio = d.ws:FindFirstChild("Pavio")
@@ -61,6 +66,7 @@ local function lit(n) local k = 0 for _, c in arms[n]:GetChildren() do if c.Clas
 check("braco 1 aceso uma vez so, os outros nao", lit(1) == 1 and lit(2) == 0 and lit(3) == 0, lit(1) .. " " .. lit(2))
 check("a casa 1 tem a cor de antes", isRed(1), houses[1].wall.Color)
 check("a janela 1 volta a acender", houses[1].glass:GetAttribute("Forgot") == nil)
+check("a placa diz de quem e a casa", houses[1].tag.Text == J.Houses[1].name.pt and houses[2].tag.Text == "?", houses[1].tag.Text)
 check("as outras casas seguem cinza", not isRed(2) and not isRed(3))
 check("Dona Cida e Seu Bento voltaram", folk() == 2, folk())
 check("capitulo 2 no painel", said("CAPÍTULO 2"))
@@ -72,6 +78,18 @@ slot.stats.bossWins.boss3 = 1 push() run(1)
 slot.lume = 3 push() run(0.3) me.hear("LumeLit", { flame = 3 })
 run(75)
 check("tres chamas: tudo de volta", Lume.stage() == 3 and isRed(3) and folk() == 8 and lit(3) == 1, Lume.stage() .. " " .. folk())
+check("o varal voltou a ter cor", flagRed(), flag.Color)
+check("todas as placas com nome", houses[2].tag.Text == J.Houses[2].name.pt and houses[3].tag.Text == J.Houses[3].name.pt)
+-- o cartao do fim: os numeros da pessoa, e fecha
+check("o cartao do fim aparece com a conta de lutas", said("lutas vencidas") and said("O Lume aceso") and me:GetAttribute("Cinema") == true)
+local go = d.findBtn("Ficar mais um pouco")
+check("tem botao para voltar ao jogo", go ~= nil and go.Size.Y.Offset >= 44)
+if go then d.click(go) end
+run(2)
+check("fecha e devolve a tela", me:GetAttribute("Cinema") == nil and not said("lutas vencidas"), me:GetAttribute("Cinema"))
+-- sair e voltar para perto: a peca nasce de novo sem cor e o nome certo entra sozinho
+local again = K.inst("TextLabel") again.Text = "?" again:SetAttribute("Flame", 1) again.Parent = d.ws d.CS:AddTag(again, "HousePlate") run(0.5)
+check("placa que volta a carregar ja vem com o nome", again.Text == J.Houses[1].name.pt, again.Text)
 check("o lampiao acende", pane.Material == K.Enum.Material.Neon, pane.Material)
 if #K.errors > 0 then bad += 1 for i = 1, math.min(6, #K.errors) do local e = K.errors[i] local s = if type(e) == "table" then "" else tostring(e) if type(e) == "table" then for k, v in e do s ..= tostring(k) .. "=" .. tostring(v) .. " " end end print("erro: " .. s:sub(1, 330)) end end
 print(("G1_tela: %d conferidos, %d falhas"):format(ok, bad))

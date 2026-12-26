@@ -109,7 +109,7 @@ function T.galhos_de_focus_mudam_a_luta()
 end
 
 function T.opcoes_novas_so_aceitam_o_que_existe()
-	for k, ok in { shake = { 0, 0.5, 1 }, textScale = { 1, 1.15, 1.3 }, swapSides = { true, false }, lowFx = { true, false } } :: any do
+	for k, ok in { shake = { 0, 0.5, 1 }, textScale = { 1, 1.15, 1.3 }, swapSides = { true, false }, lowFx = { true, false }, quietGuide = { true, false } } :: any do
 		for _, v in ok do assert(Rules.clean(k, v), k .. " aceita " .. tostring(v)) end
 	end
 	for _, bad in { { "shake", 0.3 }, { "shake", "1" }, { "shake", 0 / 0 }, { "textScale", 9 }, { "swapSides", 1 }, { "lowFx", nil }, { "reducedShake", true } } :: any do assert(not Rules.clean(bad[1], bad[2]), "recusa " .. tostring(bad[1])) end

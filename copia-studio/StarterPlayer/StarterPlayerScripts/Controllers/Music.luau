@@ -38,6 +38,7 @@ local mood, low, stage, defending, rank = "world", false, 1, false, 1
 local kind = "" -- elemento da criatura ou espécie do Chefe da luta
 local here, wanted, since, rest = "village", "village", 0, 0
 local at = 0 -- colcheia da partitura
+local lume = 0
 local lap = 0 -- voltas desde que a fase do Chefe começou: par = a parte da fase, ímpar = o tema
 local TURN = 32 -- virada: 4 compassos
 local turn = 0 -- colcheias que faltam da virada
@@ -111,6 +112,16 @@ local function play(song: any, i: number)
 		end
 		-- arpejo de madeira: some de noite e não disputa com a melodia
 		if st.arp > 0 and not night and (pos % 2 == 1 or song.melody[(bar - 1) * 8] == nil) then note("wood", chord[(pos * 2 + bar) % 3 + 1] + 12, st.arp * (if mel then 0.6 else 1)) end
+		-- a música da vila cresce com o Lume: 1 chama = passos de gente na rua, 2 = alguém canta junto, 3 = o sino responde lá em cima
+		if here == "village" and not night then
+			if lume >= 1 then if pos == 0 or pos == 5 then note("kick", 45, 0.3) elseif pos == 2 or pos == 6 then note("hat", 88, 0.22) end end
+			if lume >= 2 and mel then
+				local under = nil
+				for _, n in chord do for _, oct in { 0, 12, 24 } do local v = n + oct if v < mel.midi - 2 and (not under or v > under) then under = v end end end
+				if under then note("wood", under + st.shift, 0.6) end
+			end
+			if lume >= 3 and (pos == 3 or pos == 7) then note("bell", chord[(bar + pos) % 3 + 1] + 24, 0.2) end
+		end
 		if st.anvil and bar % 2 == 1 and (pos == 0 or pos == 3) then note("hat", 80, 0.35) note("bell", 97, 0.08) end
 	elseif mood == "battle" or mood == "boss" then
 		local boss = mood == "boss"
@@ -163,6 +174,7 @@ function M.place(id: string?)
 	if to and to ~= wanted then wanted = to since = os.clock() end
 end
 function M.where(): string return here end
+function M.setLume(n: number) lume = n end -- quantas chamas a pessoa acendeu (LumeController)
 function M.setStage(n: number)
 	if n ~= stage and mood == "boss" then at, lap = 0, 0 end -- a parte nova entra junto com o rugido
 	stage = n

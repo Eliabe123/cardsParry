@@ -1,6 +1,8 @@
 # Compara uma pasta de codigo com copia-studio e escreve partes de ate ~14 KB que levam SO o que mudou para o Studio.
 # Confere a soma antes (o Studio tem de estar igual a copia-studio) e depois (tem de ficar igual a pasta). Cria script novo,
 # apaga o que saiu e divide o que e grande em passos. Cole parte1, parte2... e por ultimo troca.luau.
+# Mais curto (gasta menos): cole curta1, curta2... A função que confere e troca mora em ServerStorage.cardsParry.Cola (ferramentas/Cola.luau);
+# a última curta já faz a troca e devolve a soma geral.
 # uso: python -X utf8 leva_ao_studio.py <pasta de saida> [pasta do codigo, padrao .obra/fundacao]
 import difflib, glob, os, sys
 COP = 'C:/cardsParry/copia-studio'
@@ -139,7 +141,7 @@ def passos(rel, a, b):
     assert '\n'.join(txt) == b, rel
     return out
 velho, novo = arquivos(COP), arquivos(LAB)
-ops, n, lista = [], 0, []
+ops, n, lista, apaga = [], 0, [], []
 for rel in sorted(novo):
     a, b = velho.get(rel), novo[rel]
     if a == b: continue
@@ -153,13 +155,17 @@ tem = {r.split('/')[0] for r in novo}
 for rel in sorted(r for r in set(velho) - set(novo) if r.split('/')[0] in tem):
     print('apaga:', rel); n += 1
     lista.append('{"%s","",%d}' % ('/'.join(nome(rel)[0]), soma(velho[rel])))
+    apaga.append(op(nome(rel)[0], 'k=1,antes=%d,apaga=true' % soma(velho[rel])))
 partes, cur = [], []
 for o in ops:
     if cur and sum(map(len, cur)) + len(o) > CHEIO: partes.append(cur); cur = []
     cur.append(o)
 if cur: partes.append(cur)
 os.makedirs(SAI, exist_ok=True)
-for f in glob.glob(SAI + '/parte*.luau'): os.remove(f)
+for f in glob.glob(SAI + '/parte*.luau') + glob.glob(SAI + '/curta*.luau'): os.remove(f)
+for i, c in enumerate(partes, 1):
+    fim = i == len(partes)
+    open('%s/curta%d.luau' % (SAI, i), 'w', encoding='utf8', newline='\n').write('return require(game.ServerStorage.cardsParry.Cola)({' + ',\n'.join(c + (apaga if fim else [])) + '}' + (', true' if fim else '') + ')')
 for i, c in enumerate(partes, 1):
     open('%s/parte%d.luau' % (SAI, i), 'w', encoding='utf8', newline='\n').write(CAB.replace('PARTE', '{' + ',\n'.join(c) + '}', 1))
 open(SAI + '/troca.luau', 'w', encoding='utf8', newline='\n').write(TROCA.replace('LISTA', '{' + ','.join(lista) + '}', 1))

@@ -255,7 +255,7 @@ function M.start()
 			local gone = p:GetAttribute("Forgot") == true -- janela de casa que ninguém lembra: não acende (LumeController)
 			local on = Sense.lamps() and not gone
 			p.Material = if on then Enum.Material.Neon else Enum.Material.Plaster
-			p.Color = if on then NIGHT elseif gone then Color3.fromRGB(78, 82, 100) elseif p.Name == "Glass" then DAY else Color3.fromRGB(236, 206, 140)
+			p.Color = if on then NIGHT elseif gone then Color3.fromRGB(96, 89, 76) elseif p.Name == "Glass" then DAY else Color3.fromRGB(236, 206, 140)
 			local l = p:FindFirstChildOfClass("PointLight")
 			if l then l.Enabled = on and not l:GetAttribute("Dim") end -- Dim: apagada por "Menos efeitos" (LightMood)
 		end

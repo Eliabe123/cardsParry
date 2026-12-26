@@ -131,6 +131,20 @@ S.rich = function(R, pl)
 	D.push(pl)
 	return { cartas = n + 1, deck = #slot.deck }
 end
+-- FxLume = "2,1": venceu 2 Chefes e acendeu 1 chama
+S.lume = function(R, pl)
+	local slot = R.DataService.slot(pl)
+	local v = string.split(game.ReplicatedStorage:GetAttribute("FxLume") or "0,0", ",")
+	local won, lit = tonumber(v[1]) or 0, tonumber(v[2]) or 0
+	slot.tutorialDone = true
+	slot.trainer.level = math.max(slot.trainer.level, 3 + won * 4)
+	slot.stats.bossWins = {}
+	for i = 1, won do slot.stats.bossWins["boss" .. i] = 1 end
+	for cid, need in { lagoa = 1, vento = 2, ruina = 2 } do slot.contracts[cid] = if won >= need then { state = "done", clues = {}, ending = "talk" } else nil end
+	slot.lume = lit
+	R.DataService.push(pl)
+	return won .. " " .. slot.lume
+end
 S.story_info = function(R, pl)
 	local slot = R.DataService.slot(pl)
 	local out = {}
@@ -653,6 +667,10 @@ S.volta = function(R, pl)
 						if fight(false) then
 							out.chefes[id] = { tentativas = tries[id], segundos = math.floor(os.clock() - f0), aosMinutos = math.floor((os.clock() - t0) / 6) / 10, nivel = lv }
 							nextBoss += 1
+							-- leva a chama para casa
+							go(require(Sh.Configs.Journey).Pos + Vector3.new(0, 0, 6)) task.wait(1)
+							out.chamas = R.LumeService.light(pl) or out.chamas
+							task.wait(6)
 						else cool = if tries[id] % 2 == 1 then 0 else 4 end
 						break
 					end

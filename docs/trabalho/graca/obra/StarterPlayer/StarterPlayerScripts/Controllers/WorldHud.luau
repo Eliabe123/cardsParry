@@ -27,6 +27,7 @@ local Friend = require(RS.Shared.Logic.FriendRules)
 local Unlocks = require(RS.Shared.Logic.Unlocks)
 local Daily = require(RS.Shared.Logic.DailyRules)
 local Journey = require(RS.Shared.Configs.Journey)
+local Fire = require(Lib.PixelFlame)
 local JR = require(RS.Shared.Logic.JourneyRules)
 local B = require(RS.Shared.Configs.BalanceConfig)
 local Data = require(script.Parent.DataController)
@@ -260,11 +261,15 @@ function H.start()
 	end
 	-- o capítulo e as três chamas do Lume: para que serve tudo isto
 	local ch = UI.label(ob, "", { Size = UDim2.fromOffset(132, 14), Position = UDim2.fromOffset(8, 4), Font = T.fontBold, TextSize = 11, TextColor3 = T.dim, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
-	local pips: { Frame } = {}
-	for i in Journey.Flames do
-		local q = UI.frame(ob, { Size = UDim2.fromOffset(9, 9), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(150 + i * 13, 11), Rotation = 45, BackgroundColor3 = T.bg })
-		UI.px(q, T.line)
-		pips[i] = q
+	local pips: { { box: Frame, on: boolean? } } = {}
+	for i in Journey.Flames do pips[i] = { box = UI.frame(ob, { Size = UDim2.fromOffset(11, 15), Position = UDim2.fromOffset(139 + i * 14, 3), BackgroundTransparency = 1 }) } end
+	local ASH = { Color3.fromRGB(88, 82, 112), Color3.fromRGB(62, 57, 84), Color3.fromRGB(62, 57, 84) }
+	local function pip(i: number, on: boolean)
+		local q = pips[i]
+		if q.on == on then return end
+		q.on = on
+		q.box:ClearAllChildren()
+		Fire.ui(q.box, UDim2.fromScale(1, 1), UDim2.new(), if on then Journey.Flames[i].colors else ASH, 2)
 	end
 	local arrow, aim = newArrow(ob, 28, UDim2.fromOffset(6, 24))
 	local ot = UI.label(ob, "", { Size = UDim2.fromOffset(152, 18), Position = UDim2.fromOffset(42, 20), Font = T.fontBold, TextSize = 13, TextColor3 = T.accent, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
@@ -395,10 +400,7 @@ function H.start()
 			local lit = JR.lit(s)
 			local C = if part then Journey.Chapters[part.chapter] else nil
 			ch.Text = if C and part then (L("CAPÍTULO ", "CHAPTER ") .. part.chapter .. "  ·  " .. Text.pick(C.name)) else Text.pick(Journey.End.name)
-			for i, q in pips do
-				local col = if i <= lit then Journey.Flames[i].colors[2] elseif i == lit + 1 and JR.carrying(s) then (if os.clock() % 1 < 0.5 then Journey.Flames[i].colors[2] else T.bg) else T.bg
-				if q.BackgroundColor3 ~= col then q.BackgroundColor3 = col end
-			end
+			for i in pips do pip(i, i <= lit or (i == lit + 1 and JR.carrying(s) ~= nil and os.clock() % 1.2 < 0.6)) end -- a que está na mão pisca
 			local chap = if part then part.chapter else 0
 			if ob.Visible and chap ~= chapter and not telling and not zone.Visible then
 				if chapter ~= nil or chap == 1 then banner(if C then (L("Capítulo ", "Chapter ") .. chap .. ": " .. Text.pick(C.name)) else Text.pick(Journey.End.name), Text.pick(if C then C.why else Journey.End.why)) end

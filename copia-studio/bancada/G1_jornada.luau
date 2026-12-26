@@ -29,7 +29,7 @@ local function texts(t, where)
 	if t.pt ~= nil or t.en ~= nil then check("texto nos dois idiomas em " .. where, type(t.pt) == "string" and type(t.en) == "string" and #t.pt > 0 and #t.en > 0) return end
 	for k, v in t do if type(v) == "table" then texts(v, where .. "." .. tostring(k)) end end
 end
-texts(J.Flames, "Flames") texts(J.Chapters, "Chapters") texts(J.End, "End") texts(J.Carry, "Carry") texts({ J.Forgotten }, "Forgotten")
+texts(J.Flames, "Flames") texts(J.Chapters, "Chapters") texts(J.End, "End") texts(J.Carry, "Carry") texts(J.Houses, "Houses")
 
 -- ===== 2. as contas =====
 local function slot(lume, wins, done)

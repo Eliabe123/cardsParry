@@ -1,7 +1,7 @@
 --!strict
 -- Opções que o jogador pode mudar, com tipo e faixa. O servidor só aceita o que está aqui.
 local R = {}
-R.Order = { "musicVolume", "sfxVolume", "shake", "reducedFlash", "assisted", "textScale", "swapSides", "lowFx", "language" }
+R.Order = { "musicVolume", "sfxVolume", "shake", "reducedFlash", "assisted", "textScale", "swapSides", "lowFx", "quietGuide", "language" }
 R.Volumes = { 0, 0.25, 0.5, 0.75, 1 }
 R.Shakes = { 0, 0.5, 1 } -- desligado, fraco, normal
 R.TextScales = { 1, 1.15, 1.3 }
@@ -11,7 +11,7 @@ local function oneOf(list: { number }, v: any): boolean
 	return false
 end
 function R.clean(key: any, value: any): (boolean, any)
-	if key == "reducedFlash" or key == "assisted" or key == "swapSides" or key == "lowFx" then
+	if key == "reducedFlash" or key == "assisted" or key == "swapSides" or key == "lowFx" or key == "quietGuide" then
 		return type(value) == "boolean", value
 	elseif key == "shake" then
 		return oneOf(R.Shakes, value), value

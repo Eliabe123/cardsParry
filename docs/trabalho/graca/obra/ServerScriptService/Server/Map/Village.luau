@@ -138,6 +138,18 @@ local function gate(root: Instance, pos: Vector3, to: Vector3, text: string)
 	end
 end
 
+-- a placa pendurada na varandinha da porta: de quem é a casa. Nasce com "?"; quem escreve o nome é a tela de cada um (LumeController)
+local function plate(house: Model, pos: Vector3, w: number, d: number, flame: number)
+	local B = K.face(pos, HEART) * CFrame.new(-w * 0.2, 0, d / 2 + 2.15)
+	for _, x in { -1.7, 1.7 } do box(house, B * CFrame.new(x, 6.5, 0), 0.12, 0.7, 0.12, C.iron, { shadow = false }) end
+	local s = box(house, B * CFrame.new(0, 5.6, 0), 5, 1.4, 0.3, C.woodLight)
+	s:SetAttribute("Keep", true) -- a madeira da placa não perde a cor: é a pergunta que chama no meio do cinza
+	local g = Instance.new("SurfaceGui") g.Face = Enum.NormalId.Back g.PixelsPerStud = 32 g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud g.MaxDistance = 90 g.LightInfluence = 0.25 g.Parent = s
+	local l = Instance.new("TextLabel") l.BackgroundTransparency = 1 l.Size = UDim2.fromScale(0.92, 0.76) l.Position = UDim2.fromScale(0.04, 0.12) l.Text = "?" l.TextScaled = true l.Font = Enum.Font.GothamBold l.TextColor3 = K.SIGN_INK l.Parent = g
+	l:SetAttribute("Flame", flame)
+	game:GetService("CollectionService"):AddTag(l, "HousePlate")
+end
+
 local function garden(root: Instance, pos: Vector3, yaw: number)
 	local m = K.model(root, "Garden")
 	local B = K.at(pos, yaw)
@@ -162,6 +174,7 @@ function V.build(root: Instance)
 	K.house(root, Vector3.new(33, 0, 46), HEART, 13, 12, green, rgb(140, 84, 60))
 	local casa3 = K.house(root, Vector3.new(-14, 0, 56), HEART, 14, 12, straw, rgb(92, 116, 172))
 	for n, casa in { casa1, casa2, casa3 } do casa:SetAttribute("Flame", n) end
+	plate(casa1, Vector3.new(-32, 0, -19), 14, 12, 1) plate(casa2, Vector3.new(0, 0, -36), 17, 13, 2) plate(casa3, Vector3.new(-14, 0, 56), 14, 12, 3)
 	K.house(root, Vector3.new(-39, 0, 6), HEART, 12, 12, rgb(172, 82, 96), rgb(100, 150, 104))
 	task.wait()
 	smithy(root) brasaCorner(root) stall(root) well(root)
@@ -175,11 +188,15 @@ function V.build(root: Instance)
 	-- um toco para cada morador sentar à noite (World.Npcs.seat)
 	for id, n in W.Npcs do box(root, K.at(Vector3.new(n.seat.X, 0.85, n.seat.Z - 0.5), #id * 23), 2, 0.6, 1.3, C.wood) end
 	-- postes e varal de bandeirinhas: abertos para o sul, que é o lado da câmera de quem está na fogueira
+	-- as bandeirinhas também perderam a cor: voltam com a última chama
+	local flags = K.model(root, "Varal")
+	flags:SetAttribute("Flame", 3)
+	game:GetService("CollectionService"):AddTag(flags, "LumeGray")
 	local poles = { Vector3.new(-23, 0, 33), Vector3.new(-19, 0, -6), Vector3.new(17, 0, -7), Vector3.new(25, 0, 24) }
 	for i, p in poles do
 		K.lamp(root, p, HEART, true)
 		local q = poles[i + 1]
-		if q then K.bunting(root, p + Vector3.new(0, 11.6, 0), q + Vector3.new(0, 11.6, 0), 1.7) end
+		if q then K.bunting(flags, p + Vector3.new(0, 11.6, 0), q + Vector3.new(0, 11.6, 0), 1.7) end
 	end
 	K.lamp(root, Vector3.new(22, 0, 45), HEART, true)
 	task.wait()

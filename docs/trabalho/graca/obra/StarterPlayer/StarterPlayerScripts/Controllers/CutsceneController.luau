@@ -137,10 +137,11 @@ end
 -- ===== cena curta com um morador =====
 -- npc = quem fala (sem isso, é o narrador); cam = "both" | "npc" | "me" | "spot"; pose = o gesto do morador nessa fala
 -- at = o lugar desta fala, no lugar do da cena; on = o que acontece no mundo quando a fala começa
-export type Line = { text: string, npc: boolean, cam: string, pose: string?, at: { pos: Vector3, dist: number }?, on: (() -> ())? }
+type Spot = { pos: Vector3, dist: number, yaw: number?, star: number? } -- yaw e star: WorldCamera.show
+export type Line = { text: string, npc: boolean, cam: string, pose: string?, at: Spot?, on: (() -> ())? }
 export type Scene = {
 	title: string, name: string, app: any, pitch: number, hearts: number?, lines: { Line },
-	who: BasePart?, spot: { pos: Vector3, dist: number }?, act: (pose: string?, talking: boolean) -> (),
+	who: BasePart?, spot: Spot?, act: (pose: string?, talking: boolean) -> (),
 }
 local BAND = 112 -- faixa de baixo, onde fica a fala
 local LEAVE = 26 -- andou mais do que isto: a pessoa quis ir embora
@@ -193,7 +194,7 @@ local function runScene(s: Scene, box: Frame, from: Vector3)
 		local key = if cam == "spot" then "spot" .. tostring((spot :: any).pos) else cam
 		if key ~= shot then
 			shot = key
-			if cam == "spot" and spot then WorldCamera.show(spot.pos, spot.dist)
+			if cam == "spot" and spot then WorldCamera.show(spot.pos, spot.dist, spot.yaw, spot.star)
 			elseif cam == "npc" and s.who then WorldCamera.show(s.who.Position + Vector3.new(0, 1.6, 0), 12)
 			elseif cam == "me" then WorldCamera.show(root.Position - Vector3.new(0, 0.9, 0), 12)
 			elseif s.who then WorldCamera.talk(root, s.who, free) end

@@ -11,6 +11,7 @@ local Sfx = require(Lib.Sfx)
 local Fx = require(Lib.PixelFx)
 local Fire = require(Lib.PixelFlame)
 local Balloon = require(Lib.Balloon)
+local EndCard = require(Lib.EndCard)
 local Animator = require(Lib.SpriteAnimator)
 require(Lib.WorldPoses)
 local Text = require(RS.Shared.Configs.Text)
@@ -22,6 +23,7 @@ local Net = require(RS.Shared.NetClient)
 local Data = require(script.Parent.DataController)
 local Cutscene = require(script.Parent.CutsceneController)
 local WorldCamera = require(script.Parent.WorldCamera)
+local Music = require(script.Parent.Music)
 local M = {}
 local T = UI.T
 local lp = Players.LocalPlayer
@@ -36,6 +38,7 @@ local told = -1
 local function tell(n: number)
 	if n == told then return end
 	told = n
+	Music.setLume(n)
 	for _, fn in listeners do task.spawn(fn, n) end
 end
 function M.onChange(fn: (number) -> ()) table.insert(listeners, fn) if told >= 0 then task.spawn(fn, told) end end
@@ -43,9 +46,10 @@ function M.onChange(fn: (number) -> ()) table.insert(listeners, fn) if told >= 0
 -- ===== as casas =====
 local base = setmetatable({}, { __mode = "k" }) :: any -- cor de verdade de cada peça
 local worn = setmetatable({}, { __mode = "k" }) :: any -- cor cinza que esta tela pôs (lida de volta: o Roblox arredonda)
+-- cinza de giz, puxado para o quente: a luz do mapa joga azul por cima, e um cinza neutro lia como "casa azul"
 local function gray(c: Color3): Color3
-	local g = c.R * 0.3 + c.G * 0.59 + c.B * 0.11
-	return Color3.new(g * 0.74 + 0.1, g * 0.76 + 0.11, g * 0.84 + 0.15)
+	local g = 0.26 + 0.6 * (c.R * 0.3 + c.G * 0.59 + c.B * 0.11)
+	return Color3.new(g, g * 0.93, g * 0.8)
 end
 local function paint(p: BasePart, gone: boolean, wait: number?)
 	if CollectionService:HasTag(p, "NightLight") then p:SetAttribute("Forgot", if gone then true else nil) return end
@@ -75,6 +79,12 @@ local function addHouse(h: Instance)
 	h.DescendantAdded:Connect(function(p) task.defer(function() if p:IsA("BasePart") and shown >= 0 then paint(p, shown < n) end end) end)
 	if shown >= 0 then dress(h, shown < n) end
 end
+-- a placa da porta
+local function label(l: Instance, n: number)
+	local k = l:GetAttribute("Flame")
+	if l:IsA("TextLabel") and type(k) == "number" then l.Text = if n >= k then Text.pick(J.Houses[k].name) else J.Unknown end
+end
+local function labels(n: number) for _, l in CollectionService:GetTagged("HousePlate") do label(l, n) end end
 
 -- ===== os braços e o lampião =====
 local GLASS_ON = Color3.fromRGB(255, 214, 130)
@@ -162,6 +172,7 @@ local function apply(n: number)
 	for h, k in houses do if h.Parent then dress(h, n < k) else houses[h] = nil end end
 	for cup, k in arms do if cup.Parent then arm(cup :: BasePart, n >= k) else arms[cup] = nil end end
 	glass(n >= #J.Flames)
+	labels(n)
 	for id, f in J.Folk do if n >= f.flame then arrive(id, false) else leave(id) end end
 	tell(n)
 end
@@ -178,6 +189,7 @@ local function lights(n: number)
 end
 local function restore(n: number)
 	for h, k in houses do if k == n and h.Parent then dress(h, false, true) end end
+	task.delay(CLIMB, labels, n)
 	Sfx.play("reveal", 0.02, 0.9, 1.25)
 	if n >= #J.Flames then glass(true) end
 end
@@ -211,13 +223,21 @@ local function ceremony(n: number)
 	pcall(WorldCamera.back)
 	scene = false
 	apply(R.lit(Data.slot())) -- pulou a cena: a vila fica do jeito certo mesmo assim
+	local s = Data.slot()
+	if n >= #J.Flames and s then
+		local good, why = pcall(EndCard.show, s)
+		if not good then lp:SetAttribute("Cinema", nil) warn("[Lume] fim: " .. tostring(why)) end
+	end
 end
 
 function M.stage(): number return math.max(0, told) end
 function M.start()
 	folder = Instance.new("Folder") folder.Name = "LumeFolk" folder.Parent = workspace
-	for _, h in CollectionService:GetTagged("House") do addHouse(h) end
-	CollectionService:GetInstanceAddedSignal("House"):Connect(function(h) task.defer(addHouse, h) end)
+	for _, tag in { "House", "LumeGray" } do -- LumeGray: o que mais perdeu a cor (o varal)
+		for _, h in CollectionService:GetTagged(tag) do addHouse(h) end
+		CollectionService:GetInstanceAddedSignal(tag):Connect(function(h) task.defer(addHouse, h) end)
+	end
+	CollectionService:GetInstanceAddedSignal("HousePlate"):Connect(function(l) task.defer(label, l, M.stage()) end)
 	local function addArm(c: Instance)
 		local n = c:GetAttribute("Flame")
 		if type(n) ~= "number" or not c:IsA("BasePart") then return end

@@ -11,7 +11,6 @@ export type Chapter = { id: string, name: T, why: T, steps: { Step } }
 
 J.Pos = Vector3.new(0, 0, -5) -- no meio da praça, atrás da fogueira
 J.Near = 14 -- distância para acender um braço
-J.StepXP = 0 -- os passos de contrato e de Chefe já pagam o deles
 
 local rgb = Color3.fromRGB
 -- na ordem dos Chefes. colors = de fora para dentro, para o fogo em pixel; back = o que voltou; scene = o narrador ao acender
@@ -56,12 +55,13 @@ J.Chapters = {
 J.End = { name = { pt = "O Lume aceso", en = "The Lit Lume" }, why = { pt = "Todo mundo voltou. Inclusive você", en = "Everyone is home. You too" } }
 
 J.Carry = { title = { pt = "Leve a chama para casa", en = "Bring the flame home" }, task = { pt = "Acenda o Lume, na praça da vila", en = "Light the Lume, in the village square" } }
--- a casa cinza e os moradores que cada chama devolve; lugar = perto da casa. Quem são e o que dizem na estrada: Configs/Road
+-- a casa cinza que cada chama devolve; name = de quem é, na placa da porta ("?" enquanto ninguém lembra)
 J.Houses = {
-	{ flame = 1, pos = Vector3.new(-32, 0, -19) },
-	{ flame = 2, pos = Vector3.new(0, 0, -36) },
-	{ flame = 3, pos = Vector3.new(-14, 0, 56) },
+	{ flame = 1, pos = Vector3.new(-32, 0, -19), name = { pt = "Cida e Bento", en = "Cida & Bento" } },
+	{ flame = 2, pos = Vector3.new(0, 0, -36), name = { pt = "Nilo, Íris e Rufo", en = "Nilo, Iris & Rufo" } },
+	{ flame = 3, pos = Vector3.new(-14, 0, 56), name = { pt = "Otto, Aurora e Lia", en = "Otto, Aurora & Lia" } },
 }
+J.Unknown = "?"
 -- quem volta com cada chama e onde fica. Nome, ofício e roupa são os da estrada (Configs/Road); as falas são de quem agora tem casa
 J.Folk = {
 	cida = { flame = 1, pos = Vector3.new(-21, 0, -9), pitch = 1.1, lines = {
@@ -106,5 +106,4 @@ J.Folk = {
 	} },
 } :: { [string]: { flame: number, pos: Vector3, pitch: number, lines: { T } } }
 J.LettersBack = 2 -- a chama que devolve as letras das placas
-J.Forgotten = { pt = "Casa esquecida. Ninguém lembra de quem é.", en = "Forgotten house. Nobody remembers whose it is." }
 return J

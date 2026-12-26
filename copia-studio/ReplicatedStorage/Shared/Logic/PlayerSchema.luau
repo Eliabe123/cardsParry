@@ -32,7 +32,7 @@ export type SlotData = {
 export type AccountData = {
 	version: number, createdAt: number, lastSlot: string?, echoes: number, slots: { [string]: SlotData },
 	-- shake: 0, 0.5 ou 1 · textScale: 1, 1.15 ou 1.3
-	settings: { language: string, shake: number, reducedFlash: boolean, assisted: boolean, textScale: number, swapSides: boolean, lowFx: boolean, musicVolume: number, sfxVolume: number },
+	settings: { language: string, shake: number, reducedFlash: boolean, assisted: boolean, textScale: number, swapSides: boolean, lowFx: boolean, quietGuide: boolean, musicVolume: number, sfxVolume: number },
 	purchases: { [string]: boolean }, cosmetics: { [string]: boolean }, redeemed: { [string]: boolean },
 	-- by = quem trouxe esta conta; paid = o prêmio dela já saiu; given = contas que ela trouxe e já renderam; pending = prêmios esperando ela entrar
 	-- came = contas que entraram pelo convite dela e ainda não renderam; gone = quantas das que renderam pediram para ser apagadas
@@ -43,7 +43,7 @@ export type AccountData = {
 function S.newAccount(now: number): AccountData
 	return {
 		version = S.VERSION, createdAt = now, lastSlot = nil, echoes = 0, slots = {},
-		settings = { language = "pt", shake = 1, reducedFlash = false, assisted = false, textScale = 1, swapSides = false, lowFx = false, musicVolume = 0.6, sfxVolume = 0.8 },
+		settings = { language = "pt", shake = 1, reducedFlash = false, assisted = false, textScale = 1, swapSides = false, lowFx = false, quietGuide = false, musicVolume = 0.6, sfxVolume = 0.8 },
 		purchases = {}, cosmetics = {}, redeemed = {}, referrals = { by = nil, paid = false, given = {}, pending = 0, came = {}, gone = 0 },
 		analytics = { sessions = 0, firstJoin = now, lastJoin = now, playSeconds = 0, steps = {}, parryAudit = nil },
 	}
