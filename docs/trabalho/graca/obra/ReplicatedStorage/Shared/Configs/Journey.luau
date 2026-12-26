@@ -105,5 +105,6 @@ J.Folk = {
 		{ pt = "Daqui de cima dá para ver... nada. Eu sou baixinha.", en = "From up here you can see... nothing. I'm short." },
 	} },
 } :: { [string]: { flame: number, pos: Vector3, pitch: number, lines: { T } } }
+J.LettersBack = 2 -- a chama que devolve as letras das placas
 J.Forgotten = { pt = "Casa esquecida. Ninguém lembra de quem é.", en = "Forgotten house. Nobody remembers whose it is." }
 return J

@@ -30,7 +30,15 @@ local CLIMB = 1.2 -- segundos que a cor leva do chão ao telhado
 local WAIT = 4 -- sem notícia da cena neste tempo, a vila muda sem ela
 local shown = -1 -- quantas chamas a tela mostra agora (-1 = ainda não sabe)
 local scene = false
-M.changed = nil :: ((number) -> ())? -- Pavio e trilha ligam aqui
+-- quem muda junto com o Lume (Pavio, placas) se inscreve aqui; fn recebe quantas chamas estão acesas
+local listeners: { (number) -> () } = {}
+local told = -1
+local function tell(n: number)
+	if n == told then return end
+	told = n
+	for _, fn in listeners do task.spawn(fn, n) end
+end
+function M.onChange(fn: (number) -> ()) table.insert(listeners, fn) if told >= 0 then task.spawn(fn, told) end end
 
 -- ===== as casas =====
 local base = setmetatable({}, { __mode = "k" }) :: any -- cor de verdade de cada peça
@@ -155,7 +163,7 @@ local function apply(n: number)
 	for cup, k in arms do if cup.Parent then arm(cup :: BasePart, n >= k) else arms[cup] = nil end end
 	glass(n >= #J.Flames)
 	for id, f in J.Folk do if n >= f.flame then arrive(id, false) else leave(id) end end
-	if M.changed then M.changed(n) end
+	tell(n)
 end
 local function lights(n: number)
 	for cup, k in arms do
@@ -166,6 +174,7 @@ local function lights(n: number)
 	end
 	Sfx.play("break_", 0.02, 0.7, 1.2)
 	Sfx.play("reveal", 0.02, 1)
+	tell(n)
 end
 local function restore(n: number)
 	for h, k in houses do if k == n and h.Parent then dress(h, false, true) end end
@@ -204,7 +213,7 @@ local function ceremony(n: number)
 	apply(R.lit(Data.slot())) -- pulou a cena: a vila fica do jeito certo mesmo assim
 end
 
-function M.stage(): number return math.max(0, shown) end
+function M.stage(): number return math.max(0, told) end
 function M.start()
 	folder = Instance.new("Folder") folder.Name = "LumeFolk" folder.Parent = workspace
 	for _, h in CollectionService:GetTagged("House") do addHouse(h) end

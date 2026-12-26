@@ -21,6 +21,7 @@ local Hud = require(script.Parent.WorldHud)
 local Lume = require(script.Parent.LumeController)
 local M = {}
 local lp = Players.LocalPlayer
+local rng = Random.new()
 local SIDE, AHEAD, UP = 2.7, 4.2, 1.7 -- passos: ao lado, à frente quando há objetivo, acima do meio do corpo
 local GROW = { [0] = 1, 1.16, 1.32, 1.5 } -- tamanho por chama acesa
 local IDLE = 40 -- segundos parado até ele puxar assunto
@@ -99,10 +100,10 @@ function M.start()
 	local light = Instance.new("PointLight") light.Color = Fire.WARM[2] light.Range = 13 light.Brightness = 0.9 light.Enabled = false light.Parent = body
 	body.Parent = workspace
 	draw(Lume.stage())
-	Lume.changed = function(n: number)
+	Lume.onChange(function(n: number)
 		draw(n)
-		if n > 0 and pos then task.delay(1.5, function() M.say("home" .. n) end) end
-	end
+		if n > 0 and pos then task.wait(1.5) M.say("home" .. n) end
+	end)
 	RS:GetAttributeChangedSignal("Weather"):Connect(function()
 		local w = RS:GetAttribute("Weather")
 		M.say(if w == "Rain" then "rain" elseif w == "Storm" then "storm" else "dry")
@@ -144,7 +145,7 @@ function M.start()
 		pos = cur
 		body.Position = cur
 		-- pisca e olha para onde vai
-		if now > blink then blink = now + 2.2 + math.random() * 2.6 for _, e in eyes do e.Size = UDim2.fromScale(0.1, 0.03) end task.delay(0.11, function() for _, e in eyes do if e.Parent then e.Size = UDim2.fromScale(0.1, 0.13) end end end) end
+		if now > blink then blink = now + 2.2 + rng:NextNumber() * 2.6 for _, e in eyes do e.Size = UDim2.fromScale(0.1, 0.03) end task.delay(0.11, function() for _, e in eyes do if e.Parent then e.Size = UDim2.fromScale(0.1, 0.13) end end end) end
 		local look = math.clamp((want - cur):Dot(right.Unit) * 0.12, -0.07, 0.07)
 		for i, e in eyes do e.Position = UDim2.fromScale((if i == 1 then 0.34 else 0.58) + look, 0.47) end
 	end)

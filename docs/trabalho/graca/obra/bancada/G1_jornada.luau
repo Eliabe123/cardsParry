@@ -53,6 +53,14 @@ for _, bad in { -4, 0 / 0, 1 / 0, "3", true, {} } do local n = R.lit(slot(bad, 2
 check("Chefe pulado nao conta", R.won({ lume = 0, stats = { bossWins = { boss2 = 1, boss3 = 1 } }, contracts = {} }) == 0)
 check("passo e total aparecem certos", R.now(slot(1, 1, { "vento" })).step == 2 and R.now(slot(1, 1)).total == 4)
 
+-- as placas perdem letras, mas da para ler
+for _, w in { "VILA DO LUME", "Ruínas da Forja", "Pico da Tormenta", "Mata Funda", "Lagoa do Eco", "Windy Hill" } do
+	local f = R.forget(w)
+	local n = select(2, f:gsub("_", ""))
+	check("placa perde letra e continua legivel: " .. f, n >= 1 and n <= 2 and utf8.len(f) == utf8.len(w) and f:sub(1, 1) == w:sub(1, 1) and R.forget(w) == f, f)
+end
+check("palavra curta fica inteira", R.forget("do eco da") == "do eco da")
+
 -- ===== 3. o servico, com gente de verdade =====
 local p = s.join(1, { pos = V3.new(0, 3, 200) }) M.runFor(2)
 local D = s.Registry().DataService

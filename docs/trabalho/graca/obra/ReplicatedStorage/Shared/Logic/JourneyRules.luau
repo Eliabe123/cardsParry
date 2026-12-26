@@ -45,6 +45,20 @@ function R.now(slot: any): Now?
 	end
 	return { chapter = at, step = #ch.steps, total = #ch.steps, id = "chama" .. at, kind = "lume" }
 end
+-- placa de um vale que está esquecendo: cada palavra comprida perde uma vogal do meio, sempre a mesma. Continua dando para ler
+local VOWEL: { [string]: boolean } = {}
+for _, v in { "a", "e", "i", "o", "u", "á", "é", "í", "ó", "ú", "â", "ê", "ô", "ã", "õ", "A", "E", "I", "O", "U", "Á", "É", "Í", "Ó", "Ú", "Â", "Ê", "Ô", "Ã", "Õ" } do VOWEL[v] = true end
+function R.forget(text: string): string
+	local words = {}
+	for _, w in text:split(" ") do
+		local chars, holes, sum = {}, {}, 0
+		for _, code in utf8.codes(w) do table.insert(chars, utf8.char(code)) sum += code end
+		if #chars >= 4 then for i = 2, #chars - 1 do if VOWEL[chars[i]] then table.insert(holes, i) end end end
+		if #holes > 0 then chars[holes[sum % #holes + 1]] = "_" end
+		table.insert(words, table.concat(chars))
+	end
+	return table.concat(words, " ")
+end
 -- a casa n já tem cor para esta pessoa?
 function R.home(slot: any, flame: number): boolean return R.lit(slot) >= flame end
 return R
