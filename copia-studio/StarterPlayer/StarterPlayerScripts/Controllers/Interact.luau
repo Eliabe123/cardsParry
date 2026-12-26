@@ -26,7 +26,7 @@ local M = {}
 local HEIGHT, TALL = 48, 66 -- TALL = plaquinha com a dica da Elite
 local TextService = game:GetService("TextService")
 local gui: ScreenGui
-type Entry = { w: number, h: number, btn: TextButton, fill: Frame, pop: UIScale, part: BasePart }
+type Entry = { w: number, h: number, btn: TextButton, fill: Frame, pop: UIScale, part: BasePart, at: Vector3? }
 local shown: { [ProximityPrompt]: Entry } = {}
 local function L(pt: string, en: string): string return if Text.lang == "en" then en else pt end
 
@@ -39,7 +39,8 @@ end
 
 -- verbo, segunda linha, cor e, nas Elites, a dica do que ela faz
 local function describe(p: ProximityPrompt): (string, string, Color3, string?)
-	-- aviso descrito em atributos do próprio ProximityPrompt (para qualquer sistema novo): Pt/En = verbo, SubPt/SubEn = segunda linha, Tint = cor
+	-- aviso descrito em atributos do próprio ProximityPrompt (para qualquer sistema novo): Pt/En = verbo, SubPt/SubEn = segunda linha, Tint = cor;
+	-- At = lugar do mapa em que o aviso aparece, quando não é na peça dele
 	local pt = p:GetAttribute("Pt") :: string?
 	if pt then
 		local sub = (p:GetAttribute("SubPt") :: string?) or ""
@@ -121,7 +122,7 @@ local function show(p: ProximityPrompt)
 	if tip then UI.label(btn, tip, { Size = UDim2.new(1, -x - 8, 0, 14), Position = UDim2.fromOffset(x, 45), TextSize = 11, TextColor3 = T.dim, ZIndex = 2, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd }) end
 	btn.InputBegan:Connect(function(i) if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then p:InputHoldBegin() end end)
 	btn.InputEnded:Connect(function(i) if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then p:InputHoldEnd() end end)
-	shown[p] = { w = w, h = h, btn = btn, fill = fill, pop = pop, part = p.Parent :: BasePart }
+	shown[p] = { w = w, h = h, btn = btn, fill = fill, pop = pop, part = p.Parent :: BasePart, at = p:GetAttribute("At") :: Vector3? }
 	UI.tween(pop, 0.18, { Scale = 1 }, Enum.EasingStyle.Back)
 	Sfx.play("hover", 0.05, 1.6)
 end
@@ -135,8 +136,9 @@ local function place()
 	table.clear(WorldCamera.near)
 	for p, e in shown do
 		if not e.part.Parent then hide(p) continue end
-		table.insert(WorldCamera.near, e.part.Position)
-		local v = cam:WorldToViewportPoint(e.part.Position - Vector3.new(0, 1.6, 0))
+		local pos = e.at or e.part.Position
+		table.insert(WorldCamera.near, pos)
+		local v = cam:WorldToViewportPoint(pos - Vector3.new(0, 1.6, 0))
 		e.btn.Visible = v.Z > 0
 		table.insert(list, { e = e, x = math.clamp(v.X / k, e.w / 2 + 8, view.X - e.w / 2 - 8), y = math.clamp(v.Y / k + 6, 70, view.Y - e.h - 10) })
 	end

@@ -378,7 +378,8 @@ local function attachNpc(spot: BasePart)
 	view.Position = spot.Position + Vector3.new(0, 2.5, 0) view.Parent = workspace
 	local bb, an = Animator.billboard(view, { kind = "trainer", appearance = n.app }, 6.2, 0.1)
 	bb.Parent = view
-	local tag = UI.label(an.holder, n.name, { Size = UDim2.new(1.4, 0, 0.14, 0), Position = UDim2.new(-0.2, 0, -0.17, 0), TextXAlignment = Enum.TextXAlignment.Center, TextScaled = true, Font = T.fontBold, TextStrokeTransparency = 0.3 })
+	local tag = UI.label(an.holder, n.name, { Size = UDim2.new(2.4, 0, 0.14, 0), Position = UDim2.new(-0.7, 0, -0.17, 0), TextXAlignment = Enum.TextXAlignment.Center, TextScaled = true, Font = T.fontBold, TextStrokeTransparency = 0.3 })
+	UI.new("UITextSizeConstraint", tag, { MaxTextSize = 16 }) -- quem está perto da câmera não vira letreiro
 	local mark = UI.label(an.holder, "!", { Size = UDim2.fromScale(0.4, 0.3), Position = UDim2.fromScale(0.3, -0.47), TextXAlignment = Enum.TextXAlignment.Center, TextScaled = true, Font = Enum.Font.Arcade, TextColor3 = T.accent, TextStrokeTransparency = 0, TextStrokeColor3 = T.bg, Visible = false })
 	npcs[id] = { spot = spot, view = view, an = an, look = os.clock() + math.random(4, 9), near = false, mark = mark, tag = tag }
 	C.marks()

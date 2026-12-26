@@ -1,6 +1,7 @@
 --!strict
 -- Balão de fala no mundo: uma frase curta em cima de alguém, letra por letra, que some sozinha.
 -- Quem usa: o Pavio e os moradores que voltaram. Um balão por peça: a frase nova troca a antiga.
+local Players = game:GetService("Players")
 local Lib = script.Parent
 local UI = require(Lib.UI)
 local Sfx = require(Lib.Sfx)
@@ -56,6 +57,13 @@ function M.say(part: BasePart, text: string, o: { lift: number?, pitch: number?,
 		task.wait(M.seconds(text) + (opt.hold or 0))
 		local e = live[part]
 		if e and e.token == my then M.hush(part) end
+	end)
+end
+-- começou um filme, uma cena ou uma conversa: nenhum balão fica por cima
+local lp = Players.LocalPlayer
+for _, a in { "Cinema", "Dialog" } do
+	lp:GetAttributeChangedSignal(a):Connect(function()
+		if lp:GetAttribute(a) then for part in table.clone(live) do M.hush(part, true) end end
 	end)
 end
 return M

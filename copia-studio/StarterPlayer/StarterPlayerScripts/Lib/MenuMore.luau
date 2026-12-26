@@ -258,7 +258,7 @@ end
 
 -- ===== Opções =====
 -- cada linha se acha pelo desenho, sem ler a língua: é aqui que se troca o idioma
-local OPT: { [string]: string } = { musicVolume = "music", sfxVolume = "sound", shake = "shake", reducedFlash = "flash", assisted = "wait", textScale = "letter", swapSides = "swap", lowFx = "phone", language = "globe" }
+local OPT: { [string]: string } = { musicVolume = "music", sfxVolume = "sound", shake = "shake", reducedFlash = "flash", assisted = "wait", textScale = "letter", swapSides = "swap", lowFx = "phone", quietGuide = "talk", language = "globe" }
 function M.options(c: K.Ctx)
 	local l = K.list(c.body, "", 0, 0, K.W, K.H)
 	local st = c.settings
@@ -277,6 +277,7 @@ function M.options(c: K.Ctx)
 		textScale = { L("Tamanho da letra", "Text size"), L("Vale para todas as telas.", "For every screen.") },
 		swapSides = { L("Trocar os lados", "Swap sides"), L("Botões da luta na outra mão.", "Fight buttons on the other hand.") },
 		lowFx = { L("Menos efeitos", "Fewer effects"), L("Para celular que esquenta ou trava.", "For phones that heat up or stutter.") },
+		quietGuide = { L("Pavio calado", "Quiet Wick"), L("Ele continua ao seu lado, mas sem falar.", "He stays by your side, but won't talk.") },
 		language = { L("Idioma", "Language"), L("Menus, nomes e história.", "Menus, names and story.") },
 	}
 	for _, k in Settings.Order do

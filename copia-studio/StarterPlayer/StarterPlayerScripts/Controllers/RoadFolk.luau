@@ -78,7 +78,8 @@ local function attach(src: Instance)
 	part.Parent = folder
 	local bb, an = Animator.billboard(part, { kind = "trainer", appearance = meet.app }, 6.2, 0.1)
 	bb.Parent = part
-	local tag = UI.label(an.holder, Text.pick(meet.name), { Size = UDim2.new(1.4, 0, 0.14, 0), Position = UDim2.new(-0.2, 0, -0.17, 0), TextXAlignment = Enum.TextXAlignment.Center, TextScaled = true, Font = T.fontBold, TextStrokeTransparency = 0.3 })
+	local tag = UI.label(an.holder, Text.pick(meet.name), { Size = UDim2.new(2.4, 0, 0.14, 0), Position = UDim2.new(-0.7, 0, -0.17, 0), TextXAlignment = Enum.TextXAlignment.Center, TextScaled = true, Font = T.fontBold, TextStrokeTransparency = 0.3 })
+	UI.new("UITextSizeConstraint", tag, { MaxTextSize = 16 }) -- quem está perto da câmera não vira letreiro
 	local mark = UI.label(an.holder, "...", { Size = UDim2.fromScale(0.5, 0.26), Position = UDim2.fromScale(0.25, -0.44), TextXAlignment = Enum.TextXAlignment.Center, TextScaled = true, Font = Enum.Font.Arcade, TextColor3 = T.accent, TextStrokeTransparency = 0 })
 	local v: View = { src = src, id = id :: string, part = part, bb = bb, an = an, tag = tag, mark = mark, near = false, look = 0, talked = false, going = false, conns = {} }
 	views[src] = v

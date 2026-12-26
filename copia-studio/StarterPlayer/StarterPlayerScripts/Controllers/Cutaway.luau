@@ -113,6 +113,10 @@ local function look(now: number)
 	local eye = focus + back * reach
 	local pts = { base, base + Vector3.new(0, 2.8, 0), base - Vector3.new(0, 1.8, 0), base + side, base - side }
 	if film then for _, c in WorldCamera.cast do table.insert(pts, c) end end -- a roda inteira, os dois da conversa
+	local star = WorldCamera.star
+	if star and star.at ~= film then star = nil end
+	-- o próprio assunto da cena nunca é "o que está na frente"
+	local function spared(p: BasePart): boolean return star ~= nil and ((p.Position - star.at) * Vector3.new(1, 0, 1)).Magnitude < star.r end
 	local seen: { [BasePart]: boolean } = {}
 	local done: { [Model]: boolean } = {}
 	local any = false
@@ -125,7 +129,7 @@ local function look(now: number)
 					if seen[p] then continue end
 					seen[p] = true
 					local g = groupOf[p]
-					if g and done[g] then continue end
+					if g and done[g] or spared(p) then continue end
 					for _, a in pts do
 						if crosses(p, a, eye) then any = true clear(p, now, done) break end
 					end
@@ -139,7 +143,7 @@ local function look(now: number)
 			for p in grid[x .. "," .. z] or {} do
 				local o, h = p.CFrame:PointToObjectSpace(eye), p.Size / 2
 				local tall = not groupOf[p] and p.Position.Y + h.Y > base.Y + 2 and math.max(h.X, h.Z) < 1.6
-				if (o - o:Max(-h):Min(h)).Magnitude < LENS or (tall and ((p.Position - eye) * Vector3.new(1, 0, 1)).Magnitude < C.TREE) then clear(p, now, done) end
+				if (o - o:Max(-h):Min(h)).Magnitude < LENS or (tall and ((p.Position - eye) * Vector3.new(1, 0, 1)).Magnitude < C.TREE) then if not spared(p) then clear(p, now, done) end end
 			end
 		end
 	end
@@ -158,10 +162,12 @@ local function sprites()
 	local tan = math.tan(math.rad(cam.FieldOfView / 2))
 	local wide = tan * cam.ViewportSize.X / math.max(1, cam.ViewportSize.Y)
 	local aim = if film then cam.CFrame:PointToObjectSpace(film) else Vector3.zero
+	-- cena com lugar protegido (WorldCamera.star) é da própria pessoa: ela nunca some
+	local me = if WorldCamera.star and lp.Character then lp.Character:FindFirstChild("HumanoidRootPart") else nil
 	for _, a in Animator.all() do
 		if not a.part then continue end
 		local hide = false
-		if film then
+		if film and a.part ~= me then
 			local at, half = a.part.Position, a.size / 2
 			local p = cam.CFrame:PointToObjectSpace(at)
 			local deep, far = -p.Z, -aim.Z

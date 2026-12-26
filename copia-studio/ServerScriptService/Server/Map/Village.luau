@@ -142,7 +142,8 @@ end
 local function plate(house: Model, pos: Vector3, w: number, d: number, flame: number)
 	local B = K.face(pos, HEART) * CFrame.new(-w * 0.2, 0, d / 2 + 2.15)
 	for _, x in { -1.7, 1.7 } do box(house, B * CFrame.new(x, 6.5, 0), 0.12, 0.7, 0.12, C.iron, { shadow = false }) end
-	local s = box(house, B * CFrame.new(0, 5.7, 0), 4.6, 1.15, 0.3, C.woodLight)
+	local s = box(house, B * CFrame.new(0, 5.6, 0), 5, 1.4, 0.3, C.woodLight)
+	s:SetAttribute("Keep", true) -- a madeira da placa não perde a cor: é a pergunta que chama no meio do cinza
 	local g = Instance.new("SurfaceGui") g.Face = Enum.NormalId.Back g.PixelsPerStud = 32 g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud g.MaxDistance = 90 g.LightInfluence = 0.25 g.Parent = s
 	local l = Instance.new("TextLabel") l.BackgroundTransparency = 1 l.Size = UDim2.fromScale(0.92, 0.76) l.Position = UDim2.fromScale(0.04, 0.12) l.Text = "?" l.TextScaled = true l.Font = Enum.Font.GothamBold l.TextColor3 = K.SIGN_INK l.Parent = g
 	l:SetAttribute("Flame", flame)

@@ -1,7 +1,7 @@
 --!strict
 -- O Lume: o lampião no meio da praça, em cima de três degraus, com três braços vazios. Uma chama por Chefe.
 -- Aqui nasce apagado. Quem acende é a tela de cada pessoa, pelo save dela (Controllers/LumeController):
---   etiqueta "LumeArm" + atributo Flame = a taça de cada chama · "LumeGlass" = os vidros do lampião · "Lume" = a peça com o botão
+--   etiqueta "LumeArm" + atributo Flame = a taça de cada chama · "LumeGlass" = os vidros do lampião
 local CollectionService = game:GetService("CollectionService")
 local RS = game:GetService("ReplicatedStorage")
 local J = require(RS.Shared.Configs.Journey)
@@ -43,16 +43,6 @@ function L.build(root: Instance): Model
 	end
 	for i, s in { 4.5, 3.3, 2.1, 1 } do box(m, at * CFrame.new(0, 15.75 + i * 0.6, 0), s, 0.62, s, if i % 2 == 0 then shade(iron, 0.1) else iron) end
 	box(m, at * CFrame.new(0, 18.7, 0) * CFrame.Angles(0, math.pi / 4, 0), 0.7, 0.9, 0.7, C.gold)
-	-- a peça do botão "Acender": invisível, à frente dos degraus. A tela só mostra para quem traz uma chama
-	local core = box(m, at * CFrame.new(0, 3, 4.6), 1, 1, 1, C.stone, { alpha = 1, shadow = false, name = "LumeCore" })
-	local pp = Instance.new("ProximityPrompt")
-	pp.ActionText = "Acender" pp.ObjectText = "Lume"
-	pp.MaxActivationDistance = J.Near - 2 pp.RequiresLineOfSight = false pp.HoldDuration = 0
-	pp.Style = Enum.ProximityPromptStyle.Custom -- quem desenha é Controllers/Interact
-	pp:SetAttribute("Pt", "Acender") pp:SetAttribute("En", "Light it")
-	pp.Enabled = false
-	pp.Parent = core
-	CollectionService:AddTag(core, "Lume")
 	return m
 end
 return L

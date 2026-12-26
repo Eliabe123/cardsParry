@@ -260,8 +260,16 @@ function M.start()
 			if l then l.Enabled = on and not l:GetAttribute("Dim") end -- Dim: apagada por "Menos efeitos" (LightMood)
 		end
 		local function all() for _, p in CollectionService:GetTagged("NightLight") do task.spawn(dress, p, true) end end
-		for _, p in CollectionService:GetTagged("NightLight") do dress(p, false) end
-		CollectionService:GetInstanceAddedSignal("NightLight"):Connect(function(p) task.defer(dress, p, false) end)
+		-- casa que perdeu ou ganhou a cor muda as janelas na hora, sem esperar a próxima noite
+		local heard: { [Instance]: boolean } = {}
+		local function add(p: Instance)
+			dress(p, false)
+			if heard[p] then return end
+			heard[p] = true
+			p:GetAttributeChangedSignal("Forgot"):Connect(function() dress(p, false) end)
+		end
+		for _, p in CollectionService:GetTagged("NightLight") do add(p) end
+		CollectionService:GetInstanceAddedSignal("NightLight"):Connect(function(p) task.defer(add, p) end)
 		local lit = Sense.lamps()
 		local function look() local now = Sense.lamps() if now ~= lit then lit = now all() end end
 		for _, a in { "Clock", "Night", "Weather" } do RS:GetAttributeChangedSignal(a):Connect(look) end

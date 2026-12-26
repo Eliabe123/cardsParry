@@ -76,13 +76,16 @@ function C.talk(root: BasePart, spot: BasePart, free: number)
 	C.cast = { root.Position, spot.Position }
 	film(0.45, function(dt) at = at:Lerp(mid(), 1 - math.exp(-6 * dt)) C.subject = at return view + at + arm end)
 end
--- mostra um lugar do mapa, bem devagar em volta dele
-function C.show(pos: Vector3, dist: number)
-	local t = 0
+-- mostra um lugar do mapa, bem devagar em volta dele. yaw = de que lado a câmera olha (0 = do sul);
+-- star = raio em volta do lugar que não pode sumir (Cutaway): sem isto a casa que era o assunto da cena desaparecia da frente
+C.star = nil :: { at: Vector3, r: number }?
+function C.show(pos: Vector3, dist: number, yaw: number?, star: number?)
+	local t, side = 0, yaw or 0
 	C.subject, C.cast = pos, {}
+	C.star = if star then { at = pos, r = star } else nil
 	film(1.1, function(dt)
 		t += dt
-		return CFrame.lookAt(pos + CFrame.Angles(0, 0.25 - t * 0.05, 0):VectorToWorldSpace(Vector3.new(0, dist * 0.42, dist)), pos)
+		return CFrame.lookAt(pos + CFrame.Angles(0, side + 0.25 - t * 0.05, 0):VectorToWorldSpace(Vector3.new(0, dist * 0.42, dist)), pos)
 	end)
 end
 -- Roda da fogueira: de frente e de cima, com todos os pontos dentro do pedaço livre da tela, o mais perto que der.

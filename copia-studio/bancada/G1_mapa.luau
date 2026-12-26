@@ -15,7 +15,7 @@ local all = {}
 local function walk(x, inLume) for _, c in x:GetChildren() do table.insert(all, { o = c, lume = inLume or c.Name == "Lume" }) walk(c, inLume or c.Name == "Lume") end end
 if world then walk(world, false) end
 if world then
-	local lume, houses, arms, glass, core = world:FindFirstChild("Lume"), {}, {}, 0, nil
+	local lume, houses, arms, glass = world:FindFirstChild("Lume"), {}, {}, 0
 	check("o Lume existe", lume ~= nil)
 	for _, e in all do
 		local o = e.o
@@ -23,12 +23,12 @@ if world then
 		if o.Name == "House" and n then houses[n] = o end
 		if o.Name:sub(1, 3) == "Arm" and n then arms[n] = o end
 		if o.Name == "LumeGlass" then glass += 1 end
-		if o.Name == "LumeCore" then core = o end
 	end
 	for n = 1, 3 do check("casa cinza " .. n, houses[n] ~= nil) check("braco " .. n, arms[n] ~= nil) end
 	check("quatro vidros", glass == 4, glass)
-	local pp = core and core:FindFirstChildOfClass("ProximityPrompt")
-	check("botao de acender nasce escondido", pp ~= nil and pp.Enabled == false)
+	local prompts = 0
+	for _, e in all do if e.lume and e.o.ClassName == "ProximityPrompt" then prompts += 1 end end
+	check("o botao de acender nao mora no mapa (quem cria e a tela de quem traz a chama)", prompts == 0, prompts)
 	-- nenhuma outra peça que barra a passagem encosta nos degraus
 	local J = s.req("ReplicatedStorage/Shared/Configs/Journey")
 	for _, e in all do
