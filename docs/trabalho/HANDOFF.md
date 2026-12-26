@@ -6,6 +6,8 @@
 
 **O jogo.** No Studio a versão **salva é a 277**: 184 scripts, soma geral 96858365, igual a `copia-studio`. Tem a G1 inteira (o Lume, o Pavio, a Jornada, o final). Nada pela metade. Os 136 testes de unidade passaram na soma 450536856; **falta repetir nesta**.
 
+**O Studio está fechado de propósito** (26/12, 18h36). Ele segurava 7,2 GB mesmo sem jogo aberto, depois de quatro dias de testes, e o PC ficou com 1,9 GB livres com o dono jogando. Fechei do jeito normal, com tudo salvo na 277. **Para reabrir:** esperar o dono sair do Roblox (`RobloxPlayerBeta`) ou o ritmo liberar; abrir `%LOCALAPPDATA%\Roblox\Versions\version-f5b76192db064e09\RobloxStudioBeta.exe` (a mais nova instalada; o registro ainda aponta para `version-f4c79f07a7ec40d0`); pegar o id novo com `list_roblox_studios`; `open_place` com place 84751620382818 e universo 10793191830. O número do processo muda: as ferramentas de foto e som pediam 15628. Reiniciar o Studio a cada dois dias de teste.
+
 **Obra no disco, ainda fora do Studio**
 | Parte | Onde | Como está |
 | :--- | :--- | :--- |
