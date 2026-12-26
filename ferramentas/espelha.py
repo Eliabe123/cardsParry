@@ -1,6 +1,6 @@
-# Copia o código de .obra/fundacao para copia-studio, só o que mudou. Use depois que o Studio já recebeu o mesmo código. Uso: espelha.py
-import os
-F, C = 'C:/cardsParry/.obra/fundacao/', 'C:/cardsParry/copia-studio/'
+# Copia o código de .obra/fundacao para copia-studio, só o que mudou. Use depois que o Studio já recebeu o mesmo código. Uso: espelha.py [pasta da obra]
+import os, sys
+F, C = (sys.argv[1].rstrip('/') + '/' if len(sys.argv) > 1 else 'C:/cardsParry/.obra/fundacao/'), 'C:/cardsParry/copia-studio/'
 n = 0
 for raiz in ('ReplicatedFirst', 'ReplicatedStorage', 'ServerScriptService', 'StarterPlayer'):
     for d, _, fs in os.walk(F + raiz):

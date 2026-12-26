@@ -26,6 +26,8 @@ local Rules = require(RS.Shared.Logic.WorldRules)
 local Friend = require(RS.Shared.Logic.FriendRules)
 local Unlocks = require(RS.Shared.Logic.Unlocks)
 local Daily = require(RS.Shared.Logic.DailyRules)
+local Journey = require(RS.Shared.Configs.Journey)
+local JR = require(RS.Shared.Logic.JourneyRules)
 local B = require(RS.Shared.Configs.BalanceConfig)
 local Data = require(script.Parent.DataController)
 local Interact = require(script.Parent.Interact)
@@ -101,6 +103,8 @@ function H.way(to: string, from: Vector3): (string?, string?, Vector3?)
 	return Text.pick(name), L("Siga a seta para descansar", "Follow the arrow to rest"), at
 end
 function H.goal(s: any, from: Vector3): (string?, string?, Vector3?)
+	-- a chama do Chefe está na mão: nada é mais importante do que levar para casa
+	if Flags.isOn("Lume") and JR.carrying(s) then return Text.pick(Journey.Carry.title), Text.pick(Journey.Carry.task), Journey.Pos end
 	for _, want in { "hunt", "ready", "active" } do
 		for _, cid in Story.Order do
 			local ct, st = Story.Contracts[cid], s.contracts[cid]
@@ -151,6 +155,9 @@ function H.goal(s: any, from: Vector3): (string?, string?, Vector3?)
 	return L("Memória do Dia", "Daily Memory"), if memory(s) then L("Regra nova hoje, na fogueira", "New rule today, at the campfire") else L("Lute na fogueira", "Fight at the campfire"), fire(from)
 end
 
+-- para onde a seta aponta agora (o Pavio vai na frente, nesta direção)
+H.aimed = nil :: Vector3?
+function H.target(): Vector3? return H.aimed end
 -- o lugar e o que esperar dele: os níveis que a pessoa vai encontrar de verdade (a área acompanha quem chega) e a hora que muda as espécies
 function H.place(p: Vector3, level: number): (string?, string?)
 	for id, b in W.Bosses do if flat(p, b.pos) < 38 then return Text.pick(b.name), Text.pick(b.sub) end end
@@ -251,11 +258,19 @@ function H.start()
 			f.Rotation = math.floor(step / 2) * 90
 		end
 	end
-	local arrow, aim = newArrow(ob, 28, UDim2.fromOffset(6, 8))
-	local ot = UI.label(ob, "", { Size = UDim2.fromOffset(152, 18), Position = UDim2.fromOffset(42, 4), Font = T.fontBold, TextSize = 13, TextColor3 = T.accent, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
+	-- o capítulo e as três chamas do Lume: para que serve tudo isto
+	local ch = UI.label(ob, "", { Size = UDim2.fromOffset(132, 14), Position = UDim2.fromOffset(8, 4), Font = T.fontBold, TextSize = 11, TextColor3 = T.dim, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
+	local pips: { Frame } = {}
+	for i in Journey.Flames do
+		local q = UI.frame(ob, { Size = UDim2.fromOffset(9, 9), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(150 + i * 13, 11), Rotation = 45, BackgroundColor3 = T.bg })
+		UI.px(q, T.line)
+		pips[i] = q
+	end
+	local arrow, aim = newArrow(ob, 28, UDim2.fromOffset(6, 24))
+	local ot = UI.label(ob, "", { Size = UDim2.fromOffset(152, 18), Position = UDim2.fromOffset(42, 20), Font = T.fontBold, TextSize = 13, TextColor3 = T.accent, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
 	ot:SetAttribute("TextOwn", true)
 	local titled = ""
-	local os_ = UI.label(ob, "", { Size = UDim2.fromOffset(152, 80), Position = UDim2.fromOffset(42, 22), TextSize = 12, TextYAlignment = Enum.TextYAlignment.Top })
+	local os_ = UI.label(ob, "", { Size = UDim2.fromOffset(152, 80), Position = UDim2.fromOffset(42, 38), TextSize = 12, TextYAlignment = Enum.TextYAlignment.Top })
 	-- Faro: só aparece com a carta certa no deck e com algo por perto
 	local rd = UI.panel(col, { Size = UDim2.fromOffset(196, 30), Position = UDim2.fromOffset(0, 100), BackgroundTransparency = 0.15, Visible = false })
 	UI.tint(rd, T.trap)
@@ -342,6 +357,7 @@ function H.start()
 	for _, a in { "Dialog", "MenuOpen", "InBattle", "Arena", "Cinema", "Telling" } do lp:GetAttributeChangedSignal(a):Connect(fit) end
 
 	local lastPlace, placeAt = "", 0
+	local chapter = nil :: number?
 	task.spawn(function()
 		while true do
 			task.wait(0.25)
@@ -372,7 +388,22 @@ function H.start()
 			if not a then a, b, g = H.goal(s, p) end
 			ob.Visible = a ~= nil and s.tutorialDone == true
 			goalPos = g
+			H.aimed = if ob.Visible then g else nil
 			arrow.Visible = g ~= nil
+			-- capítulo: o nome no canto e, quando muda, no meio da tela com o porquê
+			local part = JR.now(s)
+			local lit = JR.lit(s)
+			local C = if part then Journey.Chapters[part.chapter] else nil
+			ch.Text = if C and part then (L("CAPÍTULO ", "CHAPTER ") .. part.chapter .. "  ·  " .. Text.pick(C.name)) else Text.pick(Journey.End.name)
+			for i, q in pips do
+				local col = if i <= lit then Journey.Flames[i].colors[2] elseif i == lit + 1 and JR.carrying(s) then (if os.clock() % 1 < 0.5 then Journey.Flames[i].colors[2] else T.bg) else T.bg
+				if q.BackgroundColor3 ~= col then q.BackgroundColor3 = col end
+			end
+			local chap = if part then part.chapter else 0
+			if ob.Visible and chap ~= chapter and not telling and not zone.Visible then
+				if chapter ~= nil or chap == 1 then banner(if C then (L("Capítulo ", "Chapter ") .. chap .. ": " .. Text.pick(C.name)) else Text.pick(Journey.End.name), Text.pick(if C then C.why else Journey.End.why)) end
+				chapter = chap
+			end
 			-- título com voz é mais comprido que os antigos: a letra desce um ponto antes de cortar palavra
 			local sized = (a or "") .. UI.textScale
 			if sized ~= titled then
@@ -384,7 +415,7 @@ function H.start()
 			ot.Text = a or ""
 			os_.Text = (b or "") .. (if g then ("  ·  %d m"):format(math.floor(flat(p, g) * 0.28 + 0.5)) else "")
 			-- o painel cresce com o texto: pedido de amigo passa de uma linha
-			local tall = 28 + math.clamp(os_.TextBounds.Y, 16, 80)
+			local tall = 44 + math.clamp(os_.TextBounds.Y, 16, 80)
 			ob.Size = UDim2.fromOffset(196, tall)
 			local key = (a or "") .. (b or "")
 			if key ~= lastGoal then

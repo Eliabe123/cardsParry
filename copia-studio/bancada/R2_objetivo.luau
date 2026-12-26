@@ -42,7 +42,7 @@ end
 for level = 1, 26 do
 	s.trainer.level = level
 	for boss = 0, 3 do
-		s.stats.bossWins = {} for i = 1, boss do s.stats.bossWins["boss" .. i] = 1 end
+		s.stats.bossWins = {} for i = 1, boss do s.stats.bossWins["boss" .. i] = 1 end s.lume = boss -- as chamas já estão no Lume
 		for done = 0, 3 do
 			s.contracts = {} s.friendship = {}
 			for i = 1, done do s.contracts[Story.Order[i]] = { state = "done", clues = {}, ending = "talk" } end

@@ -45,7 +45,7 @@ K.task = taskShim
 
 -- ===== Instance de mentira =====
 local isInst = setmetatable({}, { __mode = "k" })
-local EVENTS = { MouseButton1Down = true, MouseButton1Up = true, MouseEnter = true, MouseLeave = true, Activated = true, Destroying = true, Pressed = true, Released = true, ChildAdded = true, Changed = true, InputBegan = true, InputEnded = true, Triggered = true }
+local EVENTS = { DescendantAdded = true, MouseButton1Down = true, MouseButton1Up = true, MouseEnter = true, MouseLeave = true, Activated = true, Destroying = true, Pressed = true, Released = true, ChildAdded = true, Changed = true, InputBegan = true, InputEnded = true, Triggered = true }
 local DEF = { Visible = true, Active = true, ZIndex = 1, Enabled = true, BackgroundTransparency = 0, Rotation = 0, TextSize = 14, Scale = 1, Text = "", Transparency = 0 }
 EVENTS.Focused, EVENTS.FocusLost = true, true -- obra D: caixa de texto
 K.live = 0

@@ -27,6 +27,7 @@ export type SlotData = {
 	firstCaptureDone: boolean, tutorialDone: boolean, stats: { wins: number, streak: number, bossWins: { [string]: number }, bossLosses: { [string]: number }, parries: number, playSeconds: number },
 	-- daily.lastClaim = dia (contado de 1970) do último prêmio; scores["<dia>_<pessoas>"] = menor número de turnos
 	flags: { [string]: boolean }, daily: { lastClaim: number?, scores: { [string]: number } },
+	lume: number, -- chamas acesas no Lume da vila, de 0 a 3 (Logic/JourneyRules)
 }
 export type AccountData = {
 	version: number, createdAt: number, lastSlot: string?, echoes: number, slots: { [string]: SlotData },
@@ -57,7 +58,7 @@ function S.newSlot(id: string, name: string, now: number): SlotData
 		campfire = { flask = B.Combat.FlaskCharges, lastFire = nil, meal = nil, oils = {}, feastDay = nil, feastUntil = nil },
 		contracts = {}, road = { seen = {}, last = 0 }, novelty = {}, friendship = {}, activeBattle = nil, pendingTrades = {},
 		firstCaptureDone = false, tutorialDone = false, stats = { wins = 0, streak = 0, bossWins = {}, bossLosses = {}, parries = 0, playSeconds = 0 },
-		flags = {}, daily = { lastClaim = nil, scores = {} },
+		flags = {}, daily = { lastClaim = nil, scores = {} }, lume = 0,
 	}
 end
 

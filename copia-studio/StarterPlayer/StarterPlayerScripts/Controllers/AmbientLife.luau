@@ -51,6 +51,10 @@ local function smokeFor(house: Model)
 	e.RotSpeed = NumberRange.new(-20, 20)
 	e.Parent = top
 	table.insert(smokes, e)
+	-- casa que ninguém lembra não tem fogo aceso (LumeController)
+	local function hearth() e.Enabled = house:GetAttribute("Gone") ~= true end
+	hearth()
+	house:GetAttributeChangedSignal("Gone"):Connect(hearth)
 end
 
 -- Pássaro: dois traços escuros que batem as asas, cruzando o céu devagar (só de dia, só na vila)
@@ -248,9 +252,10 @@ function M.start()
 			if not p:IsA("BasePart") then return end
 			if wait then task.wait(math.random() * 5) end
 			if not p.Parent then return end
-			local on = Sense.lamps()
+			local gone = p:GetAttribute("Forgot") == true -- janela de casa que ninguém lembra: não acende (LumeController)
+			local on = Sense.lamps() and not gone
 			p.Material = if on then Enum.Material.Neon else Enum.Material.Plaster
-			p.Color = if on then NIGHT elseif p.Name == "Glass" then DAY else Color3.fromRGB(236, 206, 140)
+			p.Color = if on then NIGHT elseif gone then Color3.fromRGB(78, 82, 100) elseif p.Name == "Glass" then DAY else Color3.fromRGB(236, 206, 140)
 			local l = p:FindFirstChildOfClass("PointLight")
 			if l then l.Enabled = on and not l:GetAttribute("Dim") end -- Dim: apagada por "Menos efeitos" (LightMood)
 		end

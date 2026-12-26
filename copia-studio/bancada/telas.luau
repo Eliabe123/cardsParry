@@ -20,6 +20,7 @@ function X.new(o)
 	local CS = {}
 	function CS.GetTagged(_, t) local r = {} for i in tags[t] or {} do if i.Parent then table.insert(r, i) end end return r end
 	function CS.GetInstanceAddedSignal(_, t) sigs[t] = sigs[t] or signal() return sigs[t] end
+	function CS.HasTag(_, i, t) return tags[t] ~= nil and tags[t][i] == true end
 	function CS.GetInstanceRemovedSignal(_, t) rsigs[t] = rsigs[t] or signal() return rsigs[t] end
 	function CS.AddTag(_, i, t) tags[t] = tags[t] or {} tags[t][i] = true if sigs[t] then sigs[t]:Fire(i) end i.Destroying:Once(function() if tags[t] then tags[t][i] = nil end if rsigs[t] then rsigs[t]:Fire(i) end end) end
 	local all = {}
@@ -141,6 +142,7 @@ function X.new(o)
 	d.lp.CameraMinZoomDistance = 12
 	local order = { "Coach", "CombatController", "CutsceneController", "DataController", "HubController", "Interact", "IntroController", "Signs", "StoryController", "WorldCamera", "WorldController", "WorldHud" }
 	if fs.isFile((require("@lune/process").env.SIM or "..") .. "/StarterPlayer/StarterPlayerScripts/Controllers/CallFriend.luau") then table.insert(order, "CallFriend") end -- obra D
+	for _, n in { "LumeController", "PavioController" } do if fs.isFile((require("@lune/process").env.SIM or "..") .. "/StarterPlayer/StarterPlayerScripts/Controllers/" .. n .. ".luau") then table.insert(order, n) end end -- obra G1
 	local mod = {}
 	for _, n in order do if not (n == "IntroController" and o.noIntro) then mod[n] = d.req(d.top.Controllers[n]) end end
 	for _, n in order do if mod[n] and mod[n].start then K.spawn(mod[n].start) end end

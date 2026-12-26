@@ -4,7 +4,10 @@ local CollectionService = game:GetService("CollectionService")
 local RS = game:GetService("ReplicatedStorage")
 local Text = require(RS.Shared.Configs.Text)
 local W = require(RS.Shared.Configs.World)
+local J = require(RS.Shared.Configs.Journey)
+local JR = require(RS.Shared.Logic.JourneyRules)
 local DataC = require(script.Parent.DataController)
+local Lume = require(script.Parent.LumeController)
 local M = {}
 local DICT: { [string]: string } = { ["Fogueira da Mata"] = "Deepwood Campfire" }
 local function learn(v: any)
@@ -20,13 +23,16 @@ function M.start()
 		if not l:IsA("TextLabel") then return end
 		local pt = l:GetAttribute("Pt") :: string?
 		if not pt then pt = l.Text l:SetAttribute("Pt", pt) end
-		l.Text = if Text.lang == "en" then DICT[pt :: string] or pt :: string else pt :: string
+		local full = if Text.lang == "en" then DICT[pt :: string] or pt :: string else pt :: string
+		l.Text = if Lume.stage() < J.LettersBack then JR.forget(full) else full -- o vale está esquecendo os nomes
 	end
 	CollectionService:GetInstanceAddedSignal("SignText"):Connect(paint)
+	local function all() for _, l in CollectionService:GetTagged("SignText") do paint(l) end end
 	DataC.onChange(function()
 		if shown == Text.lang then return end
 		shown = Text.lang
-		for _, l in CollectionService:GetTagged("SignText") do paint(l) end
+		all()
 	end)
+	Lume.onChange(all)
 end
 return M

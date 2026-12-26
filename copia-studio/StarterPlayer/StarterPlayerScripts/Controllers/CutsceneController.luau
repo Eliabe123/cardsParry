@@ -136,7 +136,8 @@ end
 
 -- ===== cena curta com um morador =====
 -- npc = quem fala (sem isso, é o narrador); cam = "both" | "npc" | "me" | "spot"; pose = o gesto do morador nessa fala
-export type Line = { text: string, npc: boolean, cam: string, pose: string? }
+-- at = o lugar desta fala, no lugar do da cena; on = o que acontece no mundo quando a fala começa
+export type Line = { text: string, npc: boolean, cam: string, pose: string?, at: { pos: Vector3, dist: number }?, on: (() -> ())? }
 export type Scene = {
 	title: string, name: string, app: any, pitch: number, hearts: number?, lines: { Line },
 	who: BasePart?, spot: { pos: Vector3, dist: number }?, act: (pose: string?, talking: boolean) -> (),
@@ -185,18 +186,20 @@ local function runScene(s: Scene, box: Frame, from: Vector3)
 	for _, l in s.lines do
 		if over() then break end
 		-- a câmera vai para quem importa nesta fala; longe demais, fica em quem está falando
-		local cam = l.cam
-		if cam == "spot" and (not s.spot or (s.spot.pos - root.Position).Magnitude > 130) then cam = "both" end
+		local cam, spot = l.cam, l.at or s.spot
+		if cam == "spot" and (not spot or (spot.pos - root.Position).Magnitude > 130) then cam = "both" end
 		if cam == "both" and s.who and (s.who.Position - root.Position).Magnitude > 20 then cam = "npc" end
 		if not s.who and cam ~= "spot" then cam = "me" end
-		if cam ~= shot then
-			shot = cam
-			if cam == "spot" and s.spot then WorldCamera.show(s.spot.pos, s.spot.dist)
+		local key = if cam == "spot" then "spot" .. tostring((spot :: any).pos) else cam
+		if key ~= shot then
+			shot = key
+			if cam == "spot" and spot then WorldCamera.show(spot.pos, spot.dist)
 			elseif cam == "npc" and s.who then WorldCamera.show(s.who.Position + Vector3.new(0, 1.6, 0), 12)
 			elseif cam == "me" then WorldCamera.show(root.Position - Vector3.new(0, 0.9, 0), 12)
 			elseif s.who then WorldCamera.talk(root, s.who, free) end
 		end
 		s.act(l.pose, l.npc)
+		if l.on then task.spawn(l.on) end
 		face.Visible = l.npc
 		name.Visible = l.npc
 		text.Font = if l.npc then T.font else Enum.Font.Merriweather

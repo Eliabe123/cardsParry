@@ -2272,7 +2272,7 @@ function C.cinema(on: boolean, quick: boolean?)
 			Sfx.play("break_", 0.05, 0.7)
 		end
 		shake(1.5)
-	elseif view.shot then
+	elseif view.shot and mode ~= "result" then -- a luta acabou no meio da apresentação: a câmera já é do resultado
 		dolly(view.shot, 0, if quick then 0.45 else 0.8)
 	end
 end

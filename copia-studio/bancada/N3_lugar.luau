@@ -151,7 +151,7 @@ do
 	local Story = d.req(d.RS.Shared.Configs.Story)
 	for _, c in Story.Order do s.contracts[c] = { state = "done", clues = {}, ending = "talk" } end
 	for npc in Story.Npcs do s.friendship[npc] = { points = 9, claimed = 3, lastTalk = 0 } end
-	s.stats.bossWins = { boss1 = 1, boss2 = 1 }
+	s.stats.bossWins = { boss1 = 1, boss2 = 1 } s.lume = 2
 	local Daily = d.req(d.RS.Shared.Logic.DailyRules)
 	s.trainer.level = 8 -- falta nível para o próximo Chefe
 	s.daily = s.daily or {}

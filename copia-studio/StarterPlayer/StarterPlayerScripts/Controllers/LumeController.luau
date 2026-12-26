@@ -1,0 +1,281 @@
+--!strict
+-- O Lume na tela de cada pessoa: os braços acesos, a cor das três casas, quem voltou a morar na vila e a cena de acender uma chama.
+-- O mapa é o mesmo para todos e nasce apagado; aqui cada um vê a SUA vila, pelo save dela (Configs/Journey e Logic/JourneyRules).
+-- Quem acende de verdade é o servidor (LumeService): o botão só pede.
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local Lib = script.Parent.Parent.Lib
+local UI = require(Lib.UI)
+local Sfx = require(Lib.Sfx)
+local Fx = require(Lib.PixelFx)
+local Fire = require(Lib.PixelFlame)
+local Balloon = require(Lib.Balloon)
+local Animator = require(Lib.SpriteAnimator)
+require(Lib.WorldPoses)
+local Text = require(RS.Shared.Configs.Text)
+local Flags = require(RS.Shared.Configs.Flags)
+local J = require(RS.Shared.Configs.Journey)
+local Road = require(RS.Shared.Configs.Road)
+local R = require(RS.Shared.Logic.JourneyRules)
+local Net = require(RS.Shared.NetClient)
+local Data = require(script.Parent.DataController)
+local Cutscene = require(script.Parent.CutsceneController)
+local WorldCamera = require(script.Parent.WorldCamera)
+local M = {}
+local T = UI.T
+local lp = Players.LocalPlayer
+local SEEN = 13 -- passos: o morador olha para você e mostra o nome
+local CLIMB = 1.2 -- segundos que a cor leva do chão ao telhado
+local WAIT = 4 -- sem notícia da cena neste tempo, a vila muda sem ela
+local shown = -1 -- quantas chamas a tela mostra agora (-1 = ainda não sabe)
+local scene = false
+-- quem muda junto com o Lume (Pavio, placas) se inscreve aqui; fn recebe quantas chamas estão acesas
+local listeners: { (number) -> () } = {}
+local told = -1
+local function tell(n: number)
+	if n == told then return end
+	told = n
+	for _, fn in listeners do task.spawn(fn, n) end
+end
+function M.onChange(fn: (number) -> ()) table.insert(listeners, fn) if told >= 0 then task.spawn(fn, told) end end
+
+-- ===== as casas =====
+local base = setmetatable({}, { __mode = "k" }) :: any -- cor de verdade de cada peça
+local worn = setmetatable({}, { __mode = "k" }) :: any -- cor cinza que esta tela pôs (lida de volta: o Roblox arredonda)
+local function gray(c: Color3): Color3
+	local g = c.R * 0.3 + c.G * 0.59 + c.B * 0.11
+	return Color3.new(g * 0.74 + 0.1, g * 0.76 + 0.11, g * 0.84 + 0.15)
+end
+local function paint(p: BasePart, gone: boolean, wait: number?)
+	if CollectionService:HasTag(p, "NightLight") then p:SetAttribute("Forgot", if gone then true else nil) return end
+	if gone then
+		if worn[p] == nil or p.Color ~= worn[p] then base[p] = p.Color end -- veio do servidor de novo (saiu e voltou para perto)
+		p.Color = gray(base[p])
+		worn[p] = p.Color
+	elseif base[p] then
+		local to = base[p]
+		base[p], worn[p] = nil, nil
+		if wait then task.delay(wait, function() UI.tween(p, 0.35, { Color = to }) end) else p.Color = to end
+	end
+end
+local houses: { [Instance]: number } = {}
+local function dress(h: Instance, gone: boolean, climb: boolean?)
+	h:SetAttribute("Gone", if gone then true else nil) -- sem fumaça na chaminé (AmbientLife)
+	local low, high = math.huge, -math.huge
+	if climb then for _, p in h:GetDescendants() do if p:IsA("BasePart") then low = math.min(low, p.Position.Y) high = math.max(high, p.Position.Y) end end end
+	for _, p in h:GetDescendants() do
+		if p:IsA("BasePart") then paint(p, gone, if climb then (p.Position.Y - low) / math.max(1, high - low) * CLIMB else nil) end
+	end
+end
+local function addHouse(h: Instance)
+	local n = h:GetAttribute("Flame")
+	if type(n) ~= "number" or houses[h] then return end
+	houses[h] = n
+	h.DescendantAdded:Connect(function(p) task.defer(function() if p:IsA("BasePart") and shown >= 0 then paint(p, shown < n) end end) end)
+	if shown >= 0 then dress(h, shown < n) end
+end
+
+-- ===== os braços e o lampião =====
+local GLASS_ON = Color3.fromRGB(255, 214, 130)
+local arms: { [Instance]: number } = {}
+local burning: { [Instance]: { Instance } } = {}
+local function arm(cup: BasePart, on: boolean)
+	local old = burning[cup]
+	if on == (old ~= nil) then return end
+	burning[cup] = nil
+	if old then for _, x in old do x:Destroy() end return end
+	local f = J.Flames[arms[cup]]
+	local l = Instance.new("PointLight") l.Color = f.colors[2] l.Range = 16 l.Brightness = 1.3 l.Parent = cup
+	burning[cup] = { l, Fire.attach(cup, 1.7, 2.5, 0.2, f.colors) }
+end
+local function glass(on: boolean)
+	for _, g in CollectionService:GetTagged("LumeGlass") do
+		if not g:IsA("BasePart") then continue end
+		if on then
+			if base[g] == nil then base[g] = g.Color end
+			g.Material = Enum.Material.Neon g.Color = GLASS_ON
+			if not g:FindFirstChildOfClass("PointLight") then local l = Instance.new("PointLight") l.Color = GLASS_ON l.Range = 38 l.Brightness = 1.1 l.Parent = g end
+		elseif base[g] then
+			g.Material = Enum.Material.SmoothPlastic g.Color = base[g]
+			local l = g:FindFirstChildOfClass("PointLight") if l then l:Destroy() end
+		end
+	end
+end
+
+-- ===== quem voltou =====
+type Folk = { id: string, part: BasePart, bb: BillboardGui, an: any, tag: TextLabel, said: number, near: boolean }
+local folk: { [string]: Folk } = {}
+local folder: Folder
+local function floor(p: Vector3): number
+	local q = RaycastParams.new()
+	q.FilterType = Enum.RaycastFilterType.Exclude
+	q.FilterDescendantsInstances = if lp.Character then { lp.Character } else {}
+	local hit = workspace:Raycast(Vector3.new(p.X, 30, p.Z), Vector3.new(0, -40, 0), q)
+	return if hit then math.min(hit.Position.Y, 2) else 0.6
+end
+local function arrive(id: string, party: boolean)
+	local n, meet = J.Folk[id], Road.Meets[id]
+	if folk[id] or not n or not meet then return end
+	local part = Instance.new("Part")
+	part.Name = "Folk_" .. id
+	part.Anchored = true part.CanCollide = false part.CanQuery = false part.CanTouch = false part.CastShadow = false part.Transparency = 1
+	part.Size = Vector3.one
+	part.Position = Vector3.new(n.pos.X, floor(n.pos) + 3, n.pos.Z)
+	part.Parent = folder
+	local bb, an = Animator.billboard(part, { kind = "trainer", appearance = meet.app }, 6.2, 0.1)
+	bb.Parent = part
+	local tag = UI.label(an.holder, Text.pick(meet.name), { Size = UDim2.new(1.4, 0, 0.14, 0), Position = UDim2.new(-0.2, 0, -0.17, 0), TextXAlignment = Enum.TextXAlignment.Center, TextScaled = true, Font = T.fontBold, TextStrokeTransparency = 0.3, Visible = false })
+	local pp = Instance.new("ProximityPrompt")
+	pp.ActionText = "Falar" pp.ObjectText = meet.name.pt pp.MaxActivationDistance = 9 pp.RequiresLineOfSight = false pp.Style = Enum.ProximityPromptStyle.Custom
+	pp:SetAttribute("Pt", "Falar") pp:SetAttribute("En", "Talk")
+	pp:SetAttribute("SubPt", meet.name.pt .. "  ·  " .. meet.trade.pt) pp:SetAttribute("SubEn", meet.name.en .. "  ·  " .. meet.trade.en)
+	pp.Parent = part
+	local f: Folk = { id = id, part = part, bb = bb, an = an, tag = tag, said = 0, near = false }
+	folk[id] = f
+	pp.Triggered:Connect(function()
+		f.said = f.said % #n.lines + 1
+		an:play("talk")
+		Balloon.say(part, Text.pick(n.lines[f.said]), { lift = 3.4, pitch = n.pitch })
+	end)
+	if party then
+		local size = bb.Size
+		bb.Size = UDim2.fromScale(0, 0)
+		UI.tween(bb, 0.45, { Size = size }, Enum.EasingStyle.Back)
+		Fx.burst(part.Position, GLASS_ON, 16, 9, { up = true, life = 0.8 })
+		an:play("wave")
+	end
+end
+local function leave(id: string)
+	local f = folk[id]
+	if not f then return end
+	folk[id] = nil
+	Balloon.hush(f.part, true)
+	f.an:untrack() f.part:Destroy()
+end
+
+-- ===== a vila inteira =====
+local function folkOf(n: number, party: boolean) for id, f in J.Folk do if f.flame == n then arrive(id, party) end end end
+local function apply(n: number)
+	if n == shown then return end
+	shown = n
+	for h, k in houses do if h.Parent then dress(h, n < k) else houses[h] = nil end end
+	for cup, k in arms do if cup.Parent then arm(cup :: BasePart, n >= k) else arms[cup] = nil end end
+	glass(n >= #J.Flames)
+	for id, f in J.Folk do if n >= f.flame then arrive(id, false) else leave(id) end end
+	tell(n)
+end
+local function lights(n: number)
+	for cup, k in arms do
+		if k ~= n or not cup.Parent then continue end
+		arm(cup :: BasePart, true)
+		local c = J.Flames[n].colors[2]
+		Fx.burst((cup :: BasePart).Position + Vector3.new(0, 1, 0), c, 26, 12, { up = true, life = 1 })
+	end
+	Sfx.play("break_", 0.02, 0.7, 1.2)
+	Sfx.play("reveal", 0.02, 1)
+	tell(n)
+end
+local function restore(n: number)
+	for h, k in houses do if k == n and h.Parent then dress(h, false, true) end end
+	Sfx.play("reveal", 0.02, 0.9, 1.25)
+	if n >= #J.Flames then glass(true) end
+end
+
+local ENDING = {
+	{ pt = "Um por um, os nomes voltam: Mara, Tito, Brasa, Cida, Bento, Nilo, Íris, Rufo, Otto, Aurora, Lia.", en = "One by one, the names come back: Mara, Tito, Brasa, Cida, Bento, Nilo, Iris, Rufo, Otto, Aurora, Lia." },
+	{ pt = "O último nome do Lume é o seu.", en = "The last name on the Lume is yours." },
+	{ pt = "Pavio chega bem perto. 'Eu só tinha luz para chamar uma pessoa. Chamei você.'", en = "Wick floats up close. 'I only had enough light to call one person. I called you.'" },
+	{ pt = "'Dá para morar aqui e passear também. Eu perguntei. Para mim mesmo.'", en = "'I can live here and still go for walks. I asked. Myself.'" },
+}
+local function ceremony(n: number)
+	local f, home = J.Flames[n], J.Houses[n].pos
+	local lume = { pos = J.Pos + Vector3.new(0, 8, 0), dist = 27 }
+	local house = { pos = home + Vector3.new(0, 5, 0), dist = 36 }
+	local lines: { any } = {
+		{ text = Text.pick(f.scene[1]), npc = false, cam = "spot", at = lume, on = function() lights(n) end },
+		{ text = Text.pick(f.scene[2]), npc = false, cam = "spot", at = house, on = function() restore(n) end },
+		{ text = Text.pick(f.back), npc = false, cam = "spot", at = house, on = function() folkOf(n, true) end },
+	}
+	if n >= #J.Flames then
+		for i, l in ENDING do
+			local s = Data.slot()
+			local text = Text.pick(l)
+			if i == 2 and s and s.name ~= "" then text = text:sub(1, -2) .. ": " .. s.name .. "." end
+			table.insert(lines, { text = text, npc = false, cam = "spot", at = lume, on = function() Fx.burst(lume.pos + Vector3.new(0, 5, 0), GLASS_ON, 18, 10, { up = true, life = 1.2 }) end })
+		end
+	end
+	scene = true
+	local ok, err = pcall(Cutscene.scene, { title = Text.pick(f.name), name = "", app = Road.Meets.cida.app, pitch = 1, lines = lines, act = function() end } :: any)
+	if not ok then warn("[Lume] cena: " .. tostring(err)) end
+	pcall(WorldCamera.back)
+	scene = false
+	apply(R.lit(Data.slot())) -- pulou a cena: a vila fica do jeito certo mesmo assim
+end
+
+function M.stage(): number return math.max(0, told) end
+function M.start()
+	folder = Instance.new("Folder") folder.Name = "LumeFolk" folder.Parent = workspace
+	for _, h in CollectionService:GetTagged("House") do addHouse(h) end
+	CollectionService:GetInstanceAddedSignal("House"):Connect(function(h) task.defer(addHouse, h) end)
+	local function addArm(c: Instance)
+		local n = c:GetAttribute("Flame")
+		if type(n) ~= "number" or not c:IsA("BasePart") then return end
+		arms[c] = n
+		if shown >= 0 then arm(c, shown >= n) end
+	end
+	for _, c in CollectionService:GetTagged("LumeArm") do addArm(c) end
+	CollectionService:GetInstanceAddedSignal("LumeArm"):Connect(function(c) task.defer(addArm, c) end)
+	CollectionService:GetInstanceAddedSignal("LumeGlass"):Connect(function() task.defer(function() if shown >= #J.Flames then glass(true) end end) end)
+	-- o botão "Acender" só existe para quem traz uma chama
+	local function prompt(core: Instance)
+		local pp = core:FindFirstChildOfClass("ProximityPrompt")
+		if not pp then return end
+		local s = Data.slot()
+		local n = if s and not scene and Flags.isOn("Lume") then R.carrying(s) else nil
+		if n then pp:SetAttribute("SubPt", J.Flames[n].name.pt) pp:SetAttribute("SubEn", J.Flames[n].name.en) pp:SetAttribute("Tint", J.Flames[n].colors[2]) end
+		if pp.Enabled ~= (n ~= nil) then pp.Enabled = n ~= nil end
+	end
+	local function core(c: Instance)
+		local pp = c:WaitForChild("ProximityPrompt", 10)
+		if pp and pp:IsA("ProximityPrompt") then pp.Triggered:Connect(function() if not scene then Net.fire("LumeLight", true) end end) end
+		prompt(c)
+	end
+	for _, c in CollectionService:GetTagged("Lume") do task.spawn(core, c) end
+	CollectionService:GetInstanceAddedSignal("Lume"):Connect(function(c) task.spawn(core, c) end)
+	local late = 0
+	local function look()
+		local s = Data.slot()
+		if not s then return end
+		for _, c in CollectionService:GetTagged("Lume") do prompt(c) end
+		local n = R.lit(s)
+		if shown < 0 or n < shown then apply(n) return end -- entrou agora, ou trocou de aventura
+		if n > shown and not scene then
+			-- a cena vem logo atrás do save; se ela não vier, a vila muda sem ela
+			late += 1
+			local my = late
+			task.delay(WAIT, function() if my == late and not scene then apply(R.lit(Data.slot())) end end)
+		end
+	end
+	Data.onChange(look)
+	look()
+	Net.on("LumeLit", function(d) if type(d) == "table" and J.Flames[d.flame] and not scene then task.spawn(ceremony, d.flame) end end)
+	-- os moradores olham para quem chega
+	task.spawn(function()
+		while true do
+			task.wait(0.3)
+			local r = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			local cam = workspace.CurrentCamera
+			local film = lp:GetAttribute("Cinema") ~= nil
+			for _, f in folk do
+				local near = r ~= nil and (r.Position - f.part.Position).Magnitude < SEEN
+				if near and r and cam then f.an:setMirror((r.Position - f.part.Position):Dot(cam.CFrame.RightVector) < 0) end
+				if near and not f.near then f.an:play("look") end
+				f.near = near
+				local want = near and not film and not Balloon.busy(f.part)
+				if f.tag.Visible ~= want then f.tag.Visible = want end
+			end
+		end
+	end)
+end
+return M
