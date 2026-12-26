@@ -103,8 +103,24 @@ A 1ª vitória no mapa dá uma escolha de 1 entre 3; depois, uma a cada 3 vitór
 **Medido no simulador** (jogador médio, Chefe 2): sem nenhuma 71%; com 1, 2, 3, 4 e 5 quaisquer: 74, 78, 81, 83 e 84%. No Chefe 3: 32% sem, 49% com cinco. O alvo dos Chefes se acerta na G4.
 
 ## 8. Procurados (lutas que ninguém esquece)
-Quadro do Seu Bento, a partir da 1ª chama. Cada um tem lugar, hora, regra e piada próprios, e prêmio único.
-1. **Brasinha Que Se Acha:** pensa que é Chefe. Entra com nome na tela e tudo. 2. **As Gêmeas Gota:** revezam a cada turno. 3. **Pedraio Dorminhoco:** quatro turnos de graça; depois ele acorda. 4. **Zunido Atrasado:** vai embora no 6º turno. 5. **Fagulha no Escuro:** só se vê o brilho e se ouve o aviso. 6. **Pluma de Chumbo:** golpe lento que pesa o triplo. 7. **Geodo Espelho:** devolve o último elemento usado. 8. **O Treinador do Espelho:** luta com o **seu** baralho.
+**Nenhum código ainda.** Os números são o ponto de partida: medir no simulador antes de fechar.
+
+"Mural de Procurados" do Seu Bento, na vila desde o começo. Os cartazes chegam com as chamas. Cada um tem espécie, nome, crime (a piada), onde e quando, a regra escrita, ouro e Selos, e um **título** que só ele dá. Capturado: carimbo "CAPTURADO" e botão "De novo", com prêmio normal.
+
+| Chama | Cartaz | Regra da luta |
+| :--- | :--- | :--- |
+| 0 | **Brasinha, o Terrível** (`brasao`) | Vida ×1,6. Com 60%: "SEGUNDA FORMA!!", rugido, cresce, bate ×1,15. Com 25%: "TERCEIRA FORMA!!!" e tropeça (Postura 0). Ao cair: "FORMA FINAL!!!!" e cai |
+| 1 | **Pinga e Ping** (`gemeas`) | Duas gotinhas com vida ×0,7, trocam a cada rodada. A caída levanta com 50% depois de 2 rodadas, se a outra não cair antes. A barra das duas aparece |
+| 1 | **Pedraio** (`dorminhoco`) | Vida ×1,8. Dorme 3 rodadas (não ataca). Acorda "QUEM FOI?!" batendo ×1,7. Depois de 3 rodadas acordado, dorme 2 |
+| 1 | **Zunido** (`atrasado`) | Vai embora depois do 6º turno, com contagem na tela. Fugiu não é vitória nem derrota. Volta em 1 minuto |
+| 2 | **Fagulha** (`escuro`, só à noite) | Arena escura; o aviso do golpe continua visível e com som. Um Parry acende tudo por um instante. Dano ×0,8 no escuro e ×1,3 aceso |
+| 2 | **Pluma** (`chumbo`) | Um golpe só, lento, ×2,6. O Parry tira metade da Postura. Vida ×1,6 |
+| 2 | **Geodo** (`espelho`) | Fica com o elemento do último golpe que levou. Vida ×2 |
+| 3 | **Você?** (`voce`) | Seu visual e seu baralho. Repete a sua última ação: ataque, 2 golpes; técnica, 3 com especial; Frasco, cura 10%; Mira, segura um; Overdrive, 5 golpes |
+
+Selo não vale nessas lutas.
+
+**Onde entra no código:** `Configs/Wanted` (dados), `Core/Twists` (as regras, por ganchos: começo, turno, combo, levou golpe, pula a vez, caiu, depois; estado em `b.tw`), `Plugins/WantedService` (nasce com `WorldSpawns.spawnNow`, atributo `Wanted`, prêmio no `extraOnEnd`, volta em uns 90 s, invisível para quem não tem a chama ou já capturou, amigo do grupo pode ajudar), `Controllers/WantedController` (mural e aparência no mapa). Mexe também em CombatService (`spec.twist`), CombatController, WorldController, PlayerSchema (`wanted`), Flags e Cosmetics (8 títulos). Testes: `G3_procurados` e um de tela.
 
 ## 9. A Fenda (depois do final, e antes também)
 Abre com a 1ª chama; sem fim depois da 3ª. Lutas seguidas, a vida continua de uma para a outra, 1 lembrança de 3 entre elas, uma regra nova a cada 5. Perdeu, acabou: vale a profundidade. Placar de amigos (o `DayBoard` já faz). É o "só mais uma".
