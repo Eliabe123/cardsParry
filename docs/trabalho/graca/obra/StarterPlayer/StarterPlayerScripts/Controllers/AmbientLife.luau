@@ -51,6 +51,10 @@ local function smokeFor(house: Model)
 	e.RotSpeed = NumberRange.new(-20, 20)
 	e.Parent = top
 	table.insert(smokes, e)
+	-- casa que ninguém lembra não tem fogo aceso (LumeController)
+	local function hearth() e.Enabled = house:GetAttribute("Gone") ~= true end
+	hearth()
+	house:GetAttributeChangedSignal("Gone"):Connect(hearth)
 end
 
 -- Pássaro: dois traços escuros que batem as asas, cruzando o céu devagar (só de dia, só na vila)
