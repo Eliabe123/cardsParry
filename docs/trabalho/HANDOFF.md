@@ -15,7 +15,7 @@
 
 **Os dois da bancada**
 * `R2_historia`, 6 falhas: o robô do teste não sabia escolher na janela nova. Ensinei o robô: 96 conferidos, 0 falhas.
-* `R3_saves` não terminou, e era **defeito de verdade, presente na versão 277**: ao entrar, `StoryService` repetia um laço até o número `claimed` da amizade que vem do save. Um valor absurdo prendia o servidor. Agora o laço para na lista de prêmios. Só no disco, em `.obra/graca`. Já não terminava na bancada da G1 (`bancada_g1.txt`) e eu não vi: `bancada_toda.sh` agora marca com `<<<` todo teste que não termina.
+* `R3_saves` não terminou, e era **defeito de verdade, presente na versão 277**: ao entrar, `StoryService` repetia um laço até o número `claimed` da amizade que vem do save. Um valor absurdo prendia o servidor. Agora o laço para na lista de prêmios. Só no disco, em `.obra/graca`. Já não terminava na bancada da G1 (`bancada_g1.txt`) e eu não vi: `bancada_toda.sh` agora marca com `<<<` todo teste que não termina. Falta pôr `R3_saves campo 1 0` na lista dela (a lista inteira leva 1min30; hoje roda só 1 campo de cada 12, e a amostra pode pular o defeito). Só mexer nesse arquivo com nenhuma bancada rodando: mudar no meio quebra a que está aberta.
 
 **Próximo passo, nesta ordem**
 1. Lembrança "Pressa": de vale por dois para **vale por três** (`Keepsakes.Num.rush`, textos, `keepScene` e o teste). Hoje só rende +1 ponto contra o Chefe 2. Medir de novo com `simula/lembrancas`.
