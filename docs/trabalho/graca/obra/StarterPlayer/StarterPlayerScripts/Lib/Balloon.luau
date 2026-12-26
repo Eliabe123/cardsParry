@@ -6,7 +6,7 @@ local UI = require(Lib.UI)
 local Sfx = require(Lib.Sfx)
 local M = {}
 local T = UI.T
-type Live = { bb: BillboardGui, token: number }
+type Live = { bb: BillboardGui, pop: UIScale, token: number }
 local live: { [BasePart]: Live } = {}
 local count = 0
 
@@ -17,8 +17,7 @@ function M.hush(part: BasePart, now: boolean?)
 	if not e then return end
 	live[part] = nil
 	if now then e.bb:Destroy() return end
-	local pop = e.bb:FindFirstChildWhichIsA("UIScale", true)
-	if pop then UI.tween(pop, 0.15, { Scale = 0 }) end
+	UI.tween(e.pop, 0.15, { Scale = 0 })
 	task.delay(0.16, function() e.bb:Destroy() end)
 end
 function M.busy(part: BasePart): boolean return live[part] ~= nil end
@@ -40,7 +39,7 @@ function M.say(part: BasePart, text: string, o: { lift: number?, pitch: number?,
 	local l = UI.label(box, text, { Size = UDim2.new(0, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.XY, TextSize = 15, TextXAlignment = Enum.TextXAlignment.Center })
 	UI.new("UISizeConstraint", l, { MaxSize = Vector2.new(212, 200) })
 	bb.Parent = part
-	live[part] = { bb = bb, token = my }
+	live[part] = { bb = bb, pop = pop, token = my }
 	UI.tween(pop, 0.16, { Scale = 1 })
 	task.spawn(function()
 		local n = utf8.len(text) or #text

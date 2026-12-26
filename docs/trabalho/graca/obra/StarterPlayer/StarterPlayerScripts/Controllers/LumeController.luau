@@ -71,17 +71,15 @@ end
 -- ===== os braços e o lampião =====
 local GLASS_ON = Color3.fromRGB(255, 214, 130)
 local arms: { [Instance]: number } = {}
+local burning: { [Instance]: { Instance } } = {}
 local function arm(cup: BasePart, on: boolean)
-	local old = cup:FindFirstChild("PixelFlame")
+	local old = burning[cup]
 	if on == (old ~= nil) then return end
-	if old then
-		old:Destroy()
-		local l = cup:FindFirstChildOfClass("PointLight") if l then l:Destroy() end
-		return
-	end
+	burning[cup] = nil
+	if old then for _, x in old do x:Destroy() end return end
 	local f = J.Flames[arms[cup]]
-	Fire.attach(cup, 1.7, 2.5, 0.2, f.colors)
 	local l = Instance.new("PointLight") l.Color = f.colors[2] l.Range = 16 l.Brightness = 1.3 l.Parent = cup
+	burning[cup] = { l, Fire.attach(cup, 1.7, 2.5, 0.2, f.colors) }
 end
 local function glass(on: boolean)
 	for _, g in CollectionService:GetTagged("LumeGlass") do

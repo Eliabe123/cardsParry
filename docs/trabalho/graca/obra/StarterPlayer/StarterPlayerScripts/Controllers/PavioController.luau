@@ -126,7 +126,7 @@ function M.start()
 		local me = rootPos()
 		local cam = workspace.CurrentCamera
 		local s = Data.slot()
-		local on = me ~= nil and s ~= nil and s.tutorialDone == true and Flags.isOn("Pavio") and lp:GetAttribute("InBattle") == nil and lp:GetAttribute("Arena") == nil and lp:GetAttribute("Naming") ~= "off"
+		local on = me ~= nil and s ~= nil and s.tutorialDone == true and Flags.isOn("Pavio") and lp:GetAttribute("InBattle") == nil and lp:GetAttribute("Arena") == nil
 		if bb.Enabled ~= on then bb.Enabled = on light.Enabled = on if not on then Balloon.hush(body, true) pos = nil end end
 		if not on or not me or not cam then return end
 		local now = os.clock()
@@ -142,7 +142,7 @@ function M.start()
 		if (cur - want).Magnitude > 45 then cur = want + Vector3.new(0, 4, 0) end -- a pessoa foi para longe de uma vez
 		cur = cur:Lerp(want, 1 - math.exp(-4.2 * dt))
 		pos = cur
-		body.CFrame = CFrame.new(cur)
+		body.Position = cur
 		-- pisca e olha para onde vai
 		if now > blink then blink = now + 2.2 + math.random() * 2.6 for _, e in eyes do e.Size = UDim2.fromScale(0.1, 0.03) end task.delay(0.11, function() for _, e in eyes do if e.Parent then e.Size = UDim2.fromScale(0.1, 0.13) end end end) end
 		local look = math.clamp((want - cur):Dot(right.Unit) * 0.12, -0.07, 0.07)
