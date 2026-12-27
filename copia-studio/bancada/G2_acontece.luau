@@ -273,6 +273,7 @@ do
 		local mid = times[math.max(1, #times // 2)] or 0
 		check(who .. ": quem corre atras quase sempre pega", #times >= 64, #times .. " de 80")
 		check(who .. ": mas da trabalho", mid > 6 and mid < 22, mid)
+		check(who .. ": a corrida nao acorda a criatura do bau", p:GetAttribute("InBattle") == nil and p:GetAttribute("Sneak") == nil, p:GetAttribute("InBattle"))
 		print(("   dourada, %s: pega em %d de 80; tempos %.1f / %.1f / %.1f s"):format(who, #times, times[1] or 0, mid, times[#times] or 0))
 	end
 	-- o vizinho encosta nela: nada
@@ -359,7 +360,7 @@ do
 	check("fica marcado no save", slot.flags["saved_" .. m.who] == true)
 	check("o presente chega uma vez", slot.seals - w1 >= plain and slot.seals - w1 <= plain + 1, slot.seals - w1)
 	check("quem foi salvo ainda esta la para agradecer", left(s) == 1, left(s))
-	M.runFor(20)
+	M.runFor(50) -- quem lê o resultado com calma ainda encontra a pessoa salva
 	check("depois segue viagem", left(s) == 0 and HS.live(p) == nil, left(s))
 	-- perdeu, fugiu, demorou: ninguém paga e nada fica
 	for _, how in { "lose", "flee", "late" } do

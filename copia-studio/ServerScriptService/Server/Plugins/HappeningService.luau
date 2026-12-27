@@ -9,6 +9,7 @@ local CollectionService = game:GetService("CollectionService")
 local HttpService = game:GetService("HttpService")
 local Shared = RS.Shared
 local H = require(Shared.Configs.Happenings)
+local Finds = require(Shared.Configs.Finds)
 local R = require(Shared.Logic.HappeningRules)
 local W = require(Shared.Configs.World)
 local Cards = require(Shared.Configs.Cards)
@@ -69,7 +70,7 @@ end
 -- chão que serve: dentro do vale, fora da água, da vila, dos Chefes e das fogueiras
 local function open(x: number, z: number): boolean
 	if x < W.Region.min.X + EDGE or x > W.Region.max.X - EDGE or z < W.Region.min.Z + EDGE or z > W.Region.max.Z - EDGE then return false end
-	if Ground.inPond(x, z, 5) or Ground.inVillage(x, z) or nearBoss(x, z, H.BossAway) then return false end
+	if Ground.inPond(x, z, 5) or Ground.inVillage(x, z) or nearBoss(x, z, H.BossAway) or Finds.close(x, z, 14) then return false end -- nem em cima de um Achado
 	for _, f in W.Fires do if Vector2.new(x - f.pos.X, z - f.pos.Z).Magnitude < H.FireAway then return false end end
 	return true
 end
@@ -256,6 +257,7 @@ MAKE.siege = function(pl, m, me, way, close)
 	local c = foe(pl, m, species, q)
 	if not c then return nil end
 	m.pos, m.who, m.till = at, id, os.clock() + H.Siege.Seconds
+	calm(pl, H.Siege.Seconds) -- nenhuma criatura solta corta o caminho até lá
 	lastWho[pl] = id
 	ask(c.prompt, H.Ask.help, H.Ask.helpSub, { Road.Meets[id].name, Cards.Species[species].name }, Cards.Species[species].color)
 	local p = piece(pl, m, "folk", at)
@@ -269,7 +271,7 @@ MAKE.siege = function(pl, m, me, way, close)
 		local again = s.flags["saved_" .. id] == true
 		s.flags["saved_" .. id] = true
 		pay(pl, folk.give)
-		finish(pl, m, "saved", { who = id, again = again, give = folk.give })
+		finish(pl, m, "saved", { who = id, again = again, give = folk.give }, 45)
 	end)
 	return { who = id, species = species }
 end
@@ -283,6 +285,7 @@ MAKE.brawl = function(pl, m, me, way, close)
 	local a, b = R.pair(idsOf(m.zone), more, function(id) return Cards.Species[id].element end, rnd(), rnd())
 	if not a or not b then return nil end
 	m.pos, m.till = (at + q) / 2, os.clock() + H.Brawl.Seconds
+	calm(pl, H.Brawl.Seconds)
 	for i, e in { { a, at }, { b, q } } do
 		local id = e[1] :: string
 		local sp = Cards.Species[id]
@@ -505,6 +508,9 @@ local function watch(pl: Player, dt: number)
 	local now = os.clock()
 	if not free or not R.ready(st) or now < (hold[pl] or 0) then return end
 	if Ground.inVillage(r.Position.X, r.Position.Z) or nearBoss(r.Position.X, r.Position.Z, H.BossAway) then return end
+	-- nada começa com a pessoa na ponta dos pés, lendo o resultado, escolhendo Lembrança, na luneta ou conversando
+	local Spawns = Registry.WorldSpawns
+	if pl:GetAttribute("Sneak") ~= nil or Spawns and Spawns.isSafe and Spawns.isSafe(pl) then return end
 	if R.roadTurn(st) and Folk and Folk.wants and Folk.wants(pl) then return end
 	hold[pl] = now + H.Retry
 	begin(pl, nil, false)

@@ -153,7 +153,7 @@ do
 	for npc in Story.Npcs do s.friendship[npc] = { points = 9, claimed = 3, lastTalk = 0 } end
 	s.stats.bossWins = { boss1 = 1, boss2 = 1 } s.lume = 2
 	local Daily = d.req(d.RS.Shared.Logic.DailyRules)
-	s.trainer.level = 8 -- falta nível para o próximo Chefe
+	s.trainer.level = math.clamp(Daily.today(math.floor(os.time() / 86400)).level - 2, 8, 12) -- falta nível para o próximo Chefe, e a regra de hoje cabe (o nível dela muda com o dia)
 	s.daily = s.daily or {}
 	s.daily.lastClaim = 0
 	local a, b, g = H.goal(s, V3(0, 3, 30))

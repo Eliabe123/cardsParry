@@ -128,12 +128,12 @@ local function wake(pl: Player, g: Guard)
 	task.delay(F.Nap.wake, function()
 		if guards[pl] ~= g or g.phase ~= "wake" then return end
 		local Spawns = Registry.WorldSpawns
-		if not pl.Parent or not Spawns or not Spawns.startEncounter(Spawns.team(pl), g.c.id, false) then g.c.part:SetAttribute("Alert", nil) snore(g) end
+		if not pl.Parent or not Spawns or not Spawns.startEncounter(Spawns.team(pl, true), g.c.id, false) then g.c.part:SetAttribute("Alert", nil) snore(g) end
 	end)
 end
 -- o fim da luta: venceu, o baú é dela; perdeu, a criatura volta a dormir e dá para tentar de novo
 local function over(pl: Player, g: Guard, result: string)
-	calm[pl] = os.clock() + F.Nap.rest
+	if pl.Parent then calm[pl] = os.clock() + F.Nap.rest end
 	if guards[pl] ~= g then task.defer(function() if Registry.WorldSpawns then Registry.WorldSpawns.remove(g.c.id) end end) return end
 	if result == "Victory" or result == "Captured" then
 		guards[pl] = nil
@@ -179,6 +179,13 @@ local function watch(pl: Player, g: Guard)
 	local r = rootOf(pl)
 	if not r or pl:GetAttribute("InBattle") then calm[pl] = os.clock() + F.Nap.rest return end
 	local t = os.clock()
+	local hap = Registry.HappeningService and Registry.HappeningService.live and Registry.HappeningService.live(pl)
+	if hap and hap.kind == "golden" and not hap.over then -- correr atrás da Dourada não acorda ninguém: a dorminhoca ronca até a corrida acabar
+		calm[pl] = t + F.Nap.rest
+		sneak(pl, false)
+		if g.phase ~= "snore" then snore(g) end
+		return
+	end
 	local near = R.flat(r.Position, g.find.pos) < F.Nap.near
 	sneak(pl, near)
 	if g.phase == "peek" and t >= (calm[pl] or 0) and t - g.from >= F.Nap.slack then

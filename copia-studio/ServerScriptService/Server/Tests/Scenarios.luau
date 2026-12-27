@@ -177,7 +177,7 @@ end
 -- nesse caso ela vai antes para a trilha da Mata
 S.acontece = function(R, pl)
 	local slot, Hap = R.DataService.slot(pl), R.HappeningService
-	local G, W = require(script.Parent.Parent.Map.Ground), require(game.ReplicatedStorage.Shared.Configs.World)
+	local G, W = require(game.ServerScriptService.Server.Map.Ground), require(game.ReplicatedStorage.Shared.Configs.World)
 	slot.tutorialDone = true
 	if (slot.trainer.past or "") == "" then slot.trainer.past = "cacador" end
 	if pl:GetAttribute("InBattle") then return "em luta: termine antes" end

@@ -26,6 +26,7 @@ local function device(o)
 	local d = A.new(o)
 	for _, p in d.all do p.Character:FindFirstChildOfClass("Humanoid").WalkSpeed = 16 end
 	d.me.slot.road = { seen = {}, last = 0 }
+	d.me.slot.keep = { have = { "spark", "cat", "rush", "echo", "hush" }, offer = {}, wins = 0, picks = 5 } -- mãos cheias: a escolha de Lembrança com o cerco é medida em G2_juntos
 	d.mods.HappeningService = hap
 	run(2)
 	d.clean = function() for _, c in d.mods.WorldSpawns.creatures() do if not c.boss and not c.only then d.mods.WorldSpawns.remove(c.id) end end end
@@ -158,7 +159,7 @@ local heard = wait_(function() return balloon(d, folk.thanks.pt) end, 12)
 check("a pessoa salva agradece com a fala dela", heard ~= nil, folk.thanks.pt)
 check("e o presente aparece", said(d, "+" .. (folk.give.gold and "40 de ouro" or folk.give.seals and "1 Carta de Selo" or "3 materiais")))
 save(d, "salvou")
-run(30)
+run(55)
 check("depois ninguem fica", views(d) == 0 and not up(d) and hap.live(me) == nil, views(d))
 errs("cerco")
 -- ninguém ajudou: ela se vira com graça

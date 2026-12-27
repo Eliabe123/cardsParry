@@ -6,7 +6,7 @@ local V3 = require("@lune/roblox").Vector3
 local fails, checks = 0, 0
 local function check(name, ok, info) checks += 1 if not ok then fails += 1 print("FALHOU  " .. name .. "  |  " .. tostring(info)) end end
 
-local s = M.server("achados", { studio = true })
+local s = M.server("achados", { studio = true, attrs = { Flag_Happenings = false } }) -- uma Dourada no meio faria a dorminhoca roncar (isso é medido em G2_acontece)
 s.start() M.runFor(3)
 local F, R = s.req("ReplicatedStorage/Shared/Configs/Finds"), s.req("ReplicatedStorage/Shared/Logic/FindRules")
 local J, Cards = s.req("ReplicatedStorage/Shared/Configs/Journey"), s.req("ReplicatedStorage/Shared/Configs/Cards")
@@ -175,7 +175,7 @@ check("perdeu: ela dorme de novo e o bau continua la", g ~= nil and not phaseIs(
 -- vence: o baú é da pessoa
 s.go(p, g.find.pos + V3.new(0, 3, 14)) M.runFor(3.5) till("snore") till("peek") M.runFor(0.6) s.go(p, g.find.pos + V3.new(0, 3, 8)) M.runFor(1.6)
 b = C.battleOf(p) check("acorda de novo", b ~= nil)
-t = 0 while b and C.battleOf(p) and t < 90 do b.enemy.hp = 1 for _, q in b.participants do if q.hp then q.hp = math.max(q.hp, 30) end end if b.phase == "player" then s.fire(p, "CombatAction", { battleId = b.id, action = "Basic", target = 1 }) end M.runFor(0.5) t += 0.5 end
+t = 0 while b and C.battleOf(p) and t < 240 do b.enemy.hp = 1 b.enemy.shield = 0 for _, q in b.participants do if q.hp then q.hp = math.max(q.hp, 30) end end if b.phase == "player" then s.fire(p, "CombatAction", { battleId = b.id, action = "Basic", target = 1 }) end M.runFor(0.5) t += 0.5 end
 M.runFor(2)
 check("venceu: o bau e dela", #s.heard(p, "FindWon") == 1 and guard() == nil, #s.heard(p, "FindWon"))
 M.runFor(3) check("a criatura nao volta", guard() == nil)

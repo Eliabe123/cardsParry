@@ -164,6 +164,7 @@ local function chips(prize: any): { Chip }
 end
 -- um aviso só, com tudo: o que era, a frase, o prêmio e quantos já achou
 local function card(o: { icon: string, tone: Color3, title: string, line: string, prize: any?, count: number, extra: string? })
+	if lp:GetAttribute("InBattle") then return end -- entrou na luta de um amigo no meio da cena: o cartão taparia os botões
 	if cardFrame then cardFrame:Destroy() end
 	local k = UI.textK(gui)
 	local big, mid, small = math.floor(16 * k + 0.5), math.floor(14 * k + 0.5), math.floor(12 * k + 0.5)
@@ -695,6 +696,7 @@ function M.start()
 		task.spawn(function() -- só depois da tela de resultado
 			repeat task.wait(0.4) until lp:GetAttribute("InBattle") == nil and lp:GetAttribute("Arena") == nil
 			task.wait(0.8)
+			while lp:GetAttribute("Dialog") do task.wait(0.4) end -- a escolha da Lembrança vem primeiro
 			UI.toast(pick(F.Won), T.good, 4)
 		end)
 	end)

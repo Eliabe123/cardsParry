@@ -245,7 +245,7 @@ function M.start()
 			UI.show(side, clear and seen, at, away, lp:GetAttribute("InBattle") ~= nil)
 			if not clear and info then closeInfo() end
 			if clear and seen and st then drawSide(st) end
-			if clear and st and #st.offer > 0 and not win and free >= 0.7 and os.clock() - sent > WAIT and lp:GetAttribute("Telling") == nil then deal(table.clone(st.offer), table.clone(st.have)) end
+			if clear and st and #st.offer > 0 and not win and free >= 0.7 and os.clock() - sent > WAIT and lp:GetAttribute("Telling") == nil and (tonumber(lp:GetAttribute("HapEnd")) or 0) < os.clock() then deal(table.clone(st.offer), table.clone(st.have)) end
 		end
 	end)
 	Net.on("KeepsakeGot", function() sent = -math.huge end)

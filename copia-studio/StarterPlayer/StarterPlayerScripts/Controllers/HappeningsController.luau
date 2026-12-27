@@ -446,6 +446,7 @@ end
 local function pitchOf(who: string): number local f = Journey.Folk[who] return if f then f.pitch else 1 end
 -- o fim do cerco: agradece e dá o presente, ou conta como se virou
 local function siegeEnd(id: string, d: any)
+	if d.how == "saved" then lp:SetAttribute("HapEnd", os.clock() + 60) end -- a janela de Lembrança espera o agradecimento (o prazo vence sozinho)
 	whenFree(50, function()
 		local folk = if type(d.who) == "string" then H.Siege.Folk[d.who] else nil
 		local won = d.how == "saved"
@@ -470,6 +471,7 @@ local function siegeEnd(id: string, d: any)
 			task.delay(Balloon.seconds(line) + 1.4, function() depart(v) end)
 		end
 		if won then
+			lp:SetAttribute("HapEnd", os.clock() + 4.2)
 			UI.toast(gift(d.give), T.accent, 4)
 			task.delay(6, function() Pavio.say("siege_saved") end)
 		end
@@ -585,7 +587,7 @@ local function ended(d: any)
 	elseif how == "saved" or how == "lost" or how == "alone" then siegeEnd(c.id, d)
 	elseif how == "chosen" then
 		local sp = Cards.Species[d.other]
-		if sp and d.won then whenFree(50, function() task.wait(1.5) UI.toast(Text.pick(any(H.Brawl.relief)):format(Text.pick(sp.name)), sp.color, 4) end) end
+		if sp and d.won then whenFree(50, function() task.wait(1.5) while lp:GetAttribute("Dialog") do task.wait(0.4) end UI.toast(Text.pick(any(H.Brawl.relief)):format(Text.pick(sp.name)), sp.color, 4) end) end
 	elseif how == "peace" then
 		local list = foes(c.id)
 		if near and #list == 2 then
