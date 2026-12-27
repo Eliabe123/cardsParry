@@ -1,0 +1,107 @@
+{
+ "arquivos": [
+  {
+   "arquivo": "C:/cardsParry/.obra/g3b/ReplicatedStorage/Shared/Configs/Wanted.luau",
+   "porque": "NOVO. Os 8 cartazes em ordem (W.Order, W.Posters[id]) com flame, species, level, top, name, crime, rule, where, night, prize {gold, seals}, title (w_brasao, w_gemeas, ...) e todos os números em W.Num[id]."
+  },
+  {
+   "arquivo": "C:/cardsParry/.obra/g3b/ServerScriptService/Server/Core/Twists.luau",
+   "porque": "NOVO. Uma tabela de ganchos por cartaz: start, turn, acted, hit, parry, over, skip, combo, dealt, taken, down, foes, info. Estado em b.tw. Toda chamada é protegida: erro avisa uma vez no registro e a luta segue como comum."
+  },
+  {
+   "arquivo": "C:/cardsParry/.obra/g3b/ServerScriptService/Server/Plugins/CombatService.luau",
+   "porque": "spec.twist; s.twist no retrato e em CombatStarted; chamadas genéricas dos ganchos, sem nenhum 'if id =='; Selo fechado com o evento sealNo; resultado Escaped; nextFoe agora também serve fora da aula; rescaleEnemy ajusta também quem espera fora; e.mask = a fraqueza muda, aparece sempre e não ensina o Álbum."
+  },
+  {
+   "arquivo": "C:/cardsParry/.obra/g3b/ServerScriptService/Server/Tests/Scenarios.luau",
+   "porque": "S.procurado: FxWanted = id do cartaz (padrão brasao) começa a luta na hora, no nível em que a pessoa a encontraria. Id errado devolve a lista de cartazes. Em 'escuro' põe a hora em 22. Usa R.CombatService, como os vizinhos, e nunca script.Parent."
+  },
+  {
+   "arquivo": "C:/cardsParry/.obra/g3b/bancada/G3_procurados.luau",
+   "porque": "NOVO. 222 provas: dados, cada regra no CombatService de verdade, Escaped, grupo, ganchos quebrados de propósito, 240 lutas ao acaso com 1 a 4 pessoas, e o cenário no servidor inteiro."
+  },
+  {
+   "arquivo": "C:/cardsParry/.obra/g3b/bancada/G3_iguais.luau",
+   "porque": "NOVO. Resume tudo o que a tela recebeu em 120 lutas comuns com semente, para comparar duas pastas com diff."
+  },
+  {
+   "arquivo": "C:/cardsParry/ferramentas/simula/procurados.luau",
+   "porque": "NOVO. Medida dos oito por perfil. Aceita campo=valor (muda um número de W.Num só nesta medida), pessoas=2 e plano=esperto."
+  }
+ ],
+ "testes": [
+  {
+   "nome": "confere.sh em .obra/g3b",
+   "resultado": "298 arquivos, 0 com erro"
+  },
+  {
+   "nome": "G3_procurados",
+   "resultado": "222 provas, 0 falhas. Nas 240 lutas ao acaso: 135 Defeat, 85 Victory, 20 Escaped, nenhuma presa"
+  },
+  {
+   "nome": "G3_iguais (graca contra g3b)",
+   "resultado": "120 lutas comuns com semente (criatura, Elite, Chefe, aula, grupo de 3): diff vazio, sem contar o campo novo twist"
+  },
+  {
+   "nome": "testes",
+   "resultado": "136 ok, 0 falhas"
+  },
+  {
+   "nome": "a_regras",
+   "resultado": "111 ok, 0 falhas"
+  },
+  {
+   "nome": "luta_uma",
+   "resultado": "saída 0, nenhuma linha de erro"
+  },
+  {
+   "nome": "liga",
+   "resultado": "saída 0, nenhuma linha de erro"
+  },
+  {
+   "nome": "G3_lembrancas",
+   "resultado": "195 provas, 0 falhas"
+  },
+  {
+   "nome": "b1_grupo",
+   "resultado": "96 conferidos, 0 falhas"
+  },
+  {
+   "nome": "R1_regras",
+   "resultado": "16 ok, 0 falhas"
+  },
+  {
+   "nome": "c_grupo",
+   "resultado": "17 ok, 0 falhas"
+  },
+  {
+   "nome": "vigia 1 6",
+   "resultado": "saída 0; listas de erros, presos e recusados vazias"
+  },
+  {
+   "nome": "b1_textos (a mais)",
+   "resultado": "891 medidos, 0 não cabem. Não confirmei se ele já mede os textos de Wanted"
+  }
+ ],
+ "medidas": "400 lutas por linha, 1 pessoa, 1ª tentativa, plano 'misto' do simulador. Nível da criatura = Enemies.wildLevel (1 abaixo da pessoa).\n\n| cartaz | nível da pessoa | médio vence | iniciante | experiente | turnos medianos do médio (10%-90%) | números finais |\n|---|---|---|---|---|---|---|\n| brasao | 5 | 84% | 55% | 100% | 7 (5-12) | hp 1,6; hit 4,2; second 0,60; third 0,25; rage 1,15; scene 1,6 s |\n| gemeas | 8 | 82% | 48% | 100% | 9 (6-16) | hp 0,7 cada; hit 4,2; rise 2; back 0,5 |\n| dorminhoco | 8 | 85% (79% em outra rodada) | 64% | 100% | 10 (6-16) | hp 1,8; hit 5,5; first 3; awake 3; nap 2 |\n| atrasado | 8 | 56% (61% e 64% em outras rodadas) | 33% | 72% | 6 (3-6) | hp 1; hit 1; turns 6 |\n| escuro | 12 | 81% | 28% | 100% | 7 (5-11) | hp 1,6; hit 4; dark 0,8; lit 1,3 |\n| chumbo | 12 | 82% | 40% | 100% | 9 (6-14) | hp 1,6; hit 5; hold 650 ms (aviso de 1300 ms, contra 650 do comum); crack 0,5 |\n| espelho | 12 | 76% | 28% | 100% | 10 (6-15) | hp 2; hit 3,4 |\n| voce | 15 | 83% | 44% | 100% | 7 (5-11) | hp 1; hit 3,6; heal 0,10 |\n\n- O médio ficou na faixa pedida nos oito. O iniciante ficou acima de 30% nas chamas 0 e 1, mas o atrasado é justo (31% a 37% conforme a rodada e o plano).\n- Fora do alvo: o experiente vence o atrasado em só 72% (82% com o plano 'esperto'). Ali quem decide é a força do ataque em 6 turnos, não a defesa. O resto das vezes ela foge.\n- Os multiplicadores de golpe subiram muito: com os números de partida o médio vencia de 99% a 100% em todos, menos no atrasado.\n- Nenhum golpe sozinho derruba quem está com a vida cheia: em 100 lutas por cartaz sem defesa, o pior foi 64% da vida (chumbo). Combo inteiro sem defesa tira em média 72% a 87% nos cartazes de vários golpes (53% no chumbo e 18% no atrasado).\n- Dupla (150 lutas por linha): o médio vence de 95% a 99%, e 86% no atrasado. Em grupo fica bem mais fácil.",
+ "contrato_da_tela": "COMEÇAR: CombatService.begin(players, { kind = \"mob\", species = w.species, level = Enemies.wildLevel(w.level, w.top, nível da pessoa), twist = w.id, onEnd = ... }).\n\nRETRATO: s.twist (nil em luta comum) vem em CombatStateUpdated; CombatStarted traz o mesmo em .twist. Sempre tem id. Por cartaz:\n- brasao: form (1, 2, 3; 4 ao cair)\n- gemeas: twins = { {hp, maxHp, on, rise}, {…} }. on = a que está em campo; rise = rodadas até levantar, só na caída. s.enemy é a que está em campo\n- dorminhoco: asleep (bool), left (rodadas que faltam neste estado, contando a atual)\n- atrasado: left (6..1, contando o turno atual)\n- escuro: lit (bool)\n- chumbo: só id. O golpe vem no CombatEnemyPatternSeed com 1 hit, Kind \"Delayed\", 1300 ms de aviso\n- espelho: element. s.enemy.element e s.enemy.weak também mudam; weakKnown é sempre true\n- voce: copy (nil no 1º turno até alguém agir; depois basic | tech | flask | aim | overdrive), face (UserId de quem imita), element. O retrato da fase \"enemy\" já traz copy antes do golpe\nTambém: s.enemy.name é o nome do cartaz e s.sealOk é false.\n\nEVENTOS novos em CombatJuiceFeedback, todos { type = \"twist\", id, what, ... }:\n- brasao: what \"form\", n = 2 | 3 | 4. Na 3 vem junto o \"break\" comum, se ela ainda não estava quebrada. A n = 4 vem logo antes do CombatEnded\n- gemeas: \"swap\" {n} (a gêmea n entrou, no começo da rodada); \"rise\" {n} (levantou). Queda de uma: eventos que já existem, \"foeDown\" e, 1,1 s depois, \"nextFoe\" {enemy}\n- dorminhoco: \"wake\", \"sleep\" (começo da vez da pessoa); \"snore\" (rodada em que não ataca)\n- atrasado: \"tick\" {left} (do 2º turno em diante); \"leave\" (logo antes do CombatEnded)\n- escuro: \"lit\", \"dark\"\n- chumbo: \"crack\" {amount} (Postura tirada por Parry)\n- espelho: \"mirror\" {element}\n- voce: \"copy\" {copy} (logo antes do golpe); \"heal\" {amount} (o Frasco dela)\nSelo tentado: { type = \"sealNo\", userId, why = \"wanted\" }. Não gasta Selo nem a vez.\n\nFIM: CombatEnded com result = \"Escaped\", win = false, retry = false e a entrada de rewards vazia. Quem estava caído recebe antes o evento \"revive\" {target, by}, com by = a própria pessoa. O onEnd e o CombatEnded do EventBus também recebem \"Escaped\". A tela de hoje não conhece twist, sealNo nem Escaped: precisa tratar os três.",
+ "nao_conferido": [
+  "Nada foi visto no Studio nem na tela: só servidor na bancada e robôs no simulador. Não sei como o CombatController atual reage ao resultado Escaped, nem se foeDown/nextFoe ficam bem fora da aula.",
+  "Os títulos w_* são só ids em Wanted: ainda não existem em Cosmetics. Prêmio, captura, mural e volta em 1 minuto ficam para o WantedService.",
+  "A luta 'escuro' não confere se é noite: night = true é só dado, e quem põe a criatura no mapa tem de respeitar.",
+  "Os números foram medidos com robôs, sem Lembranças e sem Sequência. Com Lembranças deve ficar mais fácil.",
+  "Grupo de 3 e 4 foi testado quanto a travamento, não quanto a dificuldade."
+ ],
+ "decisoes": [
+  "Multiplicadores de golpe altos (3,4 a 5,5) em vez de 1 a 2,6: foi o único jeito de chegar a 65%-85% para o médio. Quem achar duro demais mexe só em hit, em W.Num.",
+  "Gêmeas: a cada queda levanta com menos (50%, depois 25%...). Com 50% fixo, algumas lutas do iniciante passavam de 30 minutos. Com a Postura quebrada ela não troca de lugar.",
+  "Dorminhoco: o contador de sono para enquanto a Postura está quebrada, para o Break nunca ser desperdiçado. Ele acorda no começo da vez da pessoa, então há um turno para se preparar.",
+  "Atrasado: vai embora ao fim do 6º turno, sem atacar, mesmo com a Postura quebrada. Turno extra de Break conta como turno.",
+  "Você?: Frasco e Mira não fecham a vez, então 'última ação' ao pé da letra nunca os copiaria. Copia a mais marcante da vez: Overdrive > Frasco > Mira > técnica > ataque. Domínio conta como técnica; trocar de carta, como ataque. A Mira virou 2 golpes, o segundo segurado: um só deixaria Mirar todo turno fácil demais.",
+  "Você?: a espécie por baixo é a da carta da frente, então a carta rara que pode cair é do próprio baralho. O brasinha no Config só serve para a luta poder ser montada.",
+  "Chumbo: cada Parry tira metade da Postura de UMA pessoa (45), também em grupo; senão dois Parries quebrariam sempre.",
+  "Procurado não tem emboscada, e a Sequência não deixa o cartaz mais bravo nem paga mais. Vencer ou perder mexe na Sequência como numa luta comum.",
+  "Escaped devolve Frasco e óleo usados, por causa do 'sem perder nada'.",
+  "O nível acompanha a pessoa entre level e top, pela mesma conta das criaturas do mapa."
+ ]
+}

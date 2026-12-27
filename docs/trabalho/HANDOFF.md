@@ -1,4 +1,4 @@
-# HANDOFF: onde parou (27/12/2026, 5h40, CLAUDE)
+# HANDOFF: onde parou (27/12/2026, 5h50, CLAUDE)
 
 > Sobrescrever a cada parada. As versões antigas estão no git. Regras do revezamento em `REVEZAMENTO.md`.
 
@@ -6,19 +6,22 @@
 
 **O jogo.** No Studio a versão **salva é a 285**: 197 scripts, soma geral 708202838, igual a `copia-studio`. Tem a G1 inteira (o Lume, o Pavio, a Jornada, o final), a **G3a** (Lembranças: escolher 1 de 3 poderes), a **G2** (24 achados e os quatro acontecimentos) e o conserto do save que prendia o servidor. 136 testes de unidade passaram nesta soma. Visto no PC e no celular (iPhone 7): escolha de Lembrança, fileira na luta, baú, cartão, Dourada, estrela, cerco e briga. Nada pela metade.
 
-**A cópia de trabalho** é `.obra/graca`, igual ao Studio. Para refazer: `cp -r copia-studio .obra/graca`.
+**A cópia de trabalho** é `.obra/graca`, guardada em `graca/obra`. Está **à frente do Studio** em duas coisas, só no disco:
+* **G3b, regras de servidor dos oito Procurados** (`Configs/Wanted`, `Core/Twists`, `CombatService`, cenário `procurado` com `FxWanted`): 222 provas, 0 falhas; lutas comuns idênticas às de antes; o médio vence de 56% a 85% na 1ª vez. O contrato do que a tela recebe, as medidas e as decisões estão em `g3b/REGRAS.json`. **A tela ainda não conhece `twist`, `sealNo` nem `Escaped`: não levar ao Studio antes de fazer a tela.**
+* Nome de criatura com tamanho máximo (WorldController): não vira letreiro perto da câmera.
+
+Para refazer: `cp -r copia-studio .obra/graca && cp -r docs/trabalho/graca/obra/. .obra/graca/`.
 
 **O Studio** foi reiniciado (o antigo segurava 7,2 GB). Id novo: `8eae72a5-8906-4967-a341-a93b4028fdd1`, processo 13124. As ferramentas de foto e som pedem o número do processo. `fotos_studio.ps1 <processo> <pasta> <segundos ENTRE fotos> <quantas> [largura]`. Reiniciar a cada dois dias de teste, e fechar se o dono for jogar algo pesado.
 
 **A revisão da junção** (revisor forte, sessão separada) achou oito defeitos que só existiam com as três partes juntas; todos consertados e com prova: `G2_juntos` e `G2_juntos_tela`. Bancada inteira na junção: 66 itens, 4 com problema, todos explicados e consertados. **A lista inteira não foi repetida depois dos consertos.**
 
 **Próximo passo, nesta ordem**
-1. **G3b, os oito Procurados** (lutas com regras diferentes): desenho fechado em `graca/DESENHO.md` seção 8. Primeiro as regras no servidor (`Configs/Wanted`, `Core/Twists`, ganchos em `CombatService`, teste `G3_procurados`), depois mural, mapa e tela.
+1. **G3b, segunda metade.** (a) Tela da luta: tratar `s.twist`, os eventos `twist` e `sealNo` e o resultado `Escaped` em `CombatController` (cada cartaz com a sua cara: formas do Brasinha, as duas barras das gêmeas, "Zzz" e contagem, relógio do Atrasado, arena escura que acende, golpe pesado, cor do espelho, "Você?" com a aparência da pessoa). (b) `WantedService` (nasce no mapa, prêmio, título, volta em 1 minuto, só para quem tem a chama), mural do Bento, `WantedController`, 8 títulos em `Cosmetics`, `wanted` no save, chave em `Flags`. Depois juntar, bancada inteira, Studio, celular.
 2. G4: passos novos entre os Chefes, fim do "Treino" em `H.goal` (WorldHud), XP por passo da Jornada, no máximo 10 lutas comuns entre Chefes; medir no simulador e com os robôs. G5: Fenda.
 3. Volta dos robôs anotando novidade por minuto (nunca mais de 3 min sem uma), críticos, testes de grupo, última volta, papéis do Studio, revisão em sessão nova, assinatura.
 
 **Coisas pequenas vistas e ainda não feitas**
-* O nome de um bicho muito perto da câmera fica gigante, cortado na borda.
 * Duas criaturas soltas da mesma espécie param uma em cima da outra e os nomes se misturam.
 * Ver ainda no Studio: as duas lunetas, a cena dos doze nomes, a criatura que dorme (tempo da espiada com rede real), som dos acontecimentos, Opções com "Pavio calado".
 * Plaquinha do acontecimento com o painel do grupo aberto: não medido.
