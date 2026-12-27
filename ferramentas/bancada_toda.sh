@@ -11,9 +11,9 @@ for t in "${TESTES[@]}"; do
   f="$T/$(echo $t | tr ' ' '_').txt"
   ( s=$(date +%s); timeout 420 $L run $t > "$f" 2>&1; r=$?; e=$(( $(date +%s) - s ))
     ruim=$(grep -cE "^ *(FALHOU|FALHA|falhou|ERRO)|runtime error|syntax error" "$f")
-    echo "$t|saida $r|${e}s|$(grep -E "ok, |conferidos|conferidas|invariantes" "$f" | tail -1 | sed 's/^ *//' | cut -c1-120)$( [ $ruim -gt 0 ] && echo " <<< $ruim linhas ruins")$( [ $r -eq 124 ] && echo " <<< NAO TERMINOU em 420 s: pode ser travamento" )$( [ $r -ne 0 ] && [ $r -ne 124 ] && [ $ruim -eq 0 ] && echo " <<< saiu com erro $r" )"
+    echo "$t|saida $r|${e}s|$(grep -E "ok, |conferidos|conferidas|invariantes|provas" "$f" | tail -1 | sed 's/^ *//' | cut -c1-120)$( [ $ruim -gt 0 ] && echo " <<< $ruim linhas ruins")$( [ $r -eq 124 ] && echo " <<< NAO TERMINOU em 420 s: pode ser travamento" )$( [ $r -ne 0 ] && [ $r -ne 124 ] && [ $ruim -eq 0 ] && echo " <<< saiu com erro $r" )"
     [ $ruim -gt 0 ] && grep -E "^ *(FALHOU|FALHA|falhou|ERRO)|runtime error|syntax error" "$f" | head -6 | cut -c1-240 | sed 's/^/      /' ) &
   n=$((n+1)); [ $((n % ${PAR:-7})) -eq 0 ] && wait
 done
 wait
-echo "arquivos em $T (cada linha com <<< e um problema)"
+echo "arquivos em $T (cada linha marcada com tres setas e um problema)"
