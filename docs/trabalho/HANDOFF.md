@@ -12,7 +12,7 @@
 
 Para refazer: `cp -r copia-studio .obra/graca && cp -r docs/trabalho/graca/obra/. .obra/graca/`.
 
-**O Studio** foi reiniciado (o antigo segurava 7,2 GB). Id novo: `8eae72a5-8906-4967-a341-a93b4028fdd1`, processo 13124. As ferramentas de foto e som pedem o número do processo. `fotos_studio.ps1 <processo> <pasta> <segundos ENTRE fotos> <quantas> [largura]`. Reiniciar a cada dois dias de teste, e fechar se o dono for jogar algo pesado.
+**O Studio está FECHADO de propósito** (27/12, 6h: o PC ficou sem memória; tudo salvo na 285, fechou sozinho, sem força). Para voltar: abrir o Roblox Studio, `list_roblox_studios` para o id novo, `open_place` com place_id 84751620382818 e universe_id 10793191830. As ferramentas de foto e som pedem o número do processo. `fotos_studio.ps1 <processo> <pasta> <segundos ENTRE fotos> <quantas> [largura]`. Fechar sempre que a espera for longa: aberto ele segura perto de 3 GB, e depois de dias de teste, 7.
 
 **A revisão da junção** (revisor forte, sessão separada) achou oito defeitos que só existiam com as três partes juntas; todos consertados e com prova: `G2_juntos` e `G2_juntos_tela`. Bancada inteira na junção: 66 itens, 4 com problema, todos explicados e consertados. **A lista inteira não foi repetida depois dos consertos.**
 

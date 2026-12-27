@@ -1,5 +1,5 @@
 #!/bin/bash
-# Roda todos os testes fora do Studio e mostra uma linha por teste. uso: bash bancada_toda.sh <pasta do codigo> [so estes testes]
+# Roda todos os testes fora do Studio e mostra uma linha por teste. uso: bash bancada_toda.sh <pasta do codigo> [so estes testes]   (PAR=3 na frente roda 3 por vez, para PC com pouca memoria)
 B="$1/bancada"; shift
 cd "$B" || exit 1
 L=~/.rokit/tool-storage/lune-org/lune/0.11.2/lune.exe
@@ -13,7 +13,7 @@ for t in "${TESTES[@]}"; do
     ruim=$(grep -cE "^ *(FALHOU|FALHA|falhou|ERRO)|runtime error|syntax error" "$f")
     echo "$t|saida $r|${e}s|$(grep -E "ok, |conferidos|conferidas|invariantes" "$f" | tail -1 | sed 's/^ *//' | cut -c1-120)$( [ $ruim -gt 0 ] && echo " <<< $ruim linhas ruins")$( [ $r -eq 124 ] && echo " <<< NAO TERMINOU em 420 s: pode ser travamento" )$( [ $r -ne 0 ] && [ $r -ne 124 ] && [ $ruim -eq 0 ] && echo " <<< saiu com erro $r" )"
     [ $ruim -gt 0 ] && grep -E "^ *(FALHOU|FALHA|falhou|ERRO)|runtime error|syntax error" "$f" | head -6 | cut -c1-240 | sed 's/^/      /' ) &
-  n=$((n+1)); [ $((n % 7)) -eq 0 ] && wait
+  n=$((n+1)); [ $((n % ${PAR:-7})) -eq 0 ] && wait
 done
 wait
 echo "arquivos em $T (cada linha com <<< e um problema)"
