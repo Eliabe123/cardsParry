@@ -1,29 +1,26 @@
-# HANDOFF: onde parou (26/12/2026, 14h, CLAUDE)
+# HANDOFF: onde parou (27/12/2026, 5h40, CLAUDE)
 
 > Sobrescrever a cada parada. As versões antigas estão no git. Regras do revezamento em `REVEZAMENTO.md`.
 
 **PRIMEIRO DE TUDO:** o dono achou o jogo xoxo, vazio e sem objetivo (25/12, 23h). O plano está em `PLANO-GRACA.md`, o desenho em `graca/DESENHO.md`, e passa na frente do resto.
 
-**O jogo.** No Studio a versão **salva é a 277**: 184 scripts, soma geral 96858365, igual a `copia-studio`. Tem a G1 inteira (o Lume, o Pavio, a Jornada, o final). Nada pela metade. Os 136 testes de unidade passaram na soma 450536856; **falta repetir nesta**.
+**O jogo.** No Studio a versão **salva é a 285**: 197 scripts, soma geral 708202838, igual a `copia-studio`. Tem a G1 inteira (o Lume, o Pavio, a Jornada, o final), a **G3a** (Lembranças: escolher 1 de 3 poderes), a **G2** (24 achados e os quatro acontecimentos) e o conserto do save que prendia o servidor. 136 testes de unidade passaram nesta soma. Visto no PC e no celular (iPhone 7): escolha de Lembrança, fileira na luta, baú, cartão, Dourada, estrela, cerco e briga. Nada pela metade.
 
-**O Studio está fechado de propósito** (26/12, 18h36). Ele segurava 7,2 GB mesmo sem jogo aberto, depois de quatro dias de testes, e o PC ficou com 1,9 GB livres com o dono jogando. Fechei do jeito normal, com tudo salvo na 277. **Para reabrir:** esperar o dono sair do Roblox (`RobloxPlayerBeta`) ou o ritmo liberar; abrir `%LOCALAPPDATA%\Roblox\Versions\version-f5b76192db064e09\RobloxStudioBeta.exe` (a mais nova instalada; o registro ainda aponta para `version-f4c79f07a7ec40d0`); pegar o id novo com `list_roblox_studios`; `open_place` com place 84751620382818 e universo 10793191830. O número do processo muda: as ferramentas de foto e som pediam 15628. Reiniciar o Studio a cada dois dias de teste.
+**A cópia de trabalho** é `.obra/graca`, igual ao Studio. Para refazer: `cp -r copia-studio .obra/graca`.
 
-**Obra no disco, ainda fora do Studio**
-| Parte | Onde | Como está |
-| :--- | :--- | :--- |
-| G3a Lembranças (escolher 1 de 3 poderes) | `.obra/graca`, guardada em `graca/obra` | Escrita. Testes próprios: 195 e 86 provas, 0 falhas. Bancada inteira rodada (60 itens, `.obra/bancada_g3a.txt`): dois acusaram, os dois explicados abaixo. **Nunca vista no Studio** |
-| G2 achados do mapa | `.obra/g2_achados`, guardada em `g2_achados/obra` | O construtor terminou às 14h25. Relato dele, com testes e o que ficou sem conferir: `g2_achados/RELATORIO.json`. **Falta eu revisar e juntar**; nunca vista no Studio |
-| G2 acontecimentos | `.obra/g2_acontece`, guardada em `g2_acontece/obra` | O construtor terminou às 14h40. Relato dele: `g2_acontece/RELATORIO.json`. **Falta eu revisar e juntar**; nunca vista no Studio |
+**O Studio** foi reiniciado (o antigo segurava 7,2 GB). Id novo: `8eae72a5-8906-4967-a341-a93b4028fdd1`, processo 13124. As ferramentas de foto e som pedem o número do processo. `fotos_studio.ps1 <processo> <pasta> <segundos ENTRE fotos> <quantas> [largura]`. Reiniciar a cada dois dias de teste, e fechar se o dono for jogar algo pesado.
 
-**Os dois da bancada**
-* `R2_historia`, 6 falhas: o robô do teste não sabia escolher na janela nova. Ensinei o robô: 96 conferidos, 0 falhas.
-* `R3_saves` não terminou, e era **defeito de verdade, presente na versão 277**: ao entrar, `StoryService` repetia um laço até o número `claimed` da amizade que vem do save. Um valor absurdo prendia o servidor. Agora o laço para na lista de prêmios. Só no disco, em `.obra/graca`. Já não terminava na bancada da G1 (`bancada_g1.txt`) e eu não vi: `bancada_toda.sh` agora marca com `<<<` todo teste que não termina. Falta pôr `R3_saves campo 1 0` na lista dela (a lista inteira leva 1min30; hoje roda só 1 campo de cada 12, e a amostra pode pular o defeito). Só mexer nesse arquivo com nenhuma bancada rodando: mudar no meio quebra a que está aberta.
+**A revisão da junção** (revisor forte, sessão separada) achou oito defeitos que só existiam com as três partes juntas; todos consertados e com prova: `G2_juntos` e `G2_juntos_tela`. Bancada inteira na junção: 66 itens, 4 com problema, todos explicados e consertados. **A lista inteira não foi repetida depois dos consertos.**
 
 **Próximo passo, nesta ordem**
-1. Lembrança "Pressa": de vale por dois para **vale por três** (`Keepsakes.Num.rush`, textos, `keepScene` e o teste). Hoje só rende +1 ponto contra o Chefe 2. Medir de novo com `simula/lembrancas`.
-2. Levar a G3a ao Studio, com o conserto do save, com `ferramentas/leva.sh`, olhar no PC e no celular, 136 testes, salvar, gravar.
-3. As duas partes da G2 (construtores já terminaram): ler os relatórios, revisar código e sensação, juntar um de cada vez (base `copia-studio`), bancada, Studio.
-4. G3b, os oito Procurados: desenho fechado em `graca/DESENHO.md`, nenhum código ainda. Depois G4 (passos novos e XP) e G5 (Fenda).
-5. Volta dos robôs anotando novidade por minuto, críticos, testes de grupo, última volta, papéis do Studio, revisão em sessão nova, assinatura.
+1. **G3b, os oito Procurados** (lutas com regras diferentes): desenho fechado em `graca/DESENHO.md` seção 8. Primeiro as regras no servidor (`Configs/Wanted`, `Core/Twists`, ganchos em `CombatService`, teste `G3_procurados`), depois mural, mapa e tela.
+2. G4: passos novos entre os Chefes, fim do "Treino" em `H.goal` (WorldHud), XP por passo da Jornada, no máximo 10 lutas comuns entre Chefes; medir no simulador e com os robôs. G5: Fenda.
+3. Volta dos robôs anotando novidade por minuto (nunca mais de 3 min sem uma), críticos, testes de grupo, última volta, papéis do Studio, revisão em sessão nova, assinatura.
 
-**Cuidado.** Nos testes o atributo `NoIntro` fica ligado em Edit: apagar antes de salvar. Nunca rodar `espelha.py` antes de colar: usar `leva.sh`. A ferramenta de foto do Studio mexe na câmera: em luta, os bonecos saem borrados na foto (não é defeito do jogo).
+**Coisas pequenas vistas e ainda não feitas**
+* O nome de um bicho muito perto da câmera fica gigante, cortado na borda.
+* Duas criaturas soltas da mesma espécie param uma em cima da outra e os nomes se misturam.
+* Ver ainda no Studio: as duas lunetas, a cena dos doze nomes, a criatura que dorme (tempo da espiada com rede real), som dos acontecimentos, Opções com "Pavio calado".
+* Plaquinha do acontecimento com o painel do grupo aberto: não medido.
+
+**Cuidado.** Nos testes o atributo `NoIntro` fica ligado em Edit: apagar antes de salvar. Nunca rodar `espelha.py` antes de colar: usar `leva.sh` e o ajudante `ferramentas/cola_curta.workflow.js` (colar o texto dele em Workflow). Juntar obras feitas em paralelo: `junta_obra.py` e `resolve.py`. A ferramenta de foto do Studio mexe na câmera: em luta, os bonecos saem borrados na foto (não é defeito do jogo).
