@@ -106,7 +106,7 @@ for seed = A, B do
 		if b then b.enemy.hp = 1 d.G.handlers.CombatAction(me, { action = "Basic", battleId = b.id })
 		else
 			if me.attrs.Arena == nil and me.Character then d.go(me, V3.new(0, 3, -8)) end
-			local x = d.findBtn("^Continuar") or d.findBtn("^Continue") or d.findBtn("^Voltar$") or d.findBtn("^Leave$") or d.findBtn("^Sair$") or d.findBtn("^JOGAR") or d.findBtn("^PLAY") or d.findBtn("^X$") or d.findBtn("^Caçador") or d.findBtn("^Hunter") or d.findBtn("^Back$") or d.findBtn("^Pronto") or d.findBtn("^Done") -- obra D: criação
+			local x = d.choice() or d.findBtn("^Escolher$") or d.findBtn("^Choose$") or d.findBtn("^Continuar") or d.findBtn("^Continue") or d.findBtn("^Voltar$") or d.findBtn("^Leave$") or d.findBtn("^Sair$") or d.findBtn("^JOGAR") or d.findBtn("^PLAY") or d.findBtn("^X$") or d.findBtn("^Caçador") or d.findBtn("^Hunter") or d.findBtn("^Back$") or d.findBtn("^Pronto") or d.findBtn("^Done") -- obra D: criação
 			if x then d.click(x) end
 		end
 		W.run(function() return false end, 1)

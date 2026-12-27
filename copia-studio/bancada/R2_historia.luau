@@ -85,7 +85,7 @@ for seed = tonumber(args[1]) or 1, tonumber(args[2]) or 24 do
 	for _ = 1, 110 do
 		local b = d.G.C.battleOf(me)
 		if b then b.enemy.hp = 1 d.G.handlers.CombatAction(me, { action = "Basic", battleId = b.id }) end
-		local x = d.findBtn("^Continuar") or d.findBtn("^Continue") or d.findBtn("^Voltar$") or d.findBtn("^Back$") or d.findBtn("^Sair") or d.findBtn("^Leave") or d.findBtn("^Pular") or d.findBtn("^Skip") or d.findBtn("^X$")
+		local x = d.choice() or d.findBtn("^Escolher$") or d.findBtn("^Choose$") or d.findBtn("^Continuar") or d.findBtn("^Continue") or d.findBtn("^Voltar$") or d.findBtn("^Back$") or d.findBtn("^Sair") or d.findBtn("^Leave") or d.findBtn("^Pular") or d.findBtn("^Skip") or d.findBtn("^X$")
 		if x then d.click(x) end
 		run(1)
 		clear = if #state() == 0 then clear + 1 else 0

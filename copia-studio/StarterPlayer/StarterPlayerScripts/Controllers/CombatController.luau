@@ -27,6 +27,7 @@ local Pattern = require(RS.Shared.Logic.Pattern)
 local DailyRules = require(RS.Shared.Logic.DailyRules)
 local Domains = require(RS.Shared.Configs.Domains)
 local QuickTalk = require(RS.Shared.Configs.QuickTalk)
+local Keepsakes = require(RS.Shared.Configs.Keepsakes)
 local Cards = require(RS.Shared.Configs.Cards)
 local B = require(RS.Shared.Configs.BalanceConfig)
 local CM = require(RS.Shared.Logic.CombatMath)
@@ -479,6 +480,16 @@ local function buildGui()
 		els.midX = math.floor(x + w / 2 - wide / 2 + 0.5) -- a mensagem do turno fica no meio do painel do inimigo, não no da tela
 		top.Position = UDim2.fromOffset(x, 6)
 		top.Size = UDim2.fromOffset(w, els.topH or 70)
+		els.keepsCol = wide >= 640 -- cabe uma coluna entre o painel da pessoa e os botões
+		if els.keeps then els.layKeeps() end
+	end
+	els.layKeeps = function()
+		local col, list = els.keepsCol, els.keepList
+		local n = #list
+		els.keeps.Size = if col then UDim2.fromOffset(22, 106) else UDim2.fromOffset(n * 19, 18)
+		els.keeps.Position = if col then UDim2.new(0, 253, 1, -110) else UDim2.new(0, 243 - n * 19, 1, -45)
+		els.cardName.Size = UDim2.new(1, if col then -38 else -42 - n * 19, 0, 16)
+		for i, e in list do e.plate.Position = if col then UDim2.new(0.5, 0, 1, -(n - i) * 21 - 10) else UDim2.new(0, i * 19 - 9, 0.5, 0) end
 	end
 	els.dock = dock
 	dock()
@@ -514,8 +525,12 @@ local function buildGui()
 		els.pipList[i] = pip
 	end
 	els.od = UI.bar(bl, T.accent, { Position = UDim2.fromOffset(30, 50), Size = UDim2.new(1, -38, 0, 12) })
-	els.cardName = UI.label(bl, "", { Size = UDim2.new(1, -38, 0, 16), Position = UDim2.fromOffset(30, 66), TextSize = 12 })
+	els.cardName = UI.label(bl, "", { Size = UDim2.new(1, -38, 0, 16), Position = UDim2.fromOffset(30, 66), TextSize = 12, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
 	els.hpC = UI.bar(bl, Color3.fromRGB(120, 190, 255), { Position = UDim2.fromOffset(30, 83), Size = UDim2.new(1, -38, 0, 10) })
+	-- Lembranças: em pé, ao lado do painel; em tela estreita, onde os botões encostam nele, deitadas na linha do nome da carta. A que age salta
+	els.keeps = UI.frame(root, { Size = UDim2.fromOffset(22, 106), Position = UDim2.new(0, 253, 1, -110), BackgroundTransparency = 1 })
+	els.keepList = {}
+	els.layKeeps()
 	-- mensagem central
 	els.banner = UI.label(root, "", { Size = UDim2.new(1, 0, 0, 44), Position = UDim2.new(0, 0, 0.17, 0), TextXAlignment = Enum.TextXAlignment.Center, Font = T.fontPixel, TextSize = 24, TextScaled = true, TextStrokeTransparency = 0.1, TextStrokeColor3 = T.ink, ZIndex = 5 })
 	els.fit = UI.new("UITextSizeConstraint", els.banner, { MaxTextSize = 24, MinTextSize = 12 })
@@ -849,6 +864,7 @@ local function techFace(b: TextButton, t: any, foe: string, status: string?)
 		UI.stroke(b, T.accent, 2)
 		UI.label(b, two("REAGE!", "REACTS!"), { Size = UDim2.new(1, -4, 0, 15), Position = UDim2.fromOffset(0, 41), Font = T.fontBold, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = T.accent, BackgroundColor3 = T.ink, BackgroundTransparency = 0.12, ZIndex = 4 })
 	end
+	if t.echo then Icons.put(b, "k_echo", 14, UDim2.fromOffset(8 + t.ap * 12, 6), 4) end -- o Eco tirou 1 AP daqui
 	local m = if t.power > 0 then El.multiplier(t.element, foe) else 1
 	if m ~= 1 then
 		UI.label(b, if m > 1 then two("▲ FORTE", "▲ STRONG") else two("▼ FRACA", "▼ WEAK"), { Size = UDim2.new(1, -10, 0, 12), Position = UDim2.fromOffset(4, 8), Font = T.fontBold, TextSize = 10, TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = if m > 1 then T.good else T.bad, TextStrokeTransparency = 0.4, ZIndex = 3 })
@@ -955,8 +971,26 @@ function C.refresh()
 	if s.domain then list[#list + 1] = { s.domain.element, ("%s  ·  %d"):format(Text.pick(Domains[s.domain.element].name), s.domain.turns), Cards.Elements[s.domain.element] } end
 	if y.instinct then list[#list + 1] = { "overdrive", ("%s +%d%%"):format(two("Instinto", "Instinct"), (B.Focus.InstinctDamage - 1) * 100 + 0.5), T.parry } end
 	if (y.boon or 0) > 0 then list[#list + 1] = { "star", ("%s +%d%%"):format(two("Bênção", "Blessing"), (B.Combat.BoonDamage - 1) * 100 + 0.5), T.accent } end
+	if y.hush then list[#list + 1] = { "k_hush", two("Próximo Parry ×2", "Next Parry ×2"), Keepsakes.Items.hush.color } end
 	if (y.grit or 0) > 0 then list[#list + 1] = { "heart", ("%s +%d%%"):format(two("Garra", "Grit"), B.Combat.GritHP * y.grit * 100 + 0.5), T.good } end
 	chips(els.chipsY, list)
+	-- as Lembranças que vieram para esta luta
+	local bag = table.concat(y.keeps or {}, ",")
+	if els.keepKey ~= bag then
+		els.keepKey, els.keepOf, els.keepList = bag, {}, {}
+		els.keeps:ClearAllChildren()
+		for _, id in y.keeps or {} do
+			local k = Keepsakes.Items[id]
+			if not k then continue end
+			local big = if els.keepsCol then 20 else 18
+			local p = UI.frame(els.keeps, { Size = UDim2.fromOffset(big, big), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = k.color:Lerp(T.ink, 0.74), BackgroundTransparency = 0.1 })
+			UI.px(p, k.color:Lerp(T.ink, 0.3), 1, 4)
+			Icons.put(p, k.icon, big - 4, UDim2.fromOffset(2, 2), 3)
+			els.keepOf[id] = { plate = p, pop = UI.new("UIScale", p, { Scale = 1 }), color = k.color }
+			table.insert(els.keepList, els.keepOf[id])
+		end
+		els.layKeeps()
+	end
 	-- fila comprida de etiquetas: o Voltar sobe para não tapar as últimas
 	local wideY = 0
 	for _, c in list do wideY += 32 + (utf8.len(c[2]) or #c[2]) * 7 end
@@ -1491,6 +1525,47 @@ local function voiceOf(species: string): number
 	for i = 1, #species do n += species:byte(i) end
 	return (sp and VOICE[sp.class] or 1) * (0.92 + (n % 7) * 0.03)
 end
+-- Uma Lembrança agiu: o desenho dela salta no canto, o nome aparece em cima de quem a carrega e, nas que batem, o golpe é visto
+local function keepScene(ev: any)
+	local k = Keepsakes.Items[ev.id]
+	if not k then return end
+	local at = worldPosOfUser(ev.userId)
+	local mine = if ev.userId == eyeId and els.keepOf then els.keepOf[ev.id] else nil
+	if mine and mine.plate.Parent then
+		mine.pop.Scale = 1.9
+		UI.tween(mine.pop, 0.35, { Scale = 1 }, Enum.EasingStyle.Back)
+		UI.tint(mine.plate, T.accent) UI.tint(mine.plate, k.color:Lerp(T.ink, 0.3), 1)
+	end
+	local name = Text.pick(k.name)
+	local n = ev.n or 1
+	local foe = enemySparkPos()
+	if ev.id == "spark" and foe then
+		-- um estalo por Parry, um atrás do outro
+		local battle = battleId
+		for i = 1, math.min(n, 4) do
+			task.delay((i - 1) * 0.12, function()
+				if not active or battleId ~= battle then return end
+				Fx.bolt(at - Vector3.new(-1.5, 3.4 - i * 0.5, 0), foe, "Lightning", k.color, 0.12)
+				Fx.burst(foe, k.color, 6, 9)
+				Sfx.play("perfect", 0.06, 0.45, 1.5 + i * 0.1)
+			end)
+		end
+		popup(at, name .. (if n > 1 then " ×" .. n else ""), k.color)
+	elseif ev.id == "cat" then popup(at, "+" .. n .. " AP", k.color, true) Fx.ring(at - Vector3.new(0, 7.4, 0), k.color, 8) Sfx.play("reveal", 0.04, 0.6, 1.5)
+	elseif ev.id == "rush" and foe then
+		popup(at, name .. " ×" .. Keepsakes.Num.rush, k.color, true)
+		task.delay(0.14, function() if active then Fx.ring(foe, k.color, 15) Fx.burst(foe, k.color, 16, 14) shake(1) punch(3) end end)
+		Sfx.play("dodge", 0.02, 1, 0.8)
+	elseif ev.id == "pebble" and foe then popup(foe + Vector3.new(0, 2.4, 0), name .. "!", k.color, true) Sfx.play("hit", 0.02, 0.8, 1.6)
+	elseif ev.id == "stub" then
+		popup(at + Vector3.new(0, 1.4, 0), name .. "!", k.color, true)
+		Fx.burst(at - Vector3.new(0, 7, 0), k.color, 20, 11, { up = true, life = 1 }) Fx.ring(at - Vector3.new(0, 7.4, 0), k.color, 12) Sfx.play("good")
+	elseif ev.id == "hush" then
+		if ev.n then popup(at, name .. " ×2", k.color, true) Fx.ring(at - Vector3.new(0, 4, 0), k.color, 11) Sfx.play("perfect", 0.02, 0.8, 0.7) else popup(at, two("Psiu...", "Shh..."), k.color) end
+	elseif ev.id == "broth" then popup(at, name .. "!", k.color) Fx.ring(at - Vector3.new(0, 7.4, 0), k.color, 10) Sfx.play("seal", 0.02, 0.7)
+	elseif ev.id == "echo" then popup(at + Vector3.new(0, 1.4, 0), name .. "  -1 AP", k.color) Sfx.play("reveal", 0.02, 0.5, 0.8) task.delay(0.16, function() Sfx.play("reveal", 0.02, 0.25, 0.8) end)
+	else popup(at + Vector3.new(0, 1.2, 0), name .. "!", k.color) Sfx.play("reveal", 0.04, 0.5, 1.3) end
+end
 local onFx: (any) -> ()
 local ROAR = { boss1 = 1, boss2 = 0.82, boss3 = 1.3 } :: { [string]: number } -- o tom do rugido de cada Chefe
 -- o Chefe muda de fase: o golpe termina de bater, ele ruge, a arena e a música viram, e a fala aparece com a câmera no rosto dele
@@ -1580,6 +1655,7 @@ onFx = function(ev: any)
 	elseif ty == "shieldSelf" then popup(worldPosOfUser(ev.userId), two("ESCUDO ", "SHIELD ") .. ev.amount, Color3.fromRGB(160, 200, 255)) Fx.ring(worldPosOfUser(ev.userId) - Vector3.new(0, 3.6, 0), Color3.fromRGB(160, 200, 255), 10) Sfx.play("seal")
 	elseif ty == "captured" then
 		-- a cena do Selo já mostra
+	elseif ty == "keep" then keepScene(ev)
 	elseif ty == "heart" then
 		popup(worldPosOfUser(ev.target) + Vector3.new(0, 1.4, 0), two("Coração Firme!", "Steady Heart!"), T.good, true)
 		Fx.burst(worldPosOfUser(ev.target) - Vector3.new(0, 3, 0), T.good, 18, 11, { up = true, life = 1 }) Sfx.play("good")

@@ -142,7 +142,7 @@ function X.new(o)
 	d.lp.CameraMinZoomDistance = 12
 	local order = { "Coach", "CombatController", "CutsceneController", "DataController", "HubController", "Interact", "IntroController", "Signs", "StoryController", "WorldCamera", "WorldController", "WorldHud" }
 	if fs.isFile((require("@lune/process").env.SIM or "..") .. "/StarterPlayer/StarterPlayerScripts/Controllers/CallFriend.luau") then table.insert(order, "CallFriend") end -- obra D
-	for _, n in { "LumeController", "PavioController" } do if fs.isFile((require("@lune/process").env.SIM or "..") .. "/StarterPlayer/StarterPlayerScripts/Controllers/" .. n .. ".luau") then table.insert(order, n) end end -- obra G1
+	for _, n in { "LumeController", "PavioController", "KeepsakeController" } do if fs.isFile((require("@lune/process").env.SIM or "..") .. "/StarterPlayer/StarterPlayerScripts/Controllers/" .. n .. ".luau") then table.insert(order, n) end end -- obra G1
 	local mod = {}
 	for _, n in order do if not (n == "IntroController" and o.noIntro) then mod[n] = d.req(d.top.Controllers[n]) end end
 	for _, n in order do if mod[n] and mod[n].start then K.spawn(mod[n].start) end end
@@ -184,6 +184,8 @@ function X.new(o)
 	end
 	function d.textOf(b) if b.Text ~= "" then return b.Text end for _, l in b:GetDescendants() do if l.ClassName == "TextLabel" and l.Text ~= "" then return l.Text end end return "" end
 	function d.findBtn(pat) for _, b in d.buttons() do if d.textOf(b):find(pat) then return b end end return nil end
+	-- obra G3: a primeira carta da escolha das Lembranças, quando ela está na tela
+	function d.choice() local g = d.pg:FindFirstChild("Keepsakes") return g and d.buttons(function(_, s) return s == g end)[1] end
 	function d.click(b) K.spawn(function() b.Activated:Fire() end) end
 	return d
 end

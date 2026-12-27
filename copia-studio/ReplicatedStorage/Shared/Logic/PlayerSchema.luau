@@ -3,6 +3,7 @@
 local B = require(script.Parent.Parent.Configs.BalanceConfig)
 local Cards = require(script.Parent.Parent.Configs.Cards)
 local Gear = require(script.Parent.Parent.Configs.Gear)
+local Keepsakes = require(script.Parent.Parent.Configs.Keepsakes)
 local S = {}
 S.VERSION = 3
 
@@ -28,6 +29,7 @@ export type SlotData = {
 	-- daily.lastClaim = dia (contado de 1970) do último prêmio; scores["<dia>_<pessoas>"] = menor número de turnos
 	flags: { [string]: boolean }, daily: { lastClaim: number?, scores: { [string]: number } },
 	lume: number, -- chamas acesas no Lume da vila, de 0 a 3 (Logic/JourneyRules)
+	keep: { have: { string }, offer: { string }, wins: number, picks: number }, -- Lembranças (Logic/KeepsakeRules)
 }
 export type AccountData = {
 	version: number, createdAt: number, lastSlot: string?, echoes: number, slots: { [string]: SlotData },
@@ -58,7 +60,7 @@ function S.newSlot(id: string, name: string, now: number): SlotData
 		campfire = { flask = B.Combat.FlaskCharges, lastFire = nil, meal = nil, oils = {}, feastDay = nil, feastUntil = nil },
 		contracts = {}, road = { seen = {}, last = 0 }, novelty = {}, friendship = {}, activeBattle = nil, pendingTrades = {},
 		firstCaptureDone = false, tutorialDone = false, stats = { wins = 0, streak = 0, bossWins = {}, bossLosses = {}, parries = 0, playSeconds = 0 },
-		flags = {}, daily = { lastClaim = nil, scores = {} }, lume = 0,
+		flags = {}, daily = { lastClaim = nil, scores = {} }, lume = 0, keep = { have = {}, offer = {}, wins = 0, picks = 0 },
 	}
 end
 
@@ -162,6 +164,12 @@ local function tidySlot(slot: any)
 	for _, t in { slot.contracts, slot.friendship, slot.gear, slot.cards, slot.parked } do only(t, "table") end
 	maybe(slot, { vanguard = "string", activeBattle = "table" }) maybe(slot.look, { title = "string", frame = "string" }) maybe(al, { tracked = "string" })
 	maybe(slot.campfire, { lastFire = "string", meal = "table", feastDay = "number", feastUntil = "number" }) maybe(slot.daily, { lastClaim = "number" })
+	local known = function(id: string): boolean return Keepsakes.Items[id] ~= nil end
+	local mine: { [string]: boolean } = {}
+	slot.keep.have = texts(slot.keep.have, function(id) local ok = known(id) and not mine[id] mine[id] = true return ok end)
+	slot.keep.offer = texts(slot.keep.offer, function(id) return known(id) and not mine[id] end)
+	while #slot.keep.have > Keepsakes.Max do table.remove(slot.keep.have) end
+	if slot.keep.wins ~= slot.keep.wins then slot.keep.wins = 0 end
 	local meal = slot.campfire.meal
 	if meal and (type(meal.id) ~= "string" or type(meal.untilTime) ~= "number") then slot.campfire.meal = nil end
 	for k, g in slot.gear do if type(g.id) ~= "string" or type(g.kind) ~= "string" then slot.gear[k] = nil end end

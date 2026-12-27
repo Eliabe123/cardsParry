@@ -70,6 +70,11 @@ function L.new(root, prep)
 	local T = w.req(at("ServerScriptService/Server/Plugins/TrainerService"))
 	T.start() -- registra talentos, relíquias, passivas e refeições de verdade
 	G.Trainer = T
+	-- obra G3: as Lembranças de verdade (os ganchos k_ e a conta das vitórias)
+	local KS = w.req(at("ServerScriptService/Server/Plugins/KeepsakeService"))
+	KS.init()
+	w.req(at(core .. "Registry")).KeepsakeService = KS
+	G.Keeps, G.Keep, G.KeepRules = KS, w.req(at("ReplicatedStorage/Shared/Configs/Keepsakes")), w.req(at("ReplicatedStorage/Shared/Logic/KeepsakeRules"))
 	local C = w.req(at("ServerScriptService/Server/Plugins/CombatService"))
 	C.init() C.start()
 	G.C = C

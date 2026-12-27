@@ -73,6 +73,19 @@ local MORE: { [string]: { string } } = {
 	globe = { "...kkkkkk...", "..kccnnnck..", ".kccnnnnnck.", "kcccnnnnccck", "kcccccnncnnk", "kcnccccccnnk", "knnnccccccnk", "knnnncccccck", "kcnnnccnncck", ".kcnnccnnck.", "..kcncccck..", "...kkkkkk..." },
 	north = { ".....kk.....", "....kyyk....", "...kyyyyk...", "..kyyyyyyk..", ".kyyyyyyyyk.", "kkkkyyyykkkk", "...kyyyok...", "...kyyyok...", "...kyyyok...", "...kyyyok...", "...kooook...", "....kkkk...." },
 	northeast = { "...kkkkkkkkk", "...kyyyyyyyk", "...kyyyyyyyk", "....kkyyyyyk", "....kyyyyyyk", "...kyyyokyyk", "..kyyyok.kyk", ".kyyyok..kyk", "kyyyok...kkk", "kyyok.......", ".kok........", "..k........." },
+	-- Lembranças (Configs/Keepsakes)
+	k_spark = { "..y.........", ".....y.kk...", ".y.y..kssk..", "...k..kssk..", "yy.kskkssk..", "...ksskssk..", "..kskssssck.", ".ksskssssck.", ".ksssssssck.", "..ksssssck..", "...kbbbbk...", "...kkkkkk..." },
+	k_cat = { ".kk......kk.", ".kok....kok.", ".krokkkkork.", ".kooooooook.", "kooooooooook", "kokkooookkok", "koyyooooyyok", "kooookkooook", ".kwwwkkwwwk.", ".kowwwwwwok.", "..koooooook.", "...kkkkkkk.." },
+	k_rush = { "............", "............", "yy.kkkkkkkk.", "...kwwwwwwk.", "y..kkwwwwkk.", "...kwkwwkwk.", "yy.kwwkkwwk.", "...kwwrrwwk.", "y..kwwwwwwk.", "...kkkkkkkk.", "............", "............" },
+	k_pebble = { ".......kkk..", "......kglGk.", "......kgGGk.", ".......kkk..", ".kkkkk......", ".kttTk...y..", ".kttTk..y...", ".ktttkkk....", ".ktttwtwkk..", ".kttttttttk.", ".kwwwwwwwwk.", ".kkkkkkkkkk." },
+	k_broth = { "...w...w....", "....w...w...", "...w...w....", "............", ".kkkkkkkkkk.", "kooyooooyook", "kwoooynooowk", ".kwwwwwwwwk.", ".kwrwrrwrwk.", "..kwwrrwwk..", "...kwwwwk...", "....kkkk...." },
+	k_glass = { "............", ".kkkkkkkkkk.", ".kwcccccwck.", ".kwcckcccck.", ".kwccckccck.", ".kwcckkkcck.", "..kckccckk..", "..kcckcckk..", "..kccckcck..", "...kcccck...", "...kbbbbk...", "...kkkkkk..." },
+	k_echo = { "kkkkkkkk....", "kwwwwwwk....", "kwwrrwwk....", "kwwrrwwk....", "kwwwwwwkkkkk", "kwwrrwwkgggk", "kwwwwwwkgGgk", "kkwwkkkkgGgk", ".kwk...kgggk", ".kk....kgGgk", ".......kkgkk", "........kk.." },
+	k_relay = { "............", ".kkkkk......", ".kpppk.y....", ".kpwpk.yy...", ".kpppkyyyy..", ".kpppk.yy...", ".kkkkk.y....", "....y.kkkkk.", "...yy.krrrk.", "..yyyykrwrk.", "...yy.krrrk.", "....y.kkkkk." },
+	k_stub = { "...kkkk.....", "..knnnnk.kk.", ".knnNnnkknnk", ".kNnnNkknNnk", "..kkkNknNnk.", "....kNNNkk..", ".....kNk....", ".kkkkkNkkkk.", "kgggkkNkkggk", "kgGGGkNkGGgk", "kGGGGGkGGGGk", "kkkkkkkkkkkk" },
+	k_gale = { "......kkkkkk", ".....krrryyk", "....krrryyyk", "...krrryyyyk", "...krryyyybk", "...kkyyyybbk", "...kyyyybbk.", "...kkkkkkk..", "..c.........", ".c..c.......", "..cc..c.....", "......c....." },
+	k_hunter = { ".kkkkkkkkkk.", ".kyyyyyyyyk.", ".kykykykkyk.", ".kyyyyyyyyk.", ".kykkkkyyyk.", ".kkwwwwkyyk.", ".kkwkwwkooyk", ".kkwwwwkkkyk", ".kywwwwwwkyk", ".kykkkkkkyyk", ".kyyyyyyyyyk", ".kkkkkkkkkkk" },
+	k_hush = { "...kkkkkk...", "..kssssssk..", ".kssssssssk.", ".kskksskksk.", ".kssssssssk.", ".ksssskkssk.", ".kssrkssksk.", "..ksskssk...", "...kkkssk...", "....ksssk...", "...kssssk...", "...kkkkkk..." },
 }
 for name, g in MORE do G[name] = g end
 for name, g in G do assert(#g == 12, name) for i, r in g do assert(#r == 12, name .. i) end end

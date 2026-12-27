@@ -462,7 +462,8 @@ function S.resume(pl: Player)
 	end
 	for id, n in Story.Npcs do
 		local f = slot.friendship[id]
-		if type(f) == "table" then for i = 1, f.claimed or 0 do local r = (n :: any).rewards[i] if r and r.card then C.give(pl, { card = r.card }, "friendship:" .. id) end end end
+		-- o número vem do save: o laço para na lista de prêmios, senão um valor absurdo prende o servidor
+		if type(f) == "table" then for i = 1, math.min(f.claimed or 0, #(n :: any).rewards) do local r = (n :: any).rewards[i] if r and r.card then C.give(pl, { card = r.card }, "friendship:" .. id) end end end
 	end
 	live[pl] = slot
 end

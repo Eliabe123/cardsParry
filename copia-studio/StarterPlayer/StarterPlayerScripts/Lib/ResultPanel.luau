@@ -10,6 +10,7 @@ local B = require(RS.Shared.Configs.BalanceConfig)
 local Cards = require(RS.Shared.Configs.Cards)
 local Enemies = require(RS.Shared.Configs.Enemies)
 local Gear = require(RS.Shared.Configs.Gear)
+local Keepsakes = require(RS.Shared.Configs.Keepsakes)
 local Text = require(RS.Shared.Configs.Text)
 local CM = require(RS.Shared.Logic.CombatMath)
 local DefeatTip = require(RS.Shared.Logic.DefeatTip)
@@ -110,6 +111,7 @@ local function news(r: any, rw: any): { { any } }
 	elseif rare and rare.gold then table.insert(out, { two(("Prêmio repetido: virou %d de ouro."):format(rare.gold), ("Repeat prize: turned into %d gold."):format(rare.gold)), T.accent })
 	elseif rare and rare.kind == "card" then table.insert(out, { two("Prêmio raro: ", "Rare prize: ") .. Text.pick(Cards.Species[rare.id].name) .. ", Sync " .. rare.sync, T.accent }) end
 	if rw.drop then table.insert(out, { two("Carta: ", "Card: ") .. Text.pick(Cards.Species[rw.drop].name), T.accent }) end
+	if rw.hunted then table.insert(out, { Text.pick(Keepsakes.Items.hunter.name) .. two(": prêmio em dobro!", ": double reward!"), Keepsakes.Items.hunter.color }) end
 	if rw.learned then table.insert(out, { two(("Você aprendeu %s! Prenda em uma carta, na fogueira."), ("You learned %s! Set it on a card, at the campfire.")):format(Text.pick(Gear.Relics[rw.learned].name)), T.trap }) end
 	if rw.pouchSafe then table.insert(out, { two("Revanche! A bolsa voltou inteira.", "Payback! Your pouch is safe."), T.good }) end
 	if rw.prize then table.insert(out, { two(("1ª vitória do dia: +%d de ouro, +%d Selos"):format(rw.prize.gold, rw.prize.seals), ("First win today: +%d gold, +%d Seals"):format(rw.prize.gold, rw.prize.seals)), T.accent })
@@ -238,9 +240,31 @@ function P.show(gui: Instance, r: any, o: Opts): Frame
 			end
 			y += 41
 		end
+		-- Lembranças: quanto falta para escolher outra, ou o que aconteceu com as que a pessoa levava
+		local kp = rw.keep
 		for i, n in news(r, rw) do
-			if i > (if ups > 0 then 2 else 3) then break end -- o quadro do nível já é uma das três
+			if i > 3 - (if ups > 0 then 1 else 0) - (if kp then 1 else 0) then break end -- o quadro do nível e o das Lembranças já são dois dos três
 			say(n[1], n[2], 14, i == 1)
+		end
+		if kp and kp.ready then box("k_echo", two("O vale lembrou de algo!", "The vale remembered something!"), T.accent, 36)
+		elseif kp and kp.full then box("k_stub", two("Mãos cheias de lembranças. Leve ao Chefe!", "Hands full of keepsakes. On to the Boss!"), T.accent, 36)
+		elseif kp and kp.burned then box("Fire", (if kp.burned == 1 then two("Sua lembrança virou luz", "Your keepsake became light") else two(("Suas %d lembranças viraram luz"):format(kp.burned), ("Your %d keepsakes became light"):format(kp.burned))) .. two((": +%d de ouro"):format(kp.gold or 0), (": +%d gold"):format(kp.gold or 0)), T.accent, 36)
+		elseif kp and kp.need then
+			local row = UI.frame(f, { Size = UDim2.new(1, -2 * PAD, 0, 24), Position = UDim2.fromOffset(PAD, y), BackgroundTransparency = 1, ZIndex = 51 })
+			local miss = kp.need - kp.wins
+			UI.label(row, if miss == 1 then two("Mais 1 vitória: uma lembrança", "1 more win: a keepsake") else two(("Mais %d vitórias: uma lembrança"):format(miss), ("%d more wins: a keepsake"):format(miss)), { Size = UDim2.new(1, -kp.need * 24 - 6, 1, 0), Font = T.fontBold, TextSize = 13, TextWrapped = false, ZIndex = 52 })
+			for i = 1, kp.need do
+				local on = i <= kp.wins
+				local pip = UI.frame(row, { Size = UDim2.fromOffset(18, 18), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -(kp.need - i) * 24 - 10, 0.5, 0), BackgroundColor3 = if on then T.accent else T.bg, ZIndex = 52 })
+				UI.px(pip, if on then T.accent:Lerp(Color3.new(1, 1, 1), 0.4) else T.edge)
+				-- o que esta luta acabou de encher salta
+				if i == kp.wins then
+					local pop = UI.new("UIScale", pip, { Scale = 0.2 })
+					task.delay(0.5 + step * 0.13, function() if pip.Parent then UI.tween(pop, 0.3, { Scale = 1 }, Enum.EasingStyle.Back) Sfx.play("reveal", 0.02, 0.6, 0.9 + i * 0.12) end end)
+				end
+			end
+			enter(row)
+			y += 30
 		end
 	elseif not win then
 		-- quanto faltou, o que a derrota deu, o que está em risco e uma dica: perder precisa dar vontade de tentar de novo
@@ -251,6 +275,7 @@ function P.show(gui: Instance, r: any, o: Opts): Frame
 			elseif left and left <= 60 then two(("Você tirou %d%% da vida dele."):format(100 - left), ("You took %d%% of its health."):format(100 - left)) else two("A fogueira ainda está acesa.", "The campfire is still burning."), T.text, 16)
 		local tip, why = tipFor(r, o.state)
 		if (rw.streakLost or 0) > 1 and why ~= "streak" then say(two(("Sua Sequência de %d acabou aqui."):format(rw.streakLost), ("Your Streak of %d ends here."):format(rw.streakLost)), T.bad, 14) end
+		if rw.keep and rw.keep.lost then local k = Keepsakes.Items[rw.keep.lost] box(k.icon, two("Uma lembrança se apagou: ", "A keepsake faded: ") .. Text.pick(k.name), T.dim, 34) end
 		if rw.grit then
 			local pct = B.Combat.GritHP * rw.grit * 100 + 0.5
 			box("heart", two(("Garra: +%d%% de vida contra este Chefe"):format(pct), ("Grit: +%d%% health against this Boss"):format(pct)), T.good, 34)
@@ -280,7 +305,7 @@ function P.show(gui: Instance, r: any, o: Opts): Frame
 		UI.gold(again, true)
 		UI.button(f, two("Voltar", "Leave"), o.close, { Size = UDim2.fromOffset(112, 46), Position = UDim2.new(1, -112 - PAD, 0, y), ZIndex = 52 })
 	else
-		UI.gold(UI.button(f, Text.get("continue"), o.close, { Size = UDim2.fromOffset(180, 46), Position = UDim2.new(0.5, -90, 0, y), ZIndex = 52, BackgroundColor3 = Color3.fromRGB(104, 78, 30) }), true)
+		UI.gold(UI.button(f, if win and rw.keep and rw.keep.ready then two("Escolher", "Choose") else Text.get("continue"), o.close, { Size = UDim2.fromOffset(180, 46), Position = UDim2.new(0.5, -90, 0, y), ZIndex = 52, BackgroundColor3 = Color3.fromRGB(104, 78, 30) }), true)
 	end
 	y += 46 + 14
 	f.Size = UDim2.fromOffset(W, y)

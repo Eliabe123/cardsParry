@@ -255,6 +255,17 @@ S.fx_card = function(R, pl)
 	return q.deck[q.vi].species
 end
 -- muda o nível (atributo FxLevel), para ver o mapa como quem já jogou bastante
+-- FxKeep = "janela" (abre a escolha de 3) ou "spark,cat" (já nas mãos)
+S.lembra = function(R, pl)
+	local slot = R.DataService.slot(pl)
+	local v = game.ReplicatedStorage:GetAttribute("FxKeep") or "janela"
+	slot.tutorialDone = true
+	if v == "janela" then return R.KeepsakeService.gift(pl) end
+	slot.keep.have = if v == "" then {} else string.split(v, ",")
+	slot.keep.picks = math.max(slot.keep.picks, #slot.keep.have)
+	R.DataService.push(pl)
+	return #slot.keep.have
+end
 S.nivel = function(R, pl)
 	local slot = R.DataService.slot(pl)
 	slot.trainer.level = game.ReplicatedStorage:GetAttribute("FxLevel") or 10
@@ -594,6 +605,8 @@ S.volta = function(R, pl)
 			local win = b.done and (b.enemy.hp <= 0 or b.captured ~= nil)
 			if not win then out.derrotas += 1 end
 			task.wait(5)
+			local offer = slot.keep.offer
+			if #offer > 0 then task.wait(1) if R.KeepsakeService.pick(pl, offer[rng:NextInteger(1, #offer)]) then out.lembrancas = (out.lembrancas or 0) + 1 end end
 			out.minutos, out.nivel, out.ouro = math.floor((os.clock() - t0) / 6) / 10, slot.trainer.level, slot.gold
 			save()
 			return win
