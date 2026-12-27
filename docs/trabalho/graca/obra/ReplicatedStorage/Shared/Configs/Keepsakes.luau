@@ -10,7 +10,7 @@ K.Choices = 3
 K.BurnGold = 40 -- ouro por lembrança que vira luz quando um Chefe cai: acabar não pode parecer castigo
 -- spark: força do estalo por Parry · rush: vezes · broth: parte da vida · glass/crack: dano causado e sofrido · relay: força do golpe de quem entra
 -- gale: Reação · hunter e hush: vezes
-K.Num = { spark = 25, rush = 2, broth = 0.15, glass = 1.35, crack = 1.20, relay = 90, gale = 1.30, hunter = 2, hush = 2 }
+K.Num = { spark = 25, rush = 3, broth = 0.15, glass = 1.35, crack = 1.20, relay = 90, gale = 1.30, hunter = 2, hush = 2 }
 export type Item = { id: string, icon: string, color: Color3, name: { pt: string, en: string }, desc: { pt: string, en: string }, mem: { pt: string, en: string } }
 local list: { Item } = {
 	{ id = "spark", icon = "k_spark", color = c(255, 214, 92), name = { pt = "Estalo de Dedo", en = "Finger Snap" },
@@ -20,7 +20,7 @@ local list: { Item } = {
 		desc = { pt = "Cada Esquiva dá 1 AP.", en = "Every Dodge gives 1 AP." },
 		mem = { pt = "Do gato da Dona Cida. Nunca foi pego em nada.", en = "From Dona Cida's cat. Never caught doing anything." } },
 	{ id = "rush", icon = "k_rush", color = c(232, 98, 92), name = { pt = "Pressa", en = "Hurry" },
-		desc = { pt = "O primeiro golpe da luta vale por dois.", en = "Your first hit of a fight counts twice." },
+		desc = { pt = "O primeiro golpe da luta vale por três.", en = "Your first hit of a fight counts three times." },
 		mem = { pt = "Do carteiro que entregava antes de alguém escrever.", en = "From a postman who delivered before anyone wrote." } },
 	{ id = "pebble", icon = "k_pebble", color = c(196, 160, 128), name = { pt = "Pedra no Sapato", en = "Pebble in the Shoe" },
 		desc = { pt = "Postura quebrada dura um turno a mais.", en = "Broken Posture lasts one more turn." },

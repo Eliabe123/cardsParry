@@ -32,7 +32,7 @@ end
 -- os números que a frase promete são os da conta
 local N = K.Num
 check("a frase diz os números de verdade", K.Items.broth.desc.pt:find(math.floor(N.broth * 100 + 0.5) .. "%%") and K.Items.glass.desc.pt:find(math.floor((N.glass - 1) * 100 + 0.5) .. "%%")
-	and K.Items.glass.desc.pt:find(math.floor((N.crack - 1) * 100 + 0.5) .. "%%") and K.Items.gale.desc.pt:find(math.floor((N.gale - 1) * 100 + 0.5) .. "%%") and N.rush == 2 and N.hunter == 2 and N.hush == 2)
+	and K.Items.glass.desc.pt:find(math.floor((N.crack - 1) * 100 + 0.5) .. "%%") and K.Items.gale.desc.pt:find(math.floor((N.gale - 1) * 100 + 0.5) .. "%%") and N.rush == 3 and N.hunter == 2 and N.hush == 2)
 
 -- ===== 2. as contas =====
 local rnd = function(n) return math.random(1, n) end
@@ -155,7 +155,7 @@ do
 	local z = play({ foe = mob, def = "Dodge", stop = 4, setup = big })
 	local a = play({ keeps = { "rush" }, foe = mob, def = "Dodge", stop = 4, setup = big })
 	local hz, ha = z.hits("basic"), a.hits("basic")
-	check("Pressa: só o primeiro golpe dobra", near(ha[1].amount, hz[1].amount * 2, 2) and near(ha[2].amount, hz[2].amount, 1) and a.count("rush") == 1, ("%d/%d  %d/%d"):format(ha[1].amount, hz[1].amount, ha[2].amount, hz[2].amount))
+	check("Pressa: só o primeiro golpe triplica", near(ha[1].amount, hz[1].amount * N.rush, 3) and near(ha[2].amount, hz[2].amount, 1) and a.count("rush") == 1, ("%d/%d  %d/%d"):format(ha[1].amount, hz[1].amount, ha[2].amount, hz[2].amount))
 	local s = play({ keeps = { "rush" }, foe = mob, def = "Dodge", stop = 3, setup = function(b) big(b) b.enemy.shield = 5000 b.enemy.shieldMax = 5000 end })
 	check("Pressa: golpe parado no escudo não a gasta", s.count("rush") == 0 and s.p.rushed ~= true)
 	local g = play({ keeps = { "glass" }, foe = mob, stop = 3, setup = big })

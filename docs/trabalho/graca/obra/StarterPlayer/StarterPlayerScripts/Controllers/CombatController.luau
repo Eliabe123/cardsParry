@@ -1553,7 +1553,7 @@ local function keepScene(ev: any)
 		popup(at, name .. (if n > 1 then " ×" .. n else ""), k.color)
 	elseif ev.id == "cat" then popup(at, "+" .. n .. " AP", k.color, true) Fx.ring(at - Vector3.new(0, 7.4, 0), k.color, 8) Sfx.play("reveal", 0.04, 0.6, 1.5)
 	elseif ev.id == "rush" and foe then
-		popup(at, name .. " ×2", k.color, true)
+		popup(at, name .. " ×" .. Keepsakes.Num.rush, k.color, true)
 		task.delay(0.14, function() if active then Fx.ring(foe, k.color, 15) Fx.burst(foe, k.color, 16, 14) shake(1) punch(3) end end)
 		Sfx.play("dodge", 0.02, 1, 0.8)
 	elseif ev.id == "pebble" and foe then popup(foe + Vector3.new(0, 2.4, 0), name .. "!", k.color, true) Sfx.play("hit", 0.02, 0.8, 1.6)
