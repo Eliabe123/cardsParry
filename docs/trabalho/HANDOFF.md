@@ -4,7 +4,7 @@
 
 **PRIMEIRO DE TUDO:** o dono achou o jogo xoxo, vazio e sem objetivo (25/12, 23h). O plano está em `PLANO-GRACA.md`, o desenho em `graca/DESENHO.md`, e passa na frente do resto.
 
-**O jogo.** No Studio a versão **salva é a 286** (a 285 com a `Vez` passada): 197 scripts, soma geral 708202838, igual a `copia-studio`. Tem a G1 inteira (o Lume, o Pavio, a Jornada, o final), a **G3a** (Lembranças: escolher 1 de 3 poderes), a **G2** (24 achados e os quatro acontecimentos) e o conserto do save que prendia o servidor. 136 testes de unidade passaram nesta soma. Visto no PC e no celular (iPhone 7): escolha de Lembrança, fileira na luta, baú, cartão, Dourada, estrela, cerco e briga. Nada pela metade.
+**O jogo.** No Studio a versão **salva é a 285**: 197 scripts, soma geral 708202838, igual a `copia-studio`. Tem a G1 inteira (o Lume, o Pavio, a Jornada, o final), a **G3a** (Lembranças: escolher 1 de 3 poderes), a **G2** (24 achados e os quatro acontecimentos) e o conserto do save que prendia o servidor. 136 testes de unidade passaram nesta soma. Visto no PC e no celular (iPhone 7): escolha de Lembrança, fileira na luta, baú, cartão, Dourada, estrela, cerco e briga. Nada pela metade.
 
 **A cópia de trabalho** é `.obra/graca`, guardada em `graca/obra`. Está **à frente do Studio** em duas coisas, só no disco:
 * **G3b, regras de servidor dos oito Procurados** (`Configs/Wanted`, `Core/Twists`, `CombatService`, cenário `procurado` com `FxWanted`): 222 provas, 0 falhas; lutas comuns idênticas às de antes; o médio vence de 56% a 85% na 1ª vez. O contrato do que a tela recebe, as medidas e as decisões estão em `g3b/REGRAS.json`. **A tela ainda não conhece `twist`, `sealNo` nem `Escaped`: não levar ao Studio antes de fazer a tela.**
