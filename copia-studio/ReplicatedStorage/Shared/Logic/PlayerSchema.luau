@@ -30,6 +30,7 @@ export type SlotData = {
 	flags: { [string]: boolean }, daily: { lastClaim: number?, scores: { [string]: number } },
 	lume: number, -- chamas acesas no Lume da vila, de 0 a 3 (Logic/JourneyRules)
 	keep: { have: { string }, offer: { string }, wins: number, picks: number }, -- Lembranças (Logic/KeepsakeRules)
+	finds: { [string]: boolean }, -- os Achados do mapa que a pessoa já pegou (Logic/FindRules)
 }
 export type AccountData = {
 	version: number, createdAt: number, lastSlot: string?, echoes: number, slots: { [string]: SlotData },
@@ -60,7 +61,7 @@ function S.newSlot(id: string, name: string, now: number): SlotData
 		campfire = { flask = B.Combat.FlaskCharges, lastFire = nil, meal = nil, oils = {}, feastDay = nil, feastUntil = nil },
 		contracts = {}, road = { seen = {}, last = 0 }, novelty = {}, friendship = {}, activeBattle = nil, pendingTrades = {},
 		firstCaptureDone = false, tutorialDone = false, stats = { wins = 0, streak = 0, bossWins = {}, bossLosses = {}, parries = 0, playSeconds = 0 },
-		flags = {}, daily = { lastClaim = nil, scores = {} }, lume = 0, keep = { have = {}, offer = {}, wins = 0, picks = 0 },
+		flags = {}, daily = { lastClaim = nil, scores = {} }, lume = 0, finds = {}, keep = { have = {}, offer = {}, wins = 0, picks = 0 },
 	}
 end
 
@@ -159,7 +160,7 @@ local function tidySlot(slot: any)
 	if not Gear.Weapons[tr.weapon] then tr.weapon = "crossbow" end
 	only(tr.talentOffers, "table") for k, l in tr.talentOffers do tr.talentOffers[k] = texts(l) end
 	for _, t in { tr.weaponLevels, tr.relicUse, tr.attrs, slot.materials, slot.pouch, slot.campfire.oils, al.captured, slot.stats.bossWins, slot.stats.bossLosses, slot.daily.scores } do only(t, "number") end
-	for _, t in { slot.flags, slot.novelty, slot.road.seen, al.seen, al.weakness, al.goals } do only(t, "boolean") end
+	for _, t in { slot.flags, slot.novelty, slot.finds, slot.road.seen, al.seen, al.weakness, al.goals } do only(t, "boolean") end
 	for npc, f in slot.friendship do if type(f) == "number" then slot.friendship[npc] = { points = f } end end -- nos primeiros saves a amizade era só um número
 	for _, t in { slot.contracts, slot.friendship, slot.gear, slot.cards, slot.parked } do only(t, "table") end
 	maybe(slot, { vanguard = "string", activeBattle = "table" }) maybe(slot.look, { title = "string", frame = "string" }) maybe(al, { tracked = "string" })

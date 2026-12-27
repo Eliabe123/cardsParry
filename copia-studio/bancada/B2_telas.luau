@@ -121,6 +121,7 @@ do
 	-- pocas
 	local wet = d.ws:FindFirstChild("WetGround")
 	local function count(name) local n = 0 for _, p in wet:GetChildren() do if p.Name == name and p.Transparency < 0.9 then n += 1 end end return n end
+	d.mods.WorldSpawns.calm(me, 3600) -- parado 160 s na chuva: sem isto, em 1 de cada 4 sorteios um bicho puxa a pessoa para a luta e as pegadas somem
 	d.RS:SetAttribute("Weather", "Clear") run(80)
 	local dry = count("Puddle")
 	d.RS:SetAttribute("Weather", "Rain") run(9)
@@ -177,6 +178,7 @@ do
 	check("manha, dia, ouro, brasa e noite: cinco luzes diferentes", same == 0 and seen[3][2] ~= nil and seen[3][2].R > 0.15, same)
 	-- lagoa: quem anda na agua rasa espirra; no cais, nao
 	local Fx = d.req(d.top.Lib.PixelFx)
+	X.flags.set("Finds", false) run(0.5) -- o brilho dos achados tambem usa Fx.burst: aqui so conta respingo
 	local drops, burst = 0, Fx.burst
 	Fx.burst = function(...) drops += 1 return burst(...) end
 	local function stroll(x, z) drops = 0 for i = 0, 5 do d.lp:SetAttribute("InBattle", nil) d.lp:SetAttribute("Arena", nil) d.go(me, V3.new(x, 3, z + i)) d.root(me).AssemblyLinearVelocity = V3.new(8, 0, 0) run(0.4) end return drops end

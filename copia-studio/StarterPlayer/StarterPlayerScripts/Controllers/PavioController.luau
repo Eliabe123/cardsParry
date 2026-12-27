@@ -32,6 +32,8 @@ local pos: Vector3? = nil
 local lastSaid, sinceMove, spot = 0, 0, Vector3.zero
 local said: { [string]: number } = {}
 local queue: string? = nil
+local scent: Vector3? = nil -- o faro: onde está o que ele sentiu (FindsController)
+local lean: Frame -- a chama inteira, que se inclina para lá
 
 local function rootPos(): Vector3?
 	local r = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -43,17 +45,18 @@ local function flat(a: Vector3, b: Vector3): number return Vector2.new(a.X - b.X
 local function draw(stage: number)
 	bb:ClearAllChildren()
 	table.clear(eyes)
+	lean = UI.frame(bb, { Name = "Lean", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
 	local k = GROW[stage] or 1
 	bb.Size = UDim2.fromScale(1.7 * k, 2.5 * k)
 	local wax = Color3.fromRGB(244, 232, 206)
-	UI.frame(bb, { Size = UDim2.fromScale(0.5, 0.12), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), BackgroundColor3 = wax, ZIndex = 1 })
-	UI.frame(bb, { Size = UDim2.fromScale(0.3, 0.07), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.44, 0.89), BackgroundColor3 = wax:Lerp(Color3.new(1, 1, 1), 0.5), ZIndex = 1 })
-	UI.frame(bb, { Size = UDim2.fromScale(0.12, 0.2), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.86), BackgroundColor3 = Color3.fromRGB(58, 42, 52), ZIndex = 2 })
+	UI.frame(lean, { Size = UDim2.fromScale(0.5, 0.12), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), BackgroundColor3 = wax, ZIndex = 1 })
+	UI.frame(lean, { Size = UDim2.fromScale(0.3, 0.07), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.44, 0.89), BackgroundColor3 = wax:Lerp(Color3.new(1, 1, 1), 0.5), ZIndex = 1 })
+	UI.frame(lean, { Size = UDim2.fromScale(0.12, 0.2), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.86), BackgroundColor3 = Color3.fromRGB(58, 42, 52), ZIndex = 2 })
 	local colors = { Fire.WARM[1], Fire.WARM[2], Fire.WARM[3] }
 	if stage > 0 then colors[1] = J.Flames[stage].colors[1] end
-	Fire.ui(bb, UDim2.fromScale(1, 0.74), UDim2.fromScale(0, 0), colors, 3)
+	Fire.ui(lean, UDim2.fromScale(1, 0.74), UDim2.fromScale(0, 0), colors, 3)
 	for _, x in { 0.34, 0.58 } do
-		table.insert(eyes, UI.frame(bb, { Size = UDim2.fromScale(0.1, 0.13), Position = UDim2.fromScale(x, 0.47), BackgroundColor3 = Color3.fromRGB(52, 26, 34), ZIndex = 9 }))
+		table.insert(eyes, UI.frame(lean, { Size = UDim2.fromScale(0.1, 0.13), Position = UDim2.fromScale(x, 0.47), BackgroundColor3 = Color3.fromRGB(52, 26, 34), ZIndex = 9 }))
 	end
 end
 
@@ -61,17 +64,22 @@ end
 local function free(): boolean
 	return bb.Enabled and not Interact.blocked() and lp:GetAttribute("Telling") == nil and lp:GetAttribute("Naming") == nil and lp:GetAttribute("Cinema") == nil
 end
-function M.say(why: string)
+-- o que ele sente no mapa (nil = nada): brilha mais e inclina a chama para lá. Quem procura é o FindsController
+function M.sense(at: Vector3?) scent = at end
+-- onde ele está na tela agora (nil = não está)
+function M.where(): Vector3? return pos end
+function M.say(why: string): boolean?
 	local e = P.When[why]
-	if not e or not Flags.isOn("Pavio") or Data.settings().quietGuide == true or (e.once and said[why]) then return end
-	if not free() then if e.first then queue = why end return end
+	if not e or not Flags.isOn("Pavio") or Data.settings().quietGuide == true or (e.once and said[why]) then return false end
+	if not free() then if e.first then queue = why end return false end
 	local now = os.clock()
-	if Balloon.busy(body) and not e.first then return end
-	if not e.first and now - lastSaid < P.Gap then return end
-	if e.first and now - lastSaid < 3 then queue = why return end
+	if Balloon.busy(body) and not e.first then return false end
+	if not e.first and now - lastSaid < P.Gap then return false end
+	if e.first and now - lastSaid < 3 then queue = why return false end
 	said[why] = (said[why] or 0) + 1
 	lastSaid = now
 	Balloon.say(body, Text.pick(e.lines[(said[why] - 1) % #e.lines + 1]), { lift = 2.2, pitch = P.Pitch, color = Fire.WARM[2] })
+	return true
 end
 
 local function watch()
@@ -138,6 +146,15 @@ function M.start()
 			local to = Vector3.new(goal.X - me.X, 0, goal.Z - me.Z).Unit
 			want = me + to * AHEAD + right.Unit * 1.1
 		end
+		-- faro: puxa um pouco para o lado do achado, com a chama inclinada e a luz mais forte
+		local side = 0
+		if scent then
+			local to = Vector3.new(scent.X - me.X, 0, scent.Z - me.Z)
+			if to.Magnitude > 1 then want += to.Unit * 1.4 side = to.Unit:Dot(right.Unit) end
+		end
+		lean.Rotation += (side * (26 + math.sin(now * 5) * 5) - lean.Rotation) * (1 - math.exp(-6 * dt))
+		light.Brightness = if scent then 1.9 + math.sin(now * 5) * 0.35 else 0.9
+		light.Range = if scent then 18 else 13
 		want += Vector3.new(0, UP + math.sin(now * 2.6) * 0.28, 0)
 		local cur = pos or (want + Vector3.new(0, 4, 0))
 		if (cur - want).Magnitude > 45 then cur = want + Vector3.new(0, 4, 0) end -- a pessoa foi para longe de uma vez

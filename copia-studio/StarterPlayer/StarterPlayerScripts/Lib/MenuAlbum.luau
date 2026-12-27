@@ -14,6 +14,8 @@ local Text = require(RS.Shared.Configs.Text)
 local Drops = require(RS.Shared.Logic.Drops)
 local Pattern = require(RS.Shared.Logic.Pattern)
 local Rules = require(RS.Shared.Logic.MenuRules)
+local Finds = require(RS.Shared.Configs.Finds)
+local FindRules = require(RS.Shared.Logic.FindRules)
 local T, L, nm = UI.T, K.L, K.nm
 local M = {}
 
@@ -133,6 +135,16 @@ local function elites(c: K.Ctx, y: number)
 	end
 end
 
+-- ===== Achados: quantos já pegou e em que região faltam =====
+local function finds(c: K.Ctx, l: Instance)
+	local n, all = FindRules.count(c.slot)
+	local lines = {}
+	for _, r in FindRules.regions(c.slot) do table.insert(lines, nm(r.name) .. ": " .. (if r.left > 0 then nm(Finds.Menu.left):format(r.left) else nm(Finds.Menu.done))) end
+	local head = nm(Finds.Menu.title) .. ("  ·  %d %s %d"):format(n, L("de", "of"), all)
+	K.fact(l, "lens", head, if n >= all then nm(Finds.Menu.all) else table.concat(lines, "\n"), { on = n >= all })
+	if n < all then K.note(l, nm(Finds.Menu.tip)) end
+end
+
 -- ===== Metas =====
 local function goals(c: K.Ctx, y: number)
 	local s = c.slot
@@ -147,6 +159,7 @@ local function goals(c: K.Ctx, y: number)
 		local prize = if it then (kind or "") .. nm(it.name) else L(("%d Selos"):format(g.seals or 0), ("%d Seals"):format(g.seals or 0))
 		K.row(l, prize, if g.paid then L("Recebido!", "Received!") elseif g.done then L("Completo. O prêmio já está a caminho.", "Complete. The prize is on its way.") else L(("Registre %d espécies: faltam %d."):format(g.n, g.n - g.have), ("Record %d species: %d to go."):format(g.n, g.n - g.have)), nil, nil, { icon = if g.done then "check" elseif it then "gift" else "seal", on = g.done })
 	end
+	if c.on("Finds") then finds(c, l) end
 end
 
 function M.pages(c: K.Ctx): { K.Page }

@@ -1,10 +1,14 @@
 --!strict
 -- Fora da vila: chão por região, trilhas, ruínas, campina, mata, toca, pico e o paredão que fecha o vale.
 local W = require(game.ReplicatedStorage.Shared.Configs.World)
+local Finds = require(game.ReplicatedStorage.Shared.Configs.Finds)
 local K = require(script.Parent.Kit)
 local C, box, shade, rng = K.C, K.box, K.shade, K.rng
 local rgb = Color3.fromRGB
 local M = {}
+-- árvore ou pedra solta que cairia em cima de um achado: gasta os mesmos sorteios (o resto do mapa não sai do lugar) e não entra no mapa
+local nowhere = Instance.new("Folder")
+local function keep(root: Instance, p: Vector3): Instance return if Finds.close(p.X, p.Z, Finds.Apart) then nowhere else root end
 
 local SNOW = rgb(206, 214, 232)
 -- cor do chão de cada região: base, manchas claras e escuras
@@ -130,7 +134,7 @@ function M.ruins(root: Instance)
 	for _ = 1, 20 do
 		local x, z = rng:NextNumber(-88, 30), rng:NextNumber(-236, -86)
 		if W.pathGap(x, z) > 5 and (Vector3.new(x, 0, z) - o).Magnitude > 34 and W.biome(x, z) == "ruins" and not W.marked(x, z) then
-			if rng:NextNumber() < 0.55 then K.deadTree(r, Vector3.new(x, 0.3, z), rng:NextNumber(0.9, 1.5)) else K.rock(r, Vector3.new(x, 0.3, z), rng:NextNumber(0.8, 1.7), rgb(120, 106, 112)) end
+			if rng:NextNumber() < 0.55 then K.deadTree(keep(r, Vector3.new(x, 0, z)), Vector3.new(x, 0.3, z), rng:NextNumber(0.9, 1.5)) else K.rock(keep(r, Vector3.new(x, 0, z)), Vector3.new(x, 0.3, z), rng:NextNumber(0.8, 1.7), rgb(120, 106, 112)) end
 		end
 	end
 	-- estandartes da guarda antiga: o pano rasgado ainda balança. Fincados fora da trilha e sem corpo, para não travar ninguém
@@ -196,7 +200,7 @@ function M.forest(root: Instance)
 		if free(p, if deep then 11 else 20) then
 			table.insert(kept, p)
 			n += 1
-			local b = W.biome(p.X, p.Z)
+			local b, f = W.biome(p.X, p.Z), keep(f, p)
 			if b == "peak" then
 				-- a subida já teve árvore verde (pinheiro ou copa): gasta os mesmos sorteios dela, e o resto do mapa não sai do lugar
 				local green = not summit(p)
@@ -214,7 +218,7 @@ function M.forest(root: Instance)
 	for i = 1, 34 do
 		local p = Vector3.new(rng:NextNumber(110, 310), 0.35, rng:NextNumber(-70, 130))
 		if free(p, 5) and W.biome(p.X, p.Z) == "forest" then
-			local k = i % 5
+			local k, f = i % 5, keep(f, p)
 			if k == 0 then K.log(f, p, rng:NextNumber(0, 180), rng:NextNumber(6, 10))
 			elseif k == 1 then K.mushroom(f, p, rng:NextNumber(1, 1.8), rgb(36, 170, 160), true) K.mushroom(f, p + Vector3.new(2.2, 0, 1), 0.8, rgb(36, 170, 160), true)
 			elseif k == 2 then K.rock(f, p, rng:NextNumber(1, 2), rgb(112, 126, 118))
@@ -320,7 +324,7 @@ function M.peak(root: Instance)
 	end
 	for _ = 1, 10 do
 		local p = o + Vector3.new(rng:NextNumber(-70, 70), 0.3, rng:NextNumber(-48, 70))
-		if (p - o).Magnitude > 40 and W.pathGap(p.X, p.Z) > 5 then K.rock(c, p, rng:NextNumber(1.6, 3.2), st, SNOW) end
+		if (p - o).Magnitude > 40 and W.pathGap(p.X, p.Z) > 5 then K.rock(keep(c, p), p, rng:NextNumber(1.6, 3.2), st, SNOW) end
 	end
 	K.sign(root, Vector3.new(-62, 0.4, -191), 75, { "Pico da Tormenta" }) -- onde a trilha se separa da do 1º Chefe
 end

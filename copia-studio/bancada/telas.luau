@@ -90,7 +90,9 @@ function X.new(o)
 	local reg = srv("Core/Registry")
 	reg.CombatService = G.C
 	local mods = {}
-	for _, n in { "Arena", "BattleSocial", "PartyService", "AppearanceService", "CardService", "DailyService", "FocusService", "SettingsService", "StoryService", "TutorialService", "WorldSpawns" } do local m = srv("Plugins/" .. n) mods[n] = m reg[n] = m end
+	local plugins = { "Arena", "BattleSocial", "PartyService", "AppearanceService", "CardService", "DailyService", "FocusService", "SettingsService", "StoryService", "TutorialService", "WorldSpawns" }
+	for _, n in o.plugins or {} do table.insert(plugins, n) end -- obra G2: outros plugins de verdade que o teste pedir
+	for _, n in plugins do local m = srv("Plugins/" .. n) mods[n] = m reg[n] = m end
 	reg.TrainerService = G.Trainer
 	-- obra D: as chaves com os valores de fábrica de verdade, que podem mudar no meio do teste (X.flags)
 	do
@@ -119,7 +121,7 @@ function X.new(o)
 	end
 	-- Part.CFrame e Position andam juntos no motor; aqui o servidor mexe no CFrame
 	for _, m in mods do if m.init then m.init() end end
-	for _, n in { "Arena", "BattleSocial", "PartyService", "AppearanceService", "CardService", "DailyService", "FocusService", "SettingsService", "StoryService", "TutorialService", "WorldSpawns" } do K.spawn(mods[n].start) end
+	for _, n in plugins do K.spawn(mods[n].start) end
 	-- serviços do cliente
 	local PPS = { Enabled = true, PromptShown = signal(), PromptHidden = signal(), PromptButtonHoldBegan = signal(), PromptButtonHoldEnded = signal(), PromptTriggered = signal() }
 	local GS = { TouchControlsEnabled = true, SelectedObject = nil, TopbarInset = roblox.Rect.new(200, 0, 667, 58), GetPropertyChangedSignal = function() return signal() end }
@@ -142,7 +144,7 @@ function X.new(o)
 	d.lp.CameraMinZoomDistance = 12
 	local order = { "Coach", "CombatController", "CutsceneController", "DataController", "HubController", "Interact", "IntroController", "Signs", "StoryController", "WorldCamera", "WorldController", "WorldHud" }
 	if fs.isFile((require("@lune/process").env.SIM or "..") .. "/StarterPlayer/StarterPlayerScripts/Controllers/CallFriend.luau") then table.insert(order, "CallFriend") end -- obra D
-	for _, n in { "LumeController", "PavioController", "KeepsakeController" } do if fs.isFile((require("@lune/process").env.SIM or "..") .. "/StarterPlayer/StarterPlayerScripts/Controllers/" .. n .. ".luau") then table.insert(order, n) end end -- obra G1
+	for _, n in { "LumeController", "PavioController", "KeepsakeController", "FindsController", "HappeningsController" } do if fs.isFile((require("@lune/process").env.SIM or "..") .. "/StarterPlayer/StarterPlayerScripts/Controllers/" .. n .. ".luau") then table.insert(order, n) end end -- obra G1
 	local mod = {}
 	for _, n in order do if not (n == "IntroController" and o.noIntro) then mod[n] = d.req(d.top.Controllers[n]) end end
 	for _, n in order do if mod[n] and mod[n].start then K.spawn(mod[n].start) end end

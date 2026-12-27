@@ -160,6 +160,7 @@ end
 -- criatura de contrato: é de quem pegou o contrato e de quem do grupo dele está junto
 local function belongs(c: any, pl: Player): boolean
 	if not c.ownerId or c.ownerId == pl.UserId then return true end
+	if c.only then return false end -- criatura de um acontecimento: nem o grupo mexe
 	for _, o in team(pl) do if o.UserId == c.ownerId then return true end end
 	return false
 end
@@ -266,7 +267,9 @@ local function makeCreature(zone: any, speciesId: string, boss: string?, forced:
 		if pl:GetAttribute("InBattle") then return end
 		local mine = meant(c, pl)
 		if not mine then Router.send("WorldNotice", pl, { text = { pt = "Esta criatura faz parte do contrato de outra pessoa.", en = "This creature belongs to someone else's contract." } }) return end
-		if mine.engaged or mine.leaving then return end
+		if mine.engaged or mine.leaving or mine.nap then return end
+		local r = rootOf(pl)
+		if mine.only and (not r or flat(r.Position, mine.part.Position) > mine.prompt.MaxActivationDistance + 6) then return end -- acontecimento: só de perto
 		if boss then
 			-- chefes pedem nível e o Chefe anterior vencido
 			local slot = Data.slot(pl)
@@ -317,7 +320,7 @@ startEncounter = function(players: { Player }, c: any, first: boolean): boolean
 	local spec
 	-- retry: Chefe do mapa e caçada de contrato sempre aceitam "Tentar de novo"; a revanche também, por isso vale em toda luta com eles
 	if c.boss then spec = { kind = "boss", bossId = c.boss, level = c.level, retry = true }
-	else spec = { kind = "mob", species = c.species, level = levelFor(c, players), elite = if Flags.isOn("Elites") then c.elite else nil, firstStrike = first, contract = c.part:GetAttribute("ContractId"), retry = c.ownerId ~= nil } end
+	else spec = { kind = "mob", species = c.species, level = levelFor(c, players), elite = if Flags.isOn("Elites") then c.elite else nil, firstStrike = first, contract = c.part:GetAttribute("ContractId"), retry = c.ownerId ~= nil and not c.only, ambush = c.nap, foeHp = c.foeHp } end
 	-- Boss é de cada jogador ou grupo, sem fila: ele continua no mapa para os outros. Criatura comum fica reservada.
 	if not c.boss then
 		c.engaged = true
@@ -375,6 +378,7 @@ function S.startEncounter(players: { Player }, id: string, first: boolean): bool
 	local c = creatures[id]
 	return c ~= nil and startEncounter(players, c, first)
 end
+S.team = team
 function S.creatures() return creatures end
 function S.spawnNow(speciesId: string, pos: Vector3, level: number?, elite: string?): any
 	pos = Ground.near(pos)
@@ -523,7 +527,7 @@ function S.start()
 			local habit = Rules.habit((RS:GetAttribute("Clock") :: number?) or 12)
 			local around = walkers()
 			for _, c in creatures do
-				if c.boss or c.engaged or c.leaving then continue end
+				if c.boss or c.engaged or c.leaving or c.nap then continue end -- nap: dorme ao lado de um baú, quem cuida dela é o FindService
 				local part: Part = c.part
 				local pos = part.Position
 				local pl, dist, seen = nearest(around, pos)

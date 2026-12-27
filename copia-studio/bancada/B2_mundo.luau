@@ -85,7 +85,7 @@ do
 end
 -- ===== encontros na estrada =====
 do
-	local s = world("estrada", { Flag_Creatures = false }) -- sem criaturas: ninguem e puxado para luta no meio do teste
+	local s = world("estrada", { Flag_Creatures = false, Flag_Happenings = false }) -- sem criaturas: ninguem e puxado para luta no meio do teste. A estrada junto com os Acontecimentos: G2_acontece
 	local Road = s.req("ReplicatedStorage/Shared/Configs/Road")
 	local D, R = s.R.DataService, s.R.RoadService
 	local function folk() local n = 0 for _, p in s.workspace.RoadFolk:GetChildren() do if p.Name:sub(1, 5) == "Road_" then n += 1 end end return n end

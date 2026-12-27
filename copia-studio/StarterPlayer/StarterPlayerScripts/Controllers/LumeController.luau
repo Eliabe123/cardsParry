@@ -19,6 +19,7 @@ local Text = require(RS.Shared.Configs.Text)
 local Flags = require(RS.Shared.Configs.Flags)
 local J = require(RS.Shared.Configs.Journey)
 local Road = require(RS.Shared.Configs.Road)
+local Happen = require(RS.Shared.Configs.Happenings)
 local R = require(RS.Shared.Logic.JourneyRules)
 local Net = require(RS.Shared.NetClient)
 local Data = require(script.Parent.DataController)
@@ -155,10 +156,14 @@ local function arrive(id: string, party: boolean)
 	pp.Parent = part
 	local f: Folk = { id = id, part = part, bb = bb, an = an, tag = tag, said = 0, near = false }
 	folk[id] = f
+	local thanked = false -- quem você salvou na estrada (Acontecimentos) lembra disso antes de qualquer outra fala
 	pp.Triggered:Connect(function()
-		f.said = f.said % #n.lines + 1
+		local s, rescue = Data.slot(), Happen.Siege.Folk[id]
+		local line = if not thanked and rescue and s and type(s.flags) == "table" and s.flags["saved_" .. id] == true then rescue.home else nil
+		thanked = thanked or line ~= nil
+		if not line then f.said = f.said % #n.lines + 1 line = n.lines[f.said] end
 		an:play("talk")
-		Balloon.say(part, Text.pick(n.lines[f.said]), { lift = 3.4, pitch = n.pitch })
+		Balloon.say(part, Text.pick(line), { lift = 3.4, pitch = n.pitch })
 	end)
 	if party then
 		local size = bb.Size

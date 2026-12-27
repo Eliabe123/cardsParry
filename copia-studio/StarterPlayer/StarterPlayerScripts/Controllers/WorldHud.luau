@@ -159,6 +159,9 @@ end
 -- para onde a seta aponta agora (o Pavio vai na frente, nesta direção)
 H.aimed = nil :: Vector3?
 function H.target(): Vector3? return H.aimed end
+-- lugar logo abaixo do painel, para a plaquinha de outra tela (HappeningsController): desce com ele e sai com ele. arrow = a mesma seta em pixel
+H.below = nil :: Frame?
+H.arrow = nil :: ((Instance, number, UDim2) -> (Frame, (Vector3, Vector3) -> ()))?
 -- o lugar e o que esperar dele: os níveis que a pessoa vai encontrar de verdade (a área acompanha quem chega) e a hora que muda as espécies
 function H.place(p: Vector3, level: number): (string?, string?)
 	for id, b in W.Bosses do if flat(p, b.pos) < 38 then return Text.pick(b.name), Text.pick(b.sub) end end
@@ -193,7 +196,7 @@ function H.sniff(s: any, from: Vector3, skip: Vector3?): (string?, Vector3?)
 	end
 	local tracked = s.album.tracked
 	for _, c in CollectionService:GetTagged("Creature") do
-		if not c:IsA("BasePart") or c:GetAttribute("Boss") or c:GetAttribute("Engaged") or c:GetAttribute("Leaving") or Sense.foreign(c) then continue end
+		if not c:IsA("BasePart") or c:GetAttribute("Boss") or c:GetAttribute("Engaged") or c:GetAttribute("Leaving") or c:GetAttribute("Nap") or Sense.foreign(c) then continue end
 		local wanted = tracked ~= nil and c:GetAttribute("Species") == tracked
 		if wanted or c:GetAttribute("Elite") then table.insert(pings, { kind = if wanted then "tracked" else "elite", dist = flat(c.Position, from), id = c }) end
 	end
@@ -281,6 +284,8 @@ function H.start()
 	UI.tint(rd, T.trap)
 	local _, sniff = newArrow(rd, 20, UDim2.fromOffset(10, 5))
 	local rt = UI.label(rd, "", { Size = UDim2.fromOffset(152, 20), Position = UDim2.fromOffset(42, 5), TextSize = 12, Font = T.fontBold, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
+	local below = UI.frame(col, { Name = "Below", Size = UDim2.fromOffset(196, 50), Position = UDim2.fromOffset(0, 50), BackgroundTransparency = 1 })
+	H.below, H.arrow = below, newArrow
 	-- nome do lugar
 	local zone = UI.frame(gui, { Size = UDim2.fromOffset(420, 64), Position = UDim2.new(0.5, -210, 0.17, 0), BackgroundTransparency = 0.35, BackgroundColor3 = T.bg, Visible = false, ZIndex = 0 })
 	UI.new("UIGradient", zone, { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0), NumberSequenceKeypoint.new(0.7, 0), NumberSequenceKeypoint.new(1, 1) }) })
@@ -432,7 +437,9 @@ function H.start()
 			if s.tutorialDone == true and Sense.carries("radar") then rn, rp = H.sniff(s, p, if a then g else nil) end
 			radarPos = rp
 			rd.Visible = rp ~= nil
-			rd.Position = UDim2.fromOffset(0, if ob.Visible then 56 + tall else 50)
+			local under = if ob.Visible then 56 + tall else 50
+			rd.Position = UDim2.fromOffset(0, under)
+			below.Position = UDim2.fromOffset(0, if rd.Visible then under + 36 else under)
 			if rn and rp then
 				rt.Text = rn .. ("   %d m"):format(math.floor(flat(p, rp) * 0.28 + 0.5))
 				if rn ~= radarName then UI.tint(rd, T.accent) UI.tint(rd, T.trap, 1.2) Sfx.play("hover", 0.02, 1.2) end

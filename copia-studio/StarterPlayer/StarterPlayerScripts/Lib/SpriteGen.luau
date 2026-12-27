@@ -7,7 +7,7 @@ local Boss = require(script.Parent.BossSprites) -- põe os desenhos de golpe nos
 local G = {}
 
 export type Appearance = { body: number, hair: number, outfit: number, skin: number, hairColor: number, prop: string? }
-export type Spec = { kind: string, species: string?, shiny: boolean?, appearance: any?, big: boolean? }
+export type Spec = { kind: string, species: string?, shiny: boolean?, gold: boolean?, appearance: any?, big: boolean? }
 
 local skinTones = { { 255, 220, 185 }, { 235, 185, 140 }, { 190, 135, 95 }, { 120, 80, 55 }, { 245, 205, 205 } }
 local hairColors = { { 74, 50, 42 }, { 225, 190, 90 }, { 190, 70, 50 }, { 60, 90, 180 }, { 235, 235, 240 }, { 150, 60, 190 } }
@@ -28,7 +28,7 @@ end
 local WHITE = Color3.new(1, 1, 1)
 -- white = clarão de quando leva golpe (olho e contorno continuam escuros, para a forma não sumir)
 function G.palette(spec: Spec, white: boolean?): { [string]: Color3 }
-	local raw: { [string]: { number } } = if spec.kind == "creature" then Art.palette(spec.species or "brasinha", spec.shiny) else Art.trainerPalette(G.look(spec.appearance))
+	local raw: { [string]: { number } } = if spec.kind == "creature" then Art.palette(spec.species or "brasinha", spec.shiny, spec.gold) else Art.trainerPalette(G.look(spec.appearance))
 	local out: { [string]: Color3 } = {}
 	for k, v in raw do
 		local c = Color3.fromRGB(v[1], v[2], v[3])

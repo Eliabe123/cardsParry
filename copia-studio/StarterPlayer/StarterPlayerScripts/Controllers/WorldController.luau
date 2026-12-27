@@ -20,7 +20,7 @@ local Data = require(script.Parent.DataController)
 local W = {}
 type View = {
 	part: Part, an: any, bb: BillboardGui, label: TextLabel, zzz: TextLabel?, tint: Color3, elite: any?, species: string, boss: boolean, light: PointLight?, ring: Part?,
-	hidden: boolean, foreign: boolean, engaged: boolean, leaving: boolean, alert: boolean, asleep: boolean, drinking: boolean, nextFx: number, tagFor: () -> string, conns: { RBXScriptConnection },
+	hidden: boolean, foreign: boolean, engaged: boolean, leaving: boolean, alert: boolean, asleep: boolean, drinking: boolean, nextFx: number, tagFor: () -> string, conns: { RBXScriptConnection }, act: { till: number, push: Vector3 }?,
 }
 local views: { [BasePart]: View } = {}
 local ALERT = Color3.fromRGB(255, 90, 90)
@@ -109,6 +109,16 @@ local function attach(src: BasePart, born: boolean)
 	table.insert(v.conns, src:GetAttributeChangedSignal("Owner"):Connect(function() v.foreign = Sense.foreign(src) end))
 	if born and not v.engaged and not v.foreign then an:play("appear") end
 end
+-- outra tela dirige esta criatura por um instante (a briga e o cerco dos Acontecimentos): pose, lado e um empurrão no desenho
+function W.act(src: BasePart, pose: string, right: boolean, push: Vector3, secs: number)
+	local v = views[src]
+	if not v or v.hidden or v.leaving then return end
+	v.act = { till = os.clock() + secs, push = push }
+	v.an:setMirror(not right)
+	v.an:play("idle")
+	v.an:play(pose)
+end
+function W.drawn(src: BasePart): BasePart? local v = views[src] return if v and not v.hidden then v.part else nil end
 local function detach(src: BasePart)
 	local v = views[src]
 	if not v then return end
@@ -123,7 +133,7 @@ local function owners()
 		v.foreign = Sense.foreign(src)
 		local pp = src:FindFirstChildOfClass("ProximityPrompt")
 		if not pp then continue end
-		local want = not v.foreign and not v.engaged and not v.leaving
+		local want = not v.foreign and not v.engaged and not v.leaving and src:GetAttribute("Nap") == nil
 		if pp.Enabled ~= want then pp.Enabled = want end
 	end
 end
@@ -173,7 +183,9 @@ function W.start()
 				if v.light then v.light.Enabled = not hide and not Sense.less() end
 				if v.ring then v.ring.Transparency = if hide then 1 else 0.5 end
 			end
-			local target, cur = src.Position, v.part.Position
+			local act = v.act
+			if act and now >= act.till then act = nil v.act = nil if v.an.pose ~= v.an.base then v.an:play("idle") end end
+			local target, cur = src.Position + (if act then act.push else Vector3.zero), v.part.Position
 			local nxt = cur
 			if (target - cur).Magnitude > 0.01 then
 				nxt = cur:Lerp(target, ease)
@@ -183,7 +195,8 @@ function W.start()
 			if hide then continue end
 			local vel = (nxt - cur) / math.max(dt, 1e-3)
 			local flat = Vector3.new(vel.X, 0, vel.Z)
-			if flat.Magnitude > 0.5 then
+			if act then -- a pose é de quem dirige
+			elseif flat.Magnitude > 0.5 then
 				local d = flat.Unit:Dot(right)
 				if math.abs(d) > 0.2 then v.an:setMirror(d < 0) end -- a arte olha para a direita
 				v.an.rate = math.clamp(flat.Magnitude / 7, 0.6, 1.6)

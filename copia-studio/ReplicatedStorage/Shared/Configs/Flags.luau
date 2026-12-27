@@ -6,7 +6,7 @@ local RS = game:GetService("ReplicatedStorage")
 local defaults: { [string]: boolean } = {
 	Combat = true, Creatures = true, Capture = true, Fogueira = true, Album = true, Elites = true, FocusTree = true, Fusion = true,
 	Trainer = true, Contracts = true, Friendship = true, D20 = true, WorldLife = true, Road = true, Party = true, Referral = true,
-	DailyMemory = true, Codes = true, Feast = true, Drops = true, Spectate = true, Metrics = true, Tutorial = true, Lume = true, Pavio = true, Keepsakes = true,
+	DailyMemory = true, Codes = true, Feast = true, Drops = true, Spectate = true, Metrics = true, Tutorial = true, Lume = true, Pavio = true, Keepsakes = true, Finds = true, Happenings = true,
 	Shop = false, ShopLoot2x = false, ShopGains2x = false, ShopBackpack = false, ShopVip = false,
 }
 local Flags = { Defaults = defaults }

@@ -31,6 +31,8 @@ function S.foreign(src: Instance): boolean
 	local owner = src:GetAttribute("Owner")
 	local me = Players.LocalPlayer
 	if owner == nil or owner == me.UserId then return false end
+	if src:GetAttribute("NapFor") then return true end -- a que dorme ao lado do baú é uma por pessoa: a do amigo ronca em outra hora
+	if src:GetAttribute("Only") then return true end -- acontecimento de outra pessoa: nem o grupo vê
 	local mine = me:GetAttribute("PartyId")
 	if mine == nil then return true end
 	for _, p in Players:GetPlayers() do if p.UserId == owner then return p:GetAttribute("PartyId") ~= mine end end

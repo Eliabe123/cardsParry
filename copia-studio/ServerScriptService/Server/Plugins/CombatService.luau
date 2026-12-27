@@ -251,6 +251,7 @@ local function buildEnemy(spec: any, group: number, rule: any?): any
 	e.mod = (e.elite and Enemies.Elites[e.elite] or {}) :: any
 	e.shieldFrac = e.mod.shield or (rule and rule.shield) or 0
 	if e.shieldFrac > 0 then e.shieldMax = math.floor(e.maxHp * e.shieldFrac) e.shield = e.shieldMax end
+	if spec.foeHp then e.hp = math.max(1, math.floor(e.maxHp * math.clamp(spec.foeHp, 0.05, 1))) end -- já chega cansada (a briga dos Acontecimentos)
 	return e
 end
 
@@ -1490,8 +1491,8 @@ local function enlist(b: any, p: any)
 	end
 	Data.touch(p.player)
 end
--- spec: kind, bossId | species + level + elite, firstStrike, tutorial, lesson, daily, prizeFor, retry, contract, onEnd,
--- rule (uma das regras de Logic/DailyRules) e comboSeed (os mesmos combos para todos)
+-- spec: kind, bossId | species + level + elite, firstStrike, ambush, tutorial, lesson, daily, prizeFor, retry, contract, onEnd,
+-- rule (uma das regras de Logic/DailyRules), comboSeed (os mesmos combos para todos) e foeHp (com que fração da vida o inimigo começa)
 function C.begin(players: { Player }, spec: any): any?
 	if not Flags.isOn("Combat") then return nil end
 	if #players == 0 or #players > B.Coop.MaxPlayers then return nil end
@@ -1532,7 +1533,9 @@ function C.begin(players: { Player }, spec: any): any?
 	if emitStarted then for _, p in b.participants do emitStarted(p.player, b.id, b.enemy.species) end end
 	for _, p in b.participants do Router.send("CombatStarted", p.player, startInfo(b, p)) end
 	social("opened", b)
-	task.delay(1.2, function() if not b.done then beginPlayerPhase(b) end end)
+	-- ambush: acordada no susto, ela golpeia antes da 1ª rodada (com mais tempo para a cena entrar)
+	if spec.ambush then task.delay(B.Combat.AmbushDelay, function() if not b.done then beginEnemyPhase(b) end end)
+	else task.delay(1.2, function() if not b.done then beginPlayerPhase(b) end end) end
 	return b
 end
 

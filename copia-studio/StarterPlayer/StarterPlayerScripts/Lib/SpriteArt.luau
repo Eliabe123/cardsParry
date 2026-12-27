@@ -1086,7 +1086,8 @@ A.Fixed = {
 	Q = { 170, 255, 236 }, P = { 255, 150, 176 }, C = { 160, 246, 255 }, V = { 132, 214, 92 }, U = { 226, 170, 255 }, N = { 240, 230, 208 }, M = { 190, 172, 160 },
 } :: { [string]: { number } }
 -- shiny troca o corpo por ouro e o segundo tom por violeta, mantendo a forma
-function A.palette(id: string, shiny: boolean?): { [string]: { number } }
+-- gold = inteira de ouro (a Dourada dos Acontecimentos): cada cor vira um ouro mais claro ou mais escuro, para o desenho não sumir
+function A.palette(id: string, shiny: boolean?, gold: boolean?): { [string]: { number } }
 	local d = D[id] or D.brasinha
 	local p: { [string]: { number } } = {}
 	for k, v in A.Fixed do p[k] = v end
@@ -1094,6 +1095,10 @@ function A.palette(id: string, shiny: boolean?): { [string]: { number } }
 		local base = rgb
 		if shiny then
 			if i == 1 then base = d.shiny or { 255, 204, 92 } elseif i == 4 then base = { 128, 74, 190 } end
+		end
+		if gold then
+			local k = if i == 1 then 0.62 else (rgb[1] * 0.3 + rgb[2] * 0.59 + rgb[3] * 0.11) / 255
+			base = { math.floor(190 + 65 * k), math.floor(112 + 128 * k), math.floor(22 + 130 * k * k) }
 		end
 		for t, v in A.ramp(base) do p[CH[i][t]] = v end
 	end

@@ -26,7 +26,8 @@ end
 function S.apply(pl: Player)
 	local hum = pl.Character and pl.Character:FindFirstChildOfClass("Humanoid")
 	if not hum then return end
-	local want = BASE * (if S.carries(pl, "speed") then B.Field.Speed else 1)
+	-- Sneak = na ponta dos pés, perto de uma criatura que dorme ao lado de um baú (FindService)
+	local want = (pl:GetAttribute("Sneak") :: number?) or BASE * (if S.carries(pl, "speed") then B.Field.Speed else 1)
 	if math.abs(hum.WalkSpeed - want) > 0.01 then hum.WalkSpeed = want end
 end
 

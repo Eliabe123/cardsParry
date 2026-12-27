@@ -3,7 +3,7 @@
 local B = {
 	Net = { MaxRequests = 8, WindowSeconds = 1 },
 	Combat = {
-		MaxAP = 9, StartingAP = 3, TurnStartAP = 1, BasicAttackAP = 2, FirstStrikeAP = 2,
+		MaxAP = 9, StartingAP = 3, TurnStartAP = 1, BasicAttackAP = 2, FirstStrikeAP = 2, AmbushDelay = 2,
 		FreeAimCost = 1, FreeAimMaxShots = 3, FreeAimRepeatMultiplier = 0.7,
 		ParryAPGain = 1, PerfectDodgesPerAP = 2, PerfectDodgePosture = 5, ParryPosture = 8,
 		OverdriveMax = 100, OverdrivePerParry = 6, OverdrivePerQTE = 10,

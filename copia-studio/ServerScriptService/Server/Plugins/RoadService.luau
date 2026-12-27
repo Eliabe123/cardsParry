@@ -170,6 +170,9 @@ local function watch(pl: Player)
 		nextAt[pl] = now + math.max(Road.FirstSeconds, math.min(Road.EverySeconds, slot.road.last + Road.EverySeconds - os.time()))
 	end
 	if now < nextAt[pl] or pl:GetAttribute("InBattle") or pl:GetAttribute("Resting") then return end
+	-- os Acontecimentos dividem o mesmo intervalo: um de cada vez no mapa
+	local Hap = Registry.HappeningService
+	if Hap and Hap.roadMay and not Hap.roadMay(pl) then return end
 	local pos = spotFor(r)
 	if not pos then return end
 	local id = Rules.nextRoad(Road.Order, slot.road.seen, rng:NextNumber())
@@ -178,6 +181,11 @@ end
 
 -- quem espera por esta pessoa agora (testes e telas de apoio)
 function S.live(pl: Player): Live? return live[pl] end
+-- há alguém pronto para aparecer para ela agora? (os Acontecimentos dão a vez)
+function S.wants(pl: Player): boolean
+	local r = rootOf(pl)
+	return Flags.isOn("Road") and r ~= nil and nextAt[pl] ~= nil and os.clock() >= nextAt[pl] and spotFor(r) ~= nil
+end
 
 function S.init()
 	Router.declare("StoryView")

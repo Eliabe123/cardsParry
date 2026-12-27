@@ -145,6 +145,51 @@ S.lume = function(R, pl)
 	R.DataService.push(pl)
 	return won .. " " .. slot.lume
 end
+-- os achados. FxFind = id do achado: leva a pessoa a 12 passos dele (do lado da frente), com carta de Água ou Fogo na frente se ele pedir.
+-- "all" = tudo achado, menos o nome da Lurdes (no Pico): lembre o dela e volte ao Lume para a cena. "zero" = nada achado
+S.achados = function(R, pl)
+	local slot = R.DataService.slot(pl)
+	local F = require(game.ReplicatedStorage.Shared.Configs.Finds)
+	local id = game.ReplicatedStorage:GetAttribute("FxFind") or "praca"
+	slot.tutorialDone = true
+	if id == "zero" then slot.finds = {} R.DataService.push(pl) return "nada achado" end
+	if id == "all" then
+		slot.finds = {}
+		for _, f in F.List do slot.finds[f.id] = if f.id ~= "lurdes" then true else nil end
+		id = "lurdes"
+	end
+	local f = F.ById[id]
+	if not f then return "achado desconhecido: " .. tostring(id) end
+	slot.finds[id] = nil
+	if f.lock == "Water" or f.lock == "Fire" then
+		local card = R.DataService.newCard(if f.lock == "Water" then "gotinha" else "brasinha", { origin = "teste" })
+		R.DataService.addCard(pl, card, "teste", true)
+		if #slot.deck >= 5 then table.remove(slot.deck) end
+		table.insert(slot.deck, card.uuid)
+		slot.vanguard = card.uuid
+	end
+	R.DataService.push(pl)
+	local a = math.rad(f.yaw)
+	pl.Character:PivotTo(CFrame.lookAt(f.pos + Vector3.new(math.sin(a) * 12, 3.4, math.cos(a) * 12), f.pos + Vector3.new(0, 3.4, 0)))
+	return f.name.pt .. ", a 12 passos"
+end
+-- um Acontecimento já, perto da pessoa. FxHappen = golden | siege | brawl | star. Na vila ou ao lado de um Chefe não cabe nenhum:
+-- nesse caso ela vai antes para a trilha da Mata
+S.acontece = function(R, pl)
+	local slot, Hap = R.DataService.slot(pl), R.HappeningService
+	local G, W = require(script.Parent.Parent.Map.Ground), require(game.ReplicatedStorage.Shared.Configs.World)
+	slot.tutorialDone = true
+	if (slot.trainer.past or "") == "" then slot.trainer.past = "cacador" end
+	if pl:GetAttribute("InBattle") then return "em luta: termine antes" end
+	local r = pl.Character and pl.Character:FindFirstChild("HumanoidRootPart")
+	if not r then return "sem corpo" end
+	local bad = G.inVillage(r.Position.X, r.Position.Z)
+	for _, b in W.Bosses do if (Vector3.new(b.pos.X, r.Position.Y, b.pos.Z) - r.Position).Magnitude < 60 then bad = true end end
+	if bad then pl.Character:PivotTo(CFrame.new(104, 4, 16)) task.wait(0.6) end
+	local kind = game.ReplicatedStorage:GetAttribute("FxHappen") or "golden"
+	R.DataService.push(pl)
+	return Hap.force(pl, kind) or ("sem lugar para " .. kind)
+end
 S.story_info = function(R, pl)
 	local slot = R.DataService.slot(pl)
 	local out = {}
@@ -662,7 +707,7 @@ S.volta = function(R, pl)
 					for _ = 1, 4 do
 						if slot.contracts[cid].state ~= "hunt" then break end
 						St.resume(pl)
-						for _, c in WS.creatures() do if c.ownerId == pl.UserId and WS.startEncounter({ pl }, c.id, true) then fight(false) camp() break end end
+						for _, c in WS.creatures() do if c.ownerId == pl.UserId and not c.only and WS.startEncounter({ pl }, c.id, true) then fight(false) camp() break end end
 					end
 					if slot.contracts[cid].state == "done" then out.contratos += 1 else out.preso = cid .. " " .. slot.contracts[cid].state end
 					break

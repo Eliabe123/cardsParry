@@ -997,7 +997,7 @@ function C.refresh()
 	els.back.Position = UDim2.new(1, -360, 1, if wideY > 250 then -183 else -159)
 	view.turnColor = view.turnColor or els.turn.TextColor3
 	view.turnLeft = -1 -- o laço da tela escreve o turno e o tempo
-	if mode ~= "player" and mode ~= "qte" then els.turn.Text = L("turn") .. " " .. s.turn els.turn.TextColor3 = view.turnColor end
+	if mode ~= "player" and mode ~= "qte" then els.turn.Text = L("turn") .. " " .. math.max(1, s.turn) els.turn.TextColor3 = view.turnColor end
 	drawRank(s.style)
 	Music.setLife(y.hp / y.maxHp) els.hpY.set(y.hp / y.maxHp) els.hpY.text(("%d / %d"):format(y.hp, y.maxHp))
 	for i, pip in els.pipList do pip.BackgroundColor3 = if i <= y.ap then T.accent else Color3.fromRGB(40, 36, 60) pip.Hi.Visible = i <= y.ap end
