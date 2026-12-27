@@ -1,0 +1,393 @@
+{
+ "tela": {
+  "arquivos": [
+   {
+    "arquivo": "C:/cardsParry/.obra/g3b_tela/StarterPlayer/StarterPlayerScripts/Lib/TwistView.luau",
+    "novo": true,
+    "porque": "O que as oito lutas têm em comum: cartaz PROCURADO, plaquinha com o estado da regra, resposta do Selo apagado, painel FOI EMBORA! e a limpeza do fim. Todo desenho roda protegido: se um falhar, avisa uma vez no registro e a luta segue."
+   },
+   {
+    "arquivo": "C:/cardsParry/.obra/g3b_tela/StarterPlayer/StarterPlayerScripts/Lib/TwistActs.luau",
+    "novo": true,
+    "porque": "Uma tabela por cartaz com o desenho, o som e a plaquinha de cada luta. Traz também duas poses novas (cair de cara e dormir esparramado) e seis ícones em pixel."
+   },
+   {
+    "arquivo": "C:/cardsParry/.obra/g3b_tela/StarterPlayer/StarterPlayerScripts/Controllers/CombatController.luau",
+    "novo": false,
+    "porque": "Só as ligações: Twist.start, refresh, defer, event, step, over e stop. Mais a função onEscaped (fim Escaped), o texto Sem Selo / No Seal, a tecla do Selo que explica o motivo, o espaço da plaquinha nas contas da mensagem e da faixa de cartas, a altura do pulo no centro do inimigo, a regra como dica do 1º turno, e view no C.peek (para os testes)."
+   },
+   {
+    "arquivo": "C:/cardsParry/.obra/g3b_tela/bancada/G3_procurados_tela.luau",
+    "novo": true,
+    "porque": "Teste da tela com o servidor de verdade: os oito cartazes do começo ao fim em 666x374 e 1334x750, grupo de 4, sair no cartaz e no golpe, perder, luta comum logo depois, Menos clarão / Menos efeitos, inglês e desenho quebrado de propósito."
+   },
+   {
+    "arquivo": "C:/cardsParry/.obra/g3b_tela/bancada/G3_mundo3d.luau",
+    "novo": true,
+    "porque": "Desenha as peças 3D da arena no fundo da foto e o brilho de cada boneco. Sem isso não dava para ver o escuro, o círculo de luz, a sombra e o anel."
+   },
+   {
+    "arquivo": "C:/cardsParry/.obra/g3b_tela/bancada/G3_procurados_foto.sh",
+    "novo": true,
+    "porque": "Tira as fotos com o Edge sem janela. Uso: [TELA=1334x750] bash G3_procurados_foto.sh <pasta nova> [cartaz]"
+   }
+  ],
+  "testes": [
+   {
+    "nome": "confere.sh",
+    "resultado": "302 arquivos, 0 com erro (rodado no fim, com tudo pronto)"
+   },
+   {
+    "nome": "G3_procurados_tela",
+    "resultado": "558 ok, 0 falhas (completo, 666x374 e 1334x750). Depois disso só mudei a posição da placa de ação da luta Você?. Rodei de novo no modo de fotos (666x374, mais grupo, sequências, inglês e quebrados): 371 ok, 0 falhas; e só voce nos dois tamanhos: 44 ok, 0 falhas"
+   },
+   {
+    "nome": "G3_procurados",
+    "resultado": "222 provas, 0 falhas"
+   },
+   {
+    "nome": "G3_tela",
+    "resultado": "86 ok, 0 falhas"
+   },
+   {
+    "nome": "a_tela",
+    "resultado": "40 ok, 0 falhas"
+   },
+   {
+    "nome": "luta_uma",
+    "resultado": "terminou com saída 0 e avisos do servidor nil; esse teste não imprime contagem"
+   },
+   {
+    "nome": "b1_telas",
+    "resultado": "122 conferidos, 0 falhas"
+   },
+   {
+    "nome": "b1_textos",
+    "resultado": "891 medidos, 0 não cabem"
+   },
+   {
+    "nome": "b1_aperto",
+    "resultado": "14 conferidos, 0 falhas, 0 erros em tarefas"
+   },
+   {
+    "nome": "B2_telas",
+    "resultado": "67 conferidos, 0 falhas"
+   },
+   {
+    "nome": "N1_luta",
+    "resultado": "172 ok, 0 falhas"
+   },
+   {
+    "nome": "N3_trocas",
+    "resultado": "60 ok, 0 falhas"
+   },
+   {
+    "nome": "G2_acontece_tela",
+    "resultado": "308 conferidos, 0 falhas"
+   },
+   {
+    "nome": "testes",
+    "resultado": "136 ok, 0 falhas"
+   }
+  ],
+  "como_ver": "No Studio: ponha o atributo FxWanted em ReplicatedStorage com o id do cartaz e rode o cenário procurado do DevBridge (já existia em ServerScriptService/Server/Tests/Scenarios.luau). Sem atributo, abre o brasao.\n\nO que olhar em cada um:\n- brasao: baixe a vida até as marcas douradas da barra (60% e 25%). SEGUNDA FORMA!!, TERCEIRA FORMA!!! com tropeço e QUEBRADO, e ao vencer FORMA FINAL!!!! (encolhe e cai de cara).\n- gemeas: a que espera fica atrás, à direita. Trocam com pulo cruzado a cada rodada. Derrube uma: levanta em 2 na plaquinha e em cima dela; ao levantar, respinga e diz Voltei!\n- dorminhoco: 3 rodadas dormindo com Zzz e ronco, depois QUEM FOI?! e corpo vermelho. Ao dormir de novo, boceja.\n- atrasado: deixe passar 6 turnos. Tique a cada um, os 2 últimos em vermelho, a corrida e o painel FOI EMBORA!\n- escuro: a arena apaga. Acerte um Parry para acender (x0,8 vira x1,3 na plaquinha); depois ela fecha devagar.\n- chumbo: chega caindo. No golpe sobe e a sombra cresce sobre a carta. Parry que racha mostra a rachadura na barra de Postura e RACHOU! Postura -N.\n- espelho: ataque com outro elemento e veja o lampejo, a cor nova, o anel no chão e a fraqueza na plaquinha.\n- voce: use Ataque, Técnica, Frasco, Mira ou Overdrive e veja a placa de ação antes do golpe dela.\n\nEm qualquer uma: toque no cartaz para fechar antes, e no botão Sem Selo (ou na tecla dele) para ouvir a piada.\n\nNo mapa (textos de Configs/Wanted):\n- brasao: Ruínas da Forja, numa pedra alta\n- gemeas: beira da Lagoa do Eco\n- dorminhoco e atrasado: Morro do Vento\n- escuro: Ruínas da Forja, só de noite\n- chumbo: Campina Clara\n- espelho: Mata Funda\n- voce: perto do Lume\n\nFotos fora do Studio: bash C:/cardsParry/.obra/g3b_tela/bancada/G3_procurados_foto.sh <pasta nova> [cartaz]",
+  "fotos": [
+   "C:/cardsParry/.obra/g3b_tela/fotos_procurados (57 fotos em 666x374, do código final)",
+   "C:/cardsParry/.obra/g3b_tela/fotos_procurados/51_voce_copia_666x374.png",
+   "C:/cardsParry/.obra/g3b_tela/fotos_procurados/54_grupo_gemeas_666x374.png",
+   "C:/cardsParry/.obra/g3b_tela/fotos_procurados/55_grupo_escuro_666x374.png",
+   "C:/cardsParry/.obra/g3b_tela/fotos_procurados/56_grupo_voce_666x374.png",
+   "C:/cardsParry/.obra/g3b_tela/fotos_procurados/36_escuro_clarao_666x374.png",
+   "C:/cardsParry/.obra/g3b_tela/fotos_procurados/46_espelho_lampejo_666x374.png"
+  ],
+  "nao_conferido": [
+   "Nada foi visto no Studio nem em aparelho. Luz, neon, brilho dos bonecos e profundidade das fotos são uma aproximação minha.",
+   "Som: conferi só que os nomes existem e tocam sem erro. Ninguém ouviu o ronco, os tiques nem o volume.",
+   "Desempenho do escuro em celular fraco: ao acender e apagar ele repinta centenas de peças em seis degraus. Não medi.",
+   "Fotos: da pasta final olhei as seis listadas. As outras cenas eu vi em rodadas anteriores, já apagadas, quase todas antes dos últimos ajustes; as de 3ª forma, tropeço, respingo, soneca e painel FOI EMBORA! não foram olhadas de novo depois deles.",
+   "Em 1334x750 olhei só três fotos (gemeas, escuro, voce), também já apagadas. O resto desse tamanho passou só pelas medidas do teste.",
+   "Em grupo de 4 o teste cobre gemeas, escuro, voce e espelho, e só no primeiro turno. A cara mudando para quem agiu por último e o fim Escaped para quem só assiste não foram testados.",
+   "Não há teste que meça o limite de 3 clarões por segundo; uso a mesma função de clarão da luta, que já limita.",
+   "Fugir pelo botão da tela não foi clicado no teste: a saída foi feita pela função do servidor.",
+   "Controle (gamepad) não foi testado nestas telas."
+  ],
+  "decisoes": [
+   "Durante o golpe a plaquinha some e volta no fim, com pulinho e som se a regra mudou. Era o jeito de nunca encostar no aviso do golpe, que chega até perto do painel. RACHOU! e ACESO! aparecem na plaquinha logo depois do golpe; na hora ficam o número no mundo, a rachadura e o clarão.",
+   "O chumbo sobe só um pouco (1,3 bloco): mais alto, ficava escondido atrás da mensagem do meio. O peso vem da sombra, da queda e do tremor.",
+   "No chumbo o cartaz entra 0,6 s depois, para a queda dele aparecer primeiro.",
+   "A gêmea que espera fica atrás e à direita, porque bem atrás a da frente tapava. A segunda é lilás, para se saber quem é quem.",
+   "Na luta Você? o ? fica ao lado da cabeça e a placa de ação ao lado do corpo, porque em cima da cabeça a mensagem do turno tapava os dois.",
+   "No escuro as linhas do chão continuam acesas (o cenário as repinta sozinho) e deixei assim: ajudam a ler a arena.",
+   "A mudança do espelho só aparece 0,28 s depois, junto com a chegada do golpe.",
+   "A tontura da 3ª forma do brasao espera a pose acabar: o servidor manda a quebra na hora e a tela segura.",
+   "O painel FOI EMBORA! diz que nem ouro nem Frasco foram perdidos. Conferi no servidor: o Frasco volta ao valor do começo da luta."
+  ]
+ },
+ "mural": {
+  "arquivos": [
+   {
+    "arquivo": "C:/cardsParry/.obra/g3b_mural/ReplicatedStorage/Shared/Configs/WantedBoard.luau",
+    "novo": true,
+    "porque": "lugar do mural, distancias, tempos, textos da janela (pt/en) e as falas dos oito no mapa"
+   },
+   {
+    "arquivo": "C:/cardsParry/.obra/g3b_mural/ReplicatedStorage/Shared/Logic/WantedRules.luau",
+    "novo": true,
+    "porque": "contas puras: cartaz trancado, aberto ou capturado, quem pode estar no mapa, quantos chegam por chama, minutos ate a noite"
+   },
+   {
+    "arquivo": "C:/cardsParry/.obra/g3b_mural/ServerScriptService/Server/Plugins/WantedService.luau",
+    "novo": true,
+    "porque": "poe e tira cada Procurado para cada pessoa, comeca a luta com twist, paga uma vez so, descanso de 60 s, De novo pelo mural"
+   },
+   {
+    "arquivo": "C:/cardsParry/.obra/g3b_mural/ServerScriptService/Server/Map/WantedBoard.luau",
+    "novo": true,
+    "porque": "o quadro de madeira com telhado, placa, lampiao, balde de cola e o botao"
+   },
+   {
+    "arquivo": "C:/cardsParry/.obra/g3b_mural/StarterPlayer/StarterPlayerScripts/Lib/WantedPaper.luau",
+    "novo": true,
+    "porque": "desenho do papel: retrato em cores ou em tinta marrom, e o carimbo"
+   },
+   {
+    "arquivo": "C:/cardsParry/.obra/g3b_mural/StarterPlayer/StarterPlayerScripts/Controllers/WantedController.luau",
+    "novo": true,
+    "porque": "janela, papeis no quadro com vento, plaquinha Procurar, momento do carimbo e aviso de cartaz novo"
+   },
+   {
+    "arquivo": "C:/cardsParry/.obra/g3b_mural/StarterPlayer/StarterPlayerScripts/Controllers/WantedFolk.luau",
+    "novo": true,
+    "porque": "os oito no mapa: nome dourado, papelzinho em cima e o jeito de esperar de cada um"
+   },
+   {
+    "arquivo": "C:/cardsParry/.obra/g3b_mural/bancada/G3_mural.luau",
+    "novo": true,
+    "porque": "teste do servidor, dos cenarios e dos oito lugares no mapa montado"
+   },
+   {
+    "arquivo": "C:/cardsParry/.obra/g3b_mural/bancada/G3_mural_tela.luau",
+    "novo": true,
+    "porque": "teste das telas; com uma pasta como argumento, grava as paginas para foto"
+   },
+   {
+    "arquivo": "C:/cardsParry/.obra/g3b_mural/bancada/G3_vista.luau",
+    "novo": true,
+    "porque": "desenha um pedaco do mapa em 3D no navegador, para fotografar o mural e os Procurados fora do Studio"
+   },
+   {
+    "arquivo": "C:/cardsParry/.obra/g3b_mural/bancada/G3_foto_mural.sh",
+    "novo": true,
+    "porque": "tira as fotos com o Edge sem janela"
+   },
+   {
+    "arquivo": "C:/cardsParry/.obra/g3b_mural/ReplicatedStorage/Shared/Configs/Wanted.luau",
+    "novo": false,
+    "porque": "campo pos de cada cartaz, W.Twin (a outra gemea) e W.close"
+   },
+   {
+    "arquivo": "C:/cardsParry/.obra/g3b_mural/ReplicatedStorage/Shared/Configs/Flags.luau",
+    "novo": false,
+    "porque": "chave Wanted = true"
+   },
+   {
+    "arquivo": "C:/cardsParry/.obra/g3b_mural/ReplicatedStorage/Shared/Configs/Cosmetics.luau",
+    "novo": false,
+    "porque": "oito titulos w_*"
+   },
+   {
+    "arquivo": "C:/cardsParry/.obra/g3b_mural/ReplicatedStorage/Shared/Configs/Pavio.luau",
+    "novo": false,
+    "porque": "falas mural, wanted_new e wanted_got"
+   },
+   {
+    "arquivo": "C:/cardsParry/.obra/g3b_mural/ReplicatedStorage/Shared/Configs/Journey.luau",
+    "novo": false,
+    "porque": "uma fala do Seu Bento sobre o mural, e ele passou de (-12, 0, -26) para (-29.5, 0, 4.6), ao lado do quadro"
+   },
+   {
+    "arquivo": "C:/cardsParry/.obra/g3b_mural/ReplicatedStorage/Shared/Logic/PlayerSchema.luau",
+    "novo": false,
+    "porque": "slot.wanted em newSlot e tidySlot"
+   },
+   {
+    "arquivo": "C:/cardsParry/.obra/g3b_mural/ServerScriptService/Server/Plugins/WorldSpawns.luau",
+    "novo": false,
+    "porque": "leva c.twist para a luta, deixa o grupo entrar, recusa quem esta away, nao anda e nao da o primeiro golpe de graca"
+   },
+   {
+    "arquivo": "C:/cardsParry/.obra/g3b_mural/ServerScriptService/Server/Plugins/HappeningService.luau",
+    "novo": false,
+    "porque": "acontecimento nao abre a menos de 14 de um Procurado"
+   },
+   {
+    "arquivo": "C:/cardsParry/.obra/g3b_mural/ServerScriptService/Server/Plugins/MapBuilder.luau",
+    "novo": false,
+    "porque": "monta o mural"
+   },
+   {
+    "arquivo": "C:/cardsParry/.obra/g3b_mural/ServerScriptService/Server/Map/Wilds.luau",
+    "novo": false,
+    "porque": "enfeite sorteado nao nasce em cima dos lugares"
+   },
+   {
+    "arquivo": "C:/cardsParry/.obra/g3b_mural/StarterPlayer/StarterPlayerScripts/Controllers/Flora.luau",
+    "novo": false,
+    "porque": "planta nao nasce em cima dos lugares"
+   },
+   {
+    "arquivo": "C:/cardsParry/.obra/g3b_mural/StarterPlayer/StarterPlayerScripts/Controllers/WorldController.luau",
+    "novo": false,
+    "porque": "uma linha: pula criatura com atributo Wanted, que o WantedFolk desenha"
+   },
+   {
+    "arquivo": "C:/cardsParry/.obra/g3b_mural/ServerScriptService/Server/Tests/Scenarios.luau",
+    "novo": false,
+    "porque": "S.mural e S.procurado_mapa"
+   },
+   {
+    "arquivo": "C:/cardsParry/.obra/g3b_mural/bancada/telas.luau",
+    "novo": false,
+    "porque": "WantedController e WantedFolk na lista de telas"
+   },
+   {
+    "arquivo": "C:/cardsParry/.obra/g3b_mural/bancada/D_tela.luau",
+    "novo": false,
+    "porque": "T.fonts e T.sheet, usados pela foto em 3D"
+   },
+   {
+    "arquivo": "C:/cardsParry/.obra/g3b_mural/bancada/G2_acontece.luau",
+    "novo": false,
+    "porque": "a conta de sobras de acontecimento ignora os Procurados (c.twist)"
+   },
+   {
+    "arquivo": "C:/cardsParry/.obra/g3b_mural/bancada/G2_juntos.luau",
+    "novo": false,
+    "porque": "mesma conta de sobras"
+   }
+  ],
+  "testes": [
+   {
+    "nome": "confere.sh",
+    "resultado": "308 arquivos, 0 com erro"
+   },
+   {
+    "nome": "G3_mural",
+    "resultado": "899 conferidos, 0 falhas"
+   },
+   {
+    "nome": "G3_mural_tela",
+    "resultado": "151 ok, 0 falhas"
+   },
+   {
+    "nome": "G3_procurados",
+    "resultado": "222 provas, 0 falhas"
+   },
+   {
+    "nome": "R2_mapa",
+    "resultado": "8482 pecas conferidas, 0 falhas"
+   },
+   {
+    "nome": "G1_mapa",
+    "resultado": "10 conferidos, 0 falhas"
+   },
+   {
+    "nome": "G2_achados",
+    "resultado": "362 conferidos, 0 falhas"
+   },
+   {
+    "nome": "G2_achados_mapa",
+    "resultado": "1681 conferidos, 0 falhas"
+   },
+   {
+    "nome": "G2_acontece",
+    "resultado": "Falhou primeiro (1 de 159): a conta de sobras do teste incluia os Procurados. Ajustei a conta no teste e rodei de novo: 159 conferidos, 0 falhas"
+   },
+   {
+    "nome": "G2_acontece_tela",
+    "resultado": "308 conferidos, 0 falhas"
+   },
+   {
+    "nome": "G2_juntos",
+    "resultado": "12 conferidos, 0 falhas"
+   },
+   {
+    "nome": "G2_juntos_tela",
+    "resultado": "7 conferidos, 0 falhas"
+   },
+   {
+    "nome": "G1_tela",
+    "resultado": "43 conferidos, 0 falhas"
+   },
+   {
+    "nome": "B2_mundo",
+    "resultado": "39 conferidos, 0 falhas"
+   },
+   {
+    "nome": "B2_telas",
+    "resultado": "67 conferidos, 0 falhas"
+   },
+   {
+    "nome": "R3_saves campo 1 0",
+    "resultado": "2 ok, 0 falhas"
+   },
+   {
+    "nome": "c_dados",
+    "resultado": "12 ok, 0 falhas"
+   },
+   {
+    "nome": "b1_textos",
+    "resultado": "saida 0, nenhuma linha de falha (este teste nao imprime total)"
+   },
+   {
+    "nome": "testes",
+    "resultado": "136 ok, 0 falhas"
+   },
+   {
+    "nome": "G2_achados_tela (extra)",
+    "resultado": "Instavel: em 3 rodadas na minha copia, 1 teve 2 falhas (andou na espiada: placa ACORDOU; luta aberta e ela ataca primeiro) e 2 deram 110 conferidos, 0 falhas. Na copia graca, sem as minhas mudancas, deu as mesmas 2 falhas em 1 de 2 rodadas"
+   },
+   {
+    "nome": "Extras com 0 falhas",
+    "resultado": "G3_tela, R3_chaves, G1_jornada, B2_criaturas, B2_mapa, R2_objetivo, R2_streaming, lixo, promessas, revisao, D_telas, c_chaves, G3_lembrancas, b1_telas"
+   },
+   {
+    "nome": "Ordem das rodadas",
+    "resultado": "Depois do ultimo ajuste (tamanho e lugar do carimbo na janela) rodei de novo so confere.sh, G3_mural e G3_mural_tela. Os outros foram rodados antes dele"
+   }
+  ],
+  "como_ver": "Mural: cenario S.mural. Atributos no ReplicatedStorage: FxFlames = 0 a 3 (chamas acesas) e, se quiser carimbos prontos, FxDone = \"brasao,gemeas\". A pessoa fica 8 passos na frente do quadro, que esta em (-22, 0, 3), lado esquerdo da praca, virado para o sul. O botao Ler abre a janela; Procurar liga a plaquinha embaixo do objetivo; num capturado o botao vira De novo.\n\nProcurado no mapa: cenario S.procurado_mapa com FxWanted = id. Deixa a uns 12 passos, com a chama certa e, no escuro, de noite. Lugares (x, z): brasao (-44, -118) Ruinas da Forja; gemeas (-64, 68), com a outra em (-41, 76); dorminhoco (82, 72) e atrasado (90, 0) no Morro; escuro (12, -142) Ruinas, so de noite; chumbo (46, 126) Campina; espelho (170, 44) Mata Funda; voce (-9, -8) perto do Lume.\n\nCarimbo: venca qualquer um deles e volte ao mapa. Aviso de cartaz novo: acenda uma chama no Lume. Desligar tudo: chave Wanted.\n\nFotos fora do Studio: bash bancada/G3_foto_mural.sh <pasta nova>.",
+  "fotos": [
+   "C:/Users/Eliabe/AppData/Local/Temp/claude/s/409255358614/scratchpad/fotos_mural/folha.png",
+   "C:/Users/Eliabe/AppData/Local/Temp/claude/s/409255358614/scratchpad/fotos_mural/janela_capturado.png",
+   "C:/Users/Eliabe/AppData/Local/Temp/claude/s/409255358614/scratchpad/foto1/folha1.png",
+   "C:/Users/Eliabe/AppData/Local/Temp/claude/s/409255358614/scratchpad/foto1/folha2.png",
+   "C:/Users/Eliabe/AppData/Local/Temp/claude/s/409255358614/scratchpad/foto1/folha3.png"
+  ],
+  "nao_conferido": [
+   "Nada foi visto no Roblox de verdade: som, sombra, luz de noite, streaming e o papel balancando so foram conferidos na bancada.",
+   "As fotos do mapa sao uma aproximacao minha em 3D no navegador. Os bonecos sao desenhados por cima das pecas, entao quem esta atras do mural aparece na frente dele. Nas fotos, o balao cobre o nome dourado quando a criatura fala.",
+   "Nas fotos do mapa, o Brasinha ainda aparece um pouco acima da pedra, mesmo depois de eu baixar o desenho. Pode ser o pulo da pose; confira no Studio.",
+   "Olhei quase todas as fotos em folhas com varias juntas, em tamanho reduzido. Os icones e papeizinhos menores nao foram vistos de perto um a um.",
+   "O espelho imitando o pulo da pessoa nao tem teste proprio, nem os baloes dos oito medidos em numero de linhas.",
+   "O teste do acontecimento a menos de 14 passos confere a conta (Wanted.close), nao um acontecimento de verdade sendo recusado ali.",
+   "Peso no celular: nao medi quantas pecas de tela os oito papeis do mural criam.",
+   "ferramentas/bancada_toda.sh fica fora da minha copia, entao G3_mural e G3_mural_tela nao estao na lista padrao dele. Falta acrescentar."
+  ],
+  "decisoes": [
+   "O mural ficou no lado esquerdo da praca, em (-22, 0, 3), e nao perto do lugar antigo do Seu Bento: ali batia na casa. Para os dois ficarem juntos, mudei o Seu Bento para (-29.5, 0, 4.6). Se outra parte da obra usa a posicao antiga dele, confira.",
+   "AO JUNTAR: nao leve o meu FindsController.luau. Eu nao mexi nele, mas a pasta graca recebeu uma versao mais nova depois que eu fiz a copia.",
+   "Enquanto o Procurado descansa, ele fica escondido e sem botao em vez de ser apagado. Assim o Tentar de novo funciona na hora depois de perder, mesmo longe, por ate 3 minutos.",
+   "O descanso de 60 s vale mesmo que a pessoa saia e volte: ir para longe nao adianta a volta.",
+   "De novo no escuro funciona de dia pelo mural: a noite so vale para encontrar no mapa.",
+   "Com a chave WorldLife desligada o relogio do vale para. Nesse caso o escuro aparece tambem de dia, para nao ficar impossivel.",
+   "Encostar so comeca a luta depois que a pessoa ja esteve a mais de 8 passos dele, para nao cair em outra luta ao voltar.",
+   "Num Procurado ninguem ganha o primeiro golpe de graca, para seguir o balanco medido em G3_procurados.",
+   "No grupo, cada um ve so o seu, mas a luta e junta. Quem ainda nao tem a chama ajuda e nao captura; quem saiu no meio nao ganha.",
+   "Voce? fica dentro da vila de proposito, porque o cartaz diz perto do Lume.",
+   "O momento do carimbo dura 2,75 s, pode ser pulado com um toque depois que o carimbo bate e segura a janela de Lembranca ate acabar.",
+   "Rodei um git status na copia no comeco do trabalho: so leitura, mas tocou no .git/index dela. Nenhum outro uso de git.",
+   "Um comando meu que apagava arquivos temporarios da pasta de fotos foi barrado pela trava de seguranca. Nao insisti: as paginas .html e a pasta perfil continuam no rascunho e podem ser apagadas."
+  ]
+ }
+}
