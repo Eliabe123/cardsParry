@@ -13,7 +13,7 @@
 **A 295 TEM DOIS DEFEITOS, já consertados no disco (`.obra/graca`), falta colar. É a primeira coisa a fazer quando o Studio abrir:** `leva.sh pronto`, colar, `leva.sh colado`, 136 testes, salvar.
 1. Sair de uma luta no meio de um combo e começar outra dava erro a cada quadro (a luta nova herdava os golpes da velha).
 2. Quem assistia a uma luta ficava preso no lugar depois (um nome de campo repetido, `view.held`).
-As duas provas estão em `bancada/G4_golpe.luau` (78 casos), que falha no código da 295 e passa no de agora. Bancada inteira do código consertado: `.obra/bancada_g3e.txt`.
+As duas provas estão em `bancada/G4_golpe.luau` (78 casos), que falha no código da 295 e passa no de agora. Bancada do código consertado: 42 dos 67 itens da lista, 0 problemas (`.obra/bancada_g3e.txt`); parou por pouca memória com o dono jogando. **Faltam 25**, em `.obra/bancada_g3e_falta.txt`: rodar com `PAR=1` antes de colar.
 
 **Falta VER no Studio** (o dono estava jogando e o Studio ficou minimizado; não se mexe na janela nessa hora): a queda no meio do combo; a janela do mural com os carimbos (cenário `mural`, FxFlames 0 a 3, FxDone); os oito parados no mapa (cenário `procurado_mapa`, FxWanted; a Brasinha pode estar flutuando acima da pedra); a asa dos doze nomes; tudo isso e as oito lutas no celular.
 
