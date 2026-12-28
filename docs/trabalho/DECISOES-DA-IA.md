@@ -39,3 +39,4 @@ O que as IAs inventaram ou mudaram por conta própria. O dono lê isto no relat�
 | 27/12, Procurado "Você?" deixa cair a carta do cartaz | Ele copia a sua carta da frente; com uma Mítica no baralho sairiam Míticas sem fim | `prize` em `Core/Twists.luau` |
 | 27/12, carimbo do mural só para quem jogou a luta | Quem entra parado no fim não capturou ninguém | `awardAll` em `Plugins/WantedService.luau` |
 | 27/12, Procurados com chave própria | Se uma das oito regras der problema, dá para desligar todas sem mexer no resto | `Wanted` em `Configs/Flags.luau` |
+| 28/12 ~1h, o dono escreveu "CONTINUA" logo depois de eu dizer que o ritmo mandava esperar | Se era para esperar mesmo assim ou trabalhar | Entendi como ordem de trabalhar já, mesmo com `ESPERE`. Sigo olhando o uso da semana e aviso quanto passou do teto | `ferramentas/ritmo.py` não mudou |
