@@ -1,3 +1,14 @@
+# PEDIDO DO DONO (28/12/2026, ~15h30) — vale acima do resto deste arquivo
+
+> "cara, eu to achando o jogo vazio de mais ainda... consegue focar totalmente nisso? deixar o jogo mais cheio (conteudo... coisas a fazer... que prendem o jogador... a luta está simples e chata de mais... sem emoção.... o jogo parece sem objetivo de vida.... não vamos testar ainda o jogo pode ser? vamos manter nosso foco totalmente em deixar o jogo totalmente mais rico... com o dobro ou tiplo de coisas a fazer) quando estivet tudo tudo tudo pronto começamos os testes, ok?"
+
+O que muda (registrado pelo CLAUDE):
+1. Todo o trabalho vai para **conteúdo**: o dobro ou o triplo de coisas a fazer, que prendam; **luta com emoção**; **um objetivo de vida** claro. O plano e a contagem estão em `docs/trabalho/conteudo/PLANO.md`.
+2. **Nada de fase de testes, voltas longas ou polimento** até tudo estar pronto. Fica só o rápido para não quebrar: `confere.sh`, as provas da área mexida e o jogo abrindo sem erro vermelho.
+3. A ordem de trabalho da seção 7 (consertar, ROADMAP, 14 dias de design, voltas finais) espera. As quatro proibições e o resto continuam valendo.
+
+---
+
 # ORDENS DO DONO
 
 Para o CLAUDE e o CODEX. Onde diz "você", vale para os dois. **Valem mais que qualquer outro texto do projeto:** LEIA, ROADMAP, AGENTS.md, docs e pedidos antigos.

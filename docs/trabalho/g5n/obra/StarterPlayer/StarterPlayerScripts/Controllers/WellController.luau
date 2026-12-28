@@ -393,12 +393,14 @@ SHOW.clear = function(m: any, _: number): Show
 	for _ = 1, math.min(3, got.seals or 0) do table.insert(fly, "seal") end
 	for el, n in got.mats or {} do for _ = 1, math.min(2, n) do table.insert(fly, el) end end
 	local shake, shown = 0, before.gold
+	local quick = m.prize == "keep" -- as cartas já vêm atrás
+	local gap = math.min(0.045, (if quick then 0.18 else 0.36) / #fly) -- bolo cheio cai mais depressa, não por mais tempo
 	for i, icon in fly do
 		local p = UI.frame(g, { Name = "Voa", Size = UDim2.fromOffset(24, 24), AnchorPoint = HALF, Position = from, BackgroundTransparency = 1, ZIndex = 8 })
 		Icons.put(p, if Icons.has(icon) then icon else "star", 24, UDim2.new(), 8)
 		local out = UDim2.fromOffset(v.X * 0.56 + math.random(-90, 60), v.Y * 0.42 + math.random(-60, 30))
 		UI.tween(p, 0.2, { Position = out })
-		task.delay(0.2 + i * 0.045, function()
+		task.delay(0.2 + i * gap, function()
 			if not g.Parent then return end
 			UI.tween(p, 0.24, { Position = UDim2.fromOffset(at.X, at.Y - 10) }, Enum.EasingStyle.Quad).Completed:Once(function()
 				p:Destroy()
@@ -429,7 +431,7 @@ SHOW.clear = function(m: any, _: number): Show
 	sc_.step = function(dt: number, now: number)
 		shake = math.max(0, shake - dt * 3)
 		if not calm() then sack.Rotation = math.sin(now * 38) * (full * 3 + shake * 6) end
-		if now - born > 1.15 then finish(sc_) end
+		if now - born > (if quick then 0.65 else 0.9) then finish(sc_) end
 	end
 	return sc_
 end
@@ -470,14 +472,15 @@ SHOW.pick = function(m: any, at: number): Show
 		pop(f, 1.4, 0.2)
 		Sfx.play("good", 0.03, 0.5, 1.2)
 	end
-	sc.next = function(): number return if took then math.max(0.01, took + 0.98 - os.clock()) else 0.01 end
+	sc.next = function(): number return if took then math.max(0.01, took + 0.62 - os.clock()) else 0.01 end
 	sc.close = function()
 		if not took then Keepsake.shut() end
 		if mine and Keeps.Items[mine] then Sfx.play("seal", 0.02, 0.5, 1.2) end
 		g:Destroy()
 	end
 	sc.step = function(_: number, now: number)
-		if not took then tick(now) end
+		tick(now)
+		if took and now - took > 1.2 and not g:FindFirstChild("Espera") then say(g, L("Esperando o grupo escolher...", "Waiting for the party to pick..."), 14, UDim2.new(0.5, -150, 0, 24), UDim2.fromOffset(300, 24), 6, { Name = "Espera", Font = T.fontBold, TextXAlignment = MID, TextStrokeTransparency = 0.2, TextStrokeColor3 = T.ink, TextWrapped = false }) end
 		if now - at > secs + 6 or (took and #queue > 0 and now - took > 1.2) then if now - at > secs + 6 then Keepsake.shut() end finish(sc) end
 	end
 	return sc
@@ -517,7 +520,7 @@ SHOW.land = function(m: any, _: number): Show
 	local dropped = false
 	local sc: Show = { s = "land", gui = g, data = m } :: any
 	-- um toque passa adiante
-	local pass = UI.new("TextButton", g, { Name = "Passar", Text = "", BackgroundTransparency = 1, AutoButtonColor = false, Size = UDim2.new(1, 0, 1, -60), Position = UDim2.fromOffset(0, 60), ZIndex = 1 })
+	local pass = UI.new("TextButton", g, { Name = "Passar", Text = "", BackgroundTransparency = 1, AutoButtonColor = false, Selectable = false, Size = UDim2.new(1, 0, 1, -60), Position = UDim2.fromOffset(0, 60), ZIndex = 1 })
 	local function skip() if os.clock() - born > 1.4 then finish(sc) end end
 	pass.Activated:Connect(skip)
 	local conn = Input.onPressed("Confirm", skip)
@@ -852,8 +855,8 @@ local function openOver(m: any)
 		UI.px(c, GOLD, 2, 5)
 		Icons.put(c, if e.keep then "k_echo" elseif e.seals then "seal" else "gift", 26, UDim2.fromOffset(8, 8), 5)
 		local item = e.id and (Cosmetics.Items :: any)[e.id]
-		UI.label(c, if e.keep then L("O vale lembrou de algo", "The vale remembered") else L("1ª vez no andar ", "First time on floor ") .. e.at, { Size = UDim2.new(1, -46, 0, 16), Position = UDim2.fromOffset(40, 4), TextSize = 11, TextColor3 = T.dim, TextWrapped = false, ZIndex = 5 })
-		UI.label(c, if e.keep then L("Escolha lá em cima", "Pick it up top") elseif e.seals then L(("+%d Selo"):format(e.seals), ("+%d Seal"):format(e.seals)) elseif item then Text.pick(item.name) else L("Visual novo", "New look"), { Size = UDim2.new(1, -44, 0, 20), Position = UDim2.fromOffset(40, 19), Font = T.fontBold, TextSize = 12, TextColor3 = GOLD, TextWrapped = false, ZIndex = 5 })
+		UI.label(c, if e.keep then L("O vale lembrou de algo", "The vale remembered") else L("1ª vez no andar ", "First time on floor ") .. e.at, { Size = UDim2.new(1, -40, 0, 16), Position = UDim2.fromOffset(37, 4), TextSize = 11, TextColor3 = T.dim, TextWrapped = false, ZIndex = 5 })
+		UI.label(c, if e.keep then L("Escolha lá em cima", "Pick it up top") elseif e.seals then L(("+%d Selo"):format(e.seals), ("+%d Seal"):format(e.seals)) elseif item then Text.pick(item.name) else L("Visual novo", "New look"), { Size = UDim2.new(1, -40, 0, 20), Position = UDim2.fromOffset(37, 19), Font = T.fontBold, TextSize = 12, TextColor3 = GOLD, TextWrapped = false, ZIndex = 5 })
 		c.Visible = false
 		chips[i] = c
 	end
@@ -865,7 +868,7 @@ local function openOver(m: any)
 	UI.button(f, L("Voltar", "Back"), function() back(false) end, { Name = "Voltar", Size = UDim2.fromOffset(250, 48), Position = UDim2.fromOffset(14, 240), TextSize = 15, ZIndex = 3 })
 	local conns = {}
 	local born = os.clock()
-	table.insert(conns, Input.onPressed("Confirm", function() if over == g and os.clock() - born > 0.8 then back(true) end end))
+	table.insert(conns, Input.onPressed("Confirm", function() if over == g and os.clock() - born > 0.8 then local on = GuiService.SelectedObject back(not (on and on.Name == "Voltar")) end end)) -- no controle o A vale o botão em foco
 	table.insert(conns, Input.onPressed("Cancel", function() if over == g and os.clock() - born > 0.8 then back(false) end end))
 	-- a conta: 0,4 s andar, depois o bolo cheio; na queda metade se solta e pinga no poço; por fim o recorde
 	local n, all = math.max(0, m.n or 0), (paid.gold or 0) + lostGold
@@ -1002,6 +1005,7 @@ ON.over = function(m: any)
 	task.delay(wait, function()
 		if last ~= m then return end
 		if d and dive == d then dive = nil d.open() end
+		if (m.n or 0) < 1 and not Combat.wellHolding() then last = nil clearAll() return end -- acabou ainda na queda: não há andar para mostrar
 		openOver(m)
 	end)
 end
@@ -1041,7 +1045,8 @@ function M.start()
 		if info.watch or info.well then return end
 		-- outra luta começou por cima: o Poço sai inteiro da frente
 		shutAsk()
-		if over then over:Destroy() over, last = nil, nil if lp:GetAttribute("Dialog") == "Well" then lp:SetAttribute("Dialog", nil) end end
+		last = nil
+		if over then over:Destroy() over = nil if lp:GetAttribute("Dialog") == "Well" then lp:SetAttribute("Dialog", nil) end end
 		clearAll()
 	end)
 	local lone = 0

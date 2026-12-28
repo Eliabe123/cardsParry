@@ -2183,7 +2183,7 @@ local function hopIn()
 	view.enemyHome = home + Vector3.new(6, 24, 0)
 	part.Position = view.enemyHome
 	task.spawn(function()
-		task.wait(0.2)
+		task.wait(0.1)
 		local t0 = os.clock()
 		while active and battleId == mine and part.Parent do
 			local a = math.clamp((os.clock() - t0) / 0.4, 0, 1)

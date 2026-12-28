@@ -439,10 +439,10 @@ if not only then
 	local b a, b, g, n = goal()
 	local place = false for _, z in WCfg.Zones do if z.name.pt == a then place = true end end
 	check("7. so entao o poco, com o nivel que falta", a == "O poço ainda ronca" and b == "Falta 1 nível para a Ventania" and n ~= nil, tostring(a) .. " / " .. tostring(b)) push(d, 1) measure(d, "falta nivel, poco") save(d, "falta_poco")
-	d.X.flags.set("Well", false) b = nil a, b, g, n = goal()
+	X.flags.set("Well", false) b = nil a, b, g, n = goal()
 	for _, z in WCfg.Zones do if z.name.pt == a then place = true end end
 	check("7b. com o poco desligado, o lugar", place and b == "A Ventania espera você no nível 13" and n == nil, tostring(a) .. " / " .. tostring(b)) push(d, 1) measure(d, "falta nivel, area") save(d, "falta_area")
-	d.X.flags.set("Well", true)
+	X.flags.set("Well", true)
 	-- todos os níveis, chefes e línguas: nunca manda treinar
 	local worst = nil
 	for _, lang in { "pt", "en" } do Text.lang = lang for boss = 0, 2 do for level = 1, 13 do

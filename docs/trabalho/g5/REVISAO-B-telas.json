@@ -1,0 +1,134 @@
+{
+ "achados": [
+  {
+   "gravidade": "errado",
+   "onde": "C:/cardsParry/.obra/g5_rev2/StarterPlayer/StarterPlayerScripts/Controllers/CutsceneController.luau:272",
+   "cena": "No andar 25 ou mais fundo, a pessoa vence o eco do Forjão. Depois da descida, na praça, toca o filme da virada da história do Chefe 1, com a câmera presa e a tela em Cinema.",
+   "situacao": "consertado e provado",
+   "prova": "G5_revisao, caso fundo (Guardiões 10, 15, 20 e eco no 25): 2 falhas antes, 0 agora."
+  },
+  {
+   "gravidade": "errado",
+   "onde": "C:/cardsParry/.obra/g5_rev2/StarterPlayer/StarterPlayerScripts/Controllers/WellController.luau:382 e 461; Lib/WellDoors.luau:198; Controllers/CombatController.luau:2151",
+   "cena": "Do último golpe ao próximo inimigo passava de 4 s. Tempo até ele pousar, antes: Gole 4,58, Selo 4,62, Faísca 4,62, Bolso fundo 4,62, Lembrança 6,35 (contando 0,75 s das cartas chegando) e Guardião com patamar 8,65. Agora: Gole 4,12, Selo 4,12, Faísca 4,12, Bolso fundo 4,12, Lembrança 4,50 (já sem os 0,75 s das cartas chegando; com eles, 5,25) e Guardião com patamar 8,15. A luta abre 0,5 s antes de ele pousar: cerca de 3,6 s nos quatro prêmios comuns e 4,0 s na Lembrança. O limite só é cumprido contando até a luta abrir; até o inimigo tocar o chão ainda passa 0,1 a 0,5 s.",
+   "situacao": "consertado e provado",
+   "prova": "G5_revisao, caso tempo: 17 andares medidos de ponta a ponta. A conferência exige que a luta abra em até 4 s, sem contar as cartas chegando. O Gole saiu na rodada anterior ao último ajuste, que só mexeu na Lembrança; na última rodada ele não foi sorteado."
+  },
+  {
+   "gravidade": "errado",
+   "onde": "C:/cardsParry/.obra/g5_rev2/StarterPlayer/StarterPlayerScripts/Controllers/WellController.luau:466-469",
+   "cena": "Em grupo, quem já pegou a Lembrança fica até uns 20 s com o relógio congelado e nenhuma palavra dizendo o que se espera. Parece travado.",
+   "situacao": "consertado e provado",
+   "prova": "G5_revisao, caso espera (3 pessoas): o relógio anda e aparece 'Esperando o grupo escolher...'. As duas conferências falhavam antes."
+  },
+  {
+   "gravidade": "errado",
+   "onde": "C:/cardsParry/.obra/g5_rev2/StarterPlayer/StarterPlayerScripts/Controllers/WellController.luau:854",
+   "cena": "No controle, no painel do fim, a pessoa leva o foco até Voltar e aperta A. O A também vale como Confirmar, e o jogo entendia Descer de novo.",
+   "situacao": "consertado e provado",
+   "prova": "G5_revisao, caso controle ('Voltar é voltar'), falhava antes. G5_descida_tela confirma que Confirmar sem foco continua descendo de novo."
+  },
+  {
+   "gravidade": "errado",
+   "onde": "C:/cardsParry/.obra/g5_rev2/StarterPlayer/StarterPlayerScripts/Controllers/WellController.luau:984",
+   "cena": "Se a chave do Poço cai (ou a pessoa sai) durante a queda, abria o painel 'Fundo desta vez 0', de uma descida que nem chegou ao primeiro andar.",
+   "situacao": "consertado e provado",
+   "prova": "G5_revisao, caso chave, queda: sem painel, a pessoa fica livre na borda. Falhava antes."
+  },
+  {
+   "gravidade": "feio",
+   "onde": "C:/cardsParry/.obra/g5_rev2/StarterPlayer/StarterPlayerScripts/Controllers/WellController.luau:509",
+   "cena": "No controle, no patamar, a moldura dourada do foco abraçava quase a tela inteira, porque o botão invisível de passar pegava o foco.",
+   "situacao": "consertado e provado",
+   "prova": "G5_revisao, caso controle: o botão Passar não pega mais foco. Falhava antes."
+  },
+  {
+   "gravidade": "feio",
+   "onde": "C:/cardsParry/.obra/g5_rev2/StarterPlayer/StarterPlayerScripts/Controllers/WellController.luau:841-842",
+   "cena": "Painel do fim em inglês com três primeiras vezes: o nome 'Almost at the Bottom' vazava da caixinha.",
+   "situacao": "consertado e provado",
+   "prova": "G5_descida_tela, vistoria do painel da corda em inglês: 4 falhas depois da junção, 0 agora."
+  },
+  {
+   "gravidade": "feio",
+   "onde": "C:/cardsParry/.obra/g5_rev2/StarterPlayer/StarterPlayerScripts/Controllers/Consequences.luau:188-189",
+   "cena": "Quem resolveu o contrato da Lagoa conversando tem um baldinho extra que sobe e desce no poço. O balde novo da Vila ficou maior e os dois se atravessavam. O baldinho foi 0,2 passo para o lado. O arquivo está fora da minha lista, mas a causa foi a mudança em Map/Village.",
+   "situacao": "consertado sem prova",
+   "prova": "Conta das medidas: o aro do balde vai até x -0,43 e o baldinho ia até -0,40; agora vai até -0,60. Nenhuma prova da bancada mede peças se atravessando."
+  },
+  {
+   "gravidade": "pequeno",
+   "onde": "C:/cardsParry/.obra/g5_rev2/StarterPlayer/StarterPlayerScripts/Controllers/WellController.luau:1024",
+   "cena": "Se outra luta começasse no meio segundo entre cair no Poço e o painel do fim aparecer, o painel podia abrir por cima dela.",
+   "situacao": "consertado sem prova",
+   "prova": "Achado lendo o caminho inteiro. Não escrevi caso de prova, porque o servidor quase nunca permite essa ordem."
+  },
+  {
+   "gravidade": "pequeno",
+   "onde": "C:/cardsParry/.obra/g5_rev2/bancada/G4_passos_tela.luau:441",
+   "cena": "Não é defeito do jogo. A prova ainda esperava que, faltando nível, o último objetivo fosse a área do mapa. Com o Poço ligado, o objetivo passou a ser o Poço, como a obra quer. Troquei a prova para conferir os dois casos: com o Poço e com a chave desligada.",
+   "situacao": "consertado e provado",
+   "prova": "G4_passos_tela: 1 falha antes, 0 agora."
+  },
+  {
+   "gravidade": "pequeno",
+   "onde": "C:/cardsParry/.obra/g5_rev2/ReplicatedStorage/Shared/Configs/Well.luau:120 e 136; Controllers/WorldHud.luau:106; Controllers/WellController.luau:846",
+   "cena": "Quando a 1ª chama abre o poço, o Pavio diz 'Ele parou de roncar. ELE ACORDOU'. Daí em diante o objetivo e o painel do fim dizem que o poço 'ainda está roncando', e na praça ele de fato não ronca mais.",
+   "situacao": "nao consertado",
+   "prova": "Contradição lida nos textos. O título está em Configs/Well, que não está na minha lista; ver pedidos."
+  },
+  {
+   "gravidade": "pequeno",
+   "onde": "C:/cardsParry/.obra/g5_rev2/StarterPlayer/StarterPlayerScripts/Controllers/WellController.luau:473-527",
+   "cena": "O patamar depois do Guardião segura 4 s, e o próximo inimigo só pousa 8,15 s depois do golpe. Um toque passa adiante depois de 1,4 s, mas nada na tela diz isso. Mantive porque é o tempo de ler a regra dos próximos cinco andares.",
+   "situacao": "nao consertado",
+   "prova": "Medido no G5_revisao, caso tempo: +patamar, pior 8,15 s em 3."
+  }
+ ],
+ "arquivos": [
+  "C:/cardsParry/.obra/g5_rev2/StarterPlayer/StarterPlayerScripts/Controllers/WellController.luau",
+  "C:/cardsParry/.obra/g5_rev2/StarterPlayer/StarterPlayerScripts/Controllers/CombatController.luau",
+  "C:/cardsParry/.obra/g5_rev2/StarterPlayer/StarterPlayerScripts/Controllers/CutsceneController.luau",
+  "C:/cardsParry/.obra/g5_rev2/StarterPlayer/StarterPlayerScripts/Controllers/Consequences.luau",
+  "C:/cardsParry/.obra/g5_rev2/StarterPlayer/StarterPlayerScripts/Lib/WellDoors.luau",
+  "C:/cardsParry/.obra/g5_rev2/bancada/G5_revisao.luau",
+  "C:/cardsParry/.obra/g5_rev2/bancada/G4_passos_tela.luau"
+ ],
+ "provas": [
+  "G5_revisao tudo -> G5_revisao: 240 ok, 0 falhas (prova nova; 10 descidas seguidas: PlayerGui 1045 -> 1045, workspace 6530 -> 6530, sem contar as faíscas soltas do instante)",
+  "G5_vila -> G5_vila: 137 certas, 0 falhas (rodada antes dos últimos retoques no WellController)",
+  "G5_descida_tela -> G5_descida_tela: 1258 ok, 0 falhas",
+  "G5_arena -> G5_arena: 10 ok, 0 falhas",
+  "G5_junto - 7 1 -> G5_junto: 68 ok, 0 falhas",
+  "G5_junto - 7 3 -> G5_junto: 66 ok, 0 falhas",
+  "G5_poco -> G5_poco: 29601 conferências, 0 falhas",
+  "G4_passos_tela -> G4_passos_tela: 2430 conferidos, 0 falhas",
+  "G4_lutas_tela -> G4_lutas_tela: 480 ok, 0 falhas",
+  "G4_mundo -> G4_mundo: 510 certas, 0 falhas",
+  "G3_tela -> G3_tela: 86 ok, 0 falhas",
+  "G3_procurados_tela -> G3_procurados_tela: 558 ok, 0 falhas",
+  "R1_tela -> R1 tela: 21 ok, 0 falhas",
+  "R2_objetivo -> R2_objetivo: 20142 conferidos, 340 textos, no maximo 3 linhas, 0 falhas",
+  "G1_tela -> G1_tela: 43 conferidos, 0 falhas",
+  "N3_lugar -> N3_lugar: 104 ok, 0 falhas",
+  "N3_trocas -> trocas de tela: 60 ok, 0 falhas",
+  "R4_controle -> R4_controle: 103 ok, 0 falhas",
+  "confere.sh -> 343 arquivos, 0 com erro / conferido: C:/cardsParry/.obra/g5_rev2"
+ ],
+ "graca": [
+  "Descer de novo não desce: toca a volta inteira na praça e a pessoa ainda precisa apertar o botão do poço outra vez. É o ponto que mais esfria a vontade de repetir. Conserto: em descida sozinha, pular a volta e já pedir o pulo.",
+  "Andares 1 a 4: a escolha mais importante (subir com o bolo ou arriscar) passa batida, porque o que se perde ao cair está só numa letrinha vermelha perto da corda. Conserto: na primeira descida, o Pavio grita uma vez 'Se cair, metade fica!' quando as portas aparecem.",
+  "Andares 2, 3 e 4 têm o mesmo ritmo: luta, moedas, duas portas. Até o 5 só muda o nome do andar, e acontecimento só pode aparecer a partir do 3, por sorte. Conserto: garantir um acontecimento entre o 3 e o 4 na primeira descida.",
+  "Andar 5: o patamar é bonito, mas são 4 s parados sem dizer que um toque passa. Conserto: escrever 'Toque para seguir' embaixo da placa depois de 1,4 s.",
+  "Andares 6 a 9: a regra dos cinco andares aparece uma vez e some; no 8 ninguém lembra dela. Conserto: deixar o ícone da regra na faixa da luta, ao lado do número do andar.",
+  "Andar 8: o grito do Pavio é só '...'. Quem não reparou nos outros gritos acha que a tela falhou. Conserto: trocar por algo como 'oi? ...'.",
+  "Andares 11 e 12: o lugar muda para Quentinho demais e as portas passam a três, mas ninguém comemora a terceira. Conserto: no 10, a placa dizer 'Agora são três portas'.",
+  "Em grupo, quem não lidera só aponta uma porta. A mãozinha aparece, mas quem lidera não ganha nada por ouvir. Conserto: quando todos apontam a mesma porta, ela brilha."
+ ],
+ "pedidos": [
+  "A quem cuida de C:/cardsParry/.obra/g5_rev2/ReplicatedStorage/Shared/Configs/Well.luau: trocar o título 'O poço ainda está roncando / The well is still snoring' por algo que valha com ele acordado, por exemplo 'O poço está acordado / The well is awake'. Trocar junto a versão curta em Controllers/WorldHud.luau:106 e a frase do painel em Controllers/WellController.luau:846. A G4_passos_tela e a G5_vila conferem o texto do objetivo.",
+  "Decidir se 'no máximo 4 s' vale até a luta abrir (cumprido) ou até o inimigo tocar o chão (4,12 s nos prêmios comuns, 4,50 s na Lembrança). Se for o segundo, baixar W.Rest de 1 para 0,8 em Configs/Well resolve os prêmios comuns; a Lembrança ainda ficaria em 4,3 s.",
+  "Ao juntar: levar também Controllers/Consequences.luau e as provas bancada/G5_revisao.luau e bancada/G4_passos_tela.luau.",
+  "Ver no Studio, porque a bancada não mostra: o morador Rufo em (20, 0, 5) fica à frente da ponta direita da plaquinha do poço e pode tapar a coluna dos números para quem olha de certo ângulo."
+ ]
+}
