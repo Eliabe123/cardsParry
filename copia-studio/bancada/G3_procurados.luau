@@ -229,7 +229,7 @@ do
 	for _, s in r.seeds do one = one and #s.hits == 1 warn = math.min(warn, s.hits[1].ImpactMs - s.hits[1].CueMs) end
 	check("chumbo: um golpe só, com aviso bem mais longo", one and warn >= 650 * 1.8 and warn >= B.Defense.MinTelegraphMs, warn)
 	check("chumbo: o aviso tem som próprio e o já! na mesma hora de sempre", (function() local c = Pattern.cues(r.seeds[1].hits) return c[1].name == "hold" and c[2].name == "go" and r.seeds[1].hits[1].ImpactMs - c[2].at == Pattern.GO_MS end)())
-	check("chumbo: as janelas são as de sempre", r.seeds[1].windows.ParryWindowMs == B.Defense.Presets.Standard.ParryWindowMs)
+	check("chumbo: as janelas são as de sempre", r.seeds[1].windows.ParryWindowMs == B.Defense.Presets.Standard.ParryWindowMs + B.Defense.First.Ms, r.seeds[1].windows.ParryWindowMs) -- esta pessoa ainda não venceu nenhuma luta: tem a folga de quem começa
 	check("chumbo: cada Parry tira metade da Postura, dois quebram", r.tw("crack")[1].amount == B.Enemies.CommonMob.Posture * N.chumbo.crack and #r.fx("break") == 1 and #r.tw("crack") == 2, #r.tw("crack")) r.close()
 	local d = play({ id = "chumbo", stop = 3, def = "Dodge", setup = both }) check("chumbo: Esquiva não racha", #d.tw("crack") == 0 and #d.hurt() == 0) d.close()
 end

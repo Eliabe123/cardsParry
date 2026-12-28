@@ -21,6 +21,7 @@ local B = {
 			Standard = { ParryWindowMs = 150, DodgeWindowMs = 220, TriesPerHit = 1 },
 			Assisted = { ParryWindowMs = 350, DodgeWindowMs = 450, TriesPerHit = 2 },
 		},
+		First = { Ms = 120, Wins = 8 }, -- quem está começando tem Ms a mais em cada defesa; a folga some sozinha, um pedaço a cada vitória, até a Wins-ésima
 		LateGraceMs = 30, MinTelegraphMs = 500, MinHitSpacingMs = 500,
 		-- NetworkGraceMs: quanto o servidor espera a resposta depois do golpe. Cobre ida e volta de até 1 s (celular em rede ruim)
 		NetworkGraceMs = 1000, PatternLeadMs = 600, FutureToleranceMs = 50,

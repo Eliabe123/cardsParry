@@ -93,6 +93,7 @@ local function mats(p) local n = 0 for _, k in p.mats do n += k end return n end
 -- ===== 1. as contas =====
 local s = world("a")
 local W, WR = s.W, s.WR
+local function porAndar(n) return math.floor(W.Gold.base + W.Gold.step * n) + (if n <= W.Gold.first then W.Gold.extra else 0) end
 do
 	local function rnd(n) return math.random(1, n) end
 	local ctx = { level = 6, low = 1, has = true, room = true, front = "brasinha" }
@@ -144,9 +145,9 @@ do
 	check("a regra dos cinco andares não repete até passar por todas", r2 == 0 and WR.rule(mem, rnd) ~= nil, r2)
 	-- o bolo
 	local p = WR.pay(4, { kind = "fight", element = "Fire", prize = "keep" })
-	local base = math.floor(W.Gold.base + W.Gold.step * 4)
+	local base = porAndar(4)
 	check("bolo do andar comum", p.gold == base and p.seals == 0 and p.mats.Fire == 1, p.gold)
-	check("Elite, Bolso fundo, Selo e Caçador", WR.pay(3, { kind = "fight", element = "Fire", prize = "pocket", elite = "Swift" }).gold == math.floor(W.Gold.base + W.Gold.step * 3) * 4 and WR.pay(4, { kind = "fight", element = "Fire", prize = "seal" }).seals == 1
+	check("Elite, Bolso fundo, Selo e Caçador", WR.pay(3, { kind = "fight", element = "Fire", prize = "pocket", elite = "Swift" }).gold == porAndar(3) * 4 and WR.pay(4, { kind = "fight", element = "Fire", prize = "seal" }).seals == 1
 		and WR.pay(4, { kind = "fight", element = "Fire", elite = "Swift", prize = "keep" }, true).gold == base * 4)
 	local g = WR.pay(5, { kind = "guard", element = "Fire" }) check("Guardião paga mais, com dois Selos", g.gold > base and g.seals == 2 and next(g.mats) == nil, g.gold)
 	for _ = 1, 300 do
@@ -192,7 +193,7 @@ do
 	local n0 = #s.heard(p, "CombatEnded") local over = s.heard(p, "CombatEnded")[n0].d
 	check("o fim da luta só leva XP", over.well == true and over.rewards.xp > 0 and over.rewards.gold == nil and over.rewards.seals == nil and over.rewards.level ~= nil)
 	check("entre um andar e outro ela segue ocupada, na arena", p:GetAttribute("InBattle") ~= nil and where(p).Z < -500 and root(p).Anchored == true)
-	check("o bolo já está no save antes da tela saber", slot.well.pot and slot.well.pot.gold == math.floor(W.Gold.base + W.Gold.step) and slot.well.at == 1 and last(s, p, "clear") == nil)
+	check("o bolo já está no save antes da tela saber", slot.well.pot and slot.well.pot.gold == porAndar(1) and slot.well.at == 1 and last(s, p, "clear") == nil)
 	M.runFor(W.Rest + 0.3)
 	check("andar vencido, Lembrança na mão", last(s, p, "clear").got.gold == slot.well.pot.gold and last(s, p, "clear").prize == "keep" and #last(s, p, "pick").options == 3 and #msgs(s, p, "doors") == 0)
 	check("fora da escolha, porta e corda não valem", (function() say(s, p, "door", { i = 1 }) say(s, p, "rope") return run(s, p).phase == "pick" end)())
@@ -219,7 +220,7 @@ do
 	check("vida, AP, Overdrive, Frasco e carta caída passam", math.abs(q.hp / q.maxHp - r.crew[1].carry.hp) < 0.02 and q.overdrive >= 40 and q.flask == W.Flask - 1 and q.deck[1].fallen == true and #q.keeps == 1 and q.sources["k_" .. id] == true, q.hp .. " " .. q.overdrive)
 	check("a mesma arena", b.arenaSlot == r.hold.slot)
 	fight(s, p, "win") M.runFor(W.Rest + 0.2)
-	check("Bolso fundo dobra", last(s, p, "clear").got.gold == math.floor(W.Gold.base + W.Gold.step * 2) * 2 and next(last(s, p, "clear").got.mats) == "Wind", last(s, p, "clear").got.gold)
+	check("Bolso fundo dobra", last(s, p, "clear").got.gold == porAndar(2) * 2 and next(last(s, p, "clear").got.mats) == "Wind", last(s, p, "clear").got.gold)
 	-- até o patamar
 	for n = 3, 5 do
 		check("escolha do andar " .. (n - 1), run(s, p) and run(s, p).phase == "doors" and run(s, p).n == n - 1, run(s, p) and run(s, p).phase)
@@ -401,6 +402,7 @@ do
 	local h = msgs(s, a, "hint")
 	check("a mãozinha dos outros chega, a falsa não", #h == 2 and h[1].who == b.UserId and h[1].i == 2 and h[2].i == 0, #h)
 	-- quem lidera sai na escolha: leva tudo; a vez passa
+	check("a liderança não usa o pedido de subir sozinho", (function() say(s, a, "solo") M.runFor(0.2) return r.phase == "doors" and #r.crew == 3 and run(s, a) == r end)())
 	local pots, gold = all[1].slot.well.pot.gold, all[1].slot.gold
 	s.leave(a) M.runFor(0.3)
 	check("quem lidera saiu: levou o dele, e a vez é da próxima pessoa", all[1].slot.gold == gold + pots and r.crew[1].pl == b and last(s, c, "doors").leader == b.UserId and #msgs(s, c, "doors") == 2 and last(s, c, "doors").secs < W.Choose)
@@ -436,6 +438,34 @@ do
 	-- quem lidera some durante o convite
 	s.fire(b, "PartyInvite", { userId = c.UserId }) M.runFor(1.2) s.fire(c, "PartyAccept", true) M.runFor(2) put(b, EDGE) put(c, EDGE)
 	say(s, b, "jump") M.runFor(1) s.leave(b) M.runFor(W.Ready + 1) check("quem pulou saiu no convite: nada acontece", run(s, c) == nil and c:GetAttribute("InBattle") == nil)
+	-- subir só eu: quem não está escolhendo puxa a corda sozinho, e os outros continuam
+	do
+		local a, b, c, all = trio(s)
+		say(s, a, "jump") M.runFor(0.3) say(s, b, "jump") say(s, c, "jump") to(s, a, "fight", 8)
+		local r = run(s, a)
+		say(s, b, "solo") M.runFor(0.2) check("subir sozinho no meio da luta não vale", run(s, b) == r and #r.crew == 3)
+		advance(s, a)
+		check("três nas portas", r.phase == "doors" and #r.crew == 3 and r.n == 1, r.phase .. " " .. #r.crew)
+		local pot, gold = all[2].slot.well.pot.gold, all[2].slot.gold
+		say(s, b, "solo") say(s, b, "solo") say(s, b, "door", { i = 1 }) say(s, b, "hint", { i = 1 }) M.runFor(0.2)
+		check("subiu com o bolo inteiro, uma vez só", all[2].slot.gold == gold + pot and pot > 0 and all[2].slot.well.pot == nil, all[2].slot.gold - gold)
+		check("e os outros seguem na mesma escolha", r.phase == "doors" and #r.crew == 2 and r.crew[1].pl == a and #msgs(s, b, "hint") == 0)
+		check("quem ficou sabe quem subiu", last(s, a, "up") ~= nil and last(s, a, "up").who == b.UserId and last(s, c, "up") ~= nil and last(s, b, "up") == nil)
+		M.runFor(W.Dive + 0.4)
+		local o = last(s, b, "over")
+		check("o fim dele chega depois da subida", o ~= nil and o.how == "rope" and o.n == 1 and #msgs(s, b, "over") == 1, o and o.how)
+		clean(s, "subir só eu", b)
+		check("quem ficou não recebeu fim nenhum", last(s, a, "over") == nil and last(s, c, "over") == nil and run(s, c) == r)
+		say(s, a, "door", { i = 1 }) M.runFor(0.1) check("e a descida continua", r.phase == "dive")
+		advance(s, a)
+		-- sair do jogo no meio da subida: nada fica preso e o prêmio já está com a pessoa
+		pot, gold = all[3].slot.well.pot.gold, all[3].slot.gold
+		say(s, c, "solo") M.runFor(0.1) s.leave(c) M.runFor(W.Dive + 0.5)
+		check("saiu do jogo no meio da subida: o bolo já era dele", all[3].slot.gold == gold + pot and #r.crew == 1 and not r.over)
+		say(s, a, "rope") M.runFor(3) check("e quem sobrou sobe normal", last(s, a, "over").how == "rope") clean(s, "subir só eu, fim", a)
+		check("arena solta depois do sobe e desce", arenasFree(s) == 1)
+		s.leave(a) s.leave(b) M.runFor(1)
+	end
 	-- parado enquanto os outros lutam não ganha
 	s.leave(c) M.runFor(1)
 end
@@ -456,7 +486,7 @@ do
 			bad += 1 M.runFor(W.Told + 0.2)
 			local bt = s.Combat.battleOf(p)
 			check("baú ruim: Elite no mesmo andar, em dobro", bt ~= nil and bt.enemy.elite ~= nil and last(s, p, "floor").n == 3 and last(s, p, "floor").kind == "fight")
-			fight(s, p, "win") M.runFor(W.Rest + 0.2) check("e paga", last(s, p, "clear").got.gold == math.floor(W.Gold.base + W.Gold.step * 3) * W.Gold.elite * 2, last(s, p, "clear").got.gold)
+			fight(s, p, "win") M.runFor(W.Rest + 0.2) check("e paga", last(s, p, "clear").got.gold == porAndar(3) * W.Gold.elite * 2, last(s, p, "clear").got.gold)
 		end
 		stop()
 	end
@@ -655,7 +685,7 @@ do
 	say(s, p, "jump") M.runFor(0.2) check("cenário: dali o pulo já vale", run(s, p) ~= nil) advance(s, p) say(s, p, "rope") M.runFor(3)
 	set({ FxWell = 7, FxWellPot = 300, FxWellDoor = "sip", FxWellLow = true }) out = Sc.poco(s.R, p) to(s, p, "fight", 5)
 	local q = s.Combat.battleOf(p).participants[1]
-	check("cenário: andar 7, bolo, porta e pouca vida", run(s, p).n == 7 and slot.well.pot.gold == 300 and run(s, p).door.prize == "sip" and q.hp / q.maxHp < 0.3 and run(s, p).rule ~= nil, out)
+	check("cenário: andar 7, bolo, porta e pouca vida", run(s, p).n == 7 and slot.well.pot.gold == 300 and run(s, p).door.prize == "sip" and math.abs(q.hp / q.maxHp - 0.25 - W.Prizes.sip.heal) < 0.02 and run(s, p).rule ~= nil, out)
 	check("cenário: não abre em cima de outra", Sc.poco(s.R, p):find("em luta") ~= nil) fight(s, p, "win") advance(s, p) say(s, p, "rope") M.runFor(3)
 	set({ FxWell = 4, FxWellEvent = "trade" }) Sc.poco(s.R, p) to(s, p, "event", 5) check("cenário: acontecimento", last(s, p, "event").id == "trade" and last(s, p, "event").n == 4) advance(s, p) say(s, p, "rope") M.runFor(3)
 	set({ FxWell = 4, FxWellDoor = "nada" }) check("cenário: prêmio que não existe só avisa", Sc.poco(s.R, p):find("prêmios") ~= nil and run(s, p) == nil)

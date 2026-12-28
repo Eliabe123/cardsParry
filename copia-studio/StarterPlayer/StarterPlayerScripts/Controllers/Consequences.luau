@@ -185,8 +185,8 @@ later.lagoa = function(f, ending)
 		return nil
 	end
 	local pail = Instance.new("Model") pail.Parent = f
-	local base = box(pail, B * CFrame.new(-0.9, 2.2, 0), 1, 0.9, 1, rgb(164, 116, 76))
-	box(pail, B * CFrame.new(-0.9, 2.68, 0), 0.82, 0.1, 0.82, rgb(120, 200, 240), true) box(pail, B * CFrame.new(-0.9, 4.2, 0), 0.1, 3, 0.1, rgb(246, 236, 212))
+	local base = box(pail, B * CFrame.new(-1.1, 2.2, 0), 1, 0.9, 1, rgb(164, 116, 76))
+	box(pail, B * CFrame.new(-1.1, 2.68, 0), 0.82, 0.1, 0.82, rgb(120, 200, 240), true) box(pail, B * CFrame.new(-1.1, 4.2, 0), 0.1, 3, 0.1, rgb(246, 236, 212))
 	pail.PrimaryPart = base
 	local home, laugh = base.CFrame, 0
 	return function(now, _, eye)

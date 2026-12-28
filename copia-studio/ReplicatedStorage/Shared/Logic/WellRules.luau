@@ -12,7 +12,7 @@ local R = {}
 type Rnd = (number) -> number
 -- o que a descida lembra para não se repetir: names, guards e rules já usados; last = a dupla da última escolha;
 -- event = andar do último acontecimento oferecido, tale = qual foi; species = quem acabou de cair; extra = a dica do pescador
-export type Memory = { names: { [number]: boolean }, guards: { [string]: boolean }, rules: { [string]: boolean }, last: string?, event: number?, tale: string?, species: string?, extra: boolean }
+export type Memory = { names: { [number]: boolean }, guards: { [string]: boolean }, rules: { [string]: boolean }, last: string?, event: number?, tale: string?, species: string?, extra: boolean, newcomer: boolean? }
 -- o grupo na hora da escolha: level = o da pessoa mais fraca; low = a menor vida (0 a 1); has = alguém já tem Lembrança; room = ainda cabe Lembrança para alguém;
 -- front = espécie da carta da frente de quem lidera (o Guardião "Você?")
 export type Context = { level: number, low: number, has: boolean, room: boolean, front: string? }
@@ -113,7 +113,8 @@ function R.doors(n: number, ctx: Context, mem: Memory, rnd: Rnd): { W.Door }
 	local want = if n >= W.Doors.moreFrom or mem.extra then W.Doors.more else W.Doors.count
 	mem.extra = false
 	local tale: string? = nil
-	if n >= W.Doors.eventFrom and mem.event ~= n - 1 and R.chance(W.Doors.event, rnd) then
+	-- na 1ª descida da vida de alguém, o primeiro andar que pode ter um acontecimento tem um
+	if n >= W.Doors.eventFrom and mem.event ~= n - 1 and (mem.newcomer and n == W.Doors.eventFrom or R.chance(W.Doors.event, rnd)) then
 		local list = tales(n, ctx)
 		local i = if #list > 1 then table.find(list, mem.tale or "") else nil
 		if i then table.remove(list, i) end
@@ -154,7 +155,7 @@ function R.pot(): W.Pot return { gold = 0, seals = 0, mats = {} } end
 -- o que o andar n põe no bolo de uma pessoa. hunter = ela tem a Lembrança "Caçador de Aura"
 function R.pay(n: number, door: W.Door, hunter: boolean?): W.Pot
 	local p = R.pot()
-	p.gold = math.floor(W.Gold.base + W.Gold.step * n)
+	p.gold = math.floor(W.Gold.base + W.Gold.step * n) + (if n <= W.Gold.first then W.Gold.extra else 0)
 	if door.elite then p.gold *= W.Gold.elite * (if hunter then 2 else 1) end
 	if door.kind == "guard" then p.gold *= W.Gold.guard p.seals += W.Guard.seals end
 	if door.prize == "pocket" then p.gold *= W.Prizes.pocket.mult end
@@ -197,11 +198,11 @@ function R.spark(c: Carry, ap: number, over: number)
 	c.ap = math.min(B.Combat.MaxAP, c.ap + ap)
 	c.over = math.min(B.Combat.OverdriveMax, c.over + B.Combat.OverdriveMax * over)
 end
+-- o Gole é bebido na entrada: quem escolheu a porta por estar mal chega vivo à luta
+function R.sip(c: Carry) R.heal(c, W.Prizes.sip.heal) end
 -- o andar foi vencido: quem caiu levanta, e o prêmio da porta vale na hora (a Lembrança cada um escolhe). true = a pessoa estava no chão
 function R.reward(c: Carry, door: W.Door): boolean
-	local sip = door.prize == "sip"
-	local up = R.lift(c, if sip then W.Prizes.sip.lift - W.Prizes.sip.heal else W.Lift)
-	if sip then R.heal(c, W.Prizes.sip.heal) end
+	local up = R.lift(c, W.Lift)
 	if door.prize == "spark" then R.spark(c, W.Prizes.spark.ap, W.Prizes.spark.over) end
 	return up
 end
@@ -224,7 +225,10 @@ end
 -- a regra dos próximos cinco andares, sem repetir até passar por todas
 function R.rule(mem: Memory, rnd: Rnd): Daily.Rule
 	local ids = {}
-	for _, r in Daily.Rules do table.insert(ids, r.id) end
+	for _, r in Daily.Rules do
+		if r.noFlask and next(mem.rules) == nil then continue end -- o 1º patamar acabou de dar um Frasco: a regra que o proíbe só entra na roda no seguinte
+		table.insert(ids, r.id)
+	end
 	return Daily.byId(fresh(ids, mem.rules, rnd)) :: Daily.Rule
 end
 -- os fundos que a pessoa já alcançou e ainda não foram pagos

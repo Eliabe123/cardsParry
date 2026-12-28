@@ -222,6 +222,7 @@ local function buildParticipant(player: Player, rule: any?, spec: any?): any?
 	local c = spec and spec.carry and spec.carry[player.UserId]
 	if c then carryIn(p, c, rule) end
 	p.timing = if p.assisted then B.Defense.Presets.Assisted else B.Defense.Presets.Standard
+	p.early = if p.assisted then 0 else math.floor(B.Defense.First.Ms * math.max(0, 1 - slot.stats.wins / B.Defense.First.Wins) + 0.5)
 	return p
 end
 
@@ -727,9 +728,9 @@ local function openDomain(b: any, p: any)
 	Twists.run("acted", b, p, "tech")
 	afterMain(b, p)
 end
--- as janelas de defesa desta pessoa agora: o Domínio do Vento dá um pouco mais de tempo
+-- as janelas de defesa desta pessoa agora: as primeiras vitórias da vida e o Domínio do Vento dão um pouco mais de tempo
 local function windowsOf(b: any, p: any): any
-	local more = if b.domain and b.domain.element == "Wind" then B.Domain.Wind else 0
+	local more = p.early + (if b.domain and b.domain.element == "Wind" then B.Domain.Wind else 0)
 	return { ParryWindowMs = p.timing.ParryWindowMs + more, DodgeWindowMs = p.timing.DodgeWindowMs + more, LateGraceMs = B.Defense.LateGraceMs, TriesPerHit = p.timing.TriesPerHit }
 end
 

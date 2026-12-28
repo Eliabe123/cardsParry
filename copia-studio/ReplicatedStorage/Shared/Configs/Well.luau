@@ -23,7 +23,7 @@ W.Lift = 0.3 -- quem caiu no andar levanta com isto no próximo, se o grupo venc
 
 -- ===== a força de quem espera no andar n (WellRules.foe) =====
 -- vida e golpe são multiplicados por base + step * (n - 1), mais deep a cada andar depois do deepFrom, até most. O nível é o da pessoa mais fraca do grupo, mais 1 a cada "every" andares
-W.Foe = { hp = { base = 0.9, step = 0.05, deep = 0.2, most = 5 }, hit = { base = 1.8, step = 0.05, deep = 0.3, most = 4.5 }, deepFrom = 10, soft = { 0.55, 0.7, 0.85 }, crowd = 0.5, every = 3, top = 30 } -- soft = golpe dos primeiros andares (quem pula pela primeira vez não cai no 1º); crowd = golpe a mais por pessoa além da primeira (em grupo um levanta o outro)
+W.Foe = { hp = { base = 0.9, step = 0.05, deep = 0.2, most = 5 }, hit = { base = 1.8, step = 0.05, deep = 0.3, most = 4.5 }, deepFrom = 10, soft = { 0.4, 0.7, 0.85 }, crowd = 0.5, every = 3, top = 30 } -- soft = golpe dos primeiros andares (quem pula pela primeira vez não cai no 1º); crowd = golpe a mais por pessoa além da primeira (em grupo um levanta o outro)
 W.WildFrom = 4 -- o andar n sorteia entre as WildFrom + n primeiras de W.Wild
 W.Elite = { from = 3, chance = 0.12, prize = { keep = 0.6, seal = 1, sip = 0 }, level = 1 } -- prêmio melhor, inimigo pior: a chance de ser Elite em cada porta. Lembrança e Selo sem Elite: "level" níveis a mais
 W.Wild = { "gotinha", "pluma", "brasinha", "zunido", "pilha", "bolha", "fagulha", "maresia", "cascalho", "raiz", "geodo", "pedraio", "forjao" } -- entram na ordem: o andar n sorteia entre os 4 + n primeiros
@@ -32,15 +32,16 @@ W.Guard = {
 	every = 5, order = { "brasao", "gemeas", "dorminhoco", "chumbo", "espelho", "escuro", "voce" }, -- regras de Configs/Wanted, sem repetir até passar por todas
 	first = 4, -- de quantas regras sai o 1º Guardião; a cada um, entra mais uma na roda
 	hp = 0.8, hit = 0.3, -- por cima da curva do andar e dos números do cartaz (Wanted.Num)
-	bossHit = { boss1 = 1, boss2 = 1, boss3 = 1 }, -- vezes o golpe do Chefe
+	bossHit = { boss1 = 4, boss2 = 1, boss3 = 1 }, -- vezes o golpe do Chefe (o do 1º é tão leve que o eco dele batia 5 vezes menos que a criatura comum do andar de cima)
 	bossFrom = 25, bossHp = 0.5, -- daqui em diante, eco de um Chefe com parte da vida
 	heal = 0.5, seals = 2, flask = 1, -- o patamar
 }
 -- ===== o que se ganha =====
-W.Gold = { base = 14, step = 1.2, elite = 2, guard = 2 } -- por andar: base + step * n
+W.Gold = { base = 14, step = 1.2, elite = 2, guard = 2, first = 5, extra = 10 } -- por andar: base + step * n; os "first" primeiros andares pagam "extra" a mais, para o bolo dar medo cedo
 W.XP = 0.4 -- do que a mesma criatura daria no mapa: entra na hora e não se perde
 W.Mat = 2 -- um material a cada tantos andares, do elemento de quem caiu
 W.Keep = 0.5 -- a parte do bolo que sobra para quem cai
+W.PerWin = 2 -- andares vencidos que valem uma vitória no mapa para a próxima Lembrança (KeepsakeService.deep). Uma escolha por descida, no máximo
 
 -- ===== portas =====
 W.Doors = { count = 2, more = 3, moreFrom = 10, event = 1 / 6, eventFrom = 3 } -- event = chance de uma das portas não ser luta; nunca duas vezes seguidas

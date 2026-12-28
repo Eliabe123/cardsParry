@@ -78,6 +78,14 @@ local function pula(vez)
 	check(vez .. ": a luta abriu e a queda soltou a tela", P().active and filme() == nil and d.pg:FindFirstChild("WellFall") == nil and d.lp:GetAttribute("Cinema") == nil)
 	return true
 end
+-- a descida conta para a próxima Lembrança do mapa: quando ela acende, a escolha abre na borda, depois do filme da volta
+local mesas = 0
+local function mesa()
+	if #me.slot.keep.offer == 0 then return end
+	if not check("a Lembrança acesa lá embaixo abre a escolha na borda", untilOk(function() return d.pg:FindFirstChild("Keepsakes") ~= nil end, 8)) then return end
+	mesas += 1 foto("lembranca") run(0.6) d.press("Slot1")
+	check("e a escolha fecha", untilOk(function() return d.pg:FindFirstChild("Keepsakes") == nil and #me.slot.keep.offer == 0 end, 4)) run(0.5)
+end
 local function descida(ate, fim, botao)
 	table.clear(heard)
 	for _, p in d.all do d.go(p, V3.new(9, 3, 9)) end run(0.5)
@@ -100,7 +108,7 @@ local function descida(ate, fim, botao)
 		end
 		local tEnd = W.clock
 		-- até a próxima luta, respondendo ao que aparecer
-		local chose, went = 0, nil
+		local chose, went, seen = 0, nil, nil -- went = a porta foi escolhida; seen = a luta nova apareceu na tela (o turno vem depois da entrada dela)
 		local done = untilOk(function()
 			local s = Well.peek().now
 			if Well.peek().over then return true end
@@ -109,15 +117,25 @@ local function descida(ate, fim, botao)
 			if s and s.s == "doors" and W.clock - chose > 1.5 and s.gui then
 				local k = me:GetAttribute("InWell")
 				if #last("doors").m.doors > 0 then
-					if k >= ate and fim == "corda" then chose = W.clock foto("corda") d.press("Aim") run(0.3) d.press("Aim")
+					local chefe = tonumber(last("doors").m.leader)
+					if chefe and chefe ~= me.UserId then
+						chose = W.clock
+						for _, o in d.all do if o.UserId == chefe then d.G.handlers.WellAct(o, if k >= ate and fim == "corda" then { what = "rope" } else { what = "door", i = 1 }) end end
+						run(0.02) if last("go") and last("go").at > tEnd then went = last("go").at end
+					elseif k >= ate and fim == "corda" then chose = W.clock foto("corda") d.press("Aim") run(0.3) d.press("Aim")
 					else chose = W.clock d.press("Slot1") run(0.02) if last("go") and last("go").at > tEnd then went = last("go").at end end
 				end
 			end
-			return b() ~= nil and not b().done and P().active and not Combat.wellHolding() and P().state ~= nil and b().id == P().battleId
+			if not went and last("go") and last("go").at > tEnd then went = last("go").at end
+			local up = b() ~= nil and not b().done and P().active and not Combat.wellHolding() and b().id == P().battleId
+			if up and not seen then seen = W.clock end
+			return up and P().state ~= nil
 		end, 90)
 		if not check("a descida segue depois do andar " .. n, done, Well.peek().now and Well.peek().now.s) then break end
 		if Well.peek().over then break end
-		if went then check("da porta à luta em menos de 1,6 s", W.clock - went < 1.6 or me:GetAttribute("InWell") ~= n + 1, W.clock - went) end
+		-- o baú que solta uma Elite abre a luta depois da conversa: não é da porta à luta
+		if went then for _, h in heard do if h.n == "Well" and h.m.s == "event" and h.at >= went then went = nil break end end end
+		if went and seen then check("da porta à luta em menos de 1,6 s", seen - went < 1.6 or me:GetAttribute("InWell") ~= n + 1, seen - went) end
 		if me:GetAttribute("InWell") > ate + 3 then break end
 	end
 	if fim == "corda" then check("o painel da corda", untilOk(function() return Well.peek().over ~= nil end, 4)) run(4) foto("corda_fim") end
@@ -133,12 +151,13 @@ local function descida(ate, fim, botao)
 	for _, n in { "WellRoom", "WellClear", "WellLand", "WellEvent", "WellPick", "WellOver", "WellFloor", "WellShout", "WellDive" } do check("nada de " .. n, d.pg:FindFirstChild(n) == nil) end
 end
 xpcall(function()
-	descida(7, "corda", "corda") errs("corda")
-	descida(2, "cai", "queda") errs("cai")
+	descida(7, "corda", "corda") mesa() errs("corda")
+	check("sete andares acenderam uma Lembrança do mapa", mesas == 1 and #me.slot.keep.have == 1, #me.slot.keep.have)
+	descida(2, "cai", "queda") mesa() errs("cai")
 	-- a pessoa sai da aventura no meio da escolha
 	table.clear(heard) d.go(me, V3.new(9, 3, 9)) run(0.5) for _, p in d.all do d.go(p, V3.new(9, 3, 9)) end Net.fire("WellAct", { what = "jump" }) untilOk(function() return P().active and b() ~= nil end, 14) run(1) luta("win")
 	untilOk(function() return Well.peek().now ~= nil and (Well.peek().now.s == "pick" or Well.peek().now.s == "doors") end, 10) run(1)
-	X.flags.set("Well", false) check("chave desligada: painel", untilOk(function() return Well.peek().over ~= nil end, 3)) run(3) d.press("Cancel") run(1.5)
+	X.flags.set("Well", false) check("chave desligada: painel", untilOk(function() return Well.peek().over ~= nil end, 3)) run(3) d.press("Cancel") run(1.5) mesa()
 	check("chave desligada: solto", P().active == false and me:GetAttribute("InWell") == nil and me:GetAttribute("Dialog") == nil) errs("chave")
 	check("a Vila ouviu as três voltas", #backs == 3, #backs)
 end, function(e) bad += 1 print("PAROU " .. tostring(e) .. "\n" .. debug.traceback()) end)

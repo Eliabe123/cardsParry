@@ -20,7 +20,7 @@ C.Items = {
 	w_voce = { id = "w_voce", kind = "title", name = { pt = "Só Existe Um", en = "One and Only" }, how = { pt = "Capture Você?, do mural", en = "Catch You?, from the board" } },
 	-- os do Poço (Configs/Well.Firsts): a 1ª vez em cada fundo
 	p_pes = { id = "p_pes", kind = "title", name = { pt = "Molhou os Pés", en = "Got Their Feet Wet" }, how = { pt = "Chegue ao andar 5 do poço", en = "Reach floor 5 of the well" } },
-	p_quase = { id = "p_quase", kind = "title", name = { pt = "Quase no Fundo", en = "Almost at the Bottom" }, how = { pt = "Chegue ao andar 10 do poço", en = "Reach floor 10 of the well" } },
+	p_quase = { id = "p_quase", kind = "title", name = { pt = "Quase no Fundo", en = "Near the Bottom" }, how = { pt = "Chegue ao andar 10 do poço", en = "Reach floor 10 of the well" } },
 	p_moldura = { id = "p_moldura", kind = "frame", color = Color3.fromRGB(110, 200, 255), name = { pt = "Fundo de Poço", en = "Bottom of the Well" }, how = { pt = "Chegue ao andar 15 do poço", en = "Reach floor 15 of the well" } },
 	p_fundo = { id = "p_fundo", kind = "title", name = { pt = "Já Viu o Fundo", en = "Has Seen the Bottom" }, how = { pt = "Chegue ao andar 20 do poço", en = "Reach floor 20 of the well" } },
 	p_mora = { id = "p_mora", kind = "title", name = { pt = "Mora no Poço", en = "Lives in the Well" }, how = { pt = "Chegue ao andar 30 do poço", en = "Reach floor 30 of the well" } },

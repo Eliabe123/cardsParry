@@ -195,9 +195,9 @@ function M.room(g: ScreenGui, msg: any, o: { x0: number, x1: number, top: number
 			if not s.b.Parent or not R.alive then return end
 			Sfx.play("rumble", 0.03, 0.55, 1.5 + i * 0.12)
 			Sfx.play("break_", 0.03, 0.4, 0.55 + i * 0.05)
-			for k = 1, 9 do
+			for k = 1, 6 do
 				if not s.b.Parent or not R.alive then return end
-				local left = (1 - k / 9) ^ 2
+				local left = (1 - k / 6) ^ 2
 				s.b.Position = UDim2.new(0.5, if k % 2 == 0 and not o.calm then 2 else 0, 1, (h + 36) * left - 6)
 				if not o.calm then M.puff(g, UDim2.fromOffset(s.x + math.random(-w // 2, w // 2), o.floorY - 2), stage(n + 1).stone, 2) end
 				task.wait(0.045)

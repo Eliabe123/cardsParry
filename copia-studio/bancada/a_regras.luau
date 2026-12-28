@@ -218,6 +218,7 @@ end
 do
 	local D, std = G.B.Domain, G.B.Defense.Presets.Standard
 	local boss = { kind = "boss", bossId = "boss1", level = 5 }
+	G.B.Defense.First.Ms = 0 -- aqui se mede o Domínio: sem a folga de quem está começando
 	local function open(species, level) local a = who({ level = level or 8, deck = { species, "gotinha" } }) return a, begin({ a }, boss) end
 	-- dá um turno inteiro: age, defende (ou não) e volta a vez
 	local function turn(a, b, action, how) local t = b.turn a.seed = nil act(a, action) defend(a, how) untilPlayer(a, t + 1) end
@@ -498,6 +499,26 @@ do
 	b.enemy.hp = 1 act(e, "Basic")
 	check("fim da luta avisa quem assiste", f.over ~= nil and f.over.watch == true and C.watched(f) == nil)
 	check("prêmio de quem entrou depois", e.over.rewards.eligible == true)
+end
+-- ===== quem está começando (Defense.First) =====
+do
+	local F, std, help = G.B.Defense.First, G.B.Defense.Presets.Standard, G.B.Defense.Presets.Assisted
+	F.Ms = 120
+	local function win(wins, assisted)
+		local a = who({ level = 1, deck = { "brasinha" } })
+		a.slot.stats.wins, a.account.settings.assisted = wins, assisted == true
+		C.begin({ a }, { kind = "mob", species = "pluma", level = 1 })
+		W.run(function() return a.state ~= nil and a.state.phase == "player" end, 20)
+		a.seed = nil act(a, "Wait") W.run(function() return a.seed ~= nil end, 20)
+		local w = a.seed.windows
+		C.leave(a)
+		return w
+	end
+	local w = win(0) check("1ª luta da vida: a folga inteira no Parry e na Esquiva", w.ParryWindowMs == std.ParryWindowMs + F.Ms and w.DodgeWindowMs == std.DodgeWindowMs + F.Ms and w.TriesPerHit == std.TriesPerHit)
+	w = win(F.Wins // 2) check("no meio do caminho, metade", w.ParryWindowMs == std.ParryWindowMs + F.Ms // 2)
+	w = win(F.Wins) check("na vitória " .. F.Wins .. " acabou", w.ParryWindowMs == std.ParryWindowMs)
+	w = win(5000) check("e nunca fica menor que a comum", w.ParryWindowMs == std.ParryWindowMs)
+	w = win(0, true) check("com o tempo assistido não soma", w.ParryWindowMs == help.ParryWindowMs)
 end
 for _, m in bad do print("FALHOU  " .. m) end
 print(("regras da luta: %d ok, %d falhas"):format(ok, #bad))

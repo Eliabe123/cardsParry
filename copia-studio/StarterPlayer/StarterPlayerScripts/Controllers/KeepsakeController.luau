@@ -48,7 +48,8 @@ local function spray(g: Instance, at: UDim2, color: Color3)
 	end
 end
 -- own = a escolha de outro lugar (o Poço): título, frase, o que fazer com a escolhida e para onde ela voa. Sem ele, é a do mapa
-type Own = { title: string, sub: string, take: (string) -> (), goal: Vector2? }
+-- done = o que vem depois que a janela sai
+type Own = { title: string, sub: string, take: (string) -> (), goal: Vector2?, done: (() -> ())? }
 local function deal(offer: { string }, have: { string }, own: Own?)
 	local g = UI.gui("Keepsakes", 45)
 	win = g
@@ -90,7 +91,7 @@ local function deal(offer: { string }, have: { string }, own: Own?)
 			local goal = own and own.goal or Vector2.new(v.X - 30, 76 + #have * STEP)
 			UI.tween(c.b, 0.3, { Position = UDim2.fromOffset(W / 2 + goal.X - v.X / 2, (CH + 96) / 2 + goal.Y - v.Y / 2) })
 			Sfx.play("dodge", 0.04, 0.6, 1.2)
-			task.delay(0.31, function() if win == g then shut() end end)
+			task.delay(0.31, function() if win == g then shut() if own and own.done then own.done() end end end)
 		end)
 	end
 	for i, id in offer do
@@ -257,4 +258,15 @@ end
 function M.open(): boolean return win ~= nil end
 -- a mesma escolha para as Lembranças da descida (Controllers/WellController)
 M.deal, M.shut = deal, shut
+-- há uma escolha do mapa na mesa e a pessoa quer voltar já para a luta (ResultPanel, depois de cair para um Chefe): escolhe agora e depois segue. false = não há
+function M.before(done: () -> ()): boolean
+	local s = slot()
+	local st: R.State? = if s then s.keep else nil
+	if not st or #st.offer == 0 or win or not Flags.isOn("Keepsakes") then return false end
+	deal(table.clone(st.offer), table.clone(st.have), {
+		title = L("O vale lembrou de algo", "The vale remembered something"), sub = L("Escolha uma. Ela já entra nesta tentativa.", "Pick one. It joins this very try."),
+		take = function(id: string) sent = os.clock() Net.fire("KeepsakePick", id) end, done = done,
+	})
+	return true
+end
 return M

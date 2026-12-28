@@ -328,6 +328,7 @@ function T.open(b: any, id: any, emit: (any) -> (), build: ((string) -> any)?)
 	e.maxHp = math.floor(e.maxHp * n.hp)
 	e.hp = math.max(1, math.floor(e.hp * n.hp))
 	e.hit *= n.hit
+	if e.shieldFrac > 0 then e.shieldMax = math.floor(e.maxHp * e.shieldFrac) e.shield = e.shieldMax end -- a Casca Dura do Poço vale sobre a vida do cartaz
 	T.run("start", b)
 end
 -- o pedaço do retrato: { id, ... }. nil em luta comum

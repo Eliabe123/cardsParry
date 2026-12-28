@@ -176,6 +176,9 @@ local function shutAsk()
 end
 local function openAsk(m: any)
 	if ask then ask:Destroy() ask = nil end
+	-- no meio de uma cena, de uma conversa ou de uma escolha ninguém é puxado para o poço: fica, sem perguntar
+	local talk = lp:GetAttribute("Dialog")
+	if lp:GetAttribute("Cinema") ~= nil or lp:GetAttribute("Telling") ~= nil or talk ~= nil and talk ~= "Well" then Net.fire("WellAct", { what = "stay" }) return end
 	local g = gui("WellAsk", 60)
 	ask = g
 	local wide = 322
@@ -228,6 +231,15 @@ local function bang(m: any)
 		UI.new("UIPadding", r, { PaddingRight = UDim.new(0, 10) })
 		row = r
 	end
+	-- a porta era a do Gole: ele já foi bebido
+	local sip: Frame? = nil
+	if m.sip then
+		local r = UI.frame(hold, { Name = "Gole", Size = UDim2.fromOffset(0, 28), AutomaticSize = Enum.AutomaticSize.X, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, if rule then 154 else 122), BackgroundColor3 = T.ink, BackgroundTransparency = 0.2, Visible = false, ZIndex = 4 })
+		Icons.put(r, Doors.icon(W.Prizes.sip.icon), 22, UDim2.fromOffset(5, 3), 5)
+		UI.label(r, Text.pick(W.Prizes.sip.name) .. ": " .. Text.pick(W.Prizes.sip.line), { Size = UDim2.fromOffset(0, 28), AutomaticSize = Enum.AutomaticSize.X, Position = UDim2.fromOffset(34, 0), Font = T.fontBold, TextSize = 14, TextColor3 = T.good, TextWrapped = false, ZIndex = 5 })
+		UI.new("UIPadding", r, { PaddingRight = UDim.new(0, 10) })
+		sip = r
+	end
 	Sfx.play("dodge", 0.02, 0.5, 0.7)
 	task.delay(0.14, function()
 		if slam ~= g then return end
@@ -238,6 +250,7 @@ local function bang(m: any)
 		name.Visible = true
 		UI.enter(name, UDim2.fromOffset(0, 14), nil, 0.16)
 		if row then row.Visible = true UI.enter(row, UDim2.fromOffset(0, 18), nil, 0.2) end
+		if sip then sip.Visible = true UI.enter(sip, UDim2.fromOffset(0, 18), nil, 0.26) Sfx.play("good", 0.02, 0.7, 1.2) end
 	end)
 	task.delay(1.05, function()
 		if slam ~= g then return end
@@ -325,7 +338,8 @@ local function arrive(m: any)
 	if d then d.open() end
 	bang(m)
 	if m.kind == "event" then Scene.wellAt(m.n) hush = os.clock() + 1.3 end
-	if m.kind == "event" then if W.Shouts[m.n] then owed = m.n end return end
+	-- num acontecimento e num Guardião a tela já tem dono (a janela, o cartaz): o recado de cima cai no andar seguinte
+	if m.kind ~= "fight" then if W.Shouts[m.n] then owed = m.n end return end
 	local n = if W.Shouts[m.n] then m.n else owed or m.n
 	owed = nil
 	task.delay(2.6, function() if down and floorN == m.n and not now_ then shouts(n) end end) -- depois do "Seu turno"
@@ -379,12 +393,14 @@ SHOW.clear = function(m: any, _: number): Show
 	for _ = 1, math.min(3, got.seals or 0) do table.insert(fly, "seal") end
 	for el, n in got.mats or {} do for _ = 1, math.min(2, n) do table.insert(fly, el) end end
 	local shake, shown = 0, before.gold
+	local quick = m.prize == "keep" -- as cartas já vêm atrás
+	local gap = math.min(0.045, (if quick then 0.18 else 0.36) / #fly) -- bolo cheio cai mais depressa, não por mais tempo
 	for i, icon in fly do
 		local p = UI.frame(g, { Name = "Voa", Size = UDim2.fromOffset(24, 24), AnchorPoint = HALF, Position = from, BackgroundTransparency = 1, ZIndex = 8 })
 		Icons.put(p, if Icons.has(icon) then icon else "star", 24, UDim2.new(), 8)
 		local out = UDim2.fromOffset(v.X * 0.56 + math.random(-90, 60), v.Y * 0.42 + math.random(-60, 30))
 		UI.tween(p, 0.2, { Position = out })
-		task.delay(0.2 + i * 0.045, function()
+		task.delay(0.2 + i * gap, function()
 			if not g.Parent then return end
 			UI.tween(p, 0.24, { Position = UDim2.fromOffset(at.X, at.Y - 10) }, Enum.EasingStyle.Quad).Completed:Once(function()
 				p:Destroy()
@@ -415,7 +431,7 @@ SHOW.clear = function(m: any, _: number): Show
 	sc_.step = function(dt: number, now: number)
 		shake = math.max(0, shake - dt * 3)
 		if not calm() then sack.Rotation = math.sin(now * 38) * (full * 3 + shake * 6) end
-		if now - born > 1.15 then finish(sc_) end
+		if now - born > (if quick then 0.65 else 0.9) then finish(sc_) end
 	end
 	return sc_
 end
@@ -456,14 +472,15 @@ SHOW.pick = function(m: any, at: number): Show
 		pop(f, 1.4, 0.2)
 		Sfx.play("good", 0.03, 0.5, 1.2)
 	end
-	sc.next = function(): number return if took then math.max(0.01, took + 0.98 - os.clock()) else 0.01 end
+	sc.next = function(): number return if took then math.max(0.01, took + 0.62 - os.clock()) else 0.01 end
 	sc.close = function()
 		if not took then Keepsake.shut() end
 		if mine and Keeps.Items[mine] then Sfx.play("seal", 0.02, 0.5, 1.2) end
 		g:Destroy()
 	end
 	sc.step = function(_: number, now: number)
-		if not took then tick(now) end
+		tick(now)
+		if took and now - took > 1.2 and not g:FindFirstChild("Espera") then say(g, L("Esperando o grupo escolher...", "Waiting for the party to pick..."), 14, UDim2.new(0.5, -150, 0, 24), UDim2.fromOffset(300, 24), 6, { Name = "Espera", Font = T.fontBold, TextXAlignment = MID, TextStrokeTransparency = 0.2, TextStrokeColor3 = T.ink, TextWrapped = false }) end
 		if now - at > secs + 6 or (took and #queue > 0 and now - took > 1.2) then if now - at > secs + 6 then Keepsake.shut() end finish(sc) end
 	end
 	return sc
@@ -503,7 +520,7 @@ SHOW.land = function(m: any, _: number): Show
 	local dropped = false
 	local sc: Show = { s = "land", gui = g, data = m } :: any
 	-- um toque passa adiante
-	local pass = UI.new("TextButton", g, { Name = "Passar", Text = "", BackgroundTransparency = 1, AutoButtonColor = false, Size = UDim2.new(1, 0, 1, -60), Position = UDim2.fromOffset(0, 60), ZIndex = 1 })
+	local pass = UI.new("TextButton", g, { Name = "Passar", Text = "", BackgroundTransparency = 1, AutoButtonColor = false, Selectable = false, Size = UDim2.new(1, 0, 1, -60), Position = UDim2.fromOffset(0, 60), ZIndex = 1 })
 	local function skip() if os.clock() - born > 1.4 then finish(sc) end end
 	pass.Activated:Connect(skip)
 	local conn = Input.onPressed("Confirm", skip)
@@ -548,12 +565,14 @@ SHOW.doors = function(m: any, at: number): Show
 	sc.data.hint = hint
 	local function choose(i: number)
 		if not room.alive or os.clock() - sent < 2 then return end -- o servidor não respondeu em 2 s: pode pedir de novo
-		if not lead then hint(lp.UserId, i) Net.fire("WellAct", { what = "hint", i = i }) return end
+		if not lead and i ~= 0 then hint(lp.UserId, i) Net.fire("WellAct", { what = "hint", i = i }) return end
 		if i == 0 and #m.doors > 0 and os.clock() - sure > 3 then
 			sure = os.clock()
 			UI.gold(room.rope, true)
 			local t = room.rope:FindFirstChild("Topo") :: TextLabel?
-			if t then t.Text = L("Subir mesmo?", "Climb out?") end
+			-- quem não escolhe aponta a corda para o grupo, e no segundo toque sobe sozinho com o bolo dele
+			if not lead then hint(lp.UserId, 0) Net.fire("WellAct", { what = "hint", i = 0 }) end
+			if t then t.Text = if lead then L("Subir mesmo?", "Climb out?") else L("Subir só eu?", "Just me?") end
 			pop(room.rope, 1.12, 0.2)
 			Sfx.play("bell1", 0, 0.4, 0.8)
 			task.delay(3, function()
@@ -565,12 +584,12 @@ SHOW.doors = function(m: any, at: number): Show
 		end
 		sent = os.clock()
 		Sfx.play("click")
-		Net.fire("WellAct", if i == 0 then { what = "rope" } else { what = "door", i = i })
+		Net.fire("WellAct", if i == 0 then { what = if lead then "rope" else "solo" } else { what = "door", i = i })
 	end
 	local bw, bh = UI.topbar(g)
 	local x1 = v.X - ROPE_X - 60
-	local floorY = v.Y - 114
 	local top = math.max(56, bh + 4)
+	local floorY = v.Y - 114 - math.clamp(v.Y - 114 - 232 - top, 0, 44) -- em tela alta as portas sobem e deixam a cabeça de quem escolhe à vista
 	room = Doors.room(g, m, { x0 = 6, x1 = x1, top = math.max(top, floorY - 232), floorY = floorY, ropeX = v.X - ROPE_X, calm = calm(), pick = choose, rope = function() choose(0) end })
 	if room.slots[1] then room.slots[1].b:SetAttribute("PadFirst", true) end
 	-- o que está sendo pedido, em cima, com o relógio
@@ -824,7 +843,8 @@ local function openOver(m: any)
 	small("clock", time(math.floor(m.secs or 0)))
 	if (m.xp or 0) > 0 then small("star", "+" .. m.xp .. " XP") end
 	-- a primeira vez em cada fundo
-	local firsts = m.firsts or {}
+	local firsts = table.clone(m.firsts or {})
+	if m.keep and m.keep.ready then table.insert(firsts, 1, { keep = true }) end -- a descida também conta para a próxima Lembrança do mapa
 	local shelf = UI.frame(f, { Name = "Primeiras", Size = UDim2.new(1, -28, 0, 42), Position = UDim2.fromOffset(14, 182), BackgroundTransparency = 1, ZIndex = 3 })
 	UI.new("UIListLayout", shelf, { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder })
 	local chips = {}
@@ -833,10 +853,10 @@ local function openOver(m: any)
 		local each = math.min(3, #firsts)
 		local c = UI.frame(shelf, { Name = "Primeira", Size = UDim2.fromOffset(if each == 1 then 330 else (512 - (each - 1) * 8) // each, 42), BackgroundColor3 = rgb(66, 48, 22), ZIndex = 4, LayoutOrder = i })
 		UI.px(c, GOLD, 2, 5)
-		Icons.put(c, if e.seals then "seal" else "gift", 26, UDim2.fromOffset(8, 8), 5)
+		Icons.put(c, if e.keep then "k_echo" elseif e.seals then "seal" else "gift", 26, UDim2.fromOffset(8, 8), 5)
 		local item = e.id and (Cosmetics.Items :: any)[e.id]
-		UI.label(c, L("1ª vez no andar ", "First time on floor ") .. e.at, { Size = UDim2.new(1, -46, 0, 16), Position = UDim2.fromOffset(40, 4), TextSize = 11, TextColor3 = T.dim, TextWrapped = false, ZIndex = 5 })
-		UI.label(c, if e.seals then L(("+%d Selo"):format(e.seals), ("+%d Seal"):format(e.seals)) elseif item then Text.pick(item.name) else L("Visual novo", "New look"), { Size = UDim2.new(1, -46, 0, 20), Position = UDim2.fromOffset(40, 19), Font = T.fontBold, TextSize = 13, TextColor3 = GOLD, TextWrapped = false, ZIndex = 5 })
+		UI.label(c, if e.keep then L("O vale lembrou de algo", "The vale remembered") else L("1ª vez no andar ", "First time on floor ") .. e.at, { Size = UDim2.new(1, -40, 0, 16), Position = UDim2.fromOffset(37, 4), TextSize = 11, TextColor3 = T.dim, TextWrapped = false, ZIndex = 5 })
+		UI.label(c, if e.keep then L("Escolha lá em cima", "Pick it up top") elseif e.seals then L(("+%d Selo"):format(e.seals), ("+%d Seal"):format(e.seals)) elseif item then Text.pick(item.name) else L("Visual novo", "New look"), { Size = UDim2.new(1, -40, 0, 20), Position = UDim2.fromOffset(37, 19), Font = T.fontBold, TextSize = 12, TextColor3 = GOLD, TextWrapped = false, ZIndex = 5 })
 		c.Visible = false
 		chips[i] = c
 	end
@@ -848,7 +868,7 @@ local function openOver(m: any)
 	UI.button(f, L("Voltar", "Back"), function() back(false) end, { Name = "Voltar", Size = UDim2.fromOffset(250, 48), Position = UDim2.fromOffset(14, 240), TextSize = 15, ZIndex = 3 })
 	local conns = {}
 	local born = os.clock()
-	table.insert(conns, Input.onPressed("Confirm", function() if over == g and os.clock() - born > 0.8 then back(true) end end))
+	table.insert(conns, Input.onPressed("Confirm", function() if over == g and os.clock() - born > 0.8 then local on = GuiService.SelectedObject back(not (on and on.Name == "Voltar")) end end)) -- no controle o A vale o botão em foco
 	table.insert(conns, Input.onPressed("Cancel", function() if over == g and os.clock() - born > 0.8 then back(false) end end))
 	-- a conta: 0,4 s andar, depois o bolo cheio; na queda metade se solta e pinga no poço; por fim o recorde
 	local n, all = math.max(0, m.n or 0), (paid.gold or 0) + lostGold
@@ -947,6 +967,13 @@ ON.hint = function(m: any)
 	if sc and sc.s == "doors" and sc.data.hint then sc.data.hint(m.who, m.i or 0) end
 	for _, e in queue do if e.m.s == "doors" then e.m.early = e.m.early or {} table.insert(e.m.early, m) end end
 end
+-- alguém do grupo subiu sozinho: a mãozinha dele some, e quem ficou fica sabendo
+ON.up = function(m: any)
+	local sc = now_
+	if sc then for _, o in sc.gui:GetDescendants() do if o.Name == "Mao_" .. tostring(m.who) then o:Destroy() end end end
+	UI.toast(nameOf(m.who) .. L(" subiu com o bolo!", " climbed out with the pot!"), T.good)
+	Sfx.play("dodge", 0.02, 0.5, 0.8)
+end
 ON.go = function(m: any)
 	local sc = now_
 	local from: Vector2? = nil
@@ -978,6 +1005,7 @@ ON.over = function(m: any)
 	task.delay(wait, function()
 		if last ~= m then return end
 		if d and dive == d then dive = nil d.open() end
+		if (m.n or 0) < 1 and not Combat.wellHolding() then last = nil clearAll() return end -- acabou ainda na queda: não há andar para mostrar
 		openOver(m)
 	end)
 end
@@ -1017,7 +1045,8 @@ function M.start()
 		if info.watch or info.well then return end
 		-- outra luta começou por cima: o Poço sai inteiro da frente
 		shutAsk()
-		if over then over:Destroy() over, last = nil, nil if lp:GetAttribute("Dialog") == "Well" then lp:SetAttribute("Dialog", nil) end end
+		last = nil
+		if over then over:Destroy() over = nil if lp:GetAttribute("Dialog") == "Well" then lp:SetAttribute("Dialog", nil) end end
 		clearAll()
 	end)
 	local lone = 0

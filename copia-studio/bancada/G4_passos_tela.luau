@@ -240,7 +240,7 @@ for _, size in if only then {} else { { 666, 374 }, { 1334, 750 } } do for _, la
 		run(0.05)
 		local b = named(d.pg.Steps, "Start")
 		if b then seen[b.Text] = W.clock end
-		if b and b.Text == "2" and not shot then shot = true measure(d, tag .. "largada") save(d, ("largada_%d_%s"):format(size[1], lang)) end
+		if b and b.Text == "2" and not shot then shot = true run(0.3) measure(d, tag .. "largada") save(d, ("largada_%d_%s"):format(size[1], lang)) end
 	end
 	check(tag .. "3, 2, 1, VAI", seen["3"] and seen["2"] and seen["1"] and seen[if en then "GO!" else "VAI!"] and seen["3"] < seen["2"] and seen["2"] < seen["1"])
 	check(tag .. "e sai da frente", named(d.pg.Steps, "Start") == nil)
@@ -438,7 +438,11 @@ if not only then
 	-- 7. a área
 	local b a, b, g, n = goal()
 	local place = false for _, z in WCfg.Zones do if z.name.pt == a then place = true end end
-	check("7. so entao o lugar", place and b == "A Ventania espera você no nível 13" and n == nil, tostring(a) .. " / " .. tostring(b)) push(d, 1) measure(d, "falta nivel, area") save(d, "falta_area")
+	check("7. so entao o poco, com o nivel que falta", a == "O poço ainda ronca" and b == "Falta 1 nível para a Ventania" and n ~= nil, tostring(a) .. " / " .. tostring(b)) push(d, 1) measure(d, "falta nivel, poco") save(d, "falta_poco")
+	X.flags.set("Well", false) b = nil a, b, g, n = goal()
+	for _, z in WCfg.Zones do if z.name.pt == a then place = true end end
+	check("7b. com o poco desligado, o lugar", place and b == "A Ventania espera você no nível 13" and n == nil, tostring(a) .. " / " .. tostring(b)) push(d, 1) measure(d, "falta nivel, area") save(d, "falta_area")
+	X.flags.set("Well", true)
 	-- todos os níveis, chefes e línguas: nunca manda treinar
 	local worst = nil
 	for _, lang in { "pt", "en" } do Text.lang = lang for boss = 0, 2 do for level = 1, 13 do

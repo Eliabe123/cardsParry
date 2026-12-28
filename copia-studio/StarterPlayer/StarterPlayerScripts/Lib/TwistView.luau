@@ -230,6 +230,7 @@ function M.start(tw: any, c: any)
 	h.after(3.2 + late, showPlate) -- se o cartaz não veio, a regra aparece mesmo assim
 end
 function M.on(): boolean return h ~= nil end
+function M.poster(): boolean return h ~= nil and h.poster ~= nil end -- o cartaz está aberto, no meio da tela
 -- a regra em uma frase, para a dica do 1º turno
 function M.rule(tw: any): string?
 	local w = type(tw) == "table" and tw.id and (Wanted.Posters[tw.id] or Steps.Fights[tw.id])

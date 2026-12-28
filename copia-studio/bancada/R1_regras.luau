@@ -47,6 +47,7 @@ end
 -- ===== Domínio =====
 do
 	local function dom(o, spec) local ps = {} for i, x in o do x.level = x.level or 8 ps[i] = who(x) end local b = begin(ps, spec or { kind = "boss", bossId = "boss1", level = 5 }) for _, p in b.participants do p.ap = 5 end return b, ps end
+	B.Defense.First.Ms = 0 -- aqui se mede o Domínio: sem a folga de quem está começando
 	local function open(b, p) W.clock += 1 H.CombatAction(p, { action = "Domain", battleId = b.id }) end
 	-- quem entra no meio já luta dentro dele
 	local b, ps = dom({ { deck = { "pluma", "gotinha" } }, { deck = { "gotinha" } } })

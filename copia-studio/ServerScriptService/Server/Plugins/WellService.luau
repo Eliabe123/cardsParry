@@ -29,7 +29,7 @@ type Member = { pl: Player, uid: number, slot: any, before: number, keeps: { str
 -- phase: "fall" | "fight" | "rest" | "pick" | "doors" | "dive" | "event" | "told" | "end". token = a vez de agora: relógio de uma vez passada não faz nada
 type Run = {
 	id: string, crew: { Member }, size: number, n: number, phase: string, token: number, over: boolean, since: number, till: number,
-	mem: R.Memory, level: number, hold: any, rule: any?, name: any, door: W.Door?, doors: { W.Door }?, event: any?, battle: any?, stuck: boolean?,
+	mem: R.Memory, level: number, hold: any, rule: any?, name: any, door: W.Door?, doors: { W.Door }?, event: any?, battle: any?, stuck: boolean?, beat: number?,
 }
 type Ask = { leader: Player, slot: any, with: { Player }, token: number }
 local mine: { [Player]: Run } = {}
@@ -49,9 +49,10 @@ local function gap(pl: Player): number
 end
 local function on(): boolean return Flags.isOn("Well") and Flags.isOn("Combat") end
 local function isOpen(slot: any): boolean return slot ~= nil and slot.tutorialDone == true and JR.lit(slot) >= W.Flames end -- a mesma conta que acende o poço na praça
--- quem está votando num contrato não cai no poço
+-- quem está votando num contrato, ou assistindo à luta de alguém, não cai no poço
 local function free(pl: Player): boolean
 	return pl.Parent ~= nil and not mine[pl] and pl:GetAttribute("InBattle") == nil and isOpen(Data.slot(pl)) and rootOf(pl) ~= nil and not Vote.of(pl)
+		and not (Registry.CombatService and Registry.CombatService.watched(pl))
 end
 
 -- ===== recados =====
@@ -120,14 +121,28 @@ local function submit(uid: number, size: number, week: number, n: number)
 		if attempt < 4 then task.wait(attempt * 3) end
 	end
 end
-local function mark(m: Member, size: number, n: number)
-	local rows = localRows(size)
-	local old
-	for _, r in rows do if r.userId == m.uid then old = r end end
-	names[m.uid] = m.pl.DisplayName
+local function mark(pl: Player, size: number, n: number)
+	local uid, rows, old = pl.UserId, localRows(size), nil
+	for _, r in rows do if r.userId == uid then old = r end end
+	names[uid] = pl.DisplayName
 	if old and old.n >= n then return end
-	if old then old.n = n else table.insert(rows, { userId = m.uid, n = n }) end
-	task.spawn(submit, m.uid, size, weekNow(), n)
+	if old then old.n = n else table.insert(rows, { userId = uid, n = n }) end
+	task.spawn(submit, uid, size, weekNow(), n)
+end
+-- a conta foi apagada: some também do que este servidor lembra
+local function scrub(uid: number)
+	names[uid] = nil
+	local lists = {}
+	for _, c in cache do table.insert(lists, c.rows) end
+	for _, l in here do table.insert(lists, l) end
+	for _, l in lists do for i = #l, 1, -1 do if l[i].userId == uid then table.remove(l, i) end end end
+end
+-- o fundo desta semana, no save. Semana nova começa do zero
+local function weekly(w: any, size: number, n: number)
+	local week, k = weekNow(), tostring(size)
+	if w.week ~= week then w.week, w.weekBest, w.weekOf = week, 0, {} end
+	w.weekBest = math.max(w.weekBest, n)
+	w.weekOf[k] = math.max(w.weekOf[k] or 0, n)
 end
 local function sizeNow(pl: Player): number
 	if mine[pl] then return mine[pl].size end
@@ -179,8 +194,14 @@ local function settle(run: Run, m: Member, how: string, frac: number)
 		if new or f.seals then table.insert(firsts, f) end
 	end
 	local paid = give(m.pl, m.slot, up)
-	if run.n > 0 then mark(m, run.size, run.n) end
-	m.out = { s = "over", how = how, n = run.n, best = w.best, record = run.n > m.before, paid = paid, lost = lost, xp = m.xp, firsts = firsts, secs = math.floor(os.clock() - run.since) }
+	-- conta apagada no meio da descida (o save já não é desta sessão, e ninguém está gravando a saída): a linha dela não volta ao placar
+	local prof = Data.get(m.pl)
+	if not prof or prof.released and not prof.leaving then scrub(m.uid)
+	elseif run.n > 0 then weekly(w, run.size, run.n) mark(m.pl, run.size, run.n) end
+	-- o que se aprende lá embaixo serve para o Chefe: a descida também conta para a próxima Lembrança do mapa
+	local KS = Registry.KeepsakeService
+	local keep = if KS and run.beat and Data.slot(m.pl) == m.slot then KS.deep(m.slot, run.beat) else nil
+	m.out = { s = "over", how = how, n = run.n, best = w.best, record = run.n > m.before, paid = paid, lost = lost, xp = m.xp, firsts = firsts, keep = keep, secs = math.floor(os.clock() - run.since) }
 	Data.touch(m.pl)
 	task.spawn(Data.save, m.pl, false)
 end
@@ -192,6 +213,8 @@ local function refund(pl: Player)
 	local pot = copy(w.pot)
 	w.pot, w.at = nil, nil
 	local paid = give(pl, slot, pot)
+	-- o servidor que caiu não chegou a anotar no placar
+	if w.week == weekNow() then for size = 1, Store.MAX_GROUP do local n = w.weekOf[tostring(size)] if n and n > 0 then mark(pl, size, n) end end end
 	Data.touch(pl)
 	task.spawn(Data.save, pl, false)
 	task.delay(S.REFUND, function() if pl.Parent then Router.send("Well", pl, { s = "refund", paid = paid }) end end)
@@ -233,6 +256,7 @@ end
 -- fim para todos. wait = o tempo da corda subindo, ou da queda, antes do painel
 local function finish(run: Run, how: string, frac: number, wait: number)
 	if run.over then return end
+	run.beat = if how == "fell" or run.phase == "fight" or run.phase == "fall" then run.n - 1 else run.n -- andares que ficaram para trás
 	run.over = true
 	run.token += 1
 	run.phase = "end"
@@ -270,19 +294,16 @@ local function store(run: Run)
 end
 -- chegou no andar n: já conta como fundo
 local function arrive(run: Run)
-	local week, size = weekNow(), tostring(run.size)
 	for _, m in run.crew do
 		local w = m.slot.well
 		w.best = math.max(w.best, run.n)
-		if w.week ~= week then w.week, w.weekBest, w.weekOf = week, 0, {} end
-		w.weekBest = math.max(w.weekBest, run.n)
-		w.weekOf[size] = math.max(w.weekOf[size] or 0, run.n)
+		weekly(w, run.size, run.n)
 		m.pl:SetAttribute("InWell", run.n)
 		Data.touch(m.pl)
 	end
 end
 local function sayFloor(run: Run, kind: string, prize: string?)
-	tell(run, function(m) return { s = "floor", n = run.n, name = run.name, kind = kind, rule = run.rule and run.rule.id, pot = potOf(m), prize = prize, stage = R.stage(run.n) } end)
+	tell(run, function(m) return { s = "floor", n = run.n, name = run.name, kind = kind, rule = run.rule and run.rule.id, pot = potOf(m), prize = if prize == "sip" then nil else prize, sip = prize == "sip" or nil, stage = R.stage(run.n) } end)
 end
 
 -- a corda ou uma porta, por quem lidera ou pelo relógio
@@ -355,9 +376,10 @@ local function won(run: Run, b: any, door: W.Door)
 	store(run)
 	step(run, "rest")
 	later(run, W.Rest, function()
-		tell(run, function(m) return { s = "clear", n = run.n, pot = potOf(m), got = got[m.uid], prize = door.prize, up = up, life = life(run) } end)
+		tell(run, function(m) return { s = "clear", n = run.n, pot = potOf(m), got = got[m.uid], prize = if door.prize == "sip" then nil else door.prize, up = up, life = life(run) } end)
 		if door.kind == "guard" then
 			run.rule = R.rule(run.mem, rnd)
+			if #run.crew > 1 then table.insert(run.crew, table.remove(run.crew, 1) :: Member) end -- em grupo, a cada patamar outra pessoa passa a escolher
 			tell(run, function() return { s = "land", n = run.n, rule = run.rule.id, heal = W.Guard.heal, seals = W.Guard.seals, flask = W.Guard.flask, life = life(run) } end)
 		end
 		if door.prize == "keep" and Flags.isOn("Keepsakes") then askPick(run) else choose(run) end
@@ -366,6 +388,7 @@ end
 local function fight(run: Run, door: W.Door)
 	local token = step(run, "fight")
 	run.door = door
+	if door.prize == "sip" then for _, m in run.crew do R.sip(m.carry) end end
 	sayFloor(run, door.kind, door.prize)
 	local pls, spec = {}, R.spec(door, run.n, #run.crew)
 	spec.carry, spec.keeps, spec.rule, spec.hold = {}, {}, run.rule, run.hold
@@ -427,7 +450,7 @@ local function decide(run: Run, i: number)
 			got[m.uid] = { lost = gone, keeps = two }
 		end
 	elseif opt.act == "spark" then for _, m in run.crew do shake(m, opt) end end
-	tell(run, function(m) return { s = "eventEnd", id = e.id, i = i, good = good, got = got[m.uid], life = life(run) } end)
+	tell(run, function(m) return { s = "eventEnd", id = e.id, who = e.who, i = i, good = good, got = got[m.uid], life = life(run) } end)
 	later(run, W.Told, function() if good then choose(run) else fight(run, R.snorer(run.n, context(run), run.mem, rnd)) end end)
 end
 local function happen(run: Run, id: string)
@@ -467,6 +490,7 @@ local function open(crew: { Player }, opts: any?): Run
 		local slot = Data.slot(pl) :: any
 		local m: Member = { pl = pl, uid = pl.UserId, slot = slot, before = slot.well.best, keeps = {}, carry = R.carry(), xp = 0, offer = nil, conn = nil, out = nil }
 		slot.well.runs += 1
+		if slot.well.runs == 1 then run.mem.newcomer = true end
 		if o.low then m.carry.hp = 0.25 end
 		if o.gold then slot.well.pot = { gold = o.gold, seals = 0, mats = {} } slot.well.at = run.n end
 		run.level = math.min(run.level, slot.trainer.level)
@@ -558,8 +582,27 @@ local function leave(pl: Player)
 	elseif run.phase == "pick" then afterPick(run) end
 end
 
+-- em grupo, quem não está escolhendo pode subir sozinho pela corda, com o bolo dele inteiro. Os outros seguem descendo
+local function solo(pl: Player, run: Run)
+	local i = 0
+	for k, m in run.crew do if m.pl == pl then i = k end end
+	if run.phase ~= "doors" or i < 2 then return end
+	local m = table.remove(run.crew, i) :: Member
+	run.beat = run.n
+	settle(run, m, "rope", 1)
+	run.beat = nil
+	Router.send("Well", pl, { s = "go", rope = true })
+	tell(run, function() return { s = "up", who = pl.UserId } end)
+	task.spawn(function() pcall(function() pl:RequestStreamAroundAsync(W.Pos, 2) end) end)
+	task.delay(W.Dive, function()
+		if mine[pl] ~= run then return end -- já saiu por outro caminho
+		if pl.Parent then Router.send("Well", pl, m.out) end
+		loose(m, i)
+	end)
+end
+
 -- ===== pedidos =====
-local WHAT = { jump = true, stay = true, door = true, rope = true, hint = true, pick = true, event = true, board = true }
+local WHAT = { jump = true, stay = true, door = true, rope = true, solo = true, hint = true, pick = true, event = true, board = true }
 local function act(pl: Player, d: any)
 	local what = d.what
 	if what == "board" then sendBoard(pl) return end
@@ -567,9 +610,13 @@ local function act(pl: Player, d: any)
 	if what == "stay" then stay(pl) return end
 	local run = mine[pl]
 	if not run or run.over then return end
-	local leader = run.crew[1] ~= nil and run.crew[1].pl == pl
+	local inside = false
+	for _, m in run.crew do if m.pl == pl then inside = true end end
+	if not inside then return end -- já está subindo
+	local leader = run.crew[1].pl == pl
 	if what == "door" then if leader and d.i then take(run, d.i) end
 	elseif what == "rope" then if leader then rope(run) end
+	elseif what == "solo" then solo(pl, run)
 	elseif what == "event" then if leader and d.i then decide(run, d.i) end
 	elseif what == "hint" then
 		if leader or run.phase ~= "doors" or not d.i or d.i < 0 or d.i > #(run.doors :: any) then return end
@@ -602,6 +649,7 @@ function S.init()
 end
 function S.start()
 	Players.PlayerRemoving:Connect(leave)
+	Data.registerScrubber(scrub)
 	Bus.on(Events.SlotChanged, function(pl: Player) leave(pl) refund(pl) end)
 	Bus.on("PlayerDataLoaded", refund)
 	for _, pl in Players:GetPlayers() do if Data.get(pl) then refund(pl) end end

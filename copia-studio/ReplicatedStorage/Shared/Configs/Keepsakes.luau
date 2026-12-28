@@ -5,6 +5,7 @@
 local c = Color3.fromRGB
 local K = {}
 K.First, K.Every = 1, 3 -- vitórias no mapa até a 1ª escolha, e entre as outras
+K.Falls = 5 -- quantas derrotas para o mesmo Chefe acendem uma escolha na hora: cada tentativa sai diferente da outra
 K.Max = 5 -- quantas cabem. Cheia, a pessoa sabe o que fazer: ir atrás do Chefe
 K.Choices = 3
 K.BurnGold = 40 -- ouro por lembrança que vira luz quando um Chefe cai: acabar não pode parecer castigo

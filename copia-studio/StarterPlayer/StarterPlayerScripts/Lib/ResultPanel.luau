@@ -291,6 +291,7 @@ function P.show(gui: Instance, r: any, o: Opts): Frame
 		weary.n = 0
 		local tip, why = tipFor(r, o.state)
 		if (rw.streakLost or 0) > 1 and why ~= "streak" then say(two(("Sua Sequência de %d acabou aqui."):format(rw.streakLost), ("Your Streak of %d ends here."):format(rw.streakLost)), T.bad, 14) end
+		if rw.keep and rw.keep.ready then box("k_echo", two("O vale lembrou de algo: escolha antes de voltar", "The vale remembered something: pick before you go back"), T.accent, 36) end
 		if rw.keep and rw.keep.lost then local k = Keepsakes.Items[rw.keep.lost] box(k.icon, two("Uma lembrança se apagou: ", "A keepsake faded: ") .. Text.pick(k.name), T.dim, 34) end
 		if rw.grit then
 			local hp, hit = B.Combat.GritHP * rw.grit * 100 + 0.5, B.Combat.GritATK * rw.grit * 100 + 0.5

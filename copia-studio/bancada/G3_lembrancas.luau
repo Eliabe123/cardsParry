@@ -280,7 +280,17 @@ do
 	rw, pl = finish({ win = false, keeps = { "spark", "cat" } })
 	check("perder no mapa apaga a última, e o painel diz qual", rw.keep and rw.keep.lost == "cat" and #pl.slot.keep.have == 1 and pl.slot.keep.have[1] == "spark", rw.keep and rw.keep.lost)
 	rw, pl = finish({ win = false, keeps = { "spark", "cat" }, spec = { kind = "boss", bossId = "boss1", level = 5, retry = true } })
-	check("perder para o Chefe não apaga nada", rw.keep == nil and #pl.slot.keep.have == 2, #pl.slot.keep.have)
+	check("perder para o Chefe não apaga nada, e põe uma escolha na mesa", rw.keep and rw.keep.ready and #pl.slot.keep.have == 2 and #pl.slot.keep.offer == 3, #pl.slot.keep.have)
+	local BOSS = { kind = "boss", bossId = "boss1", level = 5, retry = true }
+	local all = {} for i = 1, K.Max do all[i] = K.Order[i] end
+	rw, pl = finish({ win = false, keeps = all, spec = BOSS })
+	check("mãos cheias: cair para o Chefe não oferece nada", rw.keep == nil and #pl.slot.keep.have == K.Max and #pl.slot.keep.offer == 0, #pl.slot.keep.offer)
+	rw, pl = finish({ win = false, keeps = { "spark" }, spec = BOSS, setup = function(_, p) p.player.slot.keep.offer = { "cat", "echo", "hush" } end })
+	check("já havia uma na mesa: continua a mesma, sem sortear de novo", rw.keep and rw.keep.ready and table.concat(pl.slot.keep.offer, " ") == "cat echo hush", table.concat(pl.slot.keep.offer, " "))
+	rw, pl = finish({ win = false, keeps = { "spark" }, spec = BOSS, setup = function(_, p) p.couldFace = false end })
+	check("caiu ajudando um amigo: não ganha escolha", rw.keep == nil and #pl.slot.keep.offer == 0, #pl.slot.keep.offer)
+	rw, pl = finish({ win = false, keeps = { "spark" }, spec = BOSS, setup = function(_, p) p.player.slot.stats.bossLosses.boss1 = K.Falls end })
+	check("depois de K.Falls derrotas para o mesmo Chefe, para de oferecer", rw.keep == nil and #pl.slot.keep.offer == 0, #pl.slot.keep.offer)
 	rw, pl = finish({ win = true, keeps = { "spark", "cat", "echo" }, spec = { kind = "boss", bossId = "boss1", level = 5, retry = true }, setup = function(b) b.enemy.hp = 1 end })
 	check("o Chefe caiu: viram luz e pagam ouro", rw.keep and rw.keep.burned == 3 and rw.keep.gold == 3 * K.BurnGold and #pl.slot.keep.have == 0, rw.keep and rw.keep.burned)
 	-- quem só veio ajudar não gasta

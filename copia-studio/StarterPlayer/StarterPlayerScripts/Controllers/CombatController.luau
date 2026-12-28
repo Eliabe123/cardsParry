@@ -37,6 +37,7 @@ local Text = require(RS.Shared.Configs.Text)
 local W = require(RS.Shared.Configs.Well)
 local Data = require(script.Parent.DataController)
 local WorldCamera = require(script.Parent.WorldCamera)
+local Keeps = require(script.Parent.KeepsakeController)
 local T = UI.T
 local lp = Players.LocalPlayer
 local StarterGui = game:GetService("StarterGui")
@@ -750,18 +751,27 @@ local function sayRest(my: number, secs: number)
 		end)
 	end)
 end
-local function say(text: string, color: Color3?, hint: string?)
+local say: (string, Color3?, string?) -> ()
+say = function(text: string, color: Color3?, hint: string?)
 	if not els.banner then return end
 	els.banner.Text = text
 	els.banner.TextColor3 = if color == T.bad then ALERT else color or T.text
-	els.hint.Text = hint or ""
+	-- com um cartaz aberto por cima, a frase (a regra dos andares do Poço) espera ele sair
+	local under = hint ~= nil and Twist.poster()
+	els.hint.Text = if under then "" else hint or ""
 	placeMsg()
-	local key = text .. "|" .. (hint or "")
+	local key = text .. "|" .. (if under then "..." else hint or "")
 	if key == els.said then return end -- a tela repete a mesma mensagem muitas vezes no mesmo turno
 	els.said = key
 	sayN += 1
 	sayShow(true, 0)
-	if text == L("yourTurn") then sayRest(sayN, if hint then 5 else 2.6) end
+	if under then
+		local my = sayN
+		task.spawn(function()
+			while sayN == my and Twist.poster() do task.wait(0.1) end
+			if sayN == my and els.banner and els.banner.Parent then say(text, color, hint) end
+		end)
+	elseif text == L("yourTurn") then sayRest(sayN, if hint then 5 else 2.6) end
 end
 -- aviso grande que o "Seu turno" não apaga (Break, inimigo atordoado): pula na tela, segura e some sozinho.
 -- Antes o QUEBRADO! ia no banner e era trocado no mesmo quadro pelo estado novo (0 quadros na tela).
@@ -2173,7 +2183,7 @@ local function hopIn()
 	view.enemyHome = home + Vector3.new(6, 24, 0)
 	part.Position = view.enemyHome
 	task.spawn(function()
-		task.wait(0.2)
+		task.wait(0.1)
 		local t0 = os.clock()
 		while active and battleId == mine and part.Parent do
 			local a = math.clamp((os.clock() - t0) / 0.4, 0, 1)
@@ -2390,8 +2400,13 @@ local function onEnded(r: any)
 			-- a cada duas derrotas seguidas, enquanto a pessoa não tiver ligado: metade das vezes fica para a dica
 			assist = if r.result == "Defeat" and not r.lesson and not r.daily and lostInRow > 0 and lostInRow % 2 == 0 and Data.settings().assisted ~= true then function() Net.fire("SetSetting", { key = "assisted", value = true }) end else nil,
 			retry = if r.retry then function(btn: TextButton)
-				Net.fire("BossRetry", true)
-				task.delay(2.5, function() if active and battleId == mine and btn.Parent then leaveFight() end end) -- não deu (o grupo saiu, passou o tempo): volta ao mapa
+				local function go()
+					if not active or battleId ~= mine then return end
+					Net.fire("BossRetry", true)
+					task.delay(2.5, function() if active and battleId == mine and btn.Parent then leaveFight() end end) -- não deu (o grupo saiu, passou o tempo): volta ao mapa
+				end
+				-- o Chefe derrubou e há uma Lembrança na mesa: ela é escolhida primeiro, e já entra nesta tentativa
+				if not Keeps.before(go) then go() end
 			end else nil,
 		})
 		view.enter, view.enterAt = Result.main, os.clock() + 0.6

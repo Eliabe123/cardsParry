@@ -20,7 +20,7 @@ local function told(pl: Player, remote: string, data: any)
 	task.spawn(function()
 		local t = os.clock()
 		task.wait(1)
-		while pl.Parent and pl:GetAttribute("InBattle") and os.clock() - t < 180 do task.wait(0.5) end
+		while pl.Parent and pl:GetAttribute("InBattle") and os.clock() - t < 3600 do task.wait(0.5) end
 		if pl.Parent then Router.send(remote, pl, data) end
 	end)
 end

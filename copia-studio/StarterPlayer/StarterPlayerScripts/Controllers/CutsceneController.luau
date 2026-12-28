@@ -269,7 +269,7 @@ function C.start()
 	end)
 	Net.on("CombatStateUpdated", function(st) if st.daily then dailyId = st.id end end)
 	Net.on("CombatEnded", function(d)
-		if d.daily then return end
+		if d.daily or d.well then return end -- o eco do Poço não é a queda do Chefe
 		if d.boss and d.win and d.species == Enemies.Bosses.boss1.species then
 			-- só depois da tela de resultado, já de volta ao mundo
 			task.spawn(function()

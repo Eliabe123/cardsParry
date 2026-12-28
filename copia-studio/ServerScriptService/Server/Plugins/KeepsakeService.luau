@@ -3,6 +3,7 @@
 -- O sorteio fica no save antes de aparecer: sair e voltar mostra as mesmas três. A luta chama S.after; a tela (Controllers/KeepsakeController) só escolhe.
 local RS = game:GetService("ReplicatedStorage")
 local K = require(RS.Shared.Configs.Keepsakes)
+local Well = require(RS.Shared.Configs.Well)
 local R = require(RS.Shared.Logic.KeepsakeRules)
 local Flags = require(RS.Shared.Configs.Flags)
 local Core = script.Parent.Parent.Core
@@ -15,14 +16,18 @@ local CALM = 25 -- segundos em que nenhuma criatura persegue quem está escolhen
 local rng = Random.new()
 local function rnd(n: number): number return rng:NextInteger(1, n) end
 
--- O fim de uma luta, para uma pessoa. Devolve o que o painel do resultado mostra: { wins, need }, { ready }, { full }, { lost = id } ou { burned = n, gold }
+-- O fim de uma luta, para uma pessoa (antes de a derrota entrar em stats.bossLosses). Devolve o que o painel do resultado mostra: { wins, need }, { ready }, { full }, { lost = id } ou { burned = n, gold }
 -- own = o Chefe era para esta pessoa. Quem só veio ajudar um amigo num Chefe que ainda não podia enfrentar não gasta nada
 function S.after(pl: Player, slot: any, won: boolean, e: any, spec: any, own: boolean?): any?
 	if not Flags.isOn("Keepsakes") or spec.tutorial or spec.lesson or spec.daily then return nil end
 	local st = slot.keep
 	if e.isBoss then
-		-- cair diante de um Chefe não apaga nada: é para ele que elas servem
-		local n = if won and own ~= false then R.burn(st) else 0
+		-- cair diante de um Chefe não apaga nada: é para ele que elas servem. E o vale ajuda: uma escolha na mesa, antes de tentar de novo
+		if not won then
+			if own ~= false and (slot.stats.bossLosses[e.bossId] or 0) < K.Falls and R.offer(st, rnd) then S.calm(pl) end
+			return if #st.offer > 0 then { ready = true } else nil
+		end
+		local n = if own ~= false then R.burn(st) else 0
 		if n == 0 then return nil end
 		Data.gold(pl, n * K.BurnGold, "lembranca")
 		return { burned = n, gold = n * K.BurnGold }
@@ -30,6 +35,14 @@ function S.after(pl: Player, slot: any, won: boolean, e: any, spec: any, own: bo
 	if not won then local id = R.lose(st) return if id then { lost = id } else nil end
 	if R.full(st) then return { full = true } end
 	if R.win(st, rnd) then S.calm(pl) return { ready = true } end
+	return if #st.offer > 0 then { ready = true } else { wins = st.wins, need = R.need(st) }
+end
+-- voltou do Poço: cada W.PerWin andares vencidos valem uma vitória no mapa, até abrir uma escolha. Quem está com as mãos cheias não ganha nada
+function S.deep(slot: any, floors: number): any?
+	if not Flags.isOn("Keepsakes") then return nil end
+	local st = slot.keep
+	if R.full(st) then return { full = true } end
+	for _ = 1, math.floor(floors / Well.PerWin) do if #st.offer > 0 or R.win(st, rnd) then break end end
 	return if #st.offer > 0 then { ready = true } else { wins = st.wins, need = R.need(st) }
 end
 function S.calm(pl: Player)

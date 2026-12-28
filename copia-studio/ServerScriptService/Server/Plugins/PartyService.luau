@@ -102,7 +102,7 @@ end
 -- leva para a fogueira mais perto do líder (se ele estiver lutando, a última em que descansou)
 local function bring(pl: Player, leader: Player)
 	local t = os.clock()
-	while pl.Parent and busy(pl) and os.clock() - t < 300 do task.wait(1) end -- aceitou no meio de uma luta: vai quando ela acabar
+	while pl.Parent and busy(pl) and os.clock() - t < 3600 do task.wait(1) end -- aceitou no meio de uma luta, ou no fundo do Poço: vai quando acabar
 	if not pl.Parent or not leader.Parent or m.of[pl] == nil or m.of[pl] ~= m.of[leader] then return end
 	if not busy(leader) and Fires.dist(pl, leader) < NEAR then return end
 	local slot = Data.slot(leader)
