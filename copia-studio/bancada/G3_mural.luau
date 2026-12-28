@@ -80,7 +80,9 @@ do
 	local ana, sa = s.join(1, 0)
 	local bia = s.join(2, 0)
 	local novo = s.join(3, 0, { fresh = true })
-	near(ana, "brasao") near(bia, "voce", 9) near(novo, "brasao")
+	-- a Bia fica longe de todos os cartazes
+	local function longe() put(bia, V3.new(-210, 3, 110)) end
+	near(ana, "brasao") longe() near(novo, "brasao")
 	M.runFor(2)
 	check("perto dele, com a chama: nasce", ids(s, ana) == "brasao", ids(s, ana))
 	check("quem ainda está na aula não vê", ids(s, novo) == "" and mine(s) == 1, mine(s))
@@ -88,7 +90,9 @@ do
 	check("é só da Ana, e carrega a regra", c.only and c.twist == "brasao" and c.part:GetAttribute("Owner") == ana.UserId and c.part:GetAttribute("Wanted") == "brasao")
 	check("no lugar do cartaz", (c.part.Position - W.Posters.brasao.pos).Magnitude < 4, tostring(c.part.Position))
 	near(bia, "voce", 9) M.runFor(1)
-	check("sem a chama não nasce", ids(s, bia) == "", ids(s, bia))
+	check("sem a chama não nasce", ids(s, bia):find("voce") == nil, ids(s, bia))
+	longe() M.runFor(2)
+	check("e longe de todos, nenhum", ids(s, bia) == "", ids(s, bia))
 	-- não ataca sozinha: parada ao lado por um bom tempo
 	near(ana, "brasao", 5) M.runFor(12)
 	check("não ataca sozinha", ana:GetAttribute("InBattle") == nil)

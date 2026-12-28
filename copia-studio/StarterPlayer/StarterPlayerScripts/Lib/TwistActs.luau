@@ -906,14 +906,16 @@ local function talkStep(h: H)
 	if b and (not free or now > b.over) then hush(h) b = nil end
 	if not b and w and free and now > w.at then
 		d.line = nil
-		local f = h.own(UI.panel(h.els.root, { Name = "TwistBubble", AnchorPoint = Vector2.new(1, 0), ZIndex = 7 }))
+		-- o balão abre para o lado que tem mais tela: quem está à esquerda fala para a direita
+		local right = onGui(h, headOf(h, w.who)) < onGui(h, h.center())
+		local f = h.own(UI.panel(h.els.root, { Name = "TwistBubble", AnchorPoint = Vector2.new(if right then 0 else 1, 0), ZIndex = 7 }))
 		UI.tint(f, T.accent)
-		local box = TextService:GetTextSize(w.text, 13 * UI.textK(f), T.fontBold, Vector2.new(196, 1000))
+		local box = TextService:GetTextSize(w.text, 15 * UI.textK(f), T.fontBold, Vector2.new(196, 1000))
 		f.Size = UDim2.fromOffset(math.ceil(box.X) + 24, math.ceil(box.Y) + 14)
-		UI.frame(f, { Name = "Tail", AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(9, 9), Position = UDim2.new(1, 2, 0.5, 0), Rotation = 45, BackgroundColor3 = T.accent, ZIndex = 6 })
-		local l = UI.label(f, w.text, { Size = UDim2.new(1, -18, 1, 0), Position = UDim2.fromOffset(10, 0), Font = T.fontBold, TextSize = 13, ZIndex = 8 })
+		UI.frame(f, { Name = "Tail", AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(9, 9), Position = UDim2.new(if right then 0 else 1, if right then -2 else 2, 0.5, 0), Rotation = 45, BackgroundColor3 = T.accent, ZIndex = 6 })
+		local l = UI.label(f, w.text, { Size = UDim2.new(1, -18, 1, 0), Position = UDim2.fromOffset(10, 0), Font = T.fontBold, TextSize = 15, ZIndex = 8 })
 		local n = utf8.len(w.text) or #w.text
-		b = { f = f, l = l, who = w.who, t0 = now, over = now + 1.9 + n * 0.055, n = n, tone = w.tone, beat = 0 }
+		b = { f = f, l = l, who = w.who, right = right, t0 = now, over = now + 1.9 + n * 0.055, n = n, tone = w.tone, beat = 0 }
 		d.bub = b
 		if b.who.an then b.who.an:play("talk") end
 		local pop = UI.new("UIScale", f, { Scale = 0.5 })
@@ -928,7 +930,7 @@ local function talkStep(h: H)
 	elseif not b.shut then b.shut = true rest(b.who) end
 	local x, y = onGui(h, headOf(h, b.who, -b.who.size * 0.25))
 	local lid = 6 + (h.els.topH or 70) + (h.els.tw or 0) + 4 -- embaixo da vida e da plaquinha
-	b.f.Position = UDim2.fromOffset(math.max(b.f.Size.X.Offset + 8, x - 30), math.max(lid, y - b.f.Size.Y.Offset / 2))
+	b.f.Position = UDim2.fromOffset(if b.right then x + 34 else math.max(b.f.Size.X.Offset + 8, x - 30), math.max(lid, y - b.f.Size.Y.Offset / 2))
 end
 -- a queda da última: a câmera fica mais um instante na arena, para se ver quem ajudou comemorar. O fim comum espera, como na cena do Selo
 local function lastFall(h: H, secs: number): boolean
@@ -1017,7 +1019,7 @@ L.cha = {
 		h.after(0.8, function()
 			d.cheer = os.clock() + 1
 			hop(h, d.cida, 0.9, 0.3) cry(h, 0.9, 0.4)
-			h.popup(headOf(h, d.cida, 0.3), h.two("Eu ajudo daqui!", "I'll help from here!"), T.accent)
+			speak(h, d.cida, h.two("Eu ajudo daqui!", "I'll help from here!"), 1.6, 0.85)
 		end)
 	end,
 	refresh = function(h, tw)
@@ -1097,6 +1099,7 @@ L.cha = {
 			if c.an and c.an.base ~= base then c.an:setBase(base) c.an:play(base) end
 		end
 		d.host.Position = c.part.Position + V3(2, CIDA * 0.1 + c.lift, 0.5)
+		talkStep(h)
 		if h.less then return end
 		for i, o in d.steam do
 			local a = (now * 0.7 + i / 3) % 1
@@ -1106,6 +1109,7 @@ L.cha = {
 	end,
 	over = function(h, r)
 		local d, c = h.data, h.data.cida
+		hush(h)
 		wet(h, false)
 		local pose = if r.win then "victory" else "sad"
 		if c.an then c.an:setBase(pose) c.an:play(pose) end

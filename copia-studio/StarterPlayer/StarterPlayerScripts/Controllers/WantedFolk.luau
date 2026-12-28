@@ -335,7 +335,7 @@ function F.start()
 			if v.hidden or v.leaving then continue end
 			local d = flat(me.Position, v.base)
 			local s = v.me
-			s.label.Visible = d < 60 and not naming
+			s.label.Visible = d < 60 and not naming and (workspace.CurrentCamera.CFrame.Position - s.part.Position).Magnitude > 13 -- colado na câmera o nome tapava a cena
 			if d > FAR then continue end
 			live[v.id](v, now, dt, me, d)
 			s.tag.Rotation = -5 + (if Sense.less() then 0 else math.sin(now * 2.2) * 4)

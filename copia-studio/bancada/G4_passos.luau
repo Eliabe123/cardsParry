@@ -172,8 +172,8 @@ local St, R, J, JR, Schema
 local function world(name, attrs)
 	attrs = attrs or {}
 	if attrs.Flag_Happenings == nil then attrs.Flag_Happenings = false end
-	attrs.Flag_Creatures, attrs.Flag_Road, attrs.Flag_Wanted = false, attrs.Road == true, false
-	attrs.Road = nil
+	attrs.Flag_Creatures, attrs.Flag_Road, attrs.Flag_Wanted = attrs.Wild == true, attrs.Road == true, false
+	attrs.Road, attrs.Wild = nil, nil
 	local s = M.server(name, { studio = true, attrs = attrs })
 	s.start() M.runFor(3)
 	s.R = s.Registry() s.rs = s.node("ReplicatedStorage", "ReplicatedStorage", nil)
@@ -489,6 +489,44 @@ do
 	put(eva, far(at, 3)) M.runFor(1) check("luta aberta", C.battleOf(eva) ~= nil) s.leave(eva) M.runFor(4)
 	check("saiu no meio da luta: nada sobra", pieces(s) == 0 and SS.live(eva) == nil, pieces(s))
 	check("nenhum erro no servidor (2)", #M.log == 0, M.log[1])
+end
+
+-- ===== 2b. a cena do passo é só dela: criatura do mapa não passeia ali, nem na festa depois da luta =====
+do
+	local s = world("cena", { Wild = true })
+	local SS, WS, at = s.R.StepService, s.R.WorldSpawns, St.ById.socorro.foe.at
+	local ana, sa = s.join(1, "socorro", { level = 5 })
+	M.runFor(1) put(ana, far(at, 40)) M.runFor(6)
+	local wild = {}
+	for _, c in WS.creatures() do if not c.step and not c.boss and not c.ownerId then c.aggro = false table.insert(wild, c) end end
+	local function gap(c) return V3.new(c.part.Position.X - at.X, 0, c.part.Position.Z - at.Z).Magnitude end
+	check("há criaturas soltas no mapa", #wild >= 3, #wild)
+	local c = wild[1]
+	c.part.Position = V3.new(at.X + 4, c.part.Position.Y, at.Z + 2)
+	M.runFor(8)
+	check("antes da luta: a que estava na cena dá licença", gap(c) > 13, gap(c))
+	put(ana, far(at, 12)) M.runFor(1.5) put(ana, far(at, 3)) M.runFor(1)
+	-- entraram enquanto a pessoa lutava longe dali: uma na cena, outra entre a cena e a câmera, outra colada na câmera
+	local free = {} for _, x in WS.creatures() do if not x.step and not x.boss and not x.ownerId and not x.engaged and x.part.Parent then x.aggro = false table.insert(free, x) end end
+	for i, to in { V3.new(-3, 0, 5), V3.new(1, 0, 19), V3.new(6, 0, 27) } do free[i].part.Position = V3.new(at.X + to.X, free[i].part.Position.Y, at.Z + to.Z) end
+	-- a mais perto da cena (dz = 0) ou da faixa da câmera, entre as que existem agora: bicho que o mapa recolheu não conta
+	local function near(dz) local m = math.huge for _, x in WS.creatures() do if not x.step and not x.boss and not x.ownerId and x.part.Parent then m = math.min(m, V3.new(x.part.Position.X - at.X, 0, x.part.Position.Z - at.Z - dz).Magnitude) end end return m end
+	check("há três onde não deviam estar", near(0) < 7 and near(14) < 7 and near(28) < 7)
+	battle(s, ana, "win")
+	check("venceu", sa.steps.socorro == 1 and ana:GetAttribute("InBattle") == nil)
+	put(ana, far(at, 3)) M.runFor(6)
+	check("voltou da luta: a cena está livre para a festa", near(0) > 13, near(0))
+	check("e a câmera também", near(14) > 13 and near(28) > 13, math.min(near(14), near(28)))
+	local least, fought = math.huge, false
+	for _ = 1, 80 do
+		for _, x in wild do if x.part.Parent then x.target, x.waitUntil, x.aggro = V3.new(at.X, x.part.Position.Y, at.Z), 0, true least = math.min(least, gap(x)) end end
+		M.runFor(0.5)
+		fought = fought or ana:GetAttribute("InBattle") ~= nil
+	end
+	check("40 s de festa: ninguém entra na cena nem ataca", least > 11 and not fought, least)
+	M.runFor(60)
+	check("depois o lugar volta a ser de todos", #SS.scenes(ana) == 0, #SS.scenes(ana))
+	check("nenhum erro no servidor", #M.log == 0, M.log[1])
 end
 
 -- ===== 3. mapa =====

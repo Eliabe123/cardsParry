@@ -358,9 +358,10 @@ if not only then
 	at(d, "bau", 0) send(d, "bau", "start", { fresh = true }) run(1.2) check("faixa do bau", up(d, "NewStep") ~= nil) d.me:SetAttribute("InBattle", "x") run(0.1) check("a luta tira a faixa", (empty(d))) d.me:SetAttribute("InBattle", nil) send(d, "bau", "lost", { how = "Defeat" }) clean(d, "luta perdida")
 	-- vencer: o cartão espera o painel da luta (Arena)
 	d.me.slot.steps.bau = 1 d.me:SetAttribute("Arena", true) send(d, "bau", "done", { n = 1, xp = 300, gold = 150, seals = 2, gift = true, vane = 4, note = 4, level = 12, ups = 0 }) push(d, 9)
-	check("com o painel da luta aberto, espera", (empty(d))) check("e a janela de Lembranca espera o cartao", (d.me:GetAttribute("HapEnd") or 0) > W.clock)
+	check("com o painel da luta aberto, espera", (empty(d))) check("e a janela de Lembranca tambem", d.pg:FindFirstChild("Keepsakes") == nil)
 	d.me:SetAttribute("Arena", nil) check("fechou: o cartao vem", wait_(function() return up(d, "StepDone") end, 2) ~= nil) run(0.5) save(d, "cartao_bau")
-	wait_(function() return up(d, "StepDone") == nil end, 5) run(0.4) check("e a vez passa para a Lembranca", (d.me:GetAttribute("HapEnd") or 0) <= W.clock)
+	check("enquanto a festa do mapa dura, a Lembranca espera", (d.me:GetAttribute("HapEnd") or 0) > W.clock)
+	wait_(function() return up(d, "StepDone") == nil end, 5) wait_(function() return d.me:GetAttribute("StepParty") == nil end, 16) run(0.4) check("e a vez passa para a Lembranca", (d.me:GetAttribute("HapEnd") or 0) <= W.clock)
 	-- a barra e a bolsa esperam o prêmio pousar
 	at(d, "socorro", 0) send(d, "socorro", "start", { fresh = false }) d.me.slot.gold = 100 push(d, 1)
 	local function bag() for _, x in find(d.pg.WorldHud, "TextLabel") do if x.Text == "100" or x.Text == "250" then return x.Text end end return nil end
@@ -551,7 +552,36 @@ do
 	for _ = 1, 100 do run(0.1) local a, b = up(d, "StepDone") ~= nil, d.pg:FindFirstChild("Keepsakes") ~= nil if a then cards += 0.1 end if a and b then both = true end first = first or (a and "cartao") or (b and "lembranca") or nil end
 	check("juntos: o cartão vem antes da Lembrança", first == "cartao" and not both and cards > 2, tostring(first) .. " " .. cards)
 	check("juntos: e ela vem depois", d.pg:FindFirstChild("Keepsakes") ~= nil)
-	d.me.slot.keep.offer = {} push(d, 0.1)
+	-- a festa no mapa dura mais que o cartão: a escolha só abre quando ela acaba
+	d.me.slot.keep.offer = {} push(d, 0.1) d.me:SetAttribute("Dialog", nil) if d.pg:FindFirstChild("Keepsakes") then d.pg.Keepsakes:Destroy() end run(2)
+	at(d, "arvore", 0) send(d, "arvore", "start", { fresh = false }) run(1)
+	d.me:SetAttribute("Arena", true) d.me.slot.steps.arvore = 1
+	send(d, "arvore", "done", { n = 1, xp = 180, gold = 0, seals = 0, gift = true, level = 8, ups = 0 })
+	d.me.slot.keep.offer = { "spark", "hush", "cat" } push(d, 6)
+	d.me:SetAttribute("Arena", nil) run(6)
+	check("juntos: com a festa no mapa, a escolha espera", d.me:GetAttribute("StepParty") == true and d.pg:FindFirstChild("Keepsakes") == nil and up(d, "StepDone") == nil, d.me:GetAttribute("StepParty"))
+	check("juntos: e a festa tem fim", wait_(function() return d.me:GetAttribute("StepParty") == nil end, 14) ~= nil)
+	check("juntos: acabou a festa, ela vem", wait_(function() return d.pg:FindFirstChild("Keepsakes") end, 4) ~= nil)
+	d.me.slot.keep.offer = {} push(d, 0.1) d.me:SetAttribute("Dialog", nil) run(2)
+	-- a Lembrança da vitória: o painel disse "Escolher", então ela vem na hora; depois o cartão, e só então a que o passo ficou devendo
+	d.me.slot.flags.step_gift_socorro = true
+	at(d, "socorro", 0) send(d, "socorro", "start", { fresh = false }) run(1)
+	d.me:SetAttribute("Arena", true) d.me.slot.steps.socorro = 1
+	send(d, "socorro", "done", { n = 1, xp = 120, gold = 0, seals = 0, gift = true, level = 3, ups = 0 })
+	d.me.slot.keep.offer = { "spark", "hush", "cat" } push(d, 6)
+	d.me:SetAttribute("Arena", nil)
+	first, both = nil, false
+	for _ = 1, 60 do run(0.1) local a, b = up(d, "StepDone") ~= nil, d.pg:FindFirstChild("Keepsakes") ~= nil if a and b then both = true end first = first or (a and "cartao") or (b and "lembranca") or nil end
+	check("vitória comum: a escolha prometida vem primeiro", first == "lembranca" and not both, first)
+	-- escolhe de verdade, tocando na primeira carta; o servidor responde com a que o passo ficou devendo
+	d.click(find(d.pg.Keepsakes, "TextButton")[1]) run(0.2)
+	d.me.slot.keep.offer = { "cat", "hush", "spark" } d.me.slot.flags.step_gift_socorro = nil push(d, 0.1)
+	check("vitória comum: escolheu, a janela fecha", wait_(function() return d.pg:FindFirstChild("Keepsakes") == nil end, 2.5) ~= nil)
+	first, both = nil, false
+	for _ = 1, 90 do run(0.1) local a, b = up(d, "StepDone") ~= nil, d.pg:FindFirstChild("Keepsakes") ~= nil if a and b then both = true end first = first or (a and "cartao") or (b and "lembranca") or nil end
+	check("vitória comum: escolhida, o cartão vem antes da outra", first == "cartao" and not both, first)
+	check("vitória comum: e a do passo fecha a fila, depois da festa", wait_(function() return d.pg:FindFirstChild("Keepsakes") end, 20) ~= nil)
+	d.me.slot.keep.offer = {} push(d, 0.1) d.me:SetAttribute("Dialog", nil) if d.pg:FindFirstChild("Keepsakes") then d.pg.Keepsakes:Destroy() end run(1)
 	errs("juntos, lembranca")
 end
 -- letra grande no celular: cada tela dos passos, pt e en

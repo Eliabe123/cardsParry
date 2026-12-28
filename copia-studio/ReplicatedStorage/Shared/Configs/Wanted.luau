@@ -70,7 +70,7 @@ W.Num = {
 -- Onde cada um espera, no chão do vale (WantedService). Mudou um lugar? Rode bancada/G3_mural: ele monta o mapa e diz se cabe.
 local V = Vector3.new
 local POS: { [string]: Vector3 } = {
-	brasao = V(-44, 0, -118), gemeas = V(-64, 0, 68), dorminhoco = V(82, 0, 72), atrasado = V(90, 0, 0),
+	brasao = V(-55, 0, -89), gemeas = V(-64, 0, 68), dorminhoco = V(82, 0, 72), atrasado = V(90, 0, 0),
 	escuro = V(12, 0, -142), chumbo = V(46, 0, 126), espelho = V(170, 0, 44), voce = V(-9, 0, -8),
 }
 W.Twin = V(-41, 0, 76) -- a outra beira da Lagoa: a gêmea que não é essa

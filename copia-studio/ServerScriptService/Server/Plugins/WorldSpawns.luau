@@ -28,8 +28,10 @@ local eliteCount = 0
 local root: Folder
 local SIM_RANGE = 220
 local AGGRO_RANGE = 14
+local CALM = 26 -- a esta distância do passo da vez ninguém parte para cima da pessoa: a cena é do passo
+local ROOM, SCENE = 14, 70 -- e ninguém passeia por dentro dela enquanto a pessoa está por perto
 local SAFE_SECONDS = 6 -- depois de uma luta, dá tempo de se afastar antes de outra criatura perseguir
-local READ_SECONDS, STEPPED = 30, 3 -- os 6 s só começam quando a pessoa anda: parada, ela está lendo o resultado (até 30 s)
+local READ_SECONDS, STEPPED = 120, 3 -- os 6 s só começam quando a pessoa anda: parada, ela lê o resultado, vê a festa do passo e escolhe a Lembrança (até 2 min)
 local TICK = 2 -- de quanto em quanto tempo as vagas são conferidas
 local LEAVE_SECONDS = 1.2 -- a criatura que vai embora encolhe na tela antes de sumir
 local OWN_REACH = 12 -- no mesmo canto do mapa: o botão de uma abre a caçada da pessoa
@@ -521,9 +523,28 @@ function S.start()
 	-- patrulha leve: 10 vezes por segundo, só perto de jogadores
 	task.spawn(function()
 		local dt = 0.1
+		local calm, calmAt = {} :: { [Player]: boolean }, 0
+		local scenes: { Vector3 } = {}
 		while true do
 			task.wait(dt)
 			local now = os.clock()
+			if now >= calmAt then
+				calmAt = now + 0.5
+				table.clear(calm)
+				table.clear(scenes)
+				local Step = Registry.StepService
+				if Step and Step.scenes then
+					for _, p in Players:GetPlayers() do
+						local r, far = rootOf(p), p:GetAttribute("InBattle") ~= nil -- na luta o corpo está longe, na arena, e vai voltar para a cena
+						for _, at in Step.scenes(p) do
+							local gap = if r then flat(at, r.Position) else math.huge
+							if gap < CALM then calm[p] = true end
+							-- a câmera olha de trás da pessoa: quem passa entre as duas, ou logo ao lado dela, tapa a cena inteira
+							if far or gap < SCENE then for i = 0, 2 do table.insert(scenes, at + Vector3.new(0, 0, ROOM * i)) end end
+						end
+					end
+				end
+			end
 			local habit = Rules.habit((RS:GetAttribute("Clock") :: number?) or 12)
 			local around = walkers()
 			for _, c in creatures do
@@ -532,10 +553,12 @@ function S.start()
 				local pos = part.Position
 				local pl, dist, seen = nearest(around, pos)
 				if pl and pl:GetAttribute("InBattle") then pl, dist = nil, math.huge end -- entrou em luta agora mesmo, neste passo
-				if c.state == "chase" and (not pl or dist > AGGRO_RANGE * 2) then c.state = "wander" part:SetAttribute("Alert", nil) end
+				if c.state == "chase" and (not pl or calm[pl] or dist > AGGRO_RANGE * 2) then c.state = "wander" part:SetAttribute("Alert", nil) end
 				if seen > SIM_RANGE then continue end
 				-- de madrugada algumas dormem no lugar: não perseguem nem fogem. Dá para chegar de mansinho e bater primeiro
-				local rest = c.sleeper and c.state ~= "chase" and habit == "sleep"
+				local shy: Vector3? = nil -- está dentro da cena de um passo: acorda e dá licença
+				for _, at in scenes do if (at.X - pos.X) ^ 2 + (at.Z - pos.Z) ^ 2 < ROOM * ROOM then shy = at break end end
+				local rest = c.sleeper and c.state ~= "chase" and habit == "sleep" and not shy
 				if rest ~= (c.state == "sleep") then
 					c.state = if rest then "sleep" else "wander"
 					part:SetAttribute("Asleep", if rest then true else nil)
@@ -556,7 +579,7 @@ function S.start()
 					continue
 				end
 				-- Elite acima do nível da pessoa não vai atrás dela: só luta com ela quem quiser
-				if c.aggro and pl and dist < AGGRO_RANGE and c.state ~= "chase" and not (c.elite and eliteFrom(c.elite) > levelOf(pl)) then c.state = "chase" part:SetAttribute("Alert", true) part:SetAttribute("Drinking", nil) end
+				if c.aggro and pl and dist < AGGRO_RANGE and c.state ~= "chase" and not calm[pl] and not (c.elite and eliteFrom(c.elite) > levelOf(pl)) then c.state = "chase" part:SetAttribute("Alert", true) part:SetAttribute("Drinking", nil) end
 				if c.state == "chase" and pl then
 					local r = rootOf(pl) :: BasePart
 					local dir = (Vector3.new(r.Position.X, pos.Y, r.Position.Z) - pos)
@@ -569,6 +592,12 @@ function S.start()
 						part:SetAttribute("Dir", way)
 					end
 				else
+					if shy then
+						local out = Vector3.new(pos.X - shy.X, 0, pos.Z - shy.Z)
+						c.target = pos + (if out.Magnitude > 0.5 then out.Unit else Vector3.xAxis) * 6
+						c.waitUntil, c.thirsty = 0, false
+						part:SetAttribute("Drinking", nil)
+					end
 					if now >= c.waitUntil then
 						local to = c.target - pos
 						to = Vector3.new(to.X, 0, to.Z)
@@ -589,7 +618,7 @@ function S.start()
 							c.thirsty = shore ~= nil
 							c.target = shore or (if z then groundPoint(z) else c.home)
 						else
-							local step, way = Ground.step(pos - LIFT, to.Unit, 3.2 * dt)
+							local step, way = Ground.step(pos - LIFT, to.Unit, (if shy then 7 else 3.2) * dt)
 							if step then
 								part.Position = step + LIFT
 								part:SetAttribute("Moving", true)

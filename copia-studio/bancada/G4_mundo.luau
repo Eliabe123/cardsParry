@@ -431,6 +431,38 @@ if not only or only == "rev" then
 		end
 	end
 	erros("de novo")
+	-- a luta do passo acabou bem: a festa espera o painel da vitória fechar e a Lembrança da luta ser escolhida. A arena fica longe do lugar do passo
+	device()
+	local three = table.move(d.req(d.RS.Shared.Configs.Keepsakes).Order, 1, 3, 1, {})
+	for _, c in { { "socorro", nil, true }, { "arvore", nil, false }, { "bau", 4, true } } do
+		local id, vane, both = c[1], c[2], c[3]
+		go(FAR) run(1.5) table.clear(said) start(id) run(1) go(near(id)) run(2) table.clear(said)
+		local v0 = view()
+		d.lp:SetAttribute("Arena", true) go(V3.new(2400, 3, 2400)) run(3)
+		check("festa: " .. id .. ": na arena, a cena continua montada", view() == v0 and v0 ~= nil and v0.alive)
+		done(id) run(6)
+		check("festa: " .. id .. ": atrás do painel ela não começa", view() == v0 and not v0.closing and not heard(St.ById[id].say.done[1]))
+		check("festa: " .. id .. ": quem segura a tela já sabe dela", d.lp:GetAttribute("StepParty") == true)
+		if vane then check("festa: o catavento e o baú ainda esperam", Marks.vanes[vane] ~= "free" and peek().chest ~= nil and not peek().chest.open, Marks.vanes[vane]) end
+		-- both: a luta também deu uma, e a do passo ficou devendo. Senão, a que está na mesa já é a do passo
+		me.slot.flags["step_gift_" .. id] = if both then true else nil
+		me.slot.keep.offer = table.clone(three) d.G.Data.push(me)
+		-- nesta bancada não há StepView, que segura a janela da Lembrança do passo: o prazo dele vai aqui
+		local function hold() d.lp:SetAttribute("HapEnd", d.W.clock + 60) end
+		if not both then hold() end
+		go(near(id)) d.lp:SetAttribute("Arena", nil) run(2.5)
+		if both then
+			check("festa: " .. id .. ": com a Lembrança da luta por escolher, espera", view() == v0 and not v0.closing)
+			hold() me.slot.flags["step_gift_" .. id] = nil d.G.Data.push(me) d.lp:SetAttribute("Dialog", nil) run(1.4)
+		end
+		check("festa: " .. id .. ": a do passo não segura a festa", view() ~= nil and view().closing, view() and view().id)
+		check("festa: " .. id .. ": e a fala sai", until_(function() return heard(St.ById[id].say.done[1]) end, 12))
+		if vane then check("festa: o catavento gira e o baú abre", until_(function() return Marks.vanes[vane] == "free" and peek().chest.open end, 8), Marks.vanes[vane]) end
+		check("festa: " .. id .. ": durante ela, a escolha espera", d.lp:GetAttribute("StepParty") == true)
+		check("festa: " .. id .. ": acabou, solta", until_(function() return d.lp:GetAttribute("StepParty") == nil end, 14))
+		me.slot.keep.offer = {} d.G.Data.push(me) run(1) d.lp:SetAttribute("HapEnd", nil) run(5)
+	end
+	erros("festa")
 	-- o começo do passo chega com a conversa do contrato aberta
 	go(FAR) run(1.5) setup("fuga") go(V3.new(-14, 3, -20)) d.lp:SetAttribute("Dialog", true)
 	hear("fuga", "start", { fresh = true, n = 0, total = 5 }) run(3)

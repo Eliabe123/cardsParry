@@ -13,6 +13,7 @@ local CELL = 16
 local FADE = 0.88 -- peça solta (coluna, pedra): fica um vulto
 -- perto da câmera, a peça tapa um canto inteiro da tela mesmo sem estar na frente do jogador
 local LENS = 9
+local POLE = 14 -- o lampião é um risco escuro no meio da tela: some de mais longe (a luz dele fica)
 C.TREE = 17 -- tronco, coluna e copa: a árvore some inteira, medida pelo chão (o AmbientLife usa a mesma distância nas folhas)
 local BASE = 1.7 -- construção: some inteira, menos o alicerce, para não virar névoa de vinte paredes sobrepostas
 local GROUPS = { House = true, Mill = true, Gate = true, MerchantStall = true, Smithy = true, Well = true, Lamp = true, Sign = true }
@@ -143,7 +144,7 @@ local function look(now: number)
 			for p in grid[x .. "," .. z] or {} do
 				local o, h = p.CFrame:PointToObjectSpace(eye), p.Size / 2
 				local tall = not groupOf[p] and p.Position.Y + h.Y > base.Y + 2 and math.max(h.X, h.Z) < 1.6
-				if (o - o:Max(-h):Min(h)).Magnitude < LENS or (tall and ((p.Position - eye) * Vector3.new(1, 0, 1)).Magnitude < C.TREE) then if not spared(p) then clear(p, now, done) end end
+				if (o - o:Max(-h):Min(h)).Magnitude < (if groupOf[p] and groupOf[p].Name == "Lamp" then POLE else LENS) or (tall and ((p.Position - eye) * Vector3.new(1, 0, 1)).Magnitude < C.TREE) then if not spared(p) then clear(p, now, done) end end
 			end
 		end
 	end

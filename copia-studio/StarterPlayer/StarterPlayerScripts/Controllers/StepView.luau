@@ -78,7 +78,7 @@ local function lower(f: Frame, quick: boolean?)
 end
 
 -- ===== a fila do que se mostra uma vez: pedaço do mapa, cartão do prêmio e faixa do passo novo =====
-type Job = { name: string, from: number, till: number, run: (() -> boolean) -> () }
+type Job = { name: string, from: number, till: number, run: (() -> boolean) -> (), hold: (() -> boolean)? }
 local jobs: { Job } = {}
 local showing = "" -- o que está na tela agora
 local strip: any = nil -- faixa viva: pedras ou corrida. Enquanto ela existe, a fila espera
@@ -90,7 +90,7 @@ local function pump()
 		while #jobs > 0 do
 			local j, now = jobs[1], os.clock()
 			if now > j.till then table.remove(jobs, 1) continue end
-			if now < j.from or strip or not free() or lp:GetAttribute("StepFilm") then task.wait(0.1) continue end
+			if now < j.from or strip or not free() or lp:GetAttribute("StepFilm") or j.hold and j.hold() then task.wait(0.1) continue end
 			table.remove(jobs, 1)
 			local mine = gen
 			showing = j.name
@@ -103,9 +103,9 @@ local function pump()
 		running = false
 	end)
 end
-local function queue(name: string, after: number, life: number, run: (() -> boolean) -> ())
+local function queue(name: string, after: number, life: number, run: (() -> boolean) -> (), wait_: (() -> boolean)?)
 	local now = os.clock()
-	table.insert(jobs, { name = name, from = now + after, till = now + life, run = run })
+	table.insert(jobs, { name = name, from = now + after, till = now + life, run = run, hold = wait_ })
 	pump()
 end
 -- espera olhando se ainda vale: falso = pare
@@ -805,14 +805,22 @@ local function hear(d: any)
 		shut()
 		local s = strip
 		if s then task.delay(0.9, function() if strip == s then endStrip() end end) end -- a última pedra ainda brilha na faixa
-		Hud.hold(7)
-		keepWaiting(20)
+		-- depois de uma luta, primeiro a Lembrança que o painel da vitória prometeu ("Escolher"); o cartão vem com a festa do mapa,
+		-- e a Lembrança que é prêmio do próprio passo, depois dos dois
+		local fought, since = def.kind == "fight", os.clock()
+		local function choosing(): boolean return fought and R.fromFight(Data.slot(), d.id) and os.clock() - since < 60 end
+		Hud.hold(if fought then 60 else 7)
+		if not fought then keepWaiting(20) end -- na luta, o painel da vitória já segura; prender aqui deixava a pessoa esperando sem nada na tela
 		-- 0,4: dá tempo de a câmera do fim (StepWorld) ligar o Cinema antes
 		queue("done", 0.4, 90, function(alive)
 			keepWaiting(20)
 			card(d, alive)
+			local up = top
+			if up and fought and lp:GetAttribute("StepParty") then lower(up.f, not free()) end -- o cartão já foi lido; a festa ainda não acabou
+			local t = os.clock()
+			while fought and lp:GetAttribute("StepParty") and alive() and os.clock() - t < 14 do keepWaiting(2) task.wait(0.1) end
 			release()
-		end)
+		end, choosing)
 	end
 end
 

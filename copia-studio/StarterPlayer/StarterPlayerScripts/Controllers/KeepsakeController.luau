@@ -244,6 +244,7 @@ function M.start()
 			local seen = st ~= nil and (st.picks > 0 or st.wins > 0 or #st.have > 0 or #st.offer > 0)
 			UI.show(side, clear and seen, at, away, lp:GetAttribute("InBattle") ~= nil)
 			if not clear and info then closeInfo() end
+			if win and not win.Parent then win = nil end -- a janela sumiu por fora: a escolha não pode ficar presa
 			if clear and seen and st then drawSide(st) end
 			if clear and st and #st.offer > 0 and not win and free >= 0.7 and os.clock() - sent > WAIT and lp:GetAttribute("Telling") == nil and (tonumber(lp:GetAttribute("HapEnd")) or 0) < os.clock() then deal(table.clone(st.offer), table.clone(st.have)) end
 		end

@@ -33,6 +33,9 @@ type Act = {
 -- id = passo que já começou para ela; armed = encostar vale (já esteve longe); hop = papéis que já fugiram; wait = tela aberta
 type One = { id: string?, slot: any, n: number, armed: boolean, nextAt: number, hop: { [number]: boolean }, fly: number, tries: number, act: Act?, foe: any?, crowd: { any }, level: number, wait: { pos: Vector3, at: number }? }
 local all: { [Player]: One } = {}
+-- onde a última luta de passo acabou: a festa dela só acontece depois do painel da vitória, quando o passo da vez já é outro
+local PARTY = 90
+local party: { [Player]: { at: Vector3, till: number } } = {}
 
 local function rootOf(pl: Player): BasePart?
 	local ch = pl.Character
@@ -96,12 +99,12 @@ local function clear(pl: Player, q: One)
 end
 local function forget(pl: Player)
 	local q = all[pl]
-	all[pl] = nil
+	all[pl], party[pl] = nil, nil
 	if q then clear(pl, q) end
 end
 
 -- ===== prêmio =====
-local function owed(id: string): string return "step_gift_" .. id end
+local owed = R.owed
 -- a Lembrança prometida: espera a mesa ficar livre; com as mãos cheias vira ouro. Fica no save até sair, então sair do jogo não perde nada
 local function gifts(pl: Player, slot: any)
 	local KS = Registry.KeepsakeService
@@ -123,6 +126,8 @@ end
 local function finish(pl: Player, id: string, give: D.Give?, more: { [string]: any }?): boolean
 	local d, slot, q = D.ById[id], Data.slot(pl), all[pl]
 	if not on() or not slot or R.current(slot) ~= id then return false end
+	local scene = if d.kind == "fight" then R.place(id, R.count(slot, id)) else nil
+	if scene then party[pl] = { at = scene, till = os.clock() + PARTY } end
 	slot.steps[id] = d.total
 	if type(slot.tired) == "table" then slot.tired[id] = nil end
 	if q then clear(pl, q) q.n, q.nextAt = d.total, os.clock() + D.Rest end
@@ -516,6 +521,13 @@ function S.place(pl: Player): Vector3?
 	local q = all[pl]
 	local n = R.count(slot, id)
 	return R.place(id, n, q ~= nil and q.id == id and q.hop[n + 1] == true)
+end
+-- as cenas que nenhuma criatura do mapa atravessa: a do passo da vez e a da festa
+function S.scenes(pl: Player): { Vector3 }
+	local out, at, was = {}, S.place(pl), party[pl]
+	if at then table.insert(out, at) end
+	if was then if os.clock() < was.till then table.insert(out, was.at) else party[pl] = nil end end
+	return out
 end
 function S.live(pl: Player): One? return all[pl] end
 S.reset = forget -- cenário de teste mudou o save na mão

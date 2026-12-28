@@ -5,6 +5,7 @@ local RS = game:GetService("ReplicatedStorage")
 local UI = require(script.Parent.UI)
 local Sfx = require(script.Parent.Sfx)
 local CardFace = require(script.Parent.CardFace)
+local Input = require(script.Parent.Input)
 local Cards = require(RS.Shared.Configs.Cards)
 local Text = require(RS.Shared.Configs.Text)
 local T = UI.T
@@ -91,9 +92,11 @@ function R.show(gui: Instance, info: Info, done: () -> ()): Frame
 		local line = if not R.focus then ({ two("Sync é o laço entre vocês. Repetidas aumentam.", "Sync is your bond. Duplicates raise it."), two("Ela já confia em você.", "It already trusts you."), two("Laço forte! Essa carta é boa de verdade.", "Strong bond! This one is a keeper."), two("Laço raro! Guarde bem esta.", "Rare bond! Take care of this one."), two("Laço perfeito. Ninguém confia mais em você.", "Perfect bond. Nobody trusts you more.") })[tier] else ({ two("Sync é o laço entre vocês. Repetidas aumentam.", "Sync is your bond. Duplicates raise it."), two("Bom laço! Ela aprende até o Ramo A do Focus.", "Good bond! It can learn up to Focus Branch A."), two("Laço forte! Ela aprende os Ramos A e B do Focus.", "Strong bond! It can learn Focus Branches A and B."), two("Laço raro! Ela chega ao Ápice do Focus.", "Rare bond! It can reach the Focus Apex."), two("Sync perfeito. Ápice Dourado!", "Perfect Sync. Golden Apex!") })[tier]
 		if info.shiny then line = two("BRILHANTE!  ", "SHINY!  ") .. line end
 		rise(UI.label(f, line, { Size = UDim2.new(1, 0, 0, 22), Position = UDim2.new(0, 0, 0.42, H / 2 + 12), TextXAlignment = Enum.TextXAlignment.Center, TextSize = 15, ZIndex = 63 }))
-		local go = UI.button(f, Text.get("continue"), function() Sfx.play("close") UI.leave(f, 16) f:Destroy() done() end, { Size = UDim2.fromOffset(160, 44), Position = UDim2.new(0.5, -80, 1, -54), ZIndex = 64 })
+		local function close() Sfx.play("close") UI.leave(f, 16) f:Destroy() done() end
+		local go = UI.button(f, Text.get("continue"), close, { Size = UDim2.fromOffset(160, 44), Position = UDim2.new(0.5, -80, 1, -54), ZIndex = 64 })
 		UI.main(go)
 		go:SetAttribute("PadFirst", true)
+		Input.enters(go, close)
 		UI.enter(go, UDim2.fromOffset(0, 70))
 	end)
 	return f

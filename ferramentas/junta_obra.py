@@ -19,6 +19,7 @@ for rel in sorted(lista(outra)):
     if b is None and m is None: novos.append(rel); res = o
     elif m == b: levou.append(rel); res = o
     elif b is None: briga.append((rel, 'novo nos dois lados')); continue
+    elif m is None: briga.append((rel, 'apagado na minha, mudado na outra')); continue
     else:
         t = []
         for x in (m, b, o):

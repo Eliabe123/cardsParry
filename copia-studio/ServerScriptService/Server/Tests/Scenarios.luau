@@ -392,6 +392,12 @@ S.passo = function(R, pl)
 	pl.Character:PivotTo(CFrame.lookAt(at + Vector3.new(0, 3.4, 0), to + Vector3.new(0, 3.4, 0)))
 	return ("%s, parte %d de %d, nivel %d"):format(d.id, n + 1, d.total, d.level)
 end
+-- nenhuma criatura solta corre atrás de quem testa por FxSecs segundos (padrão 600): para olhar o mapa com calma
+S.calma = function(R, pl)
+	local secs = tonumber(game.ReplicatedStorage:GetAttribute("FxSecs")) or 600
+	R.WorldSpawns.calm(pl, secs)
+	return secs
+end
 S.nivel = function(R, pl)
 	local slot = R.DataService.slot(pl)
 	slot.trainer.level = game.ReplicatedStorage:GetAttribute("FxLevel") or 10

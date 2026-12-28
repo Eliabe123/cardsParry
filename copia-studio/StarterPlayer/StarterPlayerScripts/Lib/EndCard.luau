@@ -6,6 +6,7 @@ local Lib = script.Parent
 local UI = require(Lib.UI)
 local Sfx = require(Lib.Sfx)
 local Fire = require(Lib.PixelFlame)
+local Input = require(Lib.Input)
 local Text = require(RS.Shared.Configs.Text)
 local Cards = require(RS.Shared.Configs.Cards)
 local J = require(RS.Shared.Configs.Journey)
@@ -73,6 +74,7 @@ function M.show(slot: any)
 	local closed = false
 	local go = UI.button(box, L("Ficar mais um pouco", "Stay a little longer"), function() closed = true end, { Size = UDim2.fromOffset(230, 48), Position = UDim2.new(0.5, -115, 0, 220), BackgroundColor3 = T.accent, TextColor3 = T.bg })
 	go:SetAttribute("PadFirst", true)
+	Input.enters(go, function() closed = true end)
 	local gone = false
 	gui.Destroying:Once(function() gone = true end)
 	while not closed and not gone do task.wait(0.05) end

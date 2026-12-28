@@ -167,6 +167,7 @@ local function gridPaper(w: Win, s: any, i: number, id: string)
 	end)
 end
 function M.open(sel: string?)
+	UI.clearToasts() -- "chegaram cartazes" ficava em cima do título
 	local s = Data.slot()
 	if win or not s or not isOn() or busy() then return end
 	local g = UI.gui("WantedBoard", 45)

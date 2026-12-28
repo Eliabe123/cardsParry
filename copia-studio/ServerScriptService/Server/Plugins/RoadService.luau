@@ -140,12 +140,16 @@ local function answer(pl: Player, d: any)
 end
 
 -- um lugar no caminho: perto da trilha onde a pessoa anda, fora da vista e, se ela está andando, para o lado aonde ela vai
-local function spotFor(r: BasePart): Vector3?
+local ROOM = 30 -- passos: ninguém para bem no lugar do passo da Jornada (largada da corrida, pedras, luta marcada)
+local function spotFor(pl: Player, r: BasePart): Vector3?
 	if W.pathGap(r.Position.X, r.Position.Z) > 14 then return nil end
 	local v = r.AssemblyLinearVelocity
 	local dir = Vector3.new(v.X, 0, v.Z)
 	local best, bs = nil, math.huge
+	local Steps = Registry.StepService
+	local here = if Steps and Steps.place then Steps.place(pl) else nil
 	for _, s in Road.Spots do
+		if here and flat(s, here) < ROOM then continue end
 		local d = flat(s, r.Position)
 		if d < Road.Near or d > Road.Far then continue end
 		local to = Vector3.new(s.X - r.Position.X, 0, s.Z - r.Position.Z).Unit
@@ -175,7 +179,7 @@ local function watch(pl: Player)
 	-- os Acontecimentos dividem o mesmo intervalo: um de cada vez no mapa
 	local Hap = Registry.HappeningService
 	if Hap and Hap.roadMay and not Hap.roadMay(pl) then return end
-	local pos = spotFor(r)
+	local pos = spotFor(pl, r)
 	if not pos then return end
 	local id = Rules.nextRoad(StepRules.folk(slot, Road.Order), slot.road.seen, rng:NextNumber()) -- Dona Cida no muro e Nilo na árvore não estão na estrada
 	if id then appear(pl, id, pos) end
@@ -186,7 +190,7 @@ function S.live(pl: Player): Live? return live[pl] end
 -- há alguém pronto para aparecer para ela agora? (os Acontecimentos dão a vez)
 function S.wants(pl: Player): boolean
 	local r = rootOf(pl)
-	return Flags.isOn("Road") and r ~= nil and nextAt[pl] ~= nil and os.clock() >= nextAt[pl] and spotFor(r) ~= nil
+	return Flags.isOn("Road") and r ~= nil and nextAt[pl] ~= nil and os.clock() >= nextAt[pl] and spotFor(pl, r) ~= nil
 end
 
 function S.init()

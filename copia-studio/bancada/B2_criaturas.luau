@@ -446,9 +446,9 @@ do
 	end
 	local quem = nil for _, x in list(s, "pond") do if x ~= c then quem = x end end
 	local antes, andou = quem and quem.part.Position, 0
-	for _ = 1, 4 do wait(5) if quem and quem.part.Parent then andou += (quem.part.Position - antes).Magnitude antes = quem.part.Position end end
+	for _ = 1, 16 do wait(5) if quem and quem.part.Parent then andou += (quem.part.Position - antes).Magnitude antes = quem.part.Position end end
 	check("e as criaturas em volta seguem a vida", andou > 2, andou)
-	check("20 s parado lendo o resultado: ninguem ataca", not fought)
+	check("80 s parado, lendo o resultado e escolhendo a Lembranca: ninguem ataca", not fought)
 	s.go(p, p.Character:FindFirstChild("HumanoidRootPart").Position + V3.new(5, 0, 0))
 	wait(5)
 	check("comecou a andar: ainda tem 6 s de folga", not fought)

@@ -157,7 +157,8 @@ function M.start()
 	local lp = Players.LocalPlayer
 	-- Copas, juncos e bandeirinhas balançam com o vento (só as mais próximas da câmera; mais forte na tempestade)
 	do
-		local swaying: { { part: BasePart, base: CFrame, phase: number, amp: number } } = {}
+		local swaying: { { part: BasePart, base: CFrame, phase: number, amp: number, tree: number?, hide: boolean } } = {}
+		local gone: { [number]: boolean } = {} -- árvores com alguma folha escondida agora
 		local lastScan, acc = 0, 0
 		local WIND = { Clear = 1, Wind = 2.2, Rain = 1.6, Storm = 3.2 }
 		local MAX = 240
@@ -189,7 +190,24 @@ function M.start()
 					local p = near[i].part
 					local cf = p.CFrame
 					old[p] = nil
-					table.insert(swaying, { part = p, base = cf, phase = cf.X * 0.13 + cf.Z * 0.07 + cf.Y * 0.1, amp = math.clamp(p.Size.Magnitude * 0.026, 0.05, 0.26) })
+					table.insert(swaying, { part = p, base = cf, phase = cf.X * 0.13 + cf.Z * 0.07 + cf.Y * 0.1, amp = math.clamp(p.Size.Magnitude * 0.026, 0.05, 0.26), hide = false })
+				end
+				-- cada bloco de copa sabe de que árvore é (a maior folha manda): ela some inteira, sem sobrar um bloco solto no ar
+				local big = {}
+				for _, e in swaying do if e.part.Size.Magnitude > 2.2 and e.part.Name ~= "Flag" then table.insert(big, e) end end
+				table.sort(big, function(a, b) return a.part.Size.Magnitude > b.part.Size.Magnitude end)
+				local trees: { { x: number, z: number, r: number } } = {}
+				for _, e in big do
+					local x, z = e.base.X, e.base.Z
+					for i, t in trees do if (t.x - x) ^ 2 + (t.z - z) ^ 2 < t.r * t.r then e.tree = i break end end
+					if not e.tree then
+						table.insert(trees, { x = x, z = z, r = math.max(e.part.Size.X, e.part.Size.Z) / 2 + 4 })
+						e.tree = #trees
+					end
+				end
+				for _, e in swaying do -- o retalho pequeno (ponta do estandarte, fruto) vai junto com o pano grande dele
+					if e.tree or e.part.Name == "Flag" then continue end
+					for i, t in trees do if (t.x - e.base.X) ^ 2 + (t.z - e.base.Z) ^ 2 < t.r * t.r then e.tree = i break end end
 				end
 				for p in old do p.LocalTransparencyModifier = 0 end -- saiu da conta: não fica fantasma
 			end
@@ -202,22 +220,31 @@ function M.start()
 			local aims = if film then { film + side, film - side, film } elseif root then { root.Position, table.unpack(WorldCamera.near) } else {}
 			if film then for _, c in WorldCamera.cast do table.insert(aims, c) end end
 			local ps, cfs = table.create(#swaying), table.create(#swaying)
+			table.clear(gone)
+			local over = if root then root.Position.Y + 0.8 else math.huge
 			for i, e in swaying do
 				local w = now * 1.3 + e.phase
 				-- folha entre a câmera e o jogador fica quase transparente
 				local q = e.base.Position - eye
 				-- perto da lente: taparia um canto inteiro da tela (a copa inteira, medida pelo chão, junto com o tronco; a bandeirinha some junto com a corda, que o Cutaway mede igual)
 				local size = e.part.Size.Magnitude
-				local hide = q.Magnitude - size * 0.5 < 9 or ((size > 2.2 or e.part.Name == "Flag") and root ~= nil and e.base.Position.Y > root.Position.Y + 0.8 and (q * Vector3.new(1, 0, 1)).Magnitude < Cutaway.TREE)
+				local hide = q.Magnitude - size * 0.5 < 9 or ((size > 2.2 or e.part.Name == "Flag") and e.base.Position.Y > over and (q * Vector3.new(1, 0, 1)).Magnitude < Cutaway.TREE)
 				for _, a in aims do
 					local to = a - eye
 					local dir = to.Unit
 					local t = q:Dot(dir)
 					if t > 0 and t < to.Magnitude - 2 and (q - dir * t).Magnitude < math.max(1.6, size * 0.42) + (if film then 1 else 0) then hide = true break end
 				end
-				e.part.LocalTransparencyModifier = if hide then math.min(0.9, e.part.LocalTransparencyModifier + 0.12) else math.max(0, e.part.LocalTransparencyModifier - 0.12)
+				e.hide = hide
+				if hide and e.tree and e.base.Position.Y > over then gone[e.tree] = true end
 				ps[i] = e.part
 				cfs[i] = e.base + Vector3.new(math.sin(w) * e.amp * k, 0, math.cos(w * 0.8) * e.amp * 0.6 * k)
+			end
+			for _, e in swaying do
+				local hide = e.hide or e.tree ~= nil and gone[e.tree] and e.base.Position.Y > over
+				local was = e.part.LocalTransparencyModifier
+				local v = if hide then math.min(0.9, was + 0.12) else math.max(0, was - 0.12)
+				if v ~= was then e.part.LocalTransparencyModifier = v end
 			end
 			if #ps > 0 then workspace:BulkMoveTo(ps, cfs, Enum.BulkMoveMode.FireCFrameChanged) end
 		end)

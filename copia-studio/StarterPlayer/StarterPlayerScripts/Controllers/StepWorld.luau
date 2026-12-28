@@ -56,7 +56,7 @@ local CALL = {
 type Anim = { t: number, secs: number, step: (number) -> (), done: (() -> ())?, own: any }
 type Actor = { part: BasePart, bb: BillboardGui, an: any }
 type View = {
-	id: string, d: S.Def, n: number, folder: Folder, alive: boolean, closing: boolean, till: number, stale: number, hopped: boolean, low: number?,
+	id: string, d: S.Def, n: number, folder: Folder, alive: boolean, closing: boolean, till: number, show: number, stale: number, hopped: boolean, low: number?,
 	mark: BasePart, flame: BillboardGui, spot: Vector3?, lift: number, near: boolean, actors: { Actor },
 	frame: ((number, number, Vector3) -> ())?, slow: ((number, Vector3) -> ())?, on: { [string]: (any) -> () }, off: (() -> ())?,
 }
@@ -194,12 +194,17 @@ local chest: { k: Find.Piece, open: boolean }? = nil
 local spun: { [number]: boolean } = {} -- cataventos que já giram nesta tela
 local inside: { [number]: boolean } = {}
 local wants: { [string]: number } = {} -- mudança do save que está esperando a mensagem dela
+-- a luta do passo acabou bem: a festa dele espera o painel da vitória fechar e a Lembrança da luta ser escolhida. Antes ela passava inteira atrás da janela.
+-- A Lembrança que é prêmio do próprio passo vem depois da festa (StepView segura a escolha pelo atributo StepParty)
+local held: { m: any, at: number, free: number }? = nil
+local HOLD = 90 -- segundos: quem largou a escolha aberta não segura a festa para sempre
+local function offers(m: any): boolean return R.fromFight(Data.slot(), m.id) end
 local sad = 0
 local function vaneHub(i: number): Vector3 local p = W.Marks["vane" .. i].pos return V(p.X, 8.2 + i * 0.8, p.Z + 0.9) end
 local function vaneNote(i: number): Art.Note return Art.Stones[S.Melody[i]] end
 local function settled(key: string, now: number, alive: boolean): boolean
 	wants[key] = wants[key] or now
-	if alive and view and view.closing then return false end -- a festa ainda vai chegar nessa parte
+	if alive and view and (view.closing or held) then return false end -- a festa ainda vai chegar nessa parte
 	return not alive or now - (wants[key] :: number) > LATE
 end
 local function forget()
@@ -286,6 +291,7 @@ local function unroll()
 end
 -- quatro vezes por segundo: o mapa fica igual ao save, com ou sem mensagem
 local function tend(now: number, slot: any, me: Vector3)
+	if away() then return end -- na arena nada some nem se completa: o baú se desmontava lá e voltava aberto, antes da festa dele
 	local wins = type(slot.stats) == "table" and slot.stats.bossWins or {}
 	local function beaten(b: string): boolean return (tonumber(wins[b]) or 0) >= 1 end
 	local at = view
@@ -327,7 +333,7 @@ local function tend(now: number, slot: any, me: Vector3)
 	if want and not chest then
 		chest = { k = Find.chest(ground(B.places[1]), 0, nil), open = false }
 		;(chest :: any).k.model.Parent = keep
-		if done then openChest(false) end
+		if done and settled("bau", now, at ~= nil and at.id == "bau") then openChest(false) end
 	elseif chest and not want then chest.k.model:Destroy() chest = nil
 	elseif chest and done and settled("bau", now, at ~= nil and at.id == "bau") then openChest(false) end
 end
@@ -347,9 +353,10 @@ local function unmount()
 	for _, p in v.folder:GetDescendants() do if p:IsA("BasePart") then Balloon.hush(p, true) end end
 	v.folder:Destroy()
 end
-local function finish(v: View, secs: number) -- a cena do fim ainda tem tanto para mostrar
+local function finish(v: View, secs: number, show: number?) -- a cena do fim ainda tem tanto para mostrar; show = depois disto já se pode abrir outra coisa por cima
 	v.closing = true
 	v.till = os.clock() + secs
+	v.show = os.clock() + (show or secs)
 end
 -- parada no começo e nada começou (perdeu a corrida, fechou a pergunta, uma tela interrompeu a roda): um botão recomeça, sem sair e voltar
 local function again(v: View, verb: () -> S.T, reach: number): (boolean, number, Vector3) -> ()
@@ -386,7 +393,7 @@ local function mount(id: string, n: number, new: boolean)
 	local flame = Fire.attach(mark, 2.6, 3.8, 0, colors)
 	flame.Enabled = false
 	local v: View = {
-		id = id, d = d, n = n, folder = f, alive = true, closing = false, till = 0, stale = 0, hopped = hopped, low = ground(spot or d.places[1]).Y,
+		id = id, d = d, n = n, folder = f, alive = true, closing = false, till = 0, show = 0, stale = 0, hopped = hopped, low = ground(spot or d.places[1]).Y,
 		mark = mark, flame = flame, spot = spot, lift = 8, near = true, actors = {}, frame = nil, slow = nil, on = {}, off = nil,
 	}
 	view = v
@@ -623,7 +630,7 @@ function BUILD.socorro(v, new)
 			end)
 			after(v, 0.55, function() snd("cry", who, 60, 0.6, 1.4) end)
 		end
-		if now > call and flat(me, who) < 115 then
+		if now > call and flat(me, who) < 115 and not away() and not v.closing then
 			call = now + 13 + math.random() * 5
 			say(mouth, CALL.cida[line], VOICE)
 			line = line % #CALL.cida + 1
@@ -641,7 +648,7 @@ function BUILD.socorro(v, new)
 			if not me or not v.alive then finish(v, 0) return end
 			state = "down"
 			local a = cida.part.Position
-			local b = ground(who + V(1.2, 0, 4.6)) + V(0, 3, 0)
+			local b = ground(who + V(-0.6, 0, 4.9)) + V(0, 3, 0) -- do lado da pessoa, sem ficar em cima dela
 			turn(cida, me - a)
 			cida.an:play("dodge")
 			snd("open", a, 60, 0.5, 1.5)
@@ -662,7 +669,7 @@ function BUILD.socorro(v, new)
 			if not v.alive then return end
 			walkOff(v, cida, b + V(7, 0, 14), 3.6)
 			for _, p in kettle.parts do UI.tween(p, 3.4, { Transparency = 1 }) end
-			finish(v, 3.7)
+			finish(v, 3.7, 0.9)
 		end)
 	end
 end
@@ -804,7 +811,7 @@ function BUILD.arvore(v)
 			local b = ground(V(a.X, 0, a.Z + 1))
 			run(v, 2.3, function(t) l.CFrame = CF(a:Lerp(b + V(0, 0.1, 0), t) + V(math.sin(t * 9) * 1.2, 0, 0)) * ANG(math.sin(t * 9) * 0.6, t * 4, 0) end)
 		end
-		if now > call and g < 95 then
+		if now > call and g < 95 and not away() and not v.closing then
 			call = now + 12 + math.random() * 5
 			say(mouth, CALL.nilo[line], { lift = 3.4, pitch = 1.15, far = true })
 			line = line % #CALL.nilo + 1
@@ -832,8 +839,8 @@ function BUILD.arvore(v)
 			up = false
 			for _, k in shins do k.model:Destroy() end
 			-- escorrega pelo tronco, cai sentado, finge que foi de propósito
-			local a, trunk = seat + V(0, 3, 0), V(174.6, 12.6, 6.6)
-			local b = ground(V(173.4, 0, 12.6)) + V(0, 3, 0)
+			local a, trunk = seat + V(0, 3, 0), V(168.4, 12.6, 7)
+			local b = ground(V(166.9, 0, 13.8)) + V(0, 3, 0) -- à esquerda da pessoa: atrás dela o tombo não se via
 			nilo.an:setBase("fear")
 			snd("cry", a, 60, 0.8, 1.7)
 			run(v, 0.35, function(k) nilo.part.Position = a:Lerp(trunk, smooth(k)) end, function()
@@ -867,7 +874,7 @@ function BUILD.arvore(v)
 			task.wait(1)
 			if not v.alive then return end
 			walkOff(v, nilo, b + V(-13, 0, 7), 3.4)
-			finish(v, 3.5)
+			finish(v, 3.5, 0.9)
 		end)
 	end
 end
@@ -1255,6 +1262,28 @@ function BUILD.vento(v)
 end
 
 -- ---------- 9. bau ----------
+-- quem lutou de frente para o baú fica entre ele e a câmera: ele pula para o lado da pessoa antes de abrir
+local function hopChest(v: View)
+	local c, me, cam = chest, rootPos(), workspace.CurrentCamera
+	if not c or c.open or not me or not cam then return end
+	local k = c.k
+	local from = k.base.Position
+	local right = V(cam.CFrame.RightVector.X, 0, cam.CFrame.RightVector.Z).Unit
+	local deep = V(cam.CFrame.LookVector.X, 0, cam.CFrame.LookVector.Z).Unit
+	local gap = V(from.X - me.X, 0, from.Z - me.Z)
+	if gap:Dot(deep) < 0.5 or math.abs(gap:Dot(right)) > 3.4 then return end -- já está à vista
+	local to = ground(me + right * 4.8 + deep * 0.3)
+	snd("open", from, 60, 0.6, 1.5)
+	run(v, 0.5, function(t) Find.pose(k, math.sin(t * math.pi) * 22, CF(arc(from, to, t, 3.6) - from) * ANG(0, 0, -math.sin(t * math.pi * 2) * 0.16)) end, function()
+		if not k.model.Parent then return end
+		k.base = k.base.Rotation + to
+		k.root.Position = to + V(0, 1.4, 0)
+		Find.pose(k, 0)
+		snd("step", to, 60, 1.4, 0.7)
+		Fx.dust(to + V(0, 0.4, 0), 1, 5)
+	end)
+	task.wait(0.65)
+end
 function BUILD.bau(v)
 	local d = v.d
 	local base = ground(d.places[1])
@@ -1275,19 +1304,22 @@ function BUILD.bau(v)
 			if not calm(v, 40) then return end
 			task.wait(0.4)
 			if not v.alive then return end
+			hopChest(v)
+			if not v.alive then return end
 			openChest(true)
 			task.wait(0.5)
 			local k = jam
 			if not v.alive or not k then return end
+			local box = if chest then chest.k.base.Position else base
 			-- moedas saltam e caem em volta, tilintando
 			local n = if Sense.less() then 4 else 9
 			for i = 1, n do
 				local a = i / n * math.pi * 2
-				local g = Art.ghost(v.folder, "StepCoin", base + V(0, 2, 0))
+				local g = Art.ghost(v.folder, "StepCoin", box + V(0, 2, 0))
 				local bb = Instance.new("BillboardGui")
 				bb.Size = UDim2.fromScale(1.3, 1.3) bb.LightInfluence = 0 bb.Brightness = 1.4 bb.MaxDistance = 160 bb.Adornee = g bb.Parent = g
 				Icons.put(bb, "coin", 12, UDim2.new()).Size = UDim2.fromScale(1, 1)
-				local from, to = g.Position, base + V(math.cos(a) * (2.6 + i % 3), 0.8, math.sin(a) * (2.2 + i % 3) + 0.8)
+				local from, to = g.Position, box + V(math.cos(a) * (2.6 + i % 3), 0.8, math.sin(a) * (2.2 + i % 3) + 0.8)
 				run(v, 0.6 + i * 0.05, function(t) g.Position = arc(from, to, t, 4.5) end, function()
 					Sfx.play("reveal", 0.03, 0.22, 1.5 + i * 0.05)
 					run(v, 0.5, function(t) local me = rootPos() or to g.Position = to:Lerp(me, t * t) end, function() g:Destroy() end)
@@ -1313,6 +1345,8 @@ local function stage(now: number, slot: any, me: Vector3)
 	local want = R.current(slot)
 	local v = view
 	if v then
+		-- na arena a pessoa fica longe do lugar, mas a cena espera aqui: a festa da luta é na volta
+		if away() and v.id ~= "fuga" or held and held.m.id == v.id then return end
 		if v.closing then if now < v.till then return end unmount() v = nil
 		elseif v.id ~= want then -- o save andou: espera a mensagem do fim; sem ela, sai quieta
 			if v.stale == 0 then v.stale = now end
@@ -1353,12 +1387,14 @@ local function marker(v: View, now: number, me: Vector3)
 	if s then v.mark.Position = V(s.X, 0.5 + v.lift + math.sin(now * 2.2) * 0.35, s.Z) end
 end
 local function clearAll()
+	held = nil
 	unmount()
 	forget()
 	table.clear(lines)
 	table.clear(fresh)
 	flown = ""
 end
+local hear: (any, boolean?) -> ()
 local function look()
 	local now, snap, slot = os.clock(), Data.get(), Data.slot()
 	local acc = snap and snap.account
@@ -1372,7 +1408,14 @@ local function look()
 	if not slot or not me then return end
 	if not Flags.isOn("Steps") or slot.tutorialDone ~= true then
 		if view or next(Marks.vanes) or #torches > 0 then clearAll() end
+		if lp:GetAttribute("StepParty") then lp:SetAttribute("StepParty", nil) end
 		return
+	end
+	local h = held
+	if h then
+		h.free = if busy() or offers(h.m) and now - h.at < HOLD then 0 else h.free + 0.25
+		if not view or view.id ~= h.m.id then held = nil
+		elseif h.free >= 0.5 then held = nil hear(h.m, true) end
 	end
 	tend(now, slot, me)
 	stage(now, slot, me)
@@ -1380,11 +1423,14 @@ local function look()
 	local v = view
 	if v then
 		marker(v, now, me)
-		if v.slow then v.slow(now, me) end
+		if v.slow and not held and (v.id == "fuga" or not away()) then v.slow(now, me) end
 	end
+	v = view
+	local party = v ~= nil and (v.closing and now < v.show or held ~= nil and held.m.id == v.id)
+	if party ~= (lp:GetAttribute("StepParty") == true) then lp:SetAttribute("StepParty", if party then true else nil) end
 end
 local BEGIN = { show = true, race = true, ask = true, hat = true }
-local function hear(m: any)
+function hear(m: any, late: boolean?)
 	if type(m) ~= "table" or type(m.id) ~= "string" or not S.ById[m.id] or type(m.what) ~= "string" then return end
 	if m.what == "hop" then flown = m.id .. (tonumber(m.i) or 1) - 1 end
 	if m.what == "start" then
@@ -1408,6 +1454,11 @@ local function hear(m: any)
 		v = view
 	end
 	if not v or v.id ~= m.id or v.closing then return end
+	if v.d.kind == "fight" and not late and (m.what == "done" or m.what == "lost") then table.clear(lines) end -- o que se dizia antes da luta já não vale
+	if m.what == "done" and v.d.kind == "fight" and not late and (busy() or offers(m)) then
+		if not held then held = { m = m, at = os.clock(), free = 0 } end
+		return
+	end
 	if type(m.n) == "number" then v.n = m.n end
 	local fn = v.on[m.what]
 	if not fn then return end
@@ -1421,7 +1472,7 @@ function M.start()
 	root = Instance.new("Folder") root.Name = "StepWorld" root.Parent = workspace
 	steps = Instance.new("Folder") steps.Name = "Scene" steps.Parent = root
 	keep = Instance.new("Folder") keep.Name = "Keep" keep.Parent = root
-	Net.on("Step", hear)
+	Net.on("Step", function(m) hear(m) end)
 	task.spawn(function()
 		while true do
 			task.wait(0.25)

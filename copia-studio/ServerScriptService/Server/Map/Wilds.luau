@@ -140,7 +140,7 @@ function M.ruins(root: Instance)
 		end
 	end
 	-- estandartes da guarda antiga: o pano rasgado ainda balança. Fincados fora da trilha e sem corpo, para não travar ninguém
-	for i, p in { { -17, -76 }, { -41, -108 }, { -9, -117 }, { -45, -127 }, { -11, -143 }, { -46, -164 }, { -15, -163 } } do
+	for i, p in { { -17, -76 }, { -41, -108 }, { -9, -117 }, { -55, -142 }, { -11, -143 }, { -46, -164 }, { -15, -163 } } do
 		local cf = K.at(Vector3.new(p[1], 0.4, p[2]), i * 31 % 40 - 20) * CFrame.Angles(0, 0, if i % 2 == 0 then 0.09 else -0.07)
 		local cloth = if i % 3 == 0 then rgb(112, 74, 96) else rgb(168, 72, 62)
 		box(r, cf * CFrame.new(0, 3.9, 0), 0.4, 7.8, 0.4, C.woodDark) box(r, cf * CFrame.new(0.9, 7.2, 0), 2.6, 0.3, 0.3, C.woodDark) box(r, cf * CFrame.new(0, 8, 0), 0.7, 0.5, 0.7, C.gold)
@@ -329,7 +329,9 @@ function M.peak(root: Instance)
 	end
 	for i = 0, 5 do -- lanternas da subida
 		local t = i / 5
-		K.lamp(root, Vector3.new(-86 - t * 150, 0.4, -198 - t * 38), Vector3.new(-90 - t * 150, 0, -210 - t * 38))
+		-- a última fica depois da roda das notas (Steps, melodia): na frente da câmera, o poste tapava uma das pedras
+		local p = if i < 5 then Vector3.new(-86 - t * 150, 0.4, -198 - t * 38) else Vector3.new(-254, 0.4, -240)
+		K.lamp(root, p, p + Vector3.new(-4, -0.4, -12))
 	end
 	for _ = 1, 10 do
 		local p = o + Vector3.new(rng:NextNumber(-70, 70), 0.3, rng:NextNumber(-48, 70))

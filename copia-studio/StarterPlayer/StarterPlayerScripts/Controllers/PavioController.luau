@@ -66,6 +66,7 @@ end
 -- pode falar agora?
 local function free(): boolean
 	return bb.Enabled and not Interact.blocked() and lp:GetAttribute("Telling") == nil and lp:GetAttribute("Naming") == nil and lp:GetAttribute("Cinema") == nil
+		and lp:GetAttribute("StepParty") == nil -- na festa de um passo a vez é de quem foi ajudado
 end
 -- o que ele sente no mapa (nil = nada): brilha mais e inclina a chama para lá. Quem procura é o FindsController
 function M.sense(at: Vector3?) scent = at end

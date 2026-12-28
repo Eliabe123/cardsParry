@@ -70,6 +70,17 @@ function I.backs(b: GuiButton, fn: () -> ())
 	local c = I.onPressed("Cancel", function() if not UIS:GetFocusedTextBox() then fn() end end)
 	b.Destroying:Once(function() c:Disconnect() end)
 end
+-- Enter faz o mesmo que este botão de seguir, enquanto ele existir; não no instante em que ele aparece
+function I.enters(b: GuiButton, fn: () -> ())
+	local from = os.clock() + 0.35
+	local c: RBXScriptConnection
+	c = I.onPressed("Confirm", function(t)
+		if t < from or not b.Parent or UIS:GetFocusedTextBox() then return end
+		c:Disconnect()
+		fn()
+	end)
+	b.Destroying:Once(function() c:Disconnect() end)
+end
 -- com o que a pessoa está jogando agora
 function I.mode(): string
 	if STUDIO and RS:GetAttribute("DevPad") then return "pad" end -- só para testar sem controle na mão

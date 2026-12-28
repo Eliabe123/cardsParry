@@ -267,7 +267,7 @@ function P.show(gui: Instance, r: any, o: Opts): Frame
 			UI.label(row, if miss == 1 then two("Mais 1 vitória: uma lembrança", "1 more win: a keepsake") else two(("Mais %d vitórias: uma lembrança"):format(miss), ("%d more wins: a keepsake"):format(miss)), { Size = UDim2.new(1, -kp.need * 24 - 6, 1, 0), Font = T.fontBold, TextSize = 13, TextWrapped = false, ZIndex = 52 })
 			for i = 1, kp.need do
 				local on = i <= kp.wins
-				local pip = UI.frame(row, { Size = UDim2.fromOffset(18, 18), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -(kp.need - i) * 24 - 10, 0.5, 0), BackgroundColor3 = if on then T.accent else T.bg, ZIndex = 52 })
+				local pip = UI.frame(row, { Size = UDim2.fromOffset(18, 18), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -(kp.need - i) * 26 - 13, 0.5, 0), BackgroundColor3 = if on then T.accent else T.bg, ZIndex = 52 })
 				UI.px(pip, if on then T.accent:Lerp(Color3.new(1, 1, 1), 0.4) else T.edge)
 				-- o que esta luta acabou de encher salta
 				if i == kp.wins then

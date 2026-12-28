@@ -31,6 +31,14 @@ function R.panel(slot: any, id: string): Panel?
 	local function fill(s: string): string return if s:find("%%d") then s:format(shown, d.total) else s end
 	return { title = d.title, line = { pt = fill(d.line.pt), en = fill(d.line.en) }, why = d.why, n = n, total = d.total }
 end
+-- A Lembrança prometida por um passo fica anotada no save até a mesa esvaziar (StepService.gifts)
+function R.owed(id: string): string return "step_gift_" .. id end
+-- na mesa está a Lembrança da luta, e não a do passo? Então ela vem primeiro; a do passo, só depois da festa dele no mapa
+function R.fromFight(slot: any, id: string): boolean
+	local d = S.ById[id]
+	if not d or not Flags.isOn("Keepsakes") or type(slot) ~= "table" or type(slot.keep) ~= "table" or #slot.keep.offer == 0 then return false end
+	return not d.gift or type(slot.flags) == "table" and slot.flags[R.owed(id)] == true
+end
 -- quem ainda está preso no lugar de um passo (Dona Cida no muro, Nilo na árvore) não pode estar também na estrada nem num cerco.
 -- Venceu o Chefe do capítulo antes do passo: o passo não existe mais, e a pessoa está livre
 function R.held(slot: any, npc: string): boolean

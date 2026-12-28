@@ -21,7 +21,7 @@ local W = {}
 W.raise = {} :: { [BasePart]: number } -- quem está sentada em cima de alguma coisa (o baú do cata-vento): quanto o desenho sobe
 type View = {
 	part: Part, an: any, bb: BillboardGui, label: TextLabel, zzz: TextLabel?, tint: Color3, elite: any?, species: string, boss: boolean, light: PointLight?, ring: Part?,
-	hidden: boolean, foreign: boolean, engaged: boolean, leaving: boolean, alert: boolean, asleep: boolean, drinking: boolean, nextFx: number, tagFor: () -> string, conns: { RBXScriptConnection }, act: { till: number, push: Vector3 }?,
+	hidden: boolean, foreign: boolean, engaged: boolean, leaving: boolean, alert: boolean, asleep: boolean, drinking: boolean, mute: boolean?, size: number, tall: number, nextFx: number, tagFor: () -> string, conns: { RBXScriptConnection }, act: { till: number, push: Vector3 }?,
 }
 local views: { [BasePart]: View } = {}
 local ALERT = Color3.fromRGB(255, 90, 90)
@@ -75,11 +75,10 @@ local function attach(src: BasePart, born: boolean)
 		Size = UDim2.new(1.6, 0, if elite then 0.26 else 0.2, 0), Position = UDim2.new(-0.3, 0, if elite then -0.38 else -0.26, 0),
 		TextXAlignment = Enum.TextXAlignment.Center, TextScaled = true, Font = UI.T.fontBold, TextColor3 = tint, TextStrokeTransparency = 0.3, Visible = false,
 	})
-	UI.new("UITextSizeConstraint", label, { MaxTextSize = if src:GetAttribute("Boss") then 24 else 17 }) -- bicho perto da câmera não vira letreiro
 	local v: View = {
 		part = view, an = an, bb = bb, label = label, tint = tint, elite = elite, species = species, boss = src:GetAttribute("Boss") ~= nil, hidden = false, foreign = Sense.foreign(src),
 		engaged = src:GetAttribute("Engaged") == true, leaving = src:GetAttribute("Leaving") == true, alert = src:GetAttribute("Alert") == true,
-		asleep = src:GetAttribute("Asleep") == true, drinking = src:GetAttribute("Drinking") == true, nextFx = 0, tagFor = tagFor, conns = {},
+		asleep = src:GetAttribute("Asleep") == true, drinking = src:GetAttribute("Drinking") == true, size = size, tall = if elite then 0.26 else 0.2, nextFx = 0, tagFor = tagFor, conns = {},
 	}
 	if elite then
 		local l = Instance.new("PointLight") l.Color = elite.color l.Range = 22 l.Brightness = 2.5 l.Enabled = not Sense.less() l.Parent = view
@@ -140,6 +139,45 @@ local function owners()
 	end
 end
 
+-- Nomes na tela. O limite de letra do Roblox não vale numa placa do mundo (o nome de quem chegava perto da câmera virava letreiro), então a altura é medida aqui.
+-- A mais perto da pessoa fala primeiro, e quem ficaria em cima do nome dela se cala. Colada na câmera, ninguém
+local CLOSE, LINE, BIG = 13, 0.029, 0.037 -- passos da câmera; altura de uma linha, em partes da tela; a de um Chefe
+local FAT = 0.23 -- meia largura de uma letra, em alturas de linha
+local function hush()
+	local cam = workspace.CurrentCamera
+	local me = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not cam or not me then return end
+	local screen = cam.ViewportSize.Y
+	local focal = screen / (2 * math.tan(math.rad(cam.FieldOfView / 2)))
+	local list = {}
+	for _, v in views do
+		local p = v.part.Position
+		local d = (p - me.Position).Magnitude
+		if d < NEAR_NAME and not v.hidden then table.insert(list, { v = v, d = d, p = p }) else v.mute = false end
+	end
+	table.sort(list, function(a, b) return a.d < b.d end)
+	local taken: { { x: number, y: number, w: number, h: number } } = {}
+	for _, e in list do
+		local v = e.v
+		local rows, tall, gap = if v.elite then 2 else 1, if v.elite then 0.26 else 0.2, if v.elite then 0.12 else 0.06 -- em alturas do desenho
+		local s, on = cam:WorldToViewportPoint(e.p + cam.CFrame.UpVector * v.size * (0.8 + gap + v.tall / 2))
+		local mute = not on or s.Z < CLOSE
+		if not mute then
+			local full = v.size * focal / s.Z -- altura do desenho nesta distância
+			local h = math.min(tall, math.max(12, screen * (if v.boss then BIG else LINE)) * rows / full)
+			if math.abs(h - v.tall) > v.tall * 0.06 then
+				v.tall = h
+				v.label.Size, v.label.Position = UDim2.new(1.6, 0, h, 0), UDim2.new(-0.3, 0, -gap - h, 0)
+			end
+			local wide = 0
+			for line in v.label.Text:gmatch("[^\n]+") do wide = math.max(wide, utf8.len(line) or #line) end
+			local box = { x = s.X, y = s.Y, w = wide * h * full / rows * FAT + 4, h = h * full / 2 + 1 }
+			for _, o in taken do if math.abs(o.x - box.x) < o.w + box.w and math.abs(o.y - box.y) < o.h + box.h then mute = true break end end
+			if not mute then table.insert(taken, box) end
+		end
+		v.mute = mute
+	end
+end
 function W.start()
 	folder = Instance.new("Folder") folder.Name = "CreatureViews" folder.Parent = workspace
 	CollectionService:GetInstanceAddedSignal("Creature"):Connect(function(i) if i:IsA("BasePart") then task.defer(attach, i, true) end end)
@@ -156,6 +194,7 @@ function W.start()
 		while true do
 			task.wait(0.3)
 			owners()
+			hush()
 			local key = myLevel() .. Text.lang .. "/" .. album()
 			if key ~= lastKey then
 				lastKey = key
@@ -206,7 +245,8 @@ function W.start()
 			elseif v.an.pose == "walk" then v.an:play("idle") end
 			local dist = if here then (here - nxt).Magnitude else math.huge
 			-- nome só de perto: de longe vira poluição
-			local named = not film and not naming and not v.leaving and dist < NEAR_NAME
+			-- colada na câmera ou atrás do nome de outra mais perto: sem nome, senão as letras tapam a cena
+			local named = not film and not naming and not v.leaving and dist < NEAR_NAME and not v.mute
 			if v.label.Visible ~= named then v.label.Visible = named end
 			if named then
 				local color = if v.alert then ALERT elseif v.elite == nil and not v.boss and fresh(v.species) then UI.T.accent else v.tint
