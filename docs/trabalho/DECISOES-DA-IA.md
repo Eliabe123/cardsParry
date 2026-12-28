@@ -34,3 +34,8 @@ O que as IAs inventaram ou mudaram por conta própria. O dono lê isto no relat�
 | 26/12, Lembranças: perder para Chefe não apaga nada | Tentar o Chefe de novo não pode custar mais do que a luta perdida | `after` em `Plugins/KeepsakeService.luau` |
 | 26/12, Lembranças: viram 40 de ouro cada quando o Chefe cai | Cada capítulo começa com escolhas novas, e o que some vira alguma coisa | `BurnGold` em `Configs/Keepsakes.luau` |
 | 26/12, "Acender" fica preso na pessoa | O botão no lampião sumia atrás da câmera | `Controllers/LumeController.luau` |
+| 27/12, o golpe dói na hora em que bate | O número e a barra vinham todos juntos no fim do combo: dava para cair morto com a barra cheia. O servidor manda a conta junto com o combo e continua decidindo | `hurt`, `graze` e `hold` em `Plugins/CombatService.luau`; `feelHit` em `Controllers/CombatController.luau` |
+| 27/12, quem cai no meio do combo cai ali mesmo | Ficar de pé com vida 0 esperando o último golpe parecia defeito. O aviso "caí" só vale se a conta do servidor também derrubar | `fellAlready` em `Plugins/CombatService.luau`; `fall` em `Controllers/CombatController.luau` |
+| 27/12, Procurado "Você?" deixa cair a carta do cartaz | Ele copia a sua carta da frente; com uma Mítica no baralho sairiam Míticas sem fim | `prize` em `Core/Twists.luau` |
+| 27/12, carimbo do mural só para quem jogou a luta | Quem entra parado no fim não capturou ninguém | `awardAll` em `Plugins/WantedService.luau` |
+| 27/12, Procurados com chave própria | Se uma das oito regras der problema, dá para desligar todas sem mexer no resto | `Wanted` em `Configs/Flags.luau` |
