@@ -8,6 +8,7 @@
 * **Construindo agora** (workflow `wf_999e130d-ff9`): `.obra/obra_c1_luta`, `obra_c1_liga`, `obra_c1_patente`, `obra_c1_obras`. Base para juntar: `.obra/c1_base` (cópia de g5n antes de tudo).
 
 ## Próximo passo exato
+0. **Se o limite cortar o workflow** (às 16h10 o de 5 h estava em 63%): o trabalho fica nas cópias `obra_c1_*`. Não recriar as cópias. Relançar o mesmo script com cada pedido dizendo "a sua cópia já tem trabalho pela metade: leia o que há, termine e prove", ou terminar à mão.
 1. Ler os quatro relatórios (guardar em `docs/trabalho/conteudo/`).
 2. Juntar numa cópia nova `.obra/c1` (cp de `c1_base`), um por vez: `cd .obra && junta_obra.py c1_base c1 obra_c1_luta escreve`, depois patente, liga, obras. Conflitos: resolver à mão.
 3. `confere.sh`, as provas `K1_*` e as vizinhas; `guarda_obra.py c1`; commit.
