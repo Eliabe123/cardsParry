@@ -240,7 +240,7 @@ function CENA.atrasado()
 	check(tag .. " atrasado: deu tchau", wait(function() return said("Tchau! Tô atrasado!") end, 3) ~= false and said("Tchau! Tô atrasado!"))
 	wait(nil, 0.75) foto("atrasado_correndo")
 	wait(function() return said("FOI EMBORA!") end, 8) wait(nil, 0.7)
-	check(tag .. " atrasado: painel próprio, sem cara de derrota", said("FOI EMBORA!") and said("Nada foi perdido") and said("1 minuto") and not said("Derrota"))
+	check(tag .. " atrasado: painel próprio, sem cara de derrota", said("FOI EMBORA!") and said("Nada foi perdido") and said("tentar de novo") and not said("Derrota"))
 	audit("atrasado painel") foto("atrasado_painel")
 	local bts = {}
 	for _, x in d.buttons() do if Tela.rect[x] and shown(x) then table.insert(bts, d.textOf(x)) end end

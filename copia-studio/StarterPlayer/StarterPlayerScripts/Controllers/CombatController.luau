@@ -86,6 +86,7 @@ local function clearView()
 	table.clear(shown)
 	table.clear(looks)
 	clearTells()
+	defense = nil -- saiu no meio de um combo: a luta seguinte não herda os golpes dele
 	for _, v in view do
 		if typeof(v) == "table" and v.destroy then v:destroy() elseif typeof(v) == "Instance" then v:Destroy() end
 	end
@@ -1363,7 +1364,7 @@ local function onSeed(seed: any)
 	-- view = quem assiste ou está caído: vê o golpe sair, sem botão e sem resposta
 	view.lunge, view.creep = nil, 0
 	view.left, view.fell = nil, nil -- vida que a tela mostra enquanto a conta do servidor não chega; e se a pessoa já caiu na tela
-	view.felt, view.held = {}, {} -- golpes deste combo que a pessoa já sentiu: { [golpe] = dano } e { [golpe] = quanto o Escudo segurou }
+	view.felt, view.blocked = {}, {} -- golpes deste combo que a pessoa já sentiu: { [golpe] = dano } e { [golpe] = quanto o Escudo segurou }
 	defense = { view = seed.nonce == "", canTrap = seed.canTrap == true, nonce = seed.nonce, turn = seed.turn, presses = {}, hits = seed.hits, start = os.clock(), windows = seed.windows, hurt = seed.hurt, graze = seed.graze, hold = seed.hold, resolved = {}, duration = seed.durationMs, announced = {}, cues = Pattern.cues(seed.hits), cueAt = 1 }
 	pattern = seed
 	C.refresh()
@@ -1480,7 +1481,7 @@ local function feelHit(i: number)
 	local held = if d.hurt then math.min(d.guard, amount) else d.guard
 	d.guard -= held
 	if held > 0 then
-		if d.hurt then view.held[i] = held popup(worldPosOfUser(lp.UserId) + Vector3.new(0, 1, 0), two("ESCUDO -", "SHIELD -") .. held, SHIELD) end
+		if d.hurt then view.blocked[i] = held popup(worldPosOfUser(lp.UserId) + Vector3.new(0, 1, 0), two("ESCUDO -", "SHIELD -") .. held, SHIELD) end
 		if held >= amount then flashScreen(SHIELD, 0.25) Sfx.play("fake", 0, 1.4, 0.7) say(two("O Escudo segurou!", "The Shield held!"), SHIELD) return end
 	end
 	flashScreen(T.bad, 0.35)
@@ -1518,7 +1519,7 @@ local function settle(i: number, ending: boolean)
 	local felt = view.felt[i]
 	if not felt or d.announced["s" .. i] or view.fell then return end
 	d.announced["s" .. i] = true
-	if d.graze and felt > d.graze and not view.held[i] and J.tried(d.presses, d.hits[i].ImpactMs, "Dodge") then
+	if d.graze and felt > d.graze and not view.blocked[i] and J.tried(d.presses, d.hits[i].ImpactMs, "Dodge") then
 		view.felt[i] = d.graze
 		view.left = math.min(view.left + felt - d.graze, state.you.hp)
 		lifeBar(view.left, state.you.maxHp)
@@ -1754,7 +1755,7 @@ onFx = function(ev: any)
 			for id in table.clone(shown) do dropCard(id) end
 			syncCards(state)
 		end)
-	elseif ty == "absorbed" and ev.target == lp.UserId and ev.hitIndex and view.held and view.held[ev.hitIndex] then view.held[ev.hitIndex] = nil
+	elseif ty == "absorbed" and ev.target == lp.UserId and ev.hitIndex and view.blocked and view.blocked[ev.hitIndex] then view.blocked[ev.hitIndex] = nil
 	elseif ty == "absorbed" then popup(worldPosOfUser(ev.target) + Vector3.new(0, 1, 0), two("ESCUDO -", "SHIELD -") .. ev.amount, SHIELD)
 	elseif ty == "say" then balloon(ev.userId, ev.i)
 	elseif (ty == "twist" or ty == "sealNo" or ty == "foeDown" or ty == "nextFoe") and Twist.event(ev) then

@@ -209,6 +209,48 @@ do
 	else table.insert(bad, "grupo: o combo não veio") end
 	for _, e in A.errors(d) do table.insert(bad, "ERRO " .. e) end table.clear(K.errors)
 end
+-- ===== saiu no meio do combo, e outra luta logo em seguida: ela não herda os golpes da primeira =====
+do
+	local d = novo({ seed = 4 })
+	local b = luta(d, { kind = "mob", species = "forjao", level = 8 })
+	b.byUser[d.me.UserId].maxHp = 9000 b.byUser[d.me.UserId].hp = 9000 b.enemy.hp = 90000 b.enemy.maxHp = 90000 b.rule = { extraHits = 3 }
+	local s d.Net.on("CombatEnemyPatternSeed", function(x) if not s and x.nonce ~= "" then s = x end end)
+	d.press("Attack")
+	wait(function() return s ~= nil end, 8) wait(nil, (s.hits[1].ImpactMs + 90) / 1000)
+	check("sair no meio: a pessoa já tinha sentido um golpe", peek(d).view.felt and peek(d).view.felt[1] == s.hurt)
+	d.G.C.leave(d.me) wait(nil, 1)
+	b = d.G.C.begin({ d.me }, { kind = "mob", species = "forjao", level = 8 })
+	wait(nil, 0.4)
+	check("luta seguinte: sem golpe velho", b ~= nil and peek(d).defense == nil, peek(d).mode)
+	vez(d)
+	local hp = b.byUser[d.me.UserId].hp
+	check("luta seguinte: barra cheia, com a conta dela", textoDaBarra(d) == hp, textoDaBarra(d))
+	s = nil d.press("Attack")
+	wait(function() return s ~= nil end, 8)
+	check("luta seguinte: o combo dela vem inteiro", s ~= nil and peek(d).defense ~= nil and #peek(d).defense.hits == #s.hits)
+	for _, e in A.errors(d) do table.insert(bad, "ERRO sair no meio " .. e) end table.clear(K.errors)
+end
+-- ===== quem assiste a uma luta volta a andar depois =====
+do
+	math.randomseed(3)
+	local d = A.new({ players = { { level = 8, deck = { "brasinha" }, past = "cacador", tutorialDone = true }, { level = 8, deck = { "gotinha" }, past = "cacador", tutorialDone = true } }, w = 1334, h = 750 })
+	for _, pl in d.all do d.G.Data.push(pl) end
+	wait(nil, 2)
+	local amigo, spotOf, walk = d.all[2], K.arena(d.G), d.spotOf
+	local b = d.G.C.begin({ amigo }, { kind = "mob", species = "forjao", level = 8 })
+	d.spotOf = function(id) return spotOf(b)(id) or walk(id) end
+	b.enemy.hp = 90000 b.enemy.maxHp = 90000 b.byUser[amigo.UserId].maxHp = 9000 b.byUser[amigo.UserId].hp = 9000
+	local root = d.me.Character:FindFirstChild("HumanoidRootPart")
+	check("assistir abre", d.G.C.watch(d.me, b) == true) wait(nil, 1)
+	check("quem assiste fica parado no mapa", root.Anchored == true)
+	wait(function() return b.phase == "player" end, 10) wait(nil, 0.5)
+	d.G.handlers.CombatAction(amigo, { action = "Basic", battleId = b.id })
+	check("quem assiste vê o golpe vindo", wait(function() return peek(d).mode == "defense" end, 10) ~= false and peek(d).mode == "defense")
+	wait(function() return b.phase == "player" end, 15) wait(nil, 0.5)
+	A.tap(d, "^Sair$") wait(nil, 1)
+	check("saiu de assistir: volta a andar", peek(d).active == false and root.Anchored == false, tostring(root.Anchored))
+	for _, e in A.errors(d) do table.insert(bad, "ERRO assistir " .. e) end table.clear(K.errors)
+end
 -- ===== caiu: a barra chega a zero antes do painel, e o Enter fecha o painel =====
 do
 	local d = novo({ seed = 5 })
