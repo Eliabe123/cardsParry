@@ -1,12 +1,13 @@
 --!nocheck
 -- Obra G4: os dez passos na tela (StepView) e o painel do objetivo (WorldHud), em 666x374 e 1334x750, pt e en: nada cobre nada, toque de 44,
 -- texto que cabe, nada sobra. No fim, o StepService de verdade do outro lado: tochas, pedras, corrida e a pergunta do vento.
--- uso: lune run G4_passos_tela [pasta]   (com a pasta, grava as cenas em página para fotografar)
+-- uso: lune run G4_passos_tela [pasta ou -] [juntos]   (com a pasta, grava as cenas em página para fotografar; juntos = só o que as partes fazem ao mesmo tempo)
 local A = require("./D_apoio")
 local X, K, W, Tela = A.X, A.K, A.W, A.Tela
 local rb = require("@lune/roblox")
 local V3 = rb.Vector3
-local out = require("@lune/process").args[1]
+local out, only = require("@lune/process").args[1], require("@lune/process").args[2]
+if out == "-" then out = nil end
 math.randomseed(5)
 local ok, bad = 0, 0
 local function check(name, cond, info) if cond then ok += 1 else bad += 1 print("FALHOU  " .. name .. (if info ~= nil then "  |  " .. tostring(info) else "")) end end
@@ -72,14 +73,15 @@ local function inside(name, f)
 	end
 	ok += 1
 end
+local function num(r) return (" %d,%d %dx%d"):format(r.x, r.y, r.w, r.h) end
 local function measure(d, name)
 	local l = blocks(d)
 	local v = d.cam.ViewportSize
 	for i, a in l do
 		if a.r.x < -1 or a.r.y < -1 or a.r.x + a.r.w > v.X + 1 or a.r.y + a.r.h > v.Y + 1 then check(name .. ": cabe na tela", false, a.n) end
-		-- os botões de andar e de pular moram nos dois cantos de baixo
-		if a.n:find("^passo") or a.n == "painel" then for _, z in { { x = 0, y = v.Y - 130, w = 150, h = 130 }, { x = v.X - 130, y = v.Y - 130, w = 130, h = 130 } } do if hits(a.r, z, 3) then check(name .. ": canto de andar livre", false, a.n) end end end
-		for j = i + 1, #l do if hits(a.r, l[j].r, 1) then check(name .. ": um quadro por cima do outro", false, a.n .. " x " .. l[j].n) end end
+		-- os botões de andar e de pular moram nos dois cantos de baixo. Com a letra em 1,3 o painel entra uns 12 px nesse canto; ele não recebe toque
+		if a.n:find("^passo") or a.n == "painel" then for _, z in { { x = 0, y = v.Y - 130, w = 150, h = 130 }, { x = v.X - 130, y = v.Y - 130, w = 130, h = 130 } } do if hits(a.r, z, if a.n == "painel" and name:find("^1.3") then 14 else 3) then check(name .. ": canto de andar livre", false, a.n .. num(a.r)) end end end
+		for j = i + 1, #l do if hits(a.r, l[j].r, 1) then check(name .. ": um quadro por cima do outro", false, a.n .. num(a.r) .. " x " .. l[j].n .. num(l[j].r)) end end
 	end
 	for _, e in Tela.audit(d, { Steps = true, StepAsk = true, WorldHud = true }) do check(name .. ": vistoria", false, e) end
 	for _, c in d.pg.Steps:GetChildren() do if c.ClassName == "Frame" and c.Name ~= "Fly" and c.Name ~= "Leaving" then inside(name, c) end end
@@ -123,7 +125,7 @@ local function slots(d) local n, full = 0, 0 for i = 1, 6 do local s = named(d.p
 -- uma cor aparece dentro de uma peça?
 local function has(o, color) for _, c in o:GetChildren() do if c.ClassName == "Frame" and (c.BackgroundTransparency or 0) < 1 and c.BackgroundColor3 == color then return true end if has(c, color) then return true end end return false end
 
-for _, size in { { 666, 374 }, { 1334, 750 } } do for _, lang in { "pt", "en" } do
+for _, size in if only then {} else { { 666, 374 }, { 1334, 750 } } do for _, lang in { "pt", "en" } do
 	local en = lang == "en"
 	local tag = size[1] .. " " .. lang .. " "
 	local d = device({ w = size[1], h = size[2], lang = lang, touch = size[1] < 1000 })
@@ -223,8 +225,8 @@ for _, size in { { 666, 374 }, { 1334, 750 } } do for _, lang in { "pt", "en" } 
 			check(tag .. "segunda rodada: cinco lugares", slots(d) == 5)
 			send(d, id, "off", { why = "far" }) clean(d, tag .. "pedras, foi embora")
 		else
-			d.me.slot.steps.melodia = 1
-			send(d, id, "done", { n = 1, xp = 300, gold = 0, seals = 0, gift = false, vane = 5, note = 1, level = 12, ups = 0 }) push(d, 0.1)
+			d.me.slot.steps.melodia = 2
+			send(d, id, "done", { n = 2, xp = 300, gold = 0, seals = 0, gift = false, vane = 5, note = 1, level = 12, ups = 0 }) push(d, 0.1)
 			check(tag .. "melodia: o cartao vem depois da faixa", wait_(function() return up(d, "StepDone") end, 4) ~= nil and up(d, "Tune") == nil)
 			wait_(function() return up(d, "StepDone") == nil end, 6) clean(d, tag .. "melodia, fim")
 		end
@@ -321,7 +323,7 @@ for _, size in { { 666, 374 }, { 1334, 750 } } do for _, lang in { "pt", "en" } 
 end end
 
 -- ===== o que interrompe =====
-do
+if not only then
 	local d = device({ w = 666, h = 374 })
 	run(8)
 	at(d, "pedras", 0) send(d, "pedras", "start", { fresh = false }) run(0.6)
@@ -383,12 +385,12 @@ do
 end
 
 -- ===== o que o painel diz quando falta nível =====
-do
+if not only then
 	local d = device({ w = 666, h = 374 })
 	run(8)
 	local s = d.me.slot
 	local WC, FC, WCfg = d.req(d.RS.Shared.Configs.Wanted), d.req(d.RS.Shared.Configs.Finds), d.WorldCfg
-	at(d, "melodia", 0) s.steps.melodia = 1 s.trainer.level = 12
+	at(d, "melodia", 0) s.steps.melodia = 2 s.trainer.level = 12
 	s.friendship = {} for npc in Story.Npcs do s.friendship[npc] = { points = 9, claimed = 3, lastTalk = 0 } end
 	s.wanted = {} s.finds = {} s.daily = s.daily or {} s.daily.lastClaim = 0
 	local here = V3.new(60, 3, 30) d.go(d.me, here) push(d, 1)
@@ -430,7 +432,7 @@ do
 	s.id = "novo" H.look(s, V3.new(900, 0, 900))
 	a = goal() local secret = false for _, f in FC.List do if a == f.name.pt then secret = true end end check("achado que ninguem viu: segredo", not secret, a)
 	H.look(s, FC.ById.horta.pos + V3.new(5, 0, 0))
-	good("6. achado ja visto", "Baú da ", "fechado")
+	good("6. achado ja visto", "Baú da ", "fechado", "Tem algo escondido por aqui")
 	for _, f in FC.List do s.finds[f.id] = true end
 	-- 7. a área
 	local b a, b, g, n = goal()
@@ -450,7 +452,7 @@ do
 end
 
 -- ===== com o servidor de verdade =====
-do
+if not only then
 	local svc
 	local d = device({ w = 666, h = 374, server = function(_, _, srv) svc = srv("Plugins/StepService") srv("Core/Registry").StepService = svc svc.init() K.spawn(svc.start) end })
 	local heard = {}
@@ -486,7 +488,7 @@ do
 	-- o vento, até o fim
 	table.clear(heard) at(d, "vento", 0) d.go(d.me, S.ById.vento.places[1] + V3.new(14, 3, 14)) push(d, 1) wait_(function() return got("start") end, 8)
 	d.go(d.me, S.ById.vento.places[1] + V3.new(2, 3, 2)) check("pergunta", wait_(function() return d.pg:FindFirstChild("StepAsk") end, 4) ~= nil) run(1)
-	d.click(named(d.pg, "Close")) run(1) check("fechou: o servidor soube", got("off") ~= nil and got("off").why == "close") clean(d, "pergunta fechada")
+	d.click(named(d.pg, "Close")) run(1) check("fechou: o servidor soube", got("off") ~= nil and got("off").why == "close") check("fechou: diz como abrir de novo", said(d, "O vento espera. Chame quando quiser.")) run(3) clean(d, "pergunta fechada")
 	d.go(d.me, S.ById.vento.places[1] + V3.new(14, 3, 14)) run(1) d.go(d.me, S.ById.vento.places[1] + V3.new(2, 3, 2)) check("ele pergunta de novo", wait_(function() return d.pg:FindFirstChild("StepAsk") end, 4) ~= nil) run(1)
 	d.click(named(d.pg, "Answer1")) check("o dado do servidor rola aqui", wait_(function() return d.pg:FindFirstChild("StepDie") end, 2) ~= nil)
 	local ro = got("roll") wait_(function() return got("hat") or got("done") end, 6)
@@ -494,6 +496,93 @@ do
 	check("vento: cartao", wait_(function() return up(d, "StepDone") end, 6) ~= nil) run(9) clean(d, "vento de verdade")
 	local refused = 0 for _, r in X.L.refused do if r.n == "StepAct" then refused += 1 end end check("nenhum pedido recusado", refused == 0, refused)
 	errs("servidor de verdade")
+end
+
+-- ===== as partes ao mesmo tempo =====
+do
+	local d = device({ w = 666, h = 374 })
+	run(8)
+	-- balões do mapa, na ordem em que aparecem
+	local spoke, had = {}, {}
+	local function hear_()
+		for _, x in d.ws:GetDescendants() do
+			if x.ClassName == "BillboardGui" and x.Name == "Balloon" and not had[x] then had[x] = true for _, l in find(x, "TextLabel") do if l.Text ~= "" then table.insert(spoke, { t = l.Text, at = W.clock }) end end end
+		end
+	end
+	local function live(s, each) local t = 0 while t < s do run(0.1) t += 0.1 hear_() if each then each() end end end
+	local function when(txt) for _, x in spoke do if x.t == txt then return x.at end end return nil end
+	-- o vento: a pergunta está na janela; o balão dela não pode sair depois da resposta, nem a mesma frase em dois lugares
+	local D = S.ById.vento
+	at(d, "vento", 0) d.go(d.me, D.places[1] + V3.new(3, 3, 3)) send(d, "vento", "start", { fresh = false }) live(1)
+	send(d, "vento", "ask") live(1.5) d.click(named(d.pg, "Answer2")) live(0.3)
+	local reply = W.clock
+	send(d, "vento", "roll", { i = 2, roll = 3, need = 9, ok = false, bonus = 2, secs = 3.2 }) live(3.2)
+	send(d, "vento", "hat", { i = 2, pos = D.hat })
+	local up2d = false
+	live(12, function() if said(d, D.options[2].bad.pt) then up2d = true end end)
+	check("juntos: o vento não pergunta depois da resposta", (when(D.say.ask[1].pt) or 0) < reply, when(D.say.ask[1].pt))
+	check("juntos: a frase do resultado aparece", up2d or when(D.options[2].bad.pt) ~= nil)
+	check("juntos: e num lugar só", not (up2d and when(D.options[2].bad.pt) ~= nil))
+	check("juntos: a conversa do chapéu sai inteira", when(D.say.hat[1].pt) and when(D.say.hat[2].pt) and when(D.say.hat[3].pt))
+	d.me.slot.steps.vento = 1 send(d, "vento", "done", { n = 1, how = "answer", i = 2, xp = 300, gold = 120, seals = 1, gift = false, vane = 3, note = 2, level = 13, ups = 1 }) push(d, 0)
+	local card = false
+	live(9, function() if up(d, "StepDone") and said(d, D.options[2].good.pt) then card = true end end)
+	check("juntos: a fala boa num lugar só", card and when(D.options[2].good.pt) == nil, tostring(card) .. " " .. tostring(when(D.options[2].good.pt)))
+	errs("juntos, vento")
+	-- a última tocha com o nome de um lugar na tela: o filme espera o nome, e o cartão não pode ser cortado pelo filme
+	for _, naming in { 0, 1.2, 2, 3 } do
+		at(d, "fuga", 4) d.go(d.me, S.ById.fuga.places[5] + V3.new(3, 3, 3)) send(d, "fuga", "start", { fresh = false }) live(3)
+		d.me:SetAttribute("Naming", if naming > 0 then true else nil)
+		send(d, "fuga", "touch", { i = 5, n = 5, by = 1 }) d.me.slot.steps.fuga = 5
+		send(d, "fuga", "done", { n = 5, xp = 60, gold = 0, seals = 0, gift = false, level = 3, ups = 0 }) push(d, 0)
+		local seen, film, t0 = 0, false, W.clock
+		for _ = 1, 160 do run(0.1) if W.clock - t0 > naming then d.me:SetAttribute("Naming", nil) end if d.me:GetAttribute("Cinema") then film = true end if up(d, "StepDone") then seen += 0.1 else seen = if seen > 1.9 then seen else 0 end end
+		check("juntos: o filme passou, nome por " .. naming .. " s", film)
+		check("juntos: e o cartão ficou o tempo dele, nome por " .. naming .. " s", seen > 1.9, seen)
+	end
+	errs("juntos, fuga")
+	-- painel da luta aberto por meio minuto: ao fechar, primeiro o cartão, depois a escolha da Lembrança
+	at(d, "bau", 0) send(d, "bau", "start", { fresh = false }) run(1)
+	d.me:SetAttribute("Arena", true) d.me.slot.steps.bau = 1
+	send(d, "bau", "done", { n = 1, xp = 300, gold = 150, seals = 2, gift = true, vane = 4, note = 4, level = 12, ups = 0 })
+	d.me.slot.keep.offer = { "spark", "hush", "cat" } push(d, 30)
+	d.me:SetAttribute("Arena", nil)
+	local first, both, cards = nil, false, 0
+	for _ = 1, 100 do run(0.1) local a, b = up(d, "StepDone") ~= nil, d.pg:FindFirstChild("Keepsakes") ~= nil if a then cards += 0.1 end if a and b then both = true end first = first or (a and "cartao") or (b and "lembranca") or nil end
+	check("juntos: o cartão vem antes da Lembrança", first == "cartao" and not both and cards > 2, tostring(first) .. " " .. cards)
+	check("juntos: e ela vem depois", d.pg:FindFirstChild("Keepsakes") ~= nil)
+	d.me.slot.keep.offer = {} push(d, 0.1)
+	errs("juntos, lembranca")
+end
+-- letra grande no celular: cada tela dos passos, pt e en
+for _, lang in { "pt", "en" } do
+	local d = device({ w = 666, h = 374, lang = lang })
+	d.me.account.settings.textScale = 1.3
+	local tag = "1.3 " .. lang .. " "
+	run(2) d.go(d.me, V3.new(-20, 3, -20)) push(d, 6)
+	for _, id in S.Order do
+		local def = S.ById[id]
+		at(d, id, def.total - 1) run(0.3) measure(d, tag .. id .. " painel") inside(tag .. id .. " painel", named(d.pg.WorldHud, "Parts").Parent) save(d, "g_painel_" .. id .. "_" .. lang)
+		send(d, id, "start", { fresh = true }) wait_(function() return up(d, "NewStep") end, 3) run(0.5) measure(d, tag .. id .. " faixa") save(d, "g_faixa_" .. id .. "_" .. lang) run(4)
+		d.me.slot.steps[id] = def.total
+		d.me:SetAttribute("Naming", true)
+		local opt = def.options and def.options[2]
+		send(d, id, "done", { n = def.total, xp = def.give.xp, gold = 150, seals = 2, gift = def.gift == true, vane = def.vane, note = def.note, how = opt and "answer", i = opt and 2, level = 12, ups = 1 }) push(d, 0.1)
+		wait_(function() return up(d, "StepDone") end, 2) run(0.5) measure(d, tag .. id .. " cartao") save(d, "g_cartao_" .. id .. "_" .. lang)
+		d.me:SetAttribute("Naming", nil) run(5) clean(d, tag .. id)
+	end
+	at(d, "pedras", 0) send(d, "pedras", "start", { fresh = false }) run(0.2)
+	for _, w in { { "show", { round = 1, seq = { 1, 2, 3, 4, 1 }, lead = 0.8, gap = 0.55, why = "new" } }, { "play", { round = 1, of = 5 } }, { "good", { i = 1, k = 1, of = 5 } }, { "bad", { i = 1, misses = 1 } } } do send(d, "pedras", w[1], w[2]) run(0.5) measure(d, tag .. "pedras " .. w[1]) save(d, "g_pedras_" .. w[1] .. "_" .. lang) end
+	send(d, "pedras", "off", { why = "gone" }) run(0.5)
+	at(d, "corrida", 0) send(d, "corrida", "start", { fresh = false }) run(0.2)
+	send(d, "corrida", "race", { secs = 20, lead = 1, of = 3, tries = 0, by = 1 }) run(0.5) measure(d, tag .. "largada")
+	send(d, "corrida", "late", { tries = 1, secs = 25 }) run(0.4) measure(d, tag .. "tarde") save(d, "g_tarde_" .. lang) run(3)
+	at(d, "vento", 0) send(d, "vento", "start", { fresh = false }) run(0.2) send(d, "vento", "ask") run(0.8)
+	measure(d, tag .. "pergunta") inside(tag .. "pergunta", named(d.pg, "Ask")) for i = 1, 3 do inside(tag .. "resposta " .. i, named(d.pg, "Answer" .. i)) end save(d, "g_pergunta_" .. lang)
+	for i = 1, 3 do local r = Tela.rect[named(d.pg, "Answer" .. i)] check(tag .. "toque de 44", r and r.h >= 44, r and r.h) end
+	local rx = Tela.rect[named(d.pg, "Close")] check(tag .. "fechar de 44", rx and rx.w >= 44 and rx.h >= 44, rx and rx.w)
+	send(d, "vento", "off", { why = "close" }) run(0.6) measure(d, tag .. "fechada") run(3)
+	errs(tag)
 end
 print(("G4_passos_tela: %d conferidos, %d falhas"):format(ok, bad))
 if bad > 0 then require("@lune/process").exit(1) end

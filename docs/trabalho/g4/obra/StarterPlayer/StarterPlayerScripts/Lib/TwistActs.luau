@@ -978,7 +978,7 @@ local function layCida(h: H)
 end
 local function wet(h: H, on: boolean)
 	local d = h.data
-	if d.wet == on then return end
+	if d.wet == on or on and h.mode() == "result" then return end -- a xícara que ainda voava não molha quem já caiu
 	d.wet = on
 	d.drops.Enabled = on
 end
@@ -1043,6 +1043,7 @@ L.cha = {
 				h.after(0.35, function() d.kettle.Rotation = 0 end)
 				fly(h, "tea", 34, headOf(h, c), h.center, 0.52, 34, true, function()
 					d.cup = nil
+					if h.mode() == "result" then return end
 					local at = h.center()
 					wet(h, h.tw.weak == true)
 					Sfx.play("hit", 0.02, 1.2, 1.5) Sfx.play("close", 0.02, 1.4, 1.9) -- a batida e o chiado

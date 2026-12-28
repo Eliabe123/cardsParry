@@ -235,7 +235,7 @@ function PLAY.pedras()
 	check("pedras: a toca responde", until_(function() return heard(St.ById.pedras.say.done[1]) end, 12))
 end
 function PLAY.melodia()
-	tune("melodia", { St.Melody })
+	tune("melodia", { table.move(St.Melody, 1, 3, 1, {}), St.Melody })
 	local mark = #sfx + 1
 	done("melodia") run(6)
 	local t = tones(mark)
@@ -313,7 +313,7 @@ for _, id in St.Order do
 		go(near(id)) run(0.5)
 		each(root(), function(c) if c.ClassName == "Part" and (c.CanCollide ~= false or c.CanTouch ~= false or c.CanQuery ~= false or c.Anchored ~= true) then check(id .. ": " .. c.Name .. " não atrapalha ninguém", false) end end)
 		PLAY[id]()
-		check(id .. ": até 40 peças", most <= 40, most)
+		check(id .. ": até 44 peças", most <= 44, most) -- 40 + as 4 das pegadas da roda
 		check(id .. ": a cena do fim acaba sozinha", until_(function() return view() == nil or view().id ~= id end, 20))
 		go(FAR) gone(id, "acabou")
 	end
@@ -397,6 +397,40 @@ if not only or only == "rev" then
 	check("rev: o papel está onde pousou, não onde estava antes", v and v.hopped and v.spot and (v.spot - St.ById.mapa.hops[2]).Magnitude < 0.1, v and v.spot)
 	hear("mapa", "touch", { i = 2, n = 2, total = 5 }) me.slot.steps.mapa = 2 d.G.Data.push(me) run(2)
 	check("rev: e o próximo papel não nasce fugido", view() and not view().hopped and (view().spot - St.ById.mapa.places[3]).Magnitude < 0.1, view() and view().spot)
+	-- cada fuga do papel tem a sua fala
+	for k, i in { 2, 4, 5 } do
+		go(FAR) run(1.5) table.clear(said) start("mapa", i - 1) go(V3.new(St.ById.mapa.places[i].X + 9, 3, St.ById.mapa.places[i].Z + 14)) run(1)
+		hear("mapa", "hop", { i = i, from = St.ById.mapa.places[i], to = St.ById.mapa.hops[i], secs = 1.6 })
+		check("de novo: a fuga " .. k .. " tem a sua fala", until_(function() return heard(St.ById.mapa.say.hop[k]) end, 12), view() and view().id .. view().n .. " " .. #said .. " " .. tostring(said[1] and said[1].text))
+	end
+	-- parada no começo e nada começou: um botão recomeça, sem sair e voltar
+	local function again_() local v_ = view() local p = v_ and v_.folder:FindFirstChild("StepAgain", true) return p and p:FindFirstChild("Again") end
+	local function pressed(id) local n = 0 for _, e in d.log do if e.kind == "fire" and e[1] == "StepAct" and e[2].what == "go" and e[2].id == id then n += 1 end end return n end
+	for _, c in {
+		{ "corrida", "Correr", "De novo!", { "race", { secs = 14, lead = 1, of = 3, tries = 0 } }, { "late", { tries = 1, secs = 16 } } },
+		{ "vento", "Falar com o vento", "Falar com o vento", { "ask", {} }, { "off", { why = "close" } } },
+		{ "pedras", "Ouvir", "Ouvir", { "show", { round = 1, seq = { 1, 3, 2 }, lead = 0.8, gap = 0.55, why = "new" } }, { "off", { why = "busy" } } },
+	} do
+		local id, first, second, begin, stop_ = c[1], c[2], c[3], c[4], c[5]
+		go(FAR) run(1.5) start(id) go(near(id)) run(3)
+		check("de novo: " .. id .. ": longe do começo, sem botão", view() ~= nil and again_() == nil)
+		go(St.ById[id].places[1]) run(0.6)
+		check("de novo: " .. id .. ": acabou de chegar, ainda sem botão", again_() == nil)
+		run(1.4) check("de novo: " .. id .. ": esperou parada, o botão aparece", again_() ~= nil and again_():GetAttribute("Pt") == first, again_() and again_():GetAttribute("Pt"))
+		hear(id, begin[1], begin[2]) run(0.5) check("de novo: " .. id .. ": começou, o botão sai", again_() == nil)
+		run(2) check("de novo: " .. id .. ": e não volta no meio", again_() == nil)
+		hear(id, stop_[1], stop_[2]) run(2) check("de novo: " .. id .. ": parou, o botão volta", again_() ~= nil and again_():GetAttribute("Pt") == second, again_() and again_():GetAttribute("Pt"))
+		local n = pressed(id)
+		if again_() then again_().Triggered:Fire(d.lp) run(0.2) end
+		check("de novo: " .. id .. ": apertar pede ao servidor", pressed(id) == n + 1, pressed(id) - n)
+		d.lp:SetAttribute("Dialog", true) run(0.5) check("de novo: " .. id .. ": conversa aberta, sem botão", again_() == nil) d.lp:SetAttribute("Dialog", nil)
+		if id == "pedras" then
+			run(0.5) local feet = view().folder:FindFirstChild("StepFeet", true) local p1 for _, c_ in feet:GetChildren() do if c_:IsA("BasePart") then p1 = c_ break end end local a = p1.Transparency run(0.4)
+			check("de novo: as pegadas pulsam no meio da roda", p1.Transparency ~= a and p1.Transparency < 0.7, p1.Transparency)
+			hear(id, "show", { round = 1, seq = { 1, 3, 2 }, lead = 0.8, gap = 0.55, why = "new" }) run(0.3) check("de novo: valendo, elas somem", p1.Transparency == 1, p1.Transparency)
+		end
+	end
+	erros("de novo")
 	-- o começo do passo chega com a conversa do contrato aberta
 	go(FAR) run(1.5) setup("fuga") go(V3.new(-14, 3, -20)) d.lp:SetAttribute("Dialog", true)
 	hear("fuga", "start", { fresh = true, n = 0, total = 5 }) run(3)

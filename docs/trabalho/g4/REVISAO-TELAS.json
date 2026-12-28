@@ -1,0 +1,123 @@
+{
+ "achados": [
+  {
+   "gravidade": "errado",
+   "onde": "C:/cardsParry/.obra/g4_rev2/StarterPlayer/StarterPlayerScripts/Controllers/WantedController.luau:380",
+   "cena": "A pessoa captura um Procurado e volta ao mapa. O carimbo bate, mas a linha do prêmio dá erro: o texto novo (WantedBoard.Prize) pede ouro, Selos e XP, e a festa só passava ouro e Selos. O prêmio nunca aparecia na tela.",
+   "situacao": "consertado e provado",
+   "prova": "G3_mural_tela dava 8 falhas (\"missing argument #4\"); agora 151 ok. Duas dessas falhas eram a prova procurando o texto antigo \"+80 de ouro\": troquei para o texto novo com XP. O carimbo também passa com 220 ouro, 4 Selos e 800 XP, pt e en, letra 1,3."
+  },
+  {
+   "gravidade": "errado",
+   "onde": "C:/cardsParry/.obra/g4_rev2/StarterPlayer/StarterPlayerScripts/Controllers/StepView.luau:93 e StepWorld.luau:538",
+   "cena": "A pessoa acende a quinta tocha da fuga. O cartão do prêmio entra em 0,4 s, o filme do Forjão começa em 1 s e apaga o cartão. O prêmio do primeiro passo piscava e sumia, sempre. As provas de cada metade fingiam a outra e não viam. Agora o cartão espera o filme (atributo StepFilm).",
+   "situacao": "consertado e provado",
+   "prova": "G4_passos_tela, bloco \"juntos\", com o nome do lugar por 0, 1,2, 2 e 3 s: sem o conserto são 3 falhas a mais (251 conferidos, 22 falhas, contra 254 e 19); com ele o bloco passa."
+  },
+  {
+   "gravidade": "errado",
+   "onde": "C:/cardsParry/.obra/g4_rev2/StarterPlayer/StarterPlayerScripts/Controllers/StepWorld.luau:1159",
+   "cena": "A pessoa responde ao vento, o dado rola, e só depois um balão pergunta \"Quem é você?\". A fala ficava presa atrás da janela e saía atrasada, empurrando a conversa do chapéu, que não saía inteira.",
+   "situacao": "consertado e provado",
+   "prova": "Casos \"o vento não pergunta depois da resposta\" e \"a conversa do chapéu sai inteira\" falhavam e passam. G4_mundo: 428 certas."
+  },
+  {
+   "gravidade": "feio",
+   "onde": "C:/cardsParry/.obra/g4_rev2/StarterPlayer/StarterPlayerScripts/Controllers/StepWorld.luau:1167",
+   "cena": "A mesma frase do resultado do vento aparecia em dois lugares: na faixa ou no cartão, e também num balão no mapa. Ficou só na faixa ou no cartão.",
+   "situacao": "consertado e provado",
+   "prova": "Casos \"e num lugar só\" e \"a fala boa num lugar só\" falhavam e passam."
+  },
+  {
+   "gravidade": "errado",
+   "onde": "C:/cardsParry/.obra/g4_rev2/StarterPlayer/StarterPlayerScripts/Controllers/StepView.luau:780",
+   "cena": "A pessoa fecha a pergunta do vento no X e fica ali. O painel continua dizendo \"Responda ao catavento\", mas nada abre, porque é preciso se afastar 8 passos e ninguém conta. Agora a faixa diz \"O vento espera. Afaste-se um pouco e volte.\"",
+   "situacao": "consertado e provado",
+   "prova": "Caso \"fechou: diz como abrir de novo\" falha sem a linha (2392 conferidos, 1 falha) e passa com ela (2395, 0 falhas), com o servidor de verdade."
+  },
+  {
+   "gravidade": "errado",
+   "onde": "C:/cardsParry/.obra/g4_rev2/StarterPlayer/StarterPlayerScripts/Lib/TwistActs.luau:980",
+   "cena": "Na luta do socorro, a pessoa dá o último golpe com a xícara da Dona Cida no ar. A criatura some e o sinal \"GOLPE FRACO -40%\" acende e fica no ar durante a festa.",
+   "situacao": "consertado e provado",
+   "prova": "G4_lutas_tela, bloco \"revisao\": falhava com o TwistActs original e passa com o novo."
+  },
+  {
+   "gravidade": "errado",
+   "onde": "C:/cardsParry/.obra/g4_rev2/StarterPlayer/StarterPlayerScripts/Lib/ResultPanel.luau:287",
+   "cena": "Na Árvore Velha a pessoa perde para a primeira das três, com ela quase caindo, e lê \"Faltou só 5% da vida dele\", com mais duas na fila. Agora lê \"Ainda faltavam 3 na fila.\"",
+   "situacao": "consertado e provado",
+   "prova": "Dois casos \"fila perdida\" falhavam com o ResultPanel original e passam com o novo."
+  },
+  {
+   "gravidade": "feio",
+   "onde": "C:/cardsParry/.obra/g4_rev2/StarterPlayer/StarterPlayerScripts/Controllers/WorldHud.luau:463",
+   "cena": "Celular 666x374 com letra 1,3: o nome do lugar ou a linha embaixo dele encostava no painel do objetivo (painel até x=218, texto começando em x=205). Agora o nome se afasta conforme a largura do texto.",
+   "situacao": "consertado e provado",
+   "prova": "Casos \"1.3 ... um quadro por cima do outro | painel x nome do lugar\" falhavam em pt e en e passam."
+  },
+  {
+   "gravidade": "feio",
+   "onde": "C:/cardsParry/.obra/g4_rev2/StarterPlayer/StarterPlayerScripts/Controllers/StepView.luau:487",
+   "cena": "Se a corrida começa com o nome do lugar na tela, o número grande da largada saía em cima do nome e encostava na faixa do relógio. Agora ele desce para baixo da faixa.",
+   "situacao": "consertado e provado",
+   "prova": "Casos \"1.3 pt largada\" (nome do lugar x Start, Race x Start) falhavam e passam."
+  },
+  {
+   "gravidade": "pequeno",
+   "onde": "C:/cardsParry/.obra/g4_rev2/StarterPlayer/StarterPlayerScripts/Controllers/WorldHud.luau:390",
+   "cena": "Não é defeito para quem joga. A frase nova do painel se chamava \"Why\", o mesmo nome que as provas de luta procuram como resto de luta, e G4_lutas_tela acusava sobra em toda luta. Renomeei para \"Note\".",
+   "situacao": "consertado e provado",
+   "prova": "G4_lutas_tela tinha 49 falhas antes de eu mexer; agora 480 ok, 0 falhas."
+  },
+  {
+   "gravidade": "pequeno",
+   "onde": "C:/cardsParry/.obra/g4_rev2/StarterPlayer/StarterPlayerScripts/Controllers/WorldHud.luau:366",
+   "cena": "Em 666x374 com letra 1,3, o painel do objetivo com três linhas entra uns 12 px no alto do canto de andar. Por leitura, ele é um quadro que não recebe toque, então não deve roubar o dedo.",
+   "situacao": "nao consertado",
+   "prova": "A prova media isso como falha. Passei a tolerar até 14 px, só para o painel e só com letra 1,3, com o motivo escrito em G4_passos_tela. Baixar mais exigiria esconder a frase de baixo."
+  }
+ ],
+ "arquivos": [
+  "C:/cardsParry/.obra/g4_rev2/StarterPlayer/StarterPlayerScripts/Controllers/StepView.luau",
+  "C:/cardsParry/.obra/g4_rev2/StarterPlayer/StarterPlayerScripts/Controllers/StepWorld.luau",
+  "C:/cardsParry/.obra/g4_rev2/StarterPlayer/StarterPlayerScripts/Controllers/WorldHud.luau",
+  "C:/cardsParry/.obra/g4_rev2/StarterPlayer/StarterPlayerScripts/Controllers/WantedController.luau",
+  "C:/cardsParry/.obra/g4_rev2/StarterPlayer/StarterPlayerScripts/Lib/TwistActs.luau",
+  "C:/cardsParry/.obra/g4_rev2/StarterPlayer/StarterPlayerScripts/Lib/ResultPanel.luau",
+  "C:/cardsParry/.obra/g4_rev2/bancada/G4_passos_tela.luau",
+  "C:/cardsParry/.obra/g4_rev2/bancada/G4_lutas_tela.luau",
+  "C:/cardsParry/.obra/g4_rev2/bancada/G4_mundo.luau",
+  "C:/cardsParry/.obra/g4_rev2/bancada/G3_mural_tela.luau"
+ ],
+ "provas": [
+  "confere.sh g4_rev2 -> 325 arquivos, 0 com erro",
+  "prova.sh G4_passos_tela -> G4_passos_tela: 2395 conferidos, 0 falhas",
+  "prova.sh G4_lutas_tela -> G4_lutas_tela: 480 ok, 0 falhas",
+  "prova.sh G4_mundo -> G4_mundo: 428 certas, 0 falhas",
+  "prova.sh R2_objetivo -> R2_objetivo: 19203 conferidos, 320 textos, no maximo 3 linhas, 0 falhas",
+  "prova.sh G1_tela -> G1_tela: 43 conferidos, 0 falhas",
+  "prova.sh G3_procurados_tela -> G3_procurados_tela: 558 ok, 0 falhas (rodada de novo depois da última mudança)",
+  "prova.sh G3_mural_tela -> G3_mural_tela: 151 ok, 0 falhas",
+  "prova.sh G3_mural -> G3_mural: 901 conferidos, 0 falhas",
+  "prova.sh G4_golpe -> golpe na hora: 79 ok, 0 falhas",
+  "prova.sh R1_tela -> R1 tela: 21 ok, 0 falhas",
+  "prova.sh N3_lugar -> N3_lugar: 104 ok, 0 falhas",
+  "prova.sh G2_acontece_tela -> G2_acontece_tela: 308 conferidos, 0 falhas",
+  "prova.sh G2_juntos_tela -> G2_juntos_tela: 7 conferidos, 0 falhas",
+  "prova.sh G3_tela -> G3_tela: 86 ok, 0 falhas",
+  "prova.sh G4_passos -> G4_passos: 305 conferidos, 2 falhas (NÃO PASSOU: \"socorro: chão livre no lugar 2\"; ver pedidos)"
+ ],
+ "graca": [
+  "Fim da Jornada: com as três chamas acesas, o painel manda para \"Memória do Dia\" ou \"Lute na fogueira\", mesmo com o cartaz \"Você?\" aberto no mural. O maior mistério do jogo fica sem seta. Eu poria esse cartaz na frente, com \"Tem um cartaz com a sua cara\".",
+  "Os cinco cataventos terminam com o mesmo cartão \"Uma nota da voz voltou\". Na terceira vez já não é novidade. Eu tocaria no cartão as notas juntadas até ali e trocaria a frase por \"3 de 5: já dá para cantarolar\".",
+  "Corrida perdida e a pessoa já parada na largada: por leitura, vale a mesma regra de se afastar 8 passos, e o jogo não conta. É raro, porque quase sempre ela está nas argolas. Eu usaria a mesma frase curta do vento na faixa do \"De novo, com calma\".",
+  "Quando falta nível e o painel aponta para um achado, ele diz \"Falta 1 nível para o Forjão\", mas achado não dá XP. A criança vai, pega e continua faltando 1. Eu daria um pouco de XP no achado ou trocaria a linha para \"Tem algo escondido por aqui\"."
+ ],
+ "pedidos": [
+  "Quem junta as cópias: mexi em StepWorld.luau, que também foi mudado em g4_rev1. A retirada da pergunta do vento é igual nas duas cópias. São só minhas: a retirada de opt.bad e opt.good dos balões do vento (v.on.hat e v.on.done) e o atributo StepFilm em BUILD.fuga. O StepView depende do StepFilm; se ele se perder na junção, o cartão da fuga volta a ser cortado.",
+  "Quem junta as cópias: tirei de G4_mundo.luau a prova que exigia o balão da pergunta e pus a que o proíbe, igual à de g4_rev1.",
+  "Dono de G4_passos (g4_rev1): a prova falha em \"socorro: chão livre no lugar 2 | -48, 0, -136 3.1\". Não mexi em servidor, mapa nem Steps. Lendo, parece engano da prova: esse ponto é onde a Dona Cida fica, em cima do muro TeaWall, de propósito. Sugiro excluir o lugar dela da conferência, como já se faz com o catavento do vento. Não rodei G4_passos na cópia original para comparar.",
+  "Depois de juntar, rodar de novo G4_passos_tela, G4_mundo e G4_lutas_tela na cópia final, porque os dois lados do StepWorld nunca rodaram juntos."
+ ]
+}

@@ -283,7 +283,9 @@ function P.show(gui: Instance, r: any, o: Opts): Frame
 		local en = o.state and o.state.enemy
 		local left = if en then math.max(1, math.floor(en.hp / en.maxHp * 100 + 0.5)) else nil
 		-- "só" é para quem chegou perto: com metade da vida de pé, soava como deboche
-		say(if left and left <= 25 then two(("Faltou só %d%% da vida dele."):format(left), ("Only %d%% of its health was left."):format(left))
+		local tw = o.state and o.state.twist
+		say(if tw and tw.id == "fila" and (tw.left or 1) > 1 then two(("Ainda faltavam %d na fila."):format(tw.left), ("There were still %d in line."):format(tw.left))
+			elseif left and left <= 25 then two(("Faltou só %d%% da vida dele."):format(left), ("Only %d%% of its health was left."):format(left))
 			elseif left and left <= 60 then two(("Você tirou %d%% da vida dele."):format(100 - left), ("You took %d%% of its health."):format(100 - left)) else two("A fogueira ainda está acesa.", "The campfire is still burning."), T.text, 16)
 		if o.step and o.retry then call = box("attack", calls(), T.accent, 38):FindFirstChildOfClass("TextLabel") end
 		weary.n = 0

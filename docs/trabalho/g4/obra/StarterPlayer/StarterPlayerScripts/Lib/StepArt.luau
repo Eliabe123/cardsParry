@@ -150,6 +150,15 @@ function A.tile(parent: Instance, i: number, at: CFrame): Tile
 	local l = A.glow(face[1], n.color, 14, 0)
 	return { kit = k, i = i, face = face, color = n.color, off = off, light = l, at = at }
 end
+-- duas pegadas no meio da roda: é aqui que se começa
+function A.feet(parent: Instance, at: CFrame): Kit
+	local k = A.kit(parent, "StepFeet", at)
+	for _, s in { -1, 1 } do
+		A.add(k, s * 0.62, 0.05, -0.28 - s * 0.22, 0.72, 0.1, 1.15, rgb(255, 226, 150), { neon = true })
+		A.add(k, s * 0.58, 0.05, 0.72 - s * 0.22, 0.58, 0.1, 0.55, rgb(255, 226, 150), { neon = true })
+	end
+	return k
+end
 function A.glowTile(t: Tile, on: boolean, gray: boolean?)
 	for _, p in t.face do
 		p.Material = if on then Enum.Material.Neon else Enum.Material.SmoothPlastic

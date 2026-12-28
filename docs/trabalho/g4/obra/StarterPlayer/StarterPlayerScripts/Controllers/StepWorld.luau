@@ -351,6 +351,29 @@ local function finish(v: View, secs: number) -- a cena do fim ainda tem tanto pa
 	v.closing = true
 	v.till = os.clock() + secs
 end
+-- parada no começo e nada começou (perdeu a corrida, fechou a pergunta, uma tela interrompeu a roda): um botão recomeça, sem sair e voltar
+local function again(v: View, verb: () -> S.T, reach: number): (boolean, number, Vector3) -> ()
+	local since, post = 0, nil :: BasePart?
+	return function(idle, now, me)
+		if not idle or v.closing or away() or Interact.blocked() or flat(me, v.d.places[1]) > reach then
+			since = 0
+			if post then post:Destroy() post = nil end
+			return
+		end
+		if since == 0 then since = now end
+		if post or now - since < 1.2 then return end
+		local p = Art.ghost(v.folder, "StepAgain", ground(v.d.places[1]) + V(0, 2.4, 0))
+		local t = verb()
+		local pp = Instance.new("ProximityPrompt")
+		pp.Name = "Again" pp.HoldDuration = 0 pp.RequiresLineOfSight = false pp.Style = Enum.ProximityPromptStyle.Custom
+		pp.MaxActivationDistance = reach + 4
+		pp.ActionText = t.pt
+		pp:SetAttribute("Pt", t.pt) pp:SetAttribute("En", t.en) pp:SetAttribute("Tint", WIND)
+		pp.Triggered:Connect(function() Net.fire("StepAct", { id = v.id, what = "go" }) end)
+		pp.Parent = p
+		post = p
+	end
+end
 local function mount(id: string, n: number, new: boolean)
 	local d = S.ById[id]
 	local f = Instance.new("Folder")
@@ -539,10 +562,11 @@ function BUILD.fuga(v, new)
 		if i < #P then return end
 		-- a quinta: ela vê o que quer
 		finish(v, 40)
+		lp:SetAttribute("StepFilm", true) -- o cartão do prêmio (StepView) espera por isto
 		task.spawn(function()
 			task.wait(1)
-			if not calm(v, 12) then return end -- o nome do lugar ou uma conversa estava na tela: o filme espera
-			clearing(v)
+			if calm(v, 12) then clearing(v) end -- o nome do lugar ou uma conversa estava na tela: o filme espera
+			lp:SetAttribute("StepFilm", nil)
 			if not v.alive then return end
 			wick(nil, v.d.say.touch[i])
 			v.till = os.clock() + 0.2
@@ -683,7 +707,9 @@ function BUILD.mapa(v)
 		v.spot = m.to
 		Sfx.play("open", 0.03, 1, 1.5) task.delay(0.16, function() Sfx.play("dodge", 0.03, 0.8, 0.7) end)
 		for i = 0, 4 do after(v, 0.1 + i * 0.13, function() note(84 + i * 2 - (if i > 2 then (i - 2) * 5 else 0), 0.22) end) end -- o assobio sobe e cai
-		wick(v, d.say.hop[1])
+		local nth = 0 -- cada fuga tem a sua fala
+		for i in d.hops :: any do if i <= v.n + 1 then nth += 1 end end
+		wick(v, d.say.hop[math.clamp(nth, 1, #d.say.hop)])
 		local leaves, trail = {}, {}
 		for i = 1, if Sense.less() then 3 else 6 do leaves[i] = Art.leaf(v.folder, i) end
 		run(v, secs * 0.86, function(t)
@@ -884,7 +910,18 @@ local function tune(v: View, each: ((number, number) -> ())?): Tune
 		for k, i in { 1, 4, 2, 3 } do after(v, (k - 1) * gap, function() if my == turnOf then flash(i, gap * 1.6, loud, false) end end) end
 	end
 	v.lift = 9
+	-- parada: pegadas pulsam no meio da roda, e quem espera ali ganha um botão. Valendo: somem
+	local on, dim = false, false
+	local feet = Art.feet(v.folder, CF(ground(t.center) + V(0, 0.03, 0)))
+	v.frame = function(_, now)
+		local hide = on or v.closing
+		if not hide then Art.fade(feet, 0.4 + math.sin(now * 3.2) * 0.25) elseif not dim then Art.fade(feet, 1) end
+		dim = hide
+	end
+	local offer = again(v, function() return { pt = "Ouvir", en = "Listen" } end, S.Tune.touch + 3)
+	v.slow = function(now, me) offer(not on, now, me) end
 	v.on.show = function(m)
+		on = true
 		stop()
 		if type(m.seq) ~= "table" then return end
 		local my = turnOf
@@ -916,7 +953,7 @@ local function tune(v: View, each: ((number, number) -> ())?): Tune
 		run(v, 0.8, function(k) Art.move(s.kit, s.at * CF(0, -math.sin(k * math.pi) * 0.26, 0) * ANG(math.sin(k * 20) * 0.03 * (1 - k), 0, 0)) end, function() Art.move(s.kit, s.at) Art.glowTile(s, false) end)
 		say(s.face[1], v.d.say.bad[1], { lift = 2, pitch = 0.6, color = GRAY })
 	end
-	v.on.off = function() stop() end
+	v.on.off = function() on = false stop() end
 	return { tiles = tiles, stop = stop, all = all }
 end
 function BUILD.pedras(v)
@@ -1044,6 +1081,8 @@ function BUILD.corrida(v)
 	local kits: { { k: Art.Kit, base: CFrame, gone: boolean } } = {}
 	local arrows: { { k: Art.Kit, leg: number, nth: number } } = {}
 	local live, at, chase = false, 1, 0
+	local tried = false
+	local offer = again(v, function() return if tried then { pt = "De novo!", en = "Again!" } else { pt = "Correr", en = "Race" } end, S.Race.go - 1)
 	v.lift = 7
 	local C = Art.Stones[S.Melody[2]].color
 	for i, p in rings do
@@ -1082,7 +1121,10 @@ function BUILD.corrida(v)
 			for _, a in arrows do if a.leg == at then Art.fade(a.k, if a.nth == beat or a.nth + 2 == beat then 0 else 0.5) end end
 		end
 	end
-	v.slow = function(now, me) if not live and not away() and flat(me, pts[1]) < 45 and math.random() < 0.12 then snd("close", pts[1], 45, 0.35, 0.7) end end
+	v.slow = function(now, me)
+		offer(not live, now, me)
+		if not live and not away() and flat(me, pts[1]) < 45 and math.random() < 0.12 then snd("close", pts[1], 45, 0.35, 0.7) end
+	end
 	v.on.race = function(m)
 		reset()
 		live = true
@@ -1120,7 +1162,7 @@ function BUILD.corrida(v)
 		dress()
 	end
 	v.on.late = function(m)
-		live = false
+		live, tried = false, true
 		Sfx.play("close", 0.02, 1, 0.55)
 		for i, r in kits do if not r.gone then run(v, 0.9, function(k) Art.move(r.k, r.base * CF(0, -smooth(k) * 2.4, 0) * ANG(smooth(k) * 0.5, 0, i)) end) end end
 		after(v, 1, function() if not live then reset() end end) -- já correndo de novo: a corrida nova não é apagada
@@ -1142,6 +1184,8 @@ function BUILD.vento(v)
 	local wild, spinT, howl, hat, hatAt = 1, 0, 0, nil :: BasePart?, nil :: Vector3?
 	local WINDY: Say = { lift = 2.5, pitch = 0.7, color = WIND }
 	v.lift = 16
+	local asking = false -- da pergunta até o chapéu voltar
+	local offer = again(v, function() return { pt = "Falar com o vento", en = "Talk to the wind" } end, S.Ask.touch + 3)
 	local function calmDown() for _, p in gust do p:Destroy() end gust = {} wild = 1 end
 	v.frame = function(dt, now, me)
 		-- a rajada dá a volta na pessoa: ele está olhando você de todos os lados
@@ -1154,22 +1198,22 @@ function BUILD.vento(v)
 		end
 		if hat and hatAt then hat.Position = hatAt + V(math.sin(now * 1.1) * 0.7, math.sin(now * 2.2) * 0.45, 0) end
 	end
-	v.slow = function(now)
+	v.slow = function(now, me)
+		offer(not asking, now, me)
 		if #gust > 0 and now > howl and not away() then howl = now + 1.3 Sfx.play("close", 0.06, 0.4 * wild, 0.5 + math.random() * 0.2) end
 		if hatAt and now > howl then howl = now + 2 snd("open", hatAt, 60, 0.35, 1.7) end
 	end
 	v.on.ask = function()
 		calmDown() -- quem escreve a pergunta é a janela do StepView
+		asking = true
 		for i = 1, if Sense.less() then 4 else 9 do gust[i] = if i % 3 == 0 then Art.streak(v.folder, 2.2) else Art.leaf(v.folder, i) end
 		Marks.kicks[3] = 0.4
 		Sfx.play("close", 0.03, 0.9, 0.6)
 	end
 	v.on.roll = function() wild = 2.4 Sfx.play("dodge", 0.03, 0.6, 0.5) end
-	v.on.off = function() calmDown() if hat then hat:Destroy() end hat, hatAt = nil, nil v.spot = d.places[1] end
+	v.on.off = function() asking = false calmDown() if hat then hat:Destroy() end hat, hatAt = nil, nil v.spot = d.places[1] end
 	v.on.hat = function(m)
-		calmDown()
-		local opt = (d.options :: { S.Option })[m.i or 0]
-		if opt then say(hub, opt.bad, WINDY) end
+		calmDown() -- e a frase do resultado também é dele, na faixa ou no cartão
 		local me = rootPos() or d.places[1]
 		if hat then hat:Destroy() end
 		local h = Art.ghost(v.folder, "StepHat", me + V(0, 3.4, 0))
@@ -1205,8 +1249,7 @@ function BUILD.vento(v)
 				hat = nil
 			end)
 		end
-		local opt = (d.options :: { S.Option })[m.i or 0]
-		wick(nil, if m.how == "hat" then d.say.got[1] elseif opt then opt.good else nil)
+		wick(nil, if m.how == "hat" then d.say.got[1] else nil)
 		after(v, 0.7, function() spin(3, true) end)
 	end
 end

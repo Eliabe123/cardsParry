@@ -196,7 +196,8 @@ local function meanwhile(s: any, from: Vector3): (string, string, Vector3?, stri
 	-- regra nova por dia e prêmio de verdade
 	if memory(s) then return L("Memória do Dia", "Daily Memory"), what, fire(from), L("Regra nova hoje, na fogueira", "New rule today, at the campfire") end
 	local f = find(s, from)
-	if f then return if f.kind == "name" then L("Um nome apagado", "A faded name") else Text.pick(f.name), what, f.pos, if f.kind == "chest" then L("Está fechado. Por enquanto.", "Still shut. For now.") elseif f.kind == "scope" then L("Dá para ver longe dali", "You can see far from there") else L("Uma pedra esperando alguém ler", "A stone waiting to be read") end
+	-- achado não dá XP: aqui a linha não promete nível
+	if f then return if f.kind == "name" then L("Um nome apagado", "A faded name") else Text.pick(f.name), L("Tem algo escondido por aqui", "Something is hidden around here"), f.pos, if f.kind == "chest" then L("Está fechado. Por enquanto.", "Still shut. For now.") elseif f.kind == "scope" then L("Dá para ver longe dali", "You can see far from there") else L("Uma pedra esperando alguém ler", "A stone waiting to be read") end
 	local spot, z = area(from, function(z) return z.level[1] <= lv and z.top >= lv end)
 	if not z then z = W.Zones[1] for _, q in W.Zones do if flat(q.center, from) < flat(z.center, from) then z = q end end end
 	return Text.pick(z.name), L(("%s%s espera você no nível %d"):format(THE[b]:upper(), bossName(b), need), ("%s awaits you at level %d"):format(bossName(b), need)), spot, nil
@@ -251,6 +252,9 @@ function H.goal(s: any, from: Vector3): (string?, string?, Vector3?, string?, st
 	local b = nextBoss(s)
 	if b and short(s) then return meanwhile(s, from) end
 	if b then return Text.pick((Enemies.Bosses[b] :: any).name or Cards.Species[Enemies.Bosses[b].species].name), L("Chefe: ", "Boss: ") .. Text.pick(W.Bosses[b].name), W.Bosses[b].pos end
+	-- depois das três chamas o maior mistério vai na frente: o cartaz com a cara da pessoa
+	local you = Wanted.Posters.voce
+	if you and Flags.isOn("Wanted") and WR.out(s, "voce", RS:GetAttribute("Night") == true or not Flags.isOn("WorldLife")) then return Text.pick(you.name), L("Tem um cartaz com a sua cara", "There is a poster with your face on it"), you.pos end
 	ft, fs, fp = favor(s, false, from)
 	if ft then return ft, fs, fp end
 	return L("Memória do Dia", "Daily Memory"), if memory(s) then L("Regra nova hoje, na fogueira", "New rule today, at the campfire") else L("Lute na fogueira", "Fight at the campfire"), fire(from)
@@ -387,7 +391,7 @@ function H.start()
 	local titled = ""
 	local os_ = UI.label(ob, "", { Size = UDim2.fromOffset(152, 80), Position = UDim2.fromOffset(42, 38), TextSize = 12, TextYAlignment = Enum.TextYAlignment.Top })
 	-- a frase de baixo: por que o passo importa, ou o que fazer lá
-	local why = UI.label(ob, "", { Name = "Why", Size = UDim2.fromOffset(178, 60), Position = UDim2.fromOffset(10, 60), TextSize = 11, TextColor3 = T.dim, TextYAlignment = Enum.TextYAlignment.Top, Visible = false })
+	local why = UI.label(ob, "", { Name = "Note", Size = UDim2.fromOffset(178, 60), Position = UDim2.fromOffset(10, 60), TextSize = 11, TextColor3 = T.dim, TextYAlignment = Enum.TextYAlignment.Top, Visible = false })
 	-- as partes do passo em desenho: tochas, pedaços de papel, rodadas ou os cinco cataventos
 	local parts = UI.frame(ob, { Name = "Parts", Size = UDim2.fromOffset(150, 20), Position = UDim2.fromOffset(42, 56), BackgroundTransparency = 1, Visible = false })
 	local halo = nil :: Frame? -- atrás da parte da vez: pisca devagar
@@ -457,10 +461,11 @@ function H.start()
 		zoneToken += 1
 		local my = zoneToken
 		zn.Text, zs.Text = name, sub
-		-- em tela estreita o nome fica à direita do painel do objetivo, que acaba em 208
+		-- em tela estreita o nome fica à direita do painel do objetivo, que acaba em 208. Letra maior ou nome comprido afasta mais
 		local sc = gui:FindFirstChildOfClass("UIScale")
 		local mid = workspace.CurrentCamera.ViewportSize.X / (if sc then sc.Scale else 1) / 2
-		zone.Position = UDim2.new(0.5, math.max(0, 344 - mid) - 210, 0.17, 0)
+		local function wide(l: TextLabel): number return TextService:GetTextSize(l.Text, l.TextSize, l.Font, Vector2.new(4000, 100)).X end
+		zone.Position = UDim2.new(0.5, math.max(0, 344 - mid, 212 + math.max(wide(zn), wide(zs)) / 2 - mid) - 210, 0.17, 0)
 		zone.Visible = true
 		zone.BackgroundTransparency = 1
 		UI.tween(zone, 0.35, { BackgroundTransparency = 0.12 }) -- escuro o bastante para o nome de uma criatura atrás não se misturar

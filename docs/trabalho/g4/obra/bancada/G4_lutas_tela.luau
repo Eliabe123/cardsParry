@@ -434,5 +434,39 @@ if not only or only == "resto" then
 		table.clear(K.errors) table.clear(d.warns)
 	end
 end
+-- ===== o que a revisão achou: a última pancada na hora do chá, a derrota no começo da fila e a letra grande =====
+if not only or only == "revisao" then
+	novo(666, 374)
+	xpcall(function()
+		-- a xícara está no ar e a pessoa já derruba a Fagulha: ela cai seca, sem sinal de golpe fraco no ar vazio
+		comeca("cha") pronto() d.guard = "Parry" d.press("Attack")
+		wait(function() return ouviu("tea") ~= nil and player() end, 40)
+		b.enemy.hp = 1 d.guard = nil d.press("Attack")
+		check("chá e a última pancada: acabou com a xícara no ar", wait(function() return heard.over ~= nil end, 1.2) ~= false and heard.over ~= nil)
+		local molhada = false
+		for _ = 1, 40 do wait(nil, 0.1) local a, c = peca("TwistDrops"), peca("TwistTag") if a and a.Enabled or c and c.Enabled then molhada = true end end
+		check("chá e a última pancada: ninguém fica com GOLPE FRACO", not molhada)
+		foto("cha_ultima")
+		wait(nil, 5) for _ = 1, 4 do local x = d.findBtn("^Continuar") if x and peek().active then d.click(x) wait(nil, 1.6) end end
+		limpo("chá e a última pancada")
+		-- perdeu para a primeira das três, quase no fim da vida dela: não faltou "só" isso
+		comeca("fila") pronto() b.enemy.hp = 600 check("fila perdida", perde() == "Defeat") wait(nil, 8)
+		check("fila perdida: não diz que faltou só um pouco", not said("Faltou só"))
+		check("fila perdida: conta as que faltam", said("Ainda faltavam 3"))
+		audit("fila perdida") foto("fila_perdida") d.G.C.leave(me) local x = d.findBtn("^Voltar") if x then d.click(x) end limpo("fila perdida")
+	end, feito("revisão")) erros("revisão")
+	for _, lang in { "pt", "en" } do for _, id in IDS do
+		novo(666, 374, 1, { textScale = 1.3, language = lang })
+		tag = "666x374 1.3 " .. lang
+		xpcall(function()
+			comeca(id) pronto() wait(nil, 0.6) audit(id)
+			if id == "fila" then wait(function() return balao() ~= nil end, 8) wait(nil, 1.6) auditBalao("fila dica") end
+			turno("Parry") pronto() wait(nil, 0.4) audit(id .. " 2")
+			if id == "fila" then b.enemy.hp = 1 turno("Parry") pronto() b.enemy.hp = 1 turno("Parry") pronto() audit("fila 3") wait(function() return balao() ~= nil end, 8) wait(nil, 1.6) auditBalao("fila dica 3") end
+			perde() wait(nil, 8) audit(id .. " derrota")
+			d.G.C.leave(me)
+		end, feito(tag .. id)) erros(tag .. id)
+	end end
+end
 print(("G4_lutas_tela: %d ok, %d falhas"):format(ok, bad))
 process.exit(if bad > 0 then 1 else 0)

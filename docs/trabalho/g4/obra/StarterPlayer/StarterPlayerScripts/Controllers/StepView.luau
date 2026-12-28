@@ -90,7 +90,7 @@ local function pump()
 		while #jobs > 0 do
 			local j, now = jobs[1], os.clock()
 			if now > j.till then table.remove(jobs, 1) continue end
-			if now < j.from or strip or not free() then task.wait(0.1) continue end
+			if now < j.from or strip or not free() or lp:GetAttribute("StepFilm") then task.wait(0.1) continue end
 			table.remove(jobs, 1)
 			local mine = gen
 			showing = j.name
@@ -318,6 +318,7 @@ local function card(d: any, alive: () -> boolean)
 	local giftY = y + 14
 	y += 32
 	local note: (() -> ())? = nil
+	local have, got = {} :: { [number]: boolean }, 0
 	if vane then
 		-- as cinco notas; a que voltou acende no lugar dela
 		local s = Data.slot()
@@ -338,7 +339,9 @@ local function card(d: any, alive: () -> boolean)
 				end
 			end
 		end
-		UI.label(f, L("Uma nota da voz voltou", "One note of the voice is back"), { Size = UDim2.fromOffset(W - 20, 16), Position = UDim2.fromOffset(10, y + 38), TextSize = 12, TextColor3 = T.dim, TextXAlignment = MID, TextWrapped = false, ZIndex = 2 })
+		for i = 1, 5 do have[i] = on[i] == true or i == vane if have[i] then got += 1 end end
+		local count = { L("Uma nota da voz voltou", "One note of the voice is back"), L("2 de 5 notas. Parece um espirro.", "2 of 5 notes. Sounds like a sneeze."), L("3 de 5: já dá para cantarolar", "3 of 5: now you can hum it"), L("4 de 5: falta só uma!", "4 of 5: just one to go!"), L("5 de 5: a voz inteira voltou!", "5 of 5: the whole voice is back!") }
+		UI.label(f, count[math.clamp(got, 1, 5)], { Size = UDim2.fromOffset(W - 20, 16), Position = UDim2.fromOffset(10, y + 38), TextSize = 12, TextColor3 = T.dim, TextXAlignment = MID, TextWrapped = false, ZIndex = 2 })
 		y += 56
 	end
 	if ups > 0 then
@@ -361,7 +364,18 @@ local function card(d: any, alive: () -> boolean)
 				end
 			end)
 		end
-		if note and hold(0.55, alive) then note() end
+		if note and hold(0.55, alive) then
+			note()
+			-- e a voz até aqui, na ordem. Na última quem canta é o pico (StepWorld)
+			if got > 1 and got < 5 then
+				task.spawn(function()
+					if not hold(0.75, alive) then return end
+					for i = 1, 5 do
+						if have[i] then sing(Steps.Melody[i], 0.45) if not hold(0.24, alive) then return end end
+					end
+				end)
+			end
+		end
 		hold(if said then 2.2 elseif vane then 1.6 else 1.7, alive)
 	end
 	Hud.release()
@@ -484,7 +498,7 @@ local function race(d: any)
 			rings[i] = UI.frame(f, { Name = "Ring" .. i, Size = UDim2.fromOffset(24, 24), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(W - 8 - (of - i) * 28 - 14, 25), BackgroundTransparency = 1, ZIndex = 3 })
 			Icons.put(rings[i], "ring", 24, UDim2.new(), 3, rgb(86, 80, 112))
 		end
-		local big = UI.label(gui, "", { Name = "Start", Own = true, Size = UDim2.fromOffset(200, 60), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, UI.shift(gui, 200), 0.3, 0), Font = T.fontPixel, TextSize = 44, TextColor3 = T.accent, TextStrokeTransparency = 0, TextStrokeColor3 = T.ink, TextXAlignment = MID, TextWrapped = false, ZIndex = 5 })
+		local big = UI.label(gui, "", { Name = "Start", Own = true, Size = UDim2.fromOffset(200, 60), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, UI.shift(gui, 200), 0, math.max(UI.view(gui).Y * 0.3, (top :: Top).y + 90)), Font = T.fontPixel, TextSize = 44, TextColor3 = T.accent, TextStrokeTransparency = 0, TextStrokeColor3 = T.ink, TextXAlignment = MID, TextWrapped = false, ZIndex = 5 })
 		UI.new("UIScale", big, { Scale = 1 })
 		local s: Race = { kind = "race", f = f, lead = lead, go = now + lead, till = now + lead + secs, secs = secs, fill = fill, bar = bar, blocks = {}, rings = rings, left = 99, count = 9, big = big, over = false }
 		strip = s
@@ -673,12 +687,13 @@ local function openAsk()
 	Sfx.play("open", 0.02, 0.6, 0.6)
 end
 -- a frase de quando o dado não ajudou: embaixo do dado, num instante, e sai
-local function mutter(text: string)
-	queue("said", 0, 6, function(alive)
+local function mutter(text: string, icon: string?, life: number?, still: (() -> boolean)?)
+	queue("said", 0, life or 6, function(alive)
+		if still and not still() then return end
 		local tall = tallOf(text, 14, T.fontBold, W - 56)
 		local f = raise("Said", W, math.max(44, tall + 22), nil)
 		UI.tint(f, T.parry)
-		Icons.put(f, "Wind", 26, UDim2.new(0, 10, 0.5, -13), 3)
+		Icons.put(f, icon or "Wind", 26, UDim2.new(0, 10, 0.5, -13), 3)
 		UI.label(f, text, { Size = UDim2.new(1, -52, 1, 0), Position = UDim2.fromOffset(44, 0), Font = T.fontBold, TextSize = 14, ZIndex = 2 })
 		hold(2.4, alive)
 	end)
@@ -747,11 +762,13 @@ local function report()
 end
 
 -- ===== mensagens =====
+local back = false -- a roda parou no meio e ainda não recomeçou
 local function hear(d: any)
 	if type(d) ~= "table" or type(d.id) ~= "string" then return end
 	local def = Steps.ById[d.id]
 	if not def then return end
 	local w = d.what
+	if w == "show" or w == "start" or w == "done" then back = false end
 	if w == "start" then
 		local s = Data.slot()
 		clearLive(true)
@@ -776,6 +793,12 @@ local function hear(d: any)
 	elseif w == "off" or w == "lost" then
 		clearLive()
 		if w == "off" and d.why == "gone" then cur = nil end
+		if w == "off" and d.why == "close" then mutter(L("O vento espera. Chame quando quiser.", "The wind can wait. Call it when you like.")) end
+		-- uma tela interrompeu a roda: ao fechar, conta onde se recomeça
+		if w == "off" and d.why == "busy" and def.kind == "tune" then
+			back = true
+			mutter(L("Volte ao meio para continuar", "Go back to the middle to go on"), "foot", 90, function() return back end)
+		end
 	elseif w == "done" then
 		cur = nil
 		asked = false
