@@ -17,10 +17,12 @@ As duas provas estão em `bancada/G4_golpe.luau` (78 casos), que falha no códig
 
 **Falta VER no Studio** (o dono estava jogando e o Studio ficou minimizado; não se mexe na janela nessa hora): a queda no meio do combo; a janela do mural com os carimbos (cenário `mural`, FxFlames 0 a 3, FxDone); os oito parados no mapa (cenário `procurado_mapa`, FxWanted; a Brasinha pode estar flutuando acima da pedra); a asa dos doze nomes; tudo isso e as oito lutas no celular.
 
-**Em obra, só no disco:** G4, os dez passos novos da Jornada (projeto completo em `graca/G4-PASSOS.md`). Regras e servidor em `.obra/g4_regras`; quando terminar, o contrato para a tela está em `g4/REGRAS.json`.
+**G4, regras e servidor PRONTOS, só no disco** (27/12, 21h57): `.obra/g4_regras`, guardado em `g4_regras/obra`. Os dez passos novos da Jornada, com `G4_passos` (245 conferências) e as provas vizinhas sem falha. Projeto em `graca/G4-PASSOS.md`; **contrato para a tela, desvios e o que falta em `g4/REGRAS.json`** (ler antes de fazer a tela). Nada foi visto no Studio.
+* **Antes de juntar, consertar:** quem defende só 35% dos golpes vence 11% da fila (árvore) e 3% do baú, e os dois são obrigatórios antes do Chefe: iniciante ficaria preso. Decisão: cada derrota no mesmo passo deixa a criatura dele com 15% menos vida, até a metade (contar em memória e no save do passo), com fala do Pavio; medir de novo com 35%, 60% e 85% de defesa.
+* Tirar Dona Cida da estrada e do cerco enquanto ela está no muro, e o Nilo enquanto está na árvore.
 
 **Próximo passo, nesta ordem**
-1. **G4.** Conferir `.obra/g4_regras` (provas `G4_passos`, `G1_jornada`, `G3_iguais`, `a_regras`), juntar em `.obra/graca` com `junta_obra.py`, e soltar dois construtores ao mesmo tempo, cada um na sua cópia: a **tela** (painel, `H.goal` sem "Treino", argolas, pedras, conversa do vento, três regras de luta em `TwistView`/`TwistActs`) e o **mundo** (tochas, papéis, pedras, cataventos, Nilo, Dona Cida, câmera do Forjão). Depois, um revisor forte.
+1. **G4.** Os dois consertos acima em `.obra/g4_regras`; depois juntar: `junta_obra.py C:/cardsParry/.obra/prova_g3d C:/cardsParry/.obra/graca C:/cardsParry/.obra/g4_regras escreve` (a base é `prova_g3d`; a `graca` tem dois consertos a mais). Então soltar dois construtores ao mesmo tempo, cada um na sua cópia: a **tela** (painel, `H.goal` sem "Treino", argolas, pedras, conversa do vento, três regras de luta em `TwistView`/`TwistActs`) e o **mundo** (tochas, papéis, pedras, cataventos, Nilo, Dona Cida, câmera do Forjão). Depois, um revisor forte.
 2. Medir "lutas comuns entre Chefes" para os três perfis; se passar de 10, o primeiro número a mexer é o XP dos Procurados (hoje pagam como luta comum).
 3. Ver no Studio o que falta acima, PC e celular; salvar; commit.
 4. G5: Fenda. Depois: robôs anotando novidade por minuto (nunca mais de 3 min sem uma), críticos, testes de grupo, última volta, papéis do Studio, revisão em sessão nova, assinatura.
