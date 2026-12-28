@@ -17,3 +17,11 @@ colar as partes, `leva.sh colado <soma> C:/cardsParry/.obra/g4`, 136 testes em P
 A conferir depois do Studio, um número por vez: (1) médio vence o Chefe 3 de primeira 66%, e a regra pede perto de 40%; (2) iniciante vence o Chefe 2 de primeira só 8% e o 3 só 7%;
 (3) novato ainda repete luta demais (a simulação não usa a ajuda do Pavio); (4) o médio acaba os três Chefes em 1,5 h: o Poço é o que segura depois disso.
 O Studio está fechado e nada do G4 foi colado nele ainda.
+
+**Novidade por minuto (nova medida, `NOVO=1` em `ferramentas/simula/jornada.luau`, 60 pessoas, SEM contar os acontecimentos do mapa):**
+| Quem | Na 1ª hora | Maior buraco sem nada novo | Até o Chefe 3 |
+|---|---|---|---|
+| médio | uma novidade a cada 57 s | mediana 3,0 min, 9 em 10 até 4,0 | uma a cada 61 s, maior buraco 3,8 min |
+| iniciante | uma a cada 76 s | mediana 4,2 min, 9 em 10 até 6,4 | uma a cada 111 s, maior buraco 14,7 min (lutas soltas antes do Chefe 3) |
+O buraco do iniciante é a luta solta por falta de nível: o Poço (G5) entra exatamente aí. Medir de novo com ele.
+Correção: o Chefe 3 está no alvo. O jogador típico, régua usada para fixar a meta, vence de primeira 39%; os 66% são do robô mais completo.

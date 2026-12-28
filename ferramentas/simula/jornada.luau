@@ -4,6 +4,8 @@
 -- CAPITULOS=antes|agora: segue a Jornada (contratos, passos, 2 cartazes e 2 favores por capítulo) sem ou com os passos próprios (chave Steps), e no fim conta
 -- as lutas entre um Chefe e o outro e o nível em que a pessoa chega a cada um. Precisa de uma cópia com a G4 em SIM. XPW=1,2,3,4 e XPP=x mudam o XP dos cartazes
 -- (por chama) e multiplicam o dos passos, só nesta medida; CHEFES=n mede n lutas contra cada Chefe com o jogador típico no nível de chegada
+-- NOVO=1: anota cada novidade (passo, cartaz, criatura nunca vista, Lembrança, talento, fase nova de Chefe...) e mostra os buracos maiores que 3 minutos na 1ª hora.
+-- Acontecimentos do mapa ficam de fora: só tampariam buraco
 local process = require("@lune/process")
 local L = require("./luta")
 local T = require("./tipico")
@@ -52,6 +54,11 @@ local function build(slot, enemyEl)
 	slot.deck, slot.vanguard = bd[1], bd[2]
 end
 local Trainer = G.Trainer
+-- ===== novidades =====
+local NOVO, news, seen, doing = process.env.NOVO ~= nil, {}, {}, {}
+local people = {}
+local function nov(at, what, once) if not NOVO or once and seen[what] then return end seen[what] = true table.insert(news, { t = at, what = what }) end
+local function act(at, what) if NOVO then table.insert(doing, { t = at, what = what }) end end
 -- ===== a Jornada por capítulos =====
 local CAP = process.env.CAPITULOS
 local Steps, Rules, Wanted
@@ -109,6 +116,8 @@ for person = 1, N do
 	local slot = pl.slot
 	slot.firstCaptureDone = false
 	local secs, fights = 600, 0 -- 10 min de abertura, tutorial e conversas
+	news, seen, doing = { { t = 600, what = "abertura" } }, {}, {}
+	table.insert(people, { news = news, doing = doing })
 	local contracts = { { 1, 260 }, { 3, 300 }, { 5, 340 } }
 	local nextBoss, wait = 1, 0
 	local lastLv = 1
@@ -116,14 +125,14 @@ for person = 1, N do
 	local ch = CAP and chapter(1)
 	while (nextBoss <= 3 or not CAP and slot.trainer.level < 20) and fights < 900 do
 		local lv = slot.trainer.level
-		if CAP and #slot.keep.offer > 0 then G.Keeps.pick(pl, slot.keep.offer[math.random(1, #slot.keep.offer)]) end
+		if CAP and #slot.keep.offer > 0 then nov(secs, "Lembrança") G.Keeps.pick(pl, slot.keep.offer[math.random(1, #slot.keep.offer)]) end
 		-- fogueira: Frasco, talentos, compras, deck
 		if slot.campfire.flask < 1 or lv ~= lastLv then
 			secs += FIRE slot.campfire.flask = G.B.Combat.FlaskCharges lastLv = lv
 			while #slot.trainer.talents < Trainer.allowedTalents(lv) do
 				local r = G.Talents.roll({ NextInteger = function(_, a, b) return math.random(a, b) end }, slot.trainer.talents, nil, 3)
 				if #r == 0 then break end
-				table.insert(slot.trainer.talents, r[math.random(1, #r)])
+				table.insert(slot.trainer.talents, r[math.random(1, #r)]) nov(secs, "talento")
 			end
 			for _, u in slot.deck do local c = slot.cards[u] if not c.focus and slot.gold > 50 then c.focus = G.bestFocus(c.sync + c.affinity, if math.random() < 0.6 then "atk" else "hp") end end
 			for _, r in { "selo", "perola", "lente" } do if #slot.trainer.relics < 2 and slot.gold >= 180 + 60 and not table.find(slot.trainer.relics, r) then slot.gold -= 180 table.insert(slot.trainer.relics, r) end end
@@ -140,7 +149,11 @@ for person = 1, N do
 		local q = ch and nextQuest(ch, lv)
 		if q then
 			build(slot, if q.spec then G.Cards.Species[q.spec(lv, q).species].element else nil)
+			act(secs, q.kind .. " " .. (q.id or ""))
+			if q.kind == "contrato" and not q.told then q.told = true for i = 0, 3 do nov(secs + q.secs * i / 4, "contrato, parte " .. i) end end -- pistas e conversas no caminho
+			if (q.kind == "passo" or q.kind == "cartaz") and not q.told then q.told = true nov(secs + (q.secs or 20) * 0.3, q.kind .. " " .. (q.id or "")) if not q.spec then nov(secs + q.secs, "passo feito") end end
 			secs += q.secs or 20
+			if q.spec then local e = q.spec(lv, q) nov(secs, "criatura " .. e.species, true) if e.elite then nov(secs, "elite " .. e.elite, true) end end
 			local ok = true
 			if q.spec then
 				local p3 = if q.seal then function(s, m) if s.enemy.broken and s.you.seals > 0 then return { action = "Seal" } end return plano(s, m) end else plano
@@ -169,6 +182,9 @@ for person = 1, N do
 			build(slot, boss.element)
 			slot.campfire.flask = 2
 			local r = G.fight({ pl }, { kind = "boss", bossId = id, level = boss.level }, hab, plano)
+			act(secs, "Chefe " .. nextBoss .. " tentativa " .. (bossTry[id] or 0) + 1)
+			if not bossTry[id] then nov(secs, "Chefe " .. nextBoss) nov(secs + 45 + r.secs / 3, "fase 2 do Chefe " .. nextBoss) if r.win then nov(secs + 45 + r.secs * 2 / 3, "fase 3 do Chefe " .. nextBoss) end end
+			if r.win then nov(secs + r.secs + 45, "chama acesa") end
 			secs += r.secs + 45
 			fights += 1
 			bossTry[id] = (bossTry[id] or 0) + 1
@@ -189,6 +205,8 @@ for person = 1, N do
 			if SCALE then ml = math.clamp(lv - 1, ml, z.cap) end
 			local elite = if math.random() < 1 / 8 then G.Enemies.EliteOrder[math.random(1, 6)] else nil
 			local want = slot.seals > 0
+			act(secs, "luta solta")
+			nov(secs + WALK, "criatura " .. sp, true) if elite then nov(secs + WALK, "elite " .. elite, true) end
 			if want then for _, c in slot.cards do if c.species == sp and c.sync >= 85 then want = false end end end
 			local p2 = plano
 			if want then p2 = function(s, m) if s.enemy.broken and s.you.seals > 0 then return { action = "Seal" } end return plano(s, m) end end
@@ -247,5 +265,34 @@ if CAP then
 			end
 			print("  Chefe " .. i .. ": " .. table.concat(line, " "))
 		end
+	end
+end
+
+if NOVO then
+	for _, lim in { 3600, 1e9 } do
+		local worst, over, cause, total = {}, 0, {}, 0
+		for _, p in people do
+			table.sort(p.news, function(a, b) return a.t < b.t end)
+			local big = 0
+			for i = 2, #p.news do
+				local a, b = p.news[i - 1], p.news[i]
+				if b.t > lim then break end
+				local gap = b.t - a.t
+				big = math.max(big, gap)
+				total += 1
+				if gap > 180 then
+					over += 1
+					local during = {} for _, d in p.doing do if d.t >= a.t - 1 and d.t < b.t then during[d.what] = true end end
+					for k in during do cause[k] = (cause[k] or 0) + 1 end
+				end
+			end
+			table.insert(worst, big)
+		end
+		table.sort(worst)
+		local any = 0 for _, w in worst do if w > 180 then any += 1 end end
+		print(("novidades %s: uma a cada %.0f s; maior buraco: mediana %.1f min, 9 em 10 até %.1f min; %d%% das pessoas passam de 3 min alguma vez; %.1f buracos por pessoa"):format(if lim == 3600 then "na 1ª hora" else "até o Chefe 3", (function() local s, n = 0, 0 for _, p in people do for i = 2, #p.news do if p.news[i].t <= lim then s += p.news[i].t - p.news[i - 1].t n += 1 end end end return s / math.max(1, n) end)(), worst[math.ceil(#worst / 2)] / 60, worst[math.ceil(#worst * 0.9)] / 60, any / #worst * 100, over / #people))
+		local l = {} for k, n in cause do table.insert(l, { k, n }) end table.sort(l, function(a, b) return a[2] > b[2] end)
+		local s = {} for i = 1, math.min(8, #l) do table.insert(s, ("%s %.2f"):format(l[i][1], l[i][2] / #people)) end
+		print("  o que a pessoa fazia nos buracos (vezes por pessoa): " .. table.concat(s, " | "))
 	end
 end
