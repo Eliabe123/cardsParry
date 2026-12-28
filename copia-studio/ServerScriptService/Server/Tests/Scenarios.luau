@@ -916,4 +916,58 @@ S.obras = function(R, pl)
 	pl.Character:PivotTo(CFrame.lookAt(at + Vector3.new(0, 0, 7), at))
 	return "quadro das obras, degraus: " .. done
 end
+
+-- Liga do Vale. FxLiga = caio | pipo ... toupeira | alzira (vazio = pipo); deixa a um passo dele, com o que ele exige. FxLigaBeat = "brasa" (os outros do
+-- mesmo brasão já vencidos: a próxima vitória dá o brasão) ou "todos" (os nove e o Caio vencidos, para a Campeã e a Volta de Ouro)
+S.liga = function(R, pl)
+	local a = game.ReplicatedStorage
+	local L = require(a.Shared.Configs.League)
+	local npc = a:GetAttribute("FxLiga") or "pipo"
+	local who = L.person(npc)
+	if not who then return "quem: " .. table.concat(L.Npcs, ", ") end
+	if pl:GetAttribute("InBattle") then return "em luta: termine antes" end
+	local r = L.Rivals[npc]
+	local beat = a:GetAttribute("FxLigaBeat")
+	local need = if npc == "alzira" or beat == "todos" then 3 elseif r then L.Badges[r.badge].flames else 0
+	local slot = flames(R, pl, math.max(need, tonumber(a:GetAttribute("FxFlames")) or need))
+	slot.firstCaptureDone = true
+	slot.league = { beaten = {}, badges = {}, champion = 0 }
+	if npc == "alzira" or beat == "todos" then
+		for _, id in L.Order do slot.league.beaten[id] = 1 end
+		for _, id in L.BadgeOrder do slot.league.badges[id] = true end
+		for i = 1, 4 do slot.league.beaten["caio" .. i] = 1 end
+	elseif beat == "brasa" and r then
+		for _, id in L.Order do if id ~= npc and L.Rivals[id].badge == r.badge then slot.league.beaten[id] = 1 end end
+	end
+	slot.trainer.level = math.max(slot.trainer.level, if npc == "alzira" then 18 elseif r then L.Badges[r.badge].min + 2 else 4)
+	for _, sp in { "brasinha", "gotinha", "pluma", "cascalho", "zunido" } do
+		local has = false
+		for _, c in slot.cards do if c.species == sp then has = true end end
+		if not has then
+			local c = R.DataService.newCard(sp, { origin = "teste", sync = 85 })
+			slot.cards[c.uuid] = c
+			if #slot.deck < 5 then table.insert(slot.deck, c.uuid) end
+		end
+	end
+	R.DataService.push(pl)
+	local at = require(game.ServerScriptService.Server.Map.Ground).near(who.pos + Vector3.new(0, 0, 7))
+	pl.Character:PivotTo(CFrame.lookAt(at + Vector3.new(0, 3.4, 0), who.pos + Vector3.new(0, 3.4, 0)))
+	return who.name.pt .. ", a 7 passos: aperte o aviso"
+end
+-- Provas do Bento. FxProva = 1 a 24 (vazio = 1); as anteriores ficam com 2 estrelas. FxProvaJa = true começa a luta na hora
+S.provas = function(R, pl)
+	local a = game.ReplicatedStorage
+	local C = require(a.Shared.Configs.Trials)
+	if pl:GetAttribute("InBattle") then return "em luta: termine antes" end
+	local n = math.clamp(math.floor(tonumber(a:GetAttribute("FxProva")) or 1), 1, #C.List)
+	local slot = flames(R, pl, tonumber(a:GetAttribute("FxFlames")) or 0)
+	slot.trainer.level = math.max(slot.trainer.level, C.MinLevel)
+	slot.trials = {}
+	for i = 1, n - 1 do slot.trials[C.List[i].id] = 2 end
+	R.DataService.push(pl)
+	local at = require(game.ServerScriptService.Server.Map.Ground).near(C.Pos + Vector3.new(0, 0, 6))
+	pl.Character:PivotTo(CFrame.lookAt(at + Vector3.new(0, 3.4, 0), C.Pos + Vector3.new(0, 3.4, 0)))
+	if a:GetAttribute("FxProvaJa") == true then return if R.TrialService.begin(pl, C.List[n].id) then "prova " .. n else "a prova nao comecou" end
+	return "no posto do Bento, prova " .. n .. " aberta"
+end
 return S

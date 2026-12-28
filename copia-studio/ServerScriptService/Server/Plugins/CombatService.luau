@@ -69,7 +69,10 @@ local function social(what: string, b: any)
 end
 -- luta que não vale prêmio nem risco: a primeira aula, a aula de novo e a Memória do Dia
 -- (nem o andar do Poço: lá embaixo o que se ganha vai para o bolo, e quem paga é o WellService)
-local function noRisk(spec: any): boolean return spec.tutorial == true or spec.lesson == true or spec.daily == true or spec.well ~= nil end
+local function noRisk(spec: any): boolean return spec.tutorial == true or spec.lesson == true or spec.daily == true or spec.well ~= nil or spec.loan ~= nil end
+local function safe(spec: any): boolean return noRisk(spec) or spec.duel ~= nil end -- duelo da Liga: perder não custa bolsa nem Sequência
+-- Provas do Bento (spec.loan): o save é o emprestado, e nada do que a luta escreve nele fica
+local function slotOf(p: any): any return p.loan or Data.slot(p.player) end
 
 -- uma Lembrança (Configs/Keepsakes) agiu: a tela faz o desenho dela saltar e diz o nome em cima de quem a carrega
 local function keepFx(b: any, p: any, id: string, n: number?) fx(b, { type = "keep", userId = p.userId, id = id, n = n }) end
@@ -123,7 +126,7 @@ local function snapshot(b: any, p: any): any
 	end
 	local deck = {}
 	for i, c in p.deck do table.insert(deck, { uuid = c.uuid, species = c.species, hp = c.hp, maxHp = c.maxHp, fallen = c.fallen, front = i == p.vi, trap = p.trapIdx == i, shiny = c.shiny, gold = c.gold }) end
-	local slot = Data.slot(p.player)
+	local slot = slotOf(p)
 	local first = slot and not slot.firstCaptureDone
 	local chance = 0
 	if not e.isBoss then
@@ -174,7 +177,7 @@ local function carryOut(b: any, p: any): any
 		flask = if b.rule and b.rule.noFlask then p.flaskBag or 0 else p.flask, cards = cards, front = front and front.uuid }
 end
 local function buildParticipant(player: Player, rule: any?, spec: any?): any?
-	local slot = Data.slot(player)
+	local slot = if spec and spec.loan then spec.loan else Data.slot(player)
 	if not slot then return nil end
 	local tr = slot.trainer
 	local sc = CM.levelScale(tr.level)
@@ -210,7 +213,7 @@ local function buildParticipant(player: Player, rule: any?, spec: any?): any?
 		flask = if rule and rule.noFlask then 0 else slot.campfire.flask, flaskStart = slot.campfire.flask, flaskUsed = false, aimShots = 0, mainDone = false, actedTurns = 0, missed = 0, away = false, downed = false,
 		revivesLeft = B.Coop.RevivesPerPlayer, style = 0, trapIdx = nil, swapUsed = false, reactionUsed = false, parryUsed = false, perfectDodges = 0,
 		qte = nil, weakKnown = slot.album.weakness ~= nil, stats = { parries = 0, perfect = 0, hitsTaken = 0, counters = 0 }, markBonus = 0, shield = 0, muralha = 0,
-		canDomain = Unlocks.has(slot, "domain"),
+		canDomain = spec ~= nil and spec.loan ~= nil or Unlocks.has(slot, "domain"), loan = spec and spec.loan,
 		assisted = false, synergy = dv, techUsedAdvantage = false, boon = 0, streak = 0, damageDealt = 0, keeps = keeps,
 	}
 	local acc = Data.account(player)
@@ -234,8 +237,8 @@ local function cardAtk(p: any): number local v = vanguard(p) return if v and not
 local function totalAtk(p: any): number return trainerAtk(p) + cardAtk(p) end
 
 local function weakKnownFor(b: any, p: any)
-	local slot = Data.slot(p.player)
-	p.weakKnown = slot ~= nil and slot.album.weakness[b.enemy.species] == true
+	local slot = slotOf(p)
+	p.weakKnown = p.loan ~= nil or slot ~= nil and slot.album.weakness[b.enemy.species] == true
 end
 
 -- ===== Inimigo =====
@@ -338,7 +341,7 @@ local function hitEnemy(b: any, p: any, ctx: any): number
 		e.posture = math.max(0, e.posture - math.floor(posture + 0.5))
 	end
 	if advantage and element and not e.mask then
-		local slot = Data.slot(p.player)
+		local slot = slotOf(p)
 		if slot and not slot.album.weakness[e.species] then slot.album.weakness[e.species] = true Data.touch(p.player) end
 		for _, o in b.participants do weakKnownFor(b, o) end
 	end
@@ -435,7 +438,7 @@ local function nextFoe(b: any): boolean
 		rescaleEnemy(b) -- alguém pode ter caído junto
 		for _, p in b.participants do
 			weakKnownFor(b, p)
-			local slot = Data.slot(p.player)
+			local slot = slotOf(p)
 			if slot then slot.album.seen[b.enemy.species] = true end
 		end
 		fx(b, { type = "nextFoe", enemy = foeInfo(b.enemy) })
@@ -641,15 +644,15 @@ doBasic = function(b: any, p: any, auto: boolean?)
 	hitEnemy(b, p, { kind = "basic", atk = atk, power = 100, element = sp and sp.element or nil, posture = 4, qte = false })
 	addAP(p, if b.rule and b.rule.basicAP then b.rule.basicAP else B.Combat.BasicAttackAP)
 	fx(b, { type = "attack", userId = p.userId, kind = "basic" })
-	Twists.run("acted", b, p, "basic")
-	if sp then local slot = Data.slot(p.player) if slot then local c = slot.cards[(vanguard(p) :: any).uuid] if c and c.affinity < B.SyncRate.MaxAffinityBonus and rng:NextNumber() < 0.15 then c.affinity += 1 end end end
+	Twists.run("acted", b, p, if auto then "auto" else "basic")
+	if sp then local slot = slotOf(p) if slot then local c = slot.cards[(vanguard(p) :: any).uuid] if c and c.affinity < B.SyncRate.MaxAffinityBonus and rng:NextNumber() < 0.15 then c.affinity += 1 end end end
 	afterMain(b, p)
 end
 
 -- óleo ainda cheio: com mais de um na bolsa, sai o que é forte contra este inimigo
 local function oilFor(b: any, p: any): string?
 	if p.oilUsed then return p.oilUsed end
-	local slot = Data.slot(p.player)
+	local slot = slotOf(p)
 	local best: string? = nil
 	for _, el in OIL_ORDER do
 		if slot and (slot.campfire.oils[el] or 0) > 0 and (not best or El.multiplier(el, b.enemy.element) > El.multiplier(best, b.enemy.element)) then best = el end
@@ -691,7 +694,7 @@ local function doFlask(b: any, p: any)
 	local heal = p.maxHp * B.Combat.FlaskHealFraction
 	heal = Mods.apply("flaskHeal", p.sources, p, heal)
 	p.hp = math.min(p.maxHp, p.hp + math.floor(heal))
-	local slot = Data.slot(p.player)
+	local slot = slotOf(p)
 	if slot then if not b.spec.well then slot.campfire.flask = p.flask end slot.flags.usedFlask = true Data.touch(p.player) end -- a dica da vida baixa só aparece para quem nunca bebeu
 	fx(b, { type = "heal", target = p.userId, amount = math.floor(heal) })
 	Twists.run("acted", b, p, "flask")
@@ -750,7 +753,7 @@ local function swap(b: any, p: any, idx: number)
 	local c = p.deck[idx]
 	if not c or c.fallen or idx == p.vi then return end
 	enterField(b, p, idx)
-	Twists.run("acted", b, p, "basic")
+	Twists.run("acted", b, p, "swap")
 	if has(p, "k_relay") then
 		keepFx(b, p, "relay")
 		fx(b, { type = "attack", userId = p.userId, kind = "basic" })
@@ -810,6 +813,7 @@ resolveTech = function(b: any, p: any, techIdx: number, qteOk: boolean, cost: nu
 			local bonus = Mods.apply("reactionMult", p.sources, p, B.Combat.ReactionMultiplier) * (if b.rule and b.rule.reaction then b.rule.reaction else 1) - 1
 			local k = if strong then 1 else 0.5
 			hit.extra = 1 + bonus * k
+				hit.reaction = true
 			hit.posture += B.Combat.ReactionPosture * k
 			fx(b, { type = "reaction", userId = p.userId })
 			payChain(b, p)
@@ -1125,8 +1129,8 @@ local function resolveEnemyPhase(b: any)
 					b.parryDelta[#b.parryDelta + 1] = presses
 					Twists.run("parry", b, p)
 					hitEnemy(b, p, { kind = "parry", atk = 0, power = 0, posture = B.Combat.ParryPosture * k })
-					if emitParry then emitParry(p.player, b.id, false) end
-					local slot = Data.slot(p.player) if slot then slot.stats.parries += 1 end
+					if emitParry and not p.loan then emitParry(p.player, b.id, false) end
+					local slot = slotOf(p) if slot then slot.stats.parries += 1 end
 				elseif r == "PerfectDodge" then
 					dodged += 1
 					p.stats.perfect += 1
@@ -1367,6 +1371,7 @@ local function grant(b: any, p: any, result: string): any
 	info.eligible = fracActed >= B.Coop.MinActedFraction or #b.participants == 1
 	if not info.eligible then return info end
 	if spec.lesson then info.lesson = true return info end -- aula de novo: treino puro, sem prêmio
+	if spec.loan then return info end -- Prova do Bento: o prêmio são as estrelas (spec.grade)
 	-- Memória do Dia: o prêmio dela é fixo e sai do DailyService. Aqui ela paga como criatura comum, sem carta nem vitória de Boss
 	local boss = e.isBoss and not spec.daily and not spec.well
 	-- quem só veio ajudar num Boss que ainda não podia enfrentar leva XP, ouro e 1 Selo, sem a carta
@@ -1411,7 +1416,7 @@ local function grant(b: any, p: any, result: string): any
 	end
 	slot.album.seen[e.species] = true
 	-- a revanche foi vencida: a bolsa está a salvo. A Memória do Dia não é revanche: nem salva, nem custa
-	if not noRisk(spec) then
+	if not safe(spec) then
 		if slot.pouchRisk then slot.pouchRisk = false info.pouchSafe = true end
 		riskOf[p.player] = nil
 	end
@@ -1420,7 +1425,7 @@ local function grant(b: any, p: any, result: string): any
 		local n = (B.Materials :: any)[tier] * (if hunted then Keep.Num.hunter else 1) + (if gather then 1 else 0)
 		Data.addMaterial(p.player, e.element, n)
 		info.materials = { element = e.element, n = n }
-		if result ~= "Captured" and not spec.daily then info.rare = rareDrop(p, slot, e, tier, rankIdx) end
+		if result ~= "Captured" and not spec.daily and not spec.duel then info.rare = rareDrop(p, slot, e, tier, rankIdx) end
 	end
 	-- relíquia equipada: depois de tantas vitórias a pessoa aprende a passiva e pode prender em uma carta
 	for _, id in slot.trainer.relics do
@@ -1483,18 +1488,23 @@ finish = function(b: any, result: string, extra: any?)
 			b.carry[p.userId].xp = info.xp or 0
 			info = if won then { xp = info.xp, level = info.level, levelUps = info.levelUps } else {}
 		end
+		-- Liga e Provas: o prêmio próprio sai aqui, antes do aviso do fim, e viaja junto (Lib/ExtraResult desenha)
+		if spec.grade then
+			local ok, extra = pcall(spec.grade, result, b, p, info)
+			if ok then info.extra = extra else warn("[Combat] premio do duelo: " .. tostring(extra)) end
+		end
 		rewards[p.userId] = info
-		local slot = Data.slot(p.player)
+		local slot = slotOf(p)
 		if slot then
 			local KS = Registry.KeepsakeService
-			if KS and result ~= "Abandoned" and not escaped and not spec.well and (not won or info.eligible) then info.keep = KS.after(p.player, slot, won, e, spec, p.couldFace) end
+			if KS and result ~= "Abandoned" and not escaped and not spec.well and not spec.loan and (won or not spec.duel) and (not won or info.eligible) then info.keep = KS.after(p.player, slot, won, e, spec, p.couldFace) end
 			if result == "Defeat" and e.isBoss and not spec.daily and not spec.well then
 				slot.stats.bossLosses[e.bossId] = math.min(B.Combat.GritMax, (slot.stats.bossLosses[e.bossId] or 0) + 1)
 				info.grit = slot.stats.bossLosses[e.bossId]
 			end
-			if not won and not escaped and not e.isBoss and not noRisk(spec) then info.streakLost = slot.stats.streak or 0 slot.stats.streak = 0 end
+			if not won and not escaped and not e.isBoss and not safe(spec) then info.streakLost = slot.stats.streak or 0 slot.stats.streak = 0 end
 			-- a bolsa fica com quem venceu: a revanche traz de volta, desistir custa metade (Logic/Pouch)
-			if result == "Defeat" and not noRisk(spec) and Pouch.count(slot.pouch) > 0 then
+			if result == "Defeat" and not safe(spec) and Pouch.count(slot.pouch) > 0 then
 				slot.pouchRisk = true
 				riskOf[p.player] = foeKey(spec)
 				info.pouchRisk = Pouch.count(slot.pouch)
@@ -1506,7 +1516,7 @@ finish = function(b: any, result: string, extra: any?)
 				slot.campfire.oils[p.oilUsed] = if left > 0 then left else nil
 				info.oilLeft = math.max(0, left)
 			end
-			slot.campfire.flask = if again or escaped or spec.lesson or spec.well or (b.rule and b.rule.noFlask) then p.flaskStart else p.flask
+			slot.campfire.flask = if again or escaped or spec.lesson or spec.well or (spec.duel and result == "Defeat") or (b.rule and b.rule.noFlask) then p.flaskStart else p.flask
 			slot.activeBattle = nil
 			Data.touch(p.player)
 		end
@@ -1521,7 +1531,7 @@ finish = function(b: any, result: string, extra: any?)
 			if msg.result == "Defeat" then
 				local front = vanguard(p)
 				local st = p.stats
-				local slot = Data.slot(p.player)
+				local slot = slotOf(p)
 				local team, owned = {}, {}
 				for _, c in p.deck do if c ~= front then table.insert(team, { species = c.species, element = Cards.Species[c.species].element }) end end
 				for _, c in if slot then slot.cards else {} do owned[Cards.Species[c.species].element] = true end
@@ -1548,7 +1558,7 @@ finish = function(b: any, result: string, extra: any?)
 	table.clear(b.watchers)
 	for _, p in b.participants do
 		if p.player.Parent then
-			if emitEnded then emitEnded(p.player, b.id, mine[p.userId] or result, CM.rankIndex(p.style)) end
+			if emitEnded and not spec.loan then emitEnded(p.player, b.id, mine[p.userId] or result, CM.rankIndex(p.style)) end
 			if emitBoss and e.isBoss and won and not spec.daily and not spec.well then emitBoss(p.player, e.bossId, {}, CM.rankIndex(p.style)) end
 		end
 	end
@@ -1591,11 +1601,11 @@ local function enlist(b: any, p: any)
 	weakKnownFor(b, p)
 	markCouldFace(b, p)
 	if has(p, "k_broth") then p.shield = math.floor(p.maxHp * Keep.Num.broth) end
-	local slot = Data.slot(p.player)
+	local slot = slotOf(p)
 	if not slot then return end
 	if b.enemy.isBoss and not b.spec.well and not slot.flags["cut_" .. b.enemy.bossId] then b.newcomer = true end -- vai ver a apresentação do Chefe
 	slot.album.seen[b.enemy.species] = true
-	if noRisk(b.spec) then return end
+	if safe(b.spec) then return end
 	slot.activeBattle = { id = b.id, kind = b.spec.kind, status = "InProgress", at = os.time(), boss = b.enemy.bossId }
 	-- começou outra luta em vez da revanche: metade da bolsa ficou para trás
 	if slot.pouchRisk and riskOf[p.player] ~= nil and riskOf[p.player] ~= foeKey(b.spec) then
@@ -1608,6 +1618,7 @@ end
 -- spec: kind, bossId | species + level + elite, firstStrike, ambush, tutorial, lesson, daily, prizeFor, retry, contract, onEnd,
 -- rule (uma das regras de Logic/DailyRules), comboSeed (os mesmos combos para todos) e foeHp (com que fração da vida o inimigo começa)
 -- o Poço (Plugins/WellService): well = { n, stage, guard }, carry e keeps por UserId (o que passa de um andar para o outro e as Lembranças da descida), hpMul e hitMul,
+-- duel/team/hps/manias/grade = Liga (LeagueService) e loan = Provas do Bento (TrialService), regra em Core/Twists (R.duelo)
 -- hold = a arena da descida (Plugins/Arena). O fim da luta deixa b.carry pronto para o próximo andar
 -- twist = id de um cartaz de Configs/Wanted ou de Configs/Steps.Fights: a luta ganha a regra dele (Core/Twists), sem Selo no cartaz, sem emboscada e sem contar a Sequência
 function C.begin(players: { Player }, spec: any): any?
@@ -1637,7 +1648,7 @@ function C.begin(players: { Player }, spec: any): any?
 		first.hit *= B.Lesson.FirstHit
 		b.wave, b.enemy, b.second = 1, first, late
 	end
-	if spec.twist then Twists.open(b, spec.twist, function(ev) fx(b, ev) end, function(species: string): any return buildEnemy({ kind = "mob", species = species, level = spec.level }, #players) end) end
+	if spec.twist then Twists.open(b, spec.twist, function(ev) fx(b, ev) end, function(species: string, elite: string?): any return buildEnemy({ kind = "mob", species = species, level = spec.level, elite = elite }, #players, if spec.duel or spec.loan then b.rule else nil) end) end
 	for _, p in b.participants do enlist(b, p) end
 	b.streak = 0
 	if not b.enemy.isBoss and not spec.tutorial and not spec.lesson and not spec.well and not b.tw then
@@ -1648,7 +1659,7 @@ function C.begin(players: { Player }, spec: any): any?
 	battles[b.id] = b
 	local arena = Registry.Arena
 	if arena and arena.enter then pcall(arena.enter, b, spec) end
-	if emitStarted then for _, p in b.participants do emitStarted(p.player, b.id, b.enemy.species) end end
+	if emitStarted and not spec.loan then for _, p in b.participants do emitStarted(p.player, b.id, b.enemy.species) end end
 	for _, p in b.participants do Router.send("CombatStarted", p.player, startInfo(b, p)) end
 	social("opened", b)
 	-- ambush: acordada no susto, ela golpeia antes da 1ª rodada (com mais tempo para a cena entrar)

@@ -20,6 +20,9 @@ local Cards = require(RS.Shared.Configs.Cards)
 local Text = require(RS.Shared.Configs.Text)
 local Road = require(RS.Shared.Configs.Road)
 local Steps = require(RS.Shared.Configs.Steps)
+local League = require(RS.Shared.Configs.League)
+local Trials = require(RS.Shared.Configs.Trials)
+local Music = require(Lib.Parent.Controllers.Music)
 local Pattern = require(RS.Shared.Logic.Pattern)
 local T = UI.T
 local A = {}
@@ -1436,4 +1439,161 @@ function A.chest(h: H): () -> ()
 		Fx.burst(up, T.accent, 24, 12, { up = true, life = 1.1 }) Fx.ring(up, T.accent, 11)
 	end
 end
+-- ===== Duelo (Liga do Vale e Provas do Bento): quem manda o time fica em cena, apresenta, fala e reage; os bichos esperam em fila =====
+local LINE = { V3(6, 0, -6.2), V3(1.4, 0, -8.4), V3(-3.2, 0, -9.6), V3(-7.6, 0, -10.2), V3(-12, 0, -10.6) }
+local function lineUp(h: H, p: any, slot: number, secs: number)
+	local at = LINE[math.clamp(slot, 1, #LINE)]
+	local to = spot(h, at.X, p.size * p.k * 0.22, at.Z)
+	if secs == 0 then p.part.Position = to return end
+	local from = p.part.Position
+	h.run(secs, function(a) p.part.Position = from:Lerp(to, a) p.lift = math.abs(math.sin(a * math.pi * 2)) * 0.7 put(h, p) end)
+end
+-- quem é o dono do time desta luta, e o que ele fala
+local function duelist(id: string): (any, any)
+	local trial = Trials.ById[id]
+	if trial then return { app = Trials.App, name = { pt = "Seu Bento", en = "Old Bento" }, trade = trial.name }, { intro = trial.tip } end
+	local f = League.Fights[id]
+	return League.person(f.npc), f
+end
+-- a apresentação: os dois nomes entram pelos lados e o VS bate no meio. Passa sozinha e não segura a luta
+local function versus(h: H, who: any, golden: boolean)
+	local band = h.own(UI.frame(h.gui, { Name = "Versus", Size = UDim2.new(1, 0, 0, 86), AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0, 0.4), BackgroundColor3 = T.ink, BackgroundTransparency = 0.12, ZIndex = 30, ClipsDescendants = true }))
+	UI.frame(band, { Size = UDim2.new(1, 0, 0, 3), BackgroundColor3 = if golden then T.accent else T.bad, ZIndex = 31 })
+	UI.frame(band, { Size = UDim2.new(1, 0, 0, 3), Position = UDim2.new(0, 0, 1, -3), BackgroundColor3 = if golden then T.accent else T.bad, ZIndex = 31 })
+	local function side(right: boolean, name: string, sub: string, spec: any)
+		local f = UI.frame(band, { Name = if right then "Foe" else "Me", Size = UDim2.new(0.5, -34, 1, 0), Position = UDim2.fromScale(if right then 1 else -0.5, 0), BackgroundTransparency = 1, ZIndex = 32 })
+		local face = UI.frame(f, { Size = UDim2.fromOffset(70, 70), AnchorPoint = Vector2.new(if right then 0 else 1, 0.5), Position = UDim2.new(if right then 0 else 1, 0, 0.5, 0), BackgroundTransparency = 1, ZIndex = 33 })
+		Animator.new(face, spec, right):track()
+		local x = Enum.TextXAlignment
+		UI.label(f, name, { Size = UDim2.new(1, -80, 0, 26), Position = UDim2.new(0, if right then 76 else 4, 0.5, -24), Font = T.fontPixel, TextSize = 18, TextXAlignment = if right then x.Left else x.Right, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 33 })
+		UI.label(f, sub, { Size = UDim2.new(1, -80, 0, 18), Position = UDim2.new(0, if right then 76 else 4, 0.5, 6), TextSize = 12, TextColor3 = T.dim, TextXAlignment = if right then x.Left else x.Right, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 33 })
+		UI.tween(f, 0.32, { Position = UDim2.new(if right then 0.5 else 0, if right then 34 else 0, 0, 0) }, Enum.EasingStyle.Back)
+	end
+	side(false, h.two("Você", "You"), if golden then Text.pick(League.Golden.badge) else h.two("desafiante", "challenger"), { kind = "trainer", appearance = h.appearance(h.me) })
+	side(true, Text.pick(who.name), Text.pick(who.trade), { kind = "trainer", appearance = who.app })
+	local vs = UI.label(band, "VS", { Size = UDim2.fromOffset(70, 40), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Font = T.fontPixel, TextSize = 32, TextColor3 = T.accent, TextXAlignment = MID, TextStrokeTransparency = 0, ZIndex = 34, Visible = false })
+	Sfx.play("open", 0.02, 1, 0.7)
+	h.after(0.34, function()
+		vs.Visible = true
+		local pop = UI.new("UIScale", vs, { Scale = 2.2 })
+		UI.tween(pop, 0.16, { Scale = 1 })
+		Sfx.play("hit", 0.02, 1, 0.6)
+		h.shake(0.8)
+	end)
+	h.after(1.7, function()
+		for _, c in band:GetChildren() do if c.Name == "Me" then UI.tween(c, 0.2, { Position = UDim2.fromScale(-0.5, 0) }) elseif c.Name == "Foe" then UI.tween(c, 0.2, { Position = UDim2.fromScale(1, 0) }) end end
+		vs.Visible = false
+		UI.tween(band, 0.25, { Size = UDim2.new(1, 0, 0, 0) }).Completed:Once(function() band:Destroy() end)
+	end)
+end
+L.duelo = {
+	start = function(h, tw)
+		local d = h.data
+		d.at, d.wait = tw.at, {}
+		local who, say = duelist(h.id)
+		d.who, d.say = who, say
+		local trial = Trials.ById[h.id] ~= nil
+		d.rival = guest(h, { kind = "trainer", appearance = who.app }, spot(h, 12.4, 0, -4.4), 5.6, true)
+		for i = tw.at + 1, #tw.line do
+			local size = Cards.Species[tw.line[i]].size * 0.9 * 2.5 -- a mesma conta de quem entra
+			local p = guest(h, { kind = "creature", species = tw.line[i] }, AWAY, size, true)
+			p.k = SMALL put(h, p)
+			lineUp(h, p, i - tw.at, 0)
+			d.wait[i] = p
+		end
+		if not trial then
+			versus(h, who, tw.golden == true)
+			Music.set("boss", h.poster_of.species) -- música de gente grande, não de bicho do mato
+		end
+		speak(h, d.rival, Text.pick(if tw.golden then League.Golden.intro else say.intro), if trial then 1.6 else 2.2, 0.9)
+	end,
+	event = function(h, ev)
+		local d = h.data
+		if ev.type == "twist" then
+			if ev.what ~= "foe" then return true end
+			d.at = ev.at
+			if ev.mania then h.callout(h.two("Nova mania: ", "New quirk: ") .. Text.pick(ev.mania), T.accent, 1.3) Sfx.play("reveal", 0.02, 0.8, 0.7) end
+			if ev.at > 1 and d.say.next then
+				local names = d.say.names -- o Caio vai lembrando o próprio nome
+				speak(h, d.rival, Text.pick(if names then names[math.min(ev.at - 1, #names)] else d.say.next), 0.5, 0.95)
+			end
+			return true
+		elseif ev.type == "foeDown" then
+			local p, left = h.pup, #h.tw.line - d.at
+			d.falling = true
+			hush(h)
+			h.after(0.14, function()
+				Sfx.play("good", 0, 0.7)
+				if h.pup == p and p.an then p.an:setBase("down") p.an:play("down") end
+				if d.say.names then h.callout(Text.pick(d.say.names[math.min(d.at, #d.say.names)]), T.accent, 1)
+				else h.callout(if left == 1 then h.two("Só falta um!", "One to go!") else h.two("Faltam " .. left, left .. " to go"), T.accent, 0.9) end
+				if d.rival.an then d.rival.an:play("hurt") end
+				hop(h, d.rival, 0.7, 0.26)
+			end)
+			h.after(0.5, function()
+				if h.pup ~= p then return end
+				Fx.burst(p.part.Position + V3(0, 0.4, 0), elColor(if h.state then h.state.enemy.element else "Fire"), 20, 9, { up = true, life = 0.8 })
+				if p.bb then p.bb.Enabled = false end
+			end)
+			return true
+		elseif ev.type == "nextFoe" then
+			local old = d.wait[d.at]
+			local from = if old then old.part.Position else spot(h, LINE[1].X, 1, LINE[1].Z)
+			d.falling = false
+			h.seat(ev.enemy)
+			A.adopt(h)
+			h.poster_of.species = ev.enemy.species
+			if old then d.wait[d.at] = nil old.part:Destroy() end
+			for i, w in d.wait do lineUp(h, w, i - d.at, 0.5) end
+			if d.rival.an then d.rival.an:play("cast") end -- manda o próximo
+			local p, home = h.pup, h.view.enemyHome
+			p.k = SMALL put(h, p)
+			p.part.Position = from
+			cry(h, 0.9, 1.1) Sfx.play("dodge", 0.02, 0.9, 0.7)
+			h.run(0.42, function(a)
+				p.k = SMALL + (1 - SMALL) * a
+				p.lift = math.sin(a * math.pi) * 3.4
+				p.part.Position = from:Lerp(home, a) put(h, p)
+			end, function()
+				p.k, p.lift = 1, 0 put(h, p)
+				Sfx.play("break_", 0.02, 0.8, 0.8)
+				h.shake(1.1)
+				local foot = V3(home.X, h.floor + 0.4, home.Z)
+				Fx.dust(foot, -1, 10) Fx.dust(foot, 1, 10) Fx.ring(foot, rgb(214, 200, 178), 10)
+			end)
+			return true
+		elseif ev.type == "damage" and ev.kind == "parry" and not d.parried and d.say.parry and not d.line then
+			d.parried = true
+			speak(h, d.rival, Text.pick(d.say.parry), 0.2, 1.05)
+		end
+		return false
+	end,
+	refresh = function(h) if h.data.falling and h.pup.an then h.pup.an:setBase("down") end end,
+	step = function(h)
+		talkStep(h)
+		local d, now = h.data, os.clock()
+		if now < (d.peek or 0) or h.mode() == "result" then return end
+		d.peek = now + 2.3
+		if d.rival.an and not d.bub and not h.less then hop(h, d.rival, 0.35, 0.24) end
+	end,
+	over = function(h, r)
+		local d = h.data
+		local n = d.rival
+		d.line = nil
+		hush(h)
+		if n.an then local pose = if r.win then "sad" else "victory" n.an:setBase(pose) n.an:play(pose) end
+		if r.win then
+			h.popup(headOf(h, n, 0.4), h.two("Não...!", "No...!"), T.text, true)
+			lastFall(h, 1.3)
+		else
+			h.popup(headOf(h, n, 0.4), h.two("Isso!", "Yes!"), T.accent, true)
+			for _, w in d.wait do if w.an then w.an:setBase("victory") w.an:play("victory") end end
+		end
+		return 0
+	end,
+	plate = function(h, tw) return L.fila.plate(h, tw) end,
+}
+for id in League.Fights do L[id] = L.duelo end
+for id in Trials.Fights do L[id] = L.duelo end
+
 return A

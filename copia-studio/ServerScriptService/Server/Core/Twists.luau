@@ -1,5 +1,6 @@
 --!strict
 -- Regras das lutas do mural de Procurados (Configs/Wanted) e dos passos da Jornada (Configs/Steps.Fights). A luta (Plugins/CombatService) só chama os ganchos daqui, sem saber qual é o cartaz.
+-- Também os duelos da Liga (Configs/League) e das Provas do Bento (Configs/Trials), todos por R.duelo.
 -- O estado mora em b.tw. Gancho que falhar avisa no registro e a luta segue como uma luta comum.
 -- Ganchos: start(b) · turn(b) começo da vez da pessoa · acted(b, p, o que fez) · hit(b, p, ctx, dano) antes de conferir a Postura · parry(b, p)
 -- over(b) fim da vez, true = foi embora · skip(b) true = não ataca · combo(b, golpes) · dealt(b)/taken(b) vezes de dano na criatura e na pessoa
@@ -10,6 +11,8 @@ local Wanted = require(RS.Shared.Configs.Wanted)
 local Steps = require(RS.Shared.Configs.Steps)
 local Pattern = require(RS.Shared.Logic.Pattern)
 local Cards = require(RS.Shared.Configs.Cards)
+local League = require(RS.Shared.Configs.League)
+local Trials = require(RS.Shared.Configs.Trials)
 local B = require(RS.Shared.Configs.BalanceConfig)
 local T = {}
 type Hooks = { [string]: (...any) -> any }
@@ -284,6 +287,66 @@ R.pressa = {
 	info = function() return {} end,
 }
 
+-- ===== Duelo (Liga do Vale e Provas do Bento): o time inimigo entra um de cada vez e não há Selo =====
+-- spec.team = { { species, elite? } }, spec.hps = vida de cada um, spec.manias = a regra de cada bicho (a Campeã). count = o que a pessoa fez (estrelas das Provas)
+local function mania(b: any, i: number)
+	local r = b.spec.manias[i] or nil
+	b.rule = r
+	local e = b.tw.line[i]
+	e.shieldFrac = e.mod.shield or (r and r.shield) or 0
+	e.shieldMax = math.floor(e.maxHp * e.shieldFrac)
+	e.shield = e.shieldMax
+end
+R.duelo = {
+	start = function(b)
+		local tw, spec = b.tw, b.spec
+		tw.at, tw.line = 1, { b.enemy }
+		tw.count = { basic = 0, aim = 0, flask = 0, swap = 0, tech = 0, overdrive = 0, domain = 0, sameElement = 0, breaks = 0, reactions = 0 }
+		local team = spec.team or {}
+		for i = 2, #team do tw.line[i] = tw.build(team[i].species, team[i].elite) end
+		local k = spec.hps or 1
+		for _, e in tw.line do
+			e.baseHp *= k
+			e.maxHp = math.max(1, math.floor(e.maxHp * k))
+			e.hp = e.maxHp
+			if e.shieldMax > 0 then e.shieldMax = math.floor(e.maxHp * e.shieldFrac) e.shield = e.shieldMax end
+		end
+		if spec.manias then mania(b, 1) end
+	end,
+	turn = function(b) if b.turn == 1 then tell(b, "foe", { at = 1, left = #b.tw.line }) end end,
+	acted = function(b, _, kind) local c = b.tw.count if c[kind] then c[kind] += 1 end end,
+	hit = function(b, _, ctx, dmg)
+		local e, c = b.enemy, b.tw.count
+		if ctx.kind == "domain" then c.domain += 1 end
+		if ctx.reaction then c.reactions += 1 end
+		if dmg > 0 and ctx.element == e.element then c.sameElement += 1 end
+		if e.posture <= 0 and not e.broken and e.hp > 0 then c.breaks += 1 end
+	end,
+	-- a Postura gasta passa para o próximo, como na fila da árvore
+	down = function(b)
+		local tw, e = b.tw, b.enemy
+		local nxt = tw.line[tw.at + 1]
+		if not nxt then return nil end
+		if not e.broken and e.posture > 0 then nxt.posture = math.max(1, math.floor(nxt.maxPosture * e.posture / e.maxPosture)) end
+		tw.at += 1
+		if b.spec.manias then mania(b, tw.at) end
+		tell(b, "foe", { at = tw.at, left = #tw.line - tw.at + 1, mania = b.spec.manias and b.rule and b.rule.name or nil })
+		return nxt
+	end,
+	foes = function(b)
+		local out = {}
+		for i = b.tw.at, #b.tw.line do table.insert(out, b.tw.line[i]) end
+		return out
+	end,
+	info = function(b)
+		local line = {}
+		for i, e in b.tw.line do line[i] = e.species end
+		return { at = b.tw.at, left = #b.tw.line - b.tw.at + 1, line = line, golden = b.spec.duel and b.spec.duel.golden or nil, mania = b.spec.manias and b.rule and b.rule.name or nil }
+	end,
+}
+for id in League.Fights do R[id] = R.duelo end
+for id in Trials.Fights do R[id] = R.duelo end
+
 -- ===== O que a luta usa =====
 local said: { [string]: boolean } = {}
 -- chama um gancho sem deixar um erro parar a luta. Sem gancho, ou com erro, devolve nil
@@ -307,7 +370,12 @@ function T.combo(b: any, combo: any): any
 	return if type(c) == "table" and #c > 0 then c else combo
 end
 -- a luta começou: vida, golpe e nome do cartaz. Regra que não existe = luta comum. build(espécie) faz outra criatura do mesmo nível
-function T.open(b: any, id: any, emit: (any) -> (), build: ((string) -> any)?)
+function T.open(b: any, id: any, emit: (any) -> (), build: ((string, string?) -> any)?)
+	if type(id) == "string" and (League.Fights[id] or Trials.Fights[id]) then
+		b.tw = { id = id, num = { fall = 1.15, enter = 0.85 }, emit = emit, build = build, duel = true }
+		T.run("start", b)
+		return
+	end
 	local w = if type(id) == "string" then Wanted.Posters[id] else nil
 	local step = if type(id) == "string" and not w then Steps.Fights[id] else nil
 	if step and R[id] then

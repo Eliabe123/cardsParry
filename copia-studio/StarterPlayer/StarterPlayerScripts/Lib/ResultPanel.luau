@@ -15,6 +15,7 @@ local Text = require(RS.Shared.Configs.Text)
 local CM = require(RS.Shared.Logic.CombatMath)
 local DefeatTip = require(RS.Shared.Logic.DefeatTip)
 local Animator = require(script.Parent.SpriteAnimator)
+local Extra = require(script.Parent.ExtraResult) -- Provas do Bento: estrelas no lugar do prêmio
 local T = UI.T
 local P = {}
 local W, PAD = 330, 14
@@ -191,7 +192,9 @@ function P.show(gui: Instance, r: any, o: Opts): Frame
 
 	local title = if r.lesson and win then two("Aula concluída!", "Lesson complete!") elseif r.result == "Captured" then Text.get("captured") elseif win then Text.get("victory") else Text.get("defeat")
 	UI.label(f, title, { Size = UDim2.new(1, 0, 0, 40), Position = UDim2.fromOffset(0, 8), TextXAlignment = MID, Font = T.fontPixel, TextSize = 24, TextColor3 = if win then T.accent else T.bad, TextStrokeTransparency = 0, TextStrokeColor3 = T.ink, ZIndex = 51 })
-	if win and rw.lesson then
+	if rw.extra and rw.extra.kind == "trial" then
+		y = Extra.trial(f, y, rw.extra, W, o.close)
+	elseif win and rw.lesson then
 		say(two("Aula não dá prêmio, mas a mão fica mais rápida.", "Lessons give no prize, but your hands get faster."), T.text, 16)
 	elseif win and rw.eligible == false then
 		say(two("Você jogou menos da metade dos turnos.\nSem prêmio desta vez.", "You played less than half of the turns.\nNo reward this time."), T.text, 16)

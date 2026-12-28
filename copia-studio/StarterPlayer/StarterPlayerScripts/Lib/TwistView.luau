@@ -13,6 +13,8 @@ local Animator = require(Lib.SpriteAnimator)
 local Acts = require(Lib.TwistActs)
 local Wanted = require(RS.Shared.Configs.Wanted)
 local Steps = require(RS.Shared.Configs.Steps)
+local League = require(RS.Shared.Configs.League)
+local Trials = require(RS.Shared.Configs.Trials)
 local Text = require(RS.Shared.Configs.Text)
 local T = UI.T
 local M = {}
@@ -35,6 +37,9 @@ local function act(hook: string, ...: any): any
 	local fn = h and h.act[hook]
 	return if fn then guard(h.id .. "." .. hook, fn, h, ...) else nil
 end
+
+-- duelo da Liga ou Prova do Bento (Core/Twists R.duelo): time em fila, sem cartaz e sem Selo
+local function duelOf(id: any): any return League.Fights[id] or Trials.Fights[id] end
 
 -- ===== plaquinha =====
 local function drawIcon(slot: Frame, name: string, size: number)
@@ -191,14 +196,15 @@ function M.start(tw: any, c: any)
 		chest.open = guard("bau", Acts.chest, { view = c.view, floor = c.view.center.Y + 1.4, own = function(i: Instance) table.insert(live, i) return i end })
 		return
 	end
-	local step = if id and not Wanted.Posters[id] then Steps.Fights[id] else nil
+	local duel = id and duelOf(id)
+	local step: any = if id and not Wanted.Posters[id] then Steps.Fights[id] or duel else nil
 	local w: any = if step then { species = c.enemy.species } else id and Wanted.Posters[id]
 	if not w or not Acts.List[id] then return end
 	local mine = {}
 	for k, v in c do mine[k] = v end
 	h = mine
 	h.id, h.tw, h.act, h.poster_of, h.num, h.two, h.data = id, tw, Acts.List[id], w, step or (Wanted.Num :: any)[id], two, {}
-	h.step = step ~= nil
+	h.step, h.duel = step ~= nil and not duel, duel ~= nil
 	h.live, h.runs = {}, {}
 	h.calm, h.less = c.settings().reducedFlash == true, c.settings().lowFx == true
 	h.floor = c.view.center.Y + 1.4
@@ -233,7 +239,7 @@ function M.on(): boolean return h ~= nil end
 function M.poster(): boolean return h ~= nil and h.poster ~= nil end -- o cartaz está aberto, no meio da tela
 -- a regra em uma frase, para a dica do 1º turno
 function M.rule(tw: any): string?
-	local w = type(tw) == "table" and tw.id and (Wanted.Posters[tw.id] or Steps.Fights[tw.id])
+	local w = type(tw) == "table" and tw.id and (Wanted.Posters[tw.id] or Steps.Fights[tw.id] or duelOf(tw.id))
 	return if w then Text.pick(w.rule) else nil
 end
 function M.refresh(s: any, menuOpen: boolean?)
@@ -308,11 +314,16 @@ local NO_STEP: { { any } } = {
 	{ { pt = "Só a última entra na carta.", en = "Only the last one fits the card." }, { pt = "As outras não querem furar a fila.", en = "The others won't cut the line." } },
 	{ { pt = "Selo? Só na última.", en = "A Seal? Only on the last one." }, { pt = "Com plateia ele trava.", en = "It gets stage fright." } },
 }
+-- duelo: criatura de gente não se prende
+local NO_DUEL: { { any } } = {
+	{ { pt = "Essa criatura já tem dono.", en = "That critter's already taken." }, { pt = "Selo aqui seria roubo. Com testemunha.", en = "Sealing it would be theft. With a witness." } },
+	{ { pt = "Selo não vale em duelo.", en = "No Seals in duels." }, { pt = "Ganha na mão.", en = "Win it by hand." } },
+}
 local lastNo, denied = 0, 0
 function M.deny()
 	if not h or os.clock() - denied < 0.5 or h.state and h.state.sealOk == true then return end
 	denied = os.clock()
-	local NO = if h.step then NO_STEP else NO
+	local NO = if h.duel then NO_DUEL elseif h.step then NO_STEP else NO
 	lastNo = lastNo % #NO + 1
 	Sfx.play("fake", 0.03)
 	h.say(Text.pick(NO[lastNo][1]), T.accent, Text.pick(NO[lastNo][2]))

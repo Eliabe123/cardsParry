@@ -5,6 +5,7 @@ local Cards = require(script.Parent.Parent.Configs.Cards)
 local Gear = require(script.Parent.Parent.Configs.Gear)
 local Keepsakes = require(script.Parent.Parent.Configs.Keepsakes)
 local Steps = require(script.Parent.Parent.Configs.Steps)
+local Trials = require(script.Parent.Parent.Configs.Trials)
 local S = {}
 S.VERSION = 3
 
@@ -36,6 +37,8 @@ export type SlotData = {
 	steps: { [string]: number }, -- partes feitas de cada passo próprio da Jornada (Logic/StepRules)
 	-- o Poço (Plugins/WellService): best = o andar mais fundo; weekBest = o desta semana (weekOf = por tamanho de grupo); got = primeiras vezes já pagas;
 	-- pot = o bolo da descida em curso e at = o andar dela: se ainda estão aqui quando a pessoa entra, o servidor caiu, e o poço devolve tudo
+	league: { beaten: { [string]: number }, badges: { [string]: boolean }, champion: number }, -- a Liga (Logic/LeagueRules)
+	trials: { [string]: number }, -- Provas do Bento: estrelas por prova, 0 a 3
 	well: { best: number, runs: number, week: number, weekBest: number, weekOf: { [string]: number }, got: { [string]: boolean }, pot: { gold: number, seals: number, mats: { [string]: number } }?, at: number? },
 	tired: { [string]: number }, -- quantas vezes a criatura de um passo já cansou (Steps.Mercy); some quando o passo termina
 }
@@ -70,6 +73,7 @@ function S.newSlot(id: string, name: string, now: number): SlotData
 		works = {}, worksDay = {}, firstCaptureDone = false, tutorialDone = false, stats = { wins = 0, streak = 0, bossWins = {}, bossLosses = {}, parries = 0, playSeconds = 0 },
 		flags = {}, daily = { lastClaim = nil, scores = {} }, lume = 0, finds = {}, wanted = {}, steps = {}, tired = {}, keep = { have = {}, offer = {}, wins = 0, picks = 0 },
 		well = { best = 0, runs = 0, week = 0, weekBest = 0, weekOf = {}, got = {} },
+		league = { beaten = {}, badges = {}, champion = 0 }, trials = {},
 	}
 end
 
@@ -207,6 +211,11 @@ local function tidySlot(slot: any)
 	-- Obras do Lume (Configs/Works): só degraus 1 a 3; worksDay = dia da cesta e do sino, e as festas já feitas
 	for _, t in { slot.works, slot.worksDay } do only(t, "number") end
 	for id, n in slot.works do slot.works[id] = if n == n then math.clamp(math.floor(n), 0, 3) else nil end
+	local lg = slot.league
+	only(lg.beaten, "number") only(lg.badges, "boolean")
+	for k, n in lg.beaten do lg.beaten[k] = if type(k) == "string" then whole(n, 1e9) else nil end
+	lg.champion = whole(lg.champion, 1e9)
+	for id, n in slot.trials do slot.trials[id] = if Trials.Fights[id] then whole(n, 3) else nil end
 	local meal = slot.campfire.meal
 	if meal and (type(meal.id) ~= "string" or type(meal.untilTime) ~= "number") then slot.campfire.meal = nil end
 	for k, g in slot.gear do if type(g.id) ~= "string" or type(g.kind) ~= "string" then slot.gear[k] = nil end end
