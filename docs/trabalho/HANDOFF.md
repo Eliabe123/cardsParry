@@ -4,11 +4,16 @@
 
 **PRIMEIRO DE TUDO:** o dono achou o jogo xoxo, vazio e sem objetivo (25/12, 23h). O plano está em `PLANO-GRACA.md`, o desenho em `graca/DESENHO.md`, e passa na frente do resto.
 
-**O jogo.** No Studio a versão **salva é a 295**: 208 scripts, soma geral 484937296, igual a `copia-studio` e a `.obra/graca` (commit `2b78878`). Tem a G1 inteira (o Lume, o Pavio, a Jornada, o final), a G3a (Lembranças), a G2 (24 achados e quatro acontecimentos) e agora a **G3b inteira**: os oito Procurados com regra própria, a tela das oito lutas, o mural da vila, os cartazes no mapa, os doze nomes.
+**O jogo.** No Studio a versão **salva é a 295**: 208 scripts, soma geral 484937296, igual a `copia-studio` (commit `2b78878`); `.obra/graca` está dois consertos à frente. Tem a G1 inteira (o Lume, o Pavio, a Jornada, o final), a G3a (Lembranças), a G2 (24 achados e quatro acontecimentos) e agora a **G3b inteira**: os oito Procurados com regra própria, a tela das oito lutas, o mural da vila, os cartazes no mapa, os doze nomes.
 
 **Também entrou o "golpe que dói na hora"**, em todas as lutas: o número, a pose e a barra acontecem no impacto de cada golpe (antes vinham todos juntos no fim do combo), e quem fica sem vida cai naquele golpe. O servidor manda a conta junto com o combo (`hurt`, `graze`, `hold`) e continua decidindo; prova em `bancada/G4_golpe.luau` (70 casos). E o Enter aperta o botão principal do painel do fim.
 
-**Provas da 295:** 136 testes de unidade no Play; bancada completa, 72 de 72 (antes do "cai na hora"); as onze provas vizinhas repetidas depois (`.obra/bancada_g3d1.txt`). As oito lutas foram vistas no Studio, no PC.
+**Provas da 295:** 136 testes de unidade no Play; bancada completa, 72 de 72 (antes do "cai na hora"); as onze provas vizinhas repetidas depois, e foi uma delas que achou o defeito 1 aqui embaixo. As oito lutas foram vistas no Studio, no PC.
+
+**A 295 TEM DOIS DEFEITOS, já consertados no disco (`.obra/graca`), falta colar. É a primeira coisa a fazer quando o Studio abrir:** `leva.sh pronto`, colar, `leva.sh colado`, 136 testes, salvar.
+1. Sair de uma luta no meio de um combo e começar outra dava erro a cada quadro (a luta nova herdava os golpes da velha).
+2. Quem assistia a uma luta ficava preso no lugar depois (um nome de campo repetido, `view.held`).
+As duas provas estão em `bancada/G4_golpe.luau` (78 casos), que falha no código da 295 e passa no de agora. Bancada inteira do código consertado: `.obra/bancada_g3e.txt`.
 
 **Falta VER no Studio** (o dono estava jogando e o Studio ficou minimizado; não se mexe na janela nessa hora): a queda no meio do combo; a janela do mural com os carimbos (cenário `mural`, FxFlames 0 a 3, FxDone); os oito parados no mapa (cenário `procurado_mapa`, FxWanted; a Brasinha pode estar flutuando acima da pedra); a asa dos doze nomes; tudo isso e as oito lutas no celular.
 
