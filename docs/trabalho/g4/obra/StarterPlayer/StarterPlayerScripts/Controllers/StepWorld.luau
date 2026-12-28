@@ -56,12 +56,13 @@ local CALL = {
 type Anim = { t: number, secs: number, step: (number) -> (), done: (() -> ())?, own: any }
 type Actor = { part: BasePart, bb: BillboardGui, an: any }
 type View = {
-	id: string, d: S.Def, n: number, folder: Folder, alive: boolean, closing: boolean, till: number, stale: number, hopped: boolean,
+	id: string, d: S.Def, n: number, folder: Folder, alive: boolean, closing: boolean, till: number, stale: number, hopped: boolean, low: number?,
 	mark: BasePart, flame: BillboardGui, spot: Vector3?, lift: number, near: boolean, actors: { Actor },
 	frame: ((number, number, Vector3) -> ())?, slow: ((number, Vector3) -> ())?, on: { [string]: (any) -> () }, off: (() -> ())?,
 }
 local view: View? = nil
 local fresh: { [string]: boolean } = {} -- começo que ainda não teve a cena dele
+local flown = "" -- papel que já fugiu ("mapa1"): a cena pode sair e voltar, e ele continua onde pousou
 local anims: { Anim } = {}
 local root: Folder
 local steps: Folder -- a cena de agora
@@ -134,8 +135,9 @@ local function pump(now: number)
 	if not l or now < quiet then return end
 	if now - l.at > STALE and not away() then table.remove(lines, 1) return end
 	if busy() then if away() then l.at = now end return end -- na luta o relógio da fala para
-	table.remove(lines, 1)
 	local part = l.who()
+	if part and part:FindFirstChild("Balloon") and now - l.at < 4 then return end -- quem vai falar está no meio de outra frase
+	table.remove(lines, 1)
 	if not part then return end
 	local text = Text.pick(l.text)
 	local secs = readTime(text)
@@ -355,12 +357,14 @@ local function mount(id: string, n: number, new: boolean)
 	f.Name = "Step_" .. id
 	f.Parent = steps
 	local mark = Art.ghost(f, "StepMark", d.places[1])
+	local hopped = flown == id .. n
+	local spot = R.place(id, n, hopped)
 	local colors = J.Flames[d.chapter].colors
 	local flame = Fire.attach(mark, 2.6, 3.8, 0, colors)
 	flame.Enabled = false
 	local v: View = {
-		id = id, d = d, n = n, folder = f, alive = true, closing = false, till = 0, stale = 0, hopped = false,
-		mark = mark, flame = flame, spot = R.place(id, n), lift = 8, near = true, actors = {}, frame = nil, slow = nil, on = {}, off = nil,
+		id = id, d = d, n = n, folder = f, alive = true, closing = false, till = 0, stale = 0, hopped = hopped, low = ground(spot or d.places[1]).Y,
+		mark = mark, flame = flame, spot = spot, lift = 8, near = true, actors = {}, frame = nil, slow = nil, on = {}, off = nil,
 	}
 	view = v
 	BUILD[if BUILD[id] then id else d.kind](v, new)
@@ -551,7 +555,7 @@ end
 function BUILD.socorro(v, new)
 	local d = v.d
 	local who = (d.who :: any).pos :: Vector3
-	local top = ground(who, 8, 3.75)
+	local top = V(who.X, 3.75, who.Z) -- o alto do muro (Map/Wilds, TeaWall). Medido na hora, dava o chão se o muro ainda não tinha chegado
 	local along = CFrame.Angles(0, math.rad(6), 0).RightVector
 	local cida = folk(v, "cida", top)
 	local kettle = Art.kettle(v.folder, CF(top + V(1.5, 3, 0)))
@@ -1119,7 +1123,7 @@ function BUILD.corrida(v)
 		live = false
 		Sfx.play("close", 0.02, 1, 0.55)
 		for i, r in kits do if not r.gone then run(v, 0.9, function(k) Art.move(r.k, r.base * CF(0, -smooth(k) * 2.4, 0) * ANG(smooth(k) * 0.5, 0, i)) end) end end
-		after(v, 1, reset)
+		after(v, 1, function() if not live then reset() end end) -- já correndo de novo: a corrida nova não é apagada
 		wick(v, d.say.late[1])
 	end
 	v.on.off = function() reset() end
@@ -1155,11 +1159,10 @@ function BUILD.vento(v)
 		if hatAt and now > howl then howl = now + 2 snd("open", hatAt, 60, 0.35, 1.7) end
 	end
 	v.on.ask = function()
-		calmDown()
+		calmDown() -- quem escreve a pergunta é a janela do StepView
 		for i = 1, if Sense.less() then 4 else 9 do gust[i] = if i % 3 == 0 then Art.streak(v.folder, 2.2) else Art.leaf(v.folder, i) end
 		Marks.kicks[3] = 0.4
 		Sfx.play("close", 0.03, 0.9, 0.6)
-		say(hub, d.say.ask[1], WINDY)
 	end
 	v.on.roll = function() wild = 2.4 Sfx.play("dodge", 0.03, 0.6, 0.5) end
 	v.on.off = function() calmDown() if hat then hat:Destroy() end hat, hatAt = nil, nil v.spot = d.places[1] end
@@ -1275,14 +1278,21 @@ local function stage(now: number, slot: any, me: Vector3)
 		else
 			v.stale = 0
 			local at = R.place(v.id, v.n, v.hopped) or v.d.places[1]
-			if v.id ~= "fuga" and flat(me, at) > OUT then unmount() end
-			return
+			local g = flat(me, at)
+			if v.id ~= "fuga" and g > OUT then unmount() return end
+			if not v.low or g > 45 then return end
+			-- chegando perto: o chão daqui pode ter vindo depois da cena. Se mudou de altura, monta de novo em cima dele
+			local low = v.low
+			v.low = nil
+			if v.id == "fuga" or math.abs(ground(at).Y - low) < 0.05 then return end
+			unmount()
 		end
 	end
 	if not want or away() then return end
 	local n = R.count(slot, want)
-	local at = R.place(want, n) or S.ById[want].places[1]
+	local at = R.place(want, n, flown == want .. n) or S.ById[want].places[1]
 	if want ~= "fuga" and flat(me, at) > IN then return end
+	if fresh[want] and Interact.blocked() then return end -- a abertura espera a conversa que entregou o passo
 	mount(want, n, fresh[want] == true)
 	fresh[want] = nil
 end
@@ -1304,6 +1314,7 @@ local function clearAll()
 	forget()
 	table.clear(lines)
 	table.clear(fresh)
+	flown = ""
 end
 local function look()
 	local now, snap, slot = os.clock(), Data.get(), Data.slot()
@@ -1329,9 +1340,12 @@ local function look()
 		if v.slow then v.slow(now, me) end
 	end
 end
+local BEGIN = { show = true, race = true, ask = true, hat = true }
 local function hear(m: any)
 	if type(m) ~= "table" or type(m.id) ~= "string" or not S.ById[m.id] or type(m.what) ~= "string" then return end
+	if m.what == "hop" then flown = m.id .. (tonumber(m.i) or 1) - 1 end
 	if m.what == "start" then
+		flown = "" -- no servidor o papel também voltou ao lugar dele
 		if m.fresh == true then fresh[m.id] = true end
 		local v = view
 		if v and v.id == m.id and not v.closing then v.n, v.hopped = tonumber(m.n) or v.n, false end
@@ -1342,6 +1356,13 @@ local function hear(m: any)
 		if v and v.id == m.id and not v.closing then unmount() end
 		fresh[m.id] = nil
 		return
+	end
+	-- a festa do passo anterior ainda está na tela, mas este já começou: ela sai (o que fica no mapa o tend completa)
+	if BEGIN[m.what] and lp:GetAttribute("Cinema") == nil and (not v or v.id ~= m.id) then
+		unmount()
+		mount(m.id, tonumber(m.n) or 0, false)
+		fresh[m.id] = nil
+		v = view
 	end
 	if not v or v.id ~= m.id or v.closing then return end
 	if type(m.n) == "number" then v.n = m.n end

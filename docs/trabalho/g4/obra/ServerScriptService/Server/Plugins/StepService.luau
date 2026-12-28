@@ -223,6 +223,7 @@ local function put(pl: Player, q: One, d: D.Def, level: number)
 		local e = Spawns.spawnNow(x.species, x.at, foe.level)
 		mark(pl, e, d.id)
 		e.part:SetAttribute("StepExtra", i + 1) -- só espera a vez dela: quem abre a luta é a da frente
+		e.extra = true -- apertar o botão dela abre a da frente (WorldSpawns.meant)
 		e.prompt.Enabled = false
 		table.insert(q.crowd, e)
 	end
@@ -272,7 +273,7 @@ local function tune(act: Act)
 			if q then leaveAct(pl, q, "far") else act.members[pl] = nil end
 			continue
 		end
-		if q.n + 1 ~= act.round then leaveAct(pl, q) continue end -- o grupo andou por outro caminho
+		if q.n + 1 ~= act.round then leaveAct(pl, q, "far") continue end -- o grupo andou por outro caminho
 		calm(pl, 2)
 		at[pl] = R.stone(t, r.Position.X, r.Position.Z) or 0
 	end
@@ -336,7 +337,7 @@ local function asking(act: Act)
 	local d = D.ById[act.id]
 	for pl in table.clone(act.members) do
 		local q, r = all[pl], rootOf(pl)
-		if not q or not r then act.members[pl] = nil continue end
+		if not q or not r then if q then leaveAct(pl, q, "far") else act.members[pl] = nil end continue end -- sem corpo por um instante: larga, e a pergunta volta depois
 		calm(pl, 2)
 		local away = flat(r.Position, d.places[1])
 		if act.phase == "hat" and act.pos and flat(r.Position, act.pos) <= D.Ask.hat then

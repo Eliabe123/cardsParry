@@ -268,13 +268,13 @@ end
 function PLAY.vento()
 	local D = St.ById.vento
 	hear("vento", "ask", {}) run(2) count()
-	check("vento: pergunta", until_(function() return heard(D.say.ask[1]) end, 9))
 	hear("vento", "roll", { i = 1, roll = 3, need = 12, ok = false, bonus = 0, secs = 3.2 }) run(3.4)
 	hear("vento", "hat", { i = 1, pos = D.hat })
 	run(2.4) count()
 	local h = nil each(root().Scene, function(c) if c.Name == "StepHat" then h = c end end)
 	check("vento: o chapéu de vento voa até o lugar", h ~= nil and (V3.new(h.Position.X, 0, h.Position.Z) - V3.new(D.hat.X, 0, D.hat.Z)).Magnitude < 2, h and h.Position)
 	check("vento: conversa do chapéu", until_(function() return heard(D.say.hat[1]) and heard(D.say.hat[2]) and heard(D.say.hat[3]) end, 25))
+	check("vento: a pergunta é da janela; nenhum balão a repete depois da resposta", not heard(D.say.ask[1]))
 	done("vento", { how = "hat" }) run(2)
 	check("vento: gira", Marks.vanes[3] == "free")
 	check("vento: fala de quem pegou", until_(function() return heard(D.say.got[1]) end, 12))
@@ -358,6 +358,71 @@ for _, id in St.Order do
 	if id == "bau" then check("bau: o baú fica aberto", peek().chest and peek().chest.open) end
 	if id == "pedras" then check("pedras: sem raiz", #peek().roots == 0) end
 	go(FAR) unfoe() erros(id .. " nas outras entradas")
+end
+
+-- ===== revisão: um passo emendado no outro, chão que ainda não chegou, conversa na frente =====
+if not only or only == "rev" then
+	table.clear(said) table.clear(foes)
+	local function start(id, n) setup(id, n) hear(id, "start", { fresh = false, n = n or 0, total = St.ById[id].total }) end
+	-- a festa do ninho ainda na tela, e ela já está na largada
+	go(FAR) run(1.5) start("ninho") go(near("ninho")) run(1)
+	done("ninho") run(3.5)
+	check("rev: a festa do ninho ainda está na tela", view() ~= nil and view().id == "ninho" and view().closing)
+	hear("corrida", "start", { fresh = true, n = 0, total = 1 }) go(St.ById.corrida.places[1]) run(0.3)
+	hear("corrida", "race", { secs = 14, lead = 1, of = 3, tries = 0 }) run(0.6)
+	check("rev: a corrida começou, as argolas estão lá", view() ~= nil and view().id == "corrida", view() and view().id)
+	run(1.5) check("rev: e a cena fica", view() ~= nil and view().id == "corrida" and scene() > 0)
+	check("rev: o catavento do ninho girou mesmo assim", Marks.vanes[1] == "free")
+	erros("rev ninho e corrida")
+	-- acabou o tempo, e ela recomeça antes de o vento juntar as argolas
+	local function lit() local n = 0 for _, p in view().folder:GetDescendants() do if p.ClassName == "Part" and p.Transparency == 0 then n += 1 end end return n end
+	run(1) local hot = lit()
+	hear("corrida", "late", { tries = 1, secs = 16 }) run(0.4)
+	hear("corrida", "race", { secs = 16, lead = 1, of = 3, tries = 1 }) run(1.5)
+	check("rev: a corrida nova não é apagada pela velha", lit() >= hot * 0.5 and hot > 0, lit() .. " de " .. hot)
+	hear("corrida", "off", { why = "far" })
+	-- o Pavio está no meio de uma frase dele: a fala do passo espera ele terminar
+	until_(function() return d.mod.PavioController.mouth() ~= nil end, 5) run(12) table.clear(said)
+	local mouth = d.mod.PavioController.mouth()
+	d.req(d.top.Lib.Balloon).say(mouth, "Uma frase comum do Pavio.") run(0.3)
+	hear("corrida", "late", { tries = 2, secs = 18 }) run(0.8)
+	check("rev: ninguém corta a frase do Pavio no meio", mouth ~= nil and #said == 1, #said)
+	check("rev: e depois vem a do passo", until_(function() return heard(St.ById.corrida.say.late[1]) end, 6))
+	-- o papel fugiu, ela deu uma volta longe e voltou
+	go(FAR) run(1.5) start("mapa", 1) go(near("mapa")) run(1)
+	hear("mapa", "hop", { i = 2, from = St.ById.mapa.places[2], to = St.ById.mapa.hops[2], secs = 1.6 }) run(3)
+	go(FAR) run(1.5) check("rev: longe, a cena sai", view() == nil)
+	go(near("mapa")) run(1)
+	local v = view()
+	check("rev: o papel está onde pousou, não onde estava antes", v and v.hopped and v.spot and (v.spot - St.ById.mapa.hops[2]).Magnitude < 0.1, v and v.spot)
+	hear("mapa", "touch", { i = 2, n = 2, total = 5 }) me.slot.steps.mapa = 2 d.G.Data.push(me) run(2)
+	check("rev: e o próximo papel não nasce fugido", view() and not view().hopped and (view().spot - St.ById.mapa.places[3]).Magnitude < 0.1, view() and view().spot)
+	-- o começo do passo chega com a conversa do contrato aberta
+	go(FAR) run(1.5) setup("fuga") go(V3.new(-14, 3, -20)) d.lp:SetAttribute("Dialog", true)
+	hear("fuga", "start", { fresh = true, n = 0, total = 5 }) run(3)
+	check("rev: o susto do Pavio espera a conversa fechar", view() == nil)
+	d.lp:SetAttribute("Dialog", nil) run(0.5)
+	check("rev: fechou, ele dispara", until_(function() return view() ~= nil and view().id == "fuga" end, 6))
+	check("rev: e fala", until_(function() return heard(St.ById.fuga.say.start[1]) end, 6))
+	-- o pedaço do mapa ainda não chegou: só o chão grande, a 0,45
+	local near_, old = false, rawget(d.ws, "Raycast")
+	rawset(d.ws, "Raycast", function(_, from) return { Position = V3.new(from.X, if near_ then 0.66 else 0.45, from.Z) } end)
+	go(FAR) run(1.5) start("socorro") run(2.5) go(V3.new(-48, 3, -30)) run(1)
+	check("rev: a Dona Cida nunca afunda no muro", view() and view().actors[1].part.Position.Y > 6, view() and view().actors[1].part.Position.Y)
+	go(FAR) run(1.5) start("pedras") run(2.5) go(St.ById.pedras.places[1] + V3.new(0, 0, -110)) run(1)
+	check("rev: de longe a cena já está montada", view() ~= nil and view().id == "pedras")
+	near_ = true go(St.ById.pedras.places[1] + V3.new(0, 0, -30)) run(0.8)
+	local y = 0 each(view().folder, function(c) if c.ClassName == "Part" and c.Parent.Name == "StepTile1" then y = math.max(y, c.CFrame.Position.Y) end end)
+	check("rev: chegou o chão da toca, as pedras sobem com ele", y > 0.75, y)
+	v = view() run(2) check("rev: e só monta de novo uma vez", view() == v)
+	rawset(d.ws, "Raycast", old)
+	-- as duas que esperam a vez não oferecem luta
+	go(FAR) run(1.5) start("arvore") run(2.5) go(near("arvore")) foe("arvore")
+	for _, p in foes do local pp = d.W.Instance.new("ProximityPrompt") pp.Enabled = p:GetAttribute("StepExtra") == nil pp.Parent = p end
+	run(1.5)
+	local on = {} for i, p in foes do on[i] = tostring(p:FindFirstChildOfClass("ProximityPrompt").Enabled) end
+	check("rev: só a da frente tem botão de luta", table.concat(on, " ") == "true false false", table.concat(on, " "))
+	unfoe() go(FAR) run(1) erros("rev")
 end
 
 -- ===== "menos efeitos" e a conta das quatro notas =====

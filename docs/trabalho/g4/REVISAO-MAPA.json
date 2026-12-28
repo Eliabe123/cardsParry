@@ -1,0 +1,132 @@
+{
+ "achados": [
+  {
+   "gravidade": "trava",
+   "onde": "ServerScriptService/Server/Plugins/StepService.luau:340 (asking)",
+   "cena": "A pessoa aperta 'Resetar' (ou fica sem corpo por um instante) com a pergunta do vento aberta ou o chapéu no ar. O servidor a tirava da pergunta, mas a deixava marcada como 'em pergunta': o vento não perguntava mais, o chapéu não podia ser pego e o passo só destravava com luta, fogueira ou saindo do jogo.",
+   "situacao": "consertado e provado",
+   "prova": "G4_passos, bloco 'revisao': 'sem corpo: a pergunta larga a pessoa...' e 'voltou ao catavento: ele pergunta de novo' falhavam e passam. O caso roda na pergunta aberta; o chapéu usa a mesma linha, mas não tem caso próprio."
+  },
+  {
+   "gravidade": "errado",
+   "onde": "StarterPlayer/StarterPlayerScripts/Controllers/WorldController.luau:138 e ServerScriptService/Server/Plugins/WorldSpawns.luau:169",
+   "cena": "Debaixo da árvore do Nilo, as duas criaturas que só esperam a vez (Raiz e Geodo) ganhavam o botão de luta na tela, porque o cliente religava o que o servidor tinha desligado. Se o aperto chegasse ao servidor, começava uma luta avulsa: a pessoa vencia e o passo não terminava.",
+   "situacao": "consertado e provado",
+   "prova": "G4_mundo rev: 'só a da frente tem botão de luta' dava 'true true true' e agora dá 'true false false'. G4_passos: 'apertou a de trás: começa a fila inteira' dava 'raiz', e 'a vitória termina o passo' dava 0; as duas passam. A bancada dispara o botão direto no servidor; se o Roblox aceitaria esse aperto, não testei."
+  },
+  {
+   "gravidade": "errado",
+   "onde": "StarterPlayer/StarterPlayerScripts/Controllers/StepWorld.luau:1343 (hear)",
+   "cena": "Ela termina o ninho e corre para a corrida. A festa do ninho ainda está na tela, e as mensagens do passo novo eram jogadas fora: a corrida valia sem argolas no mapa. O mesmo caminho atinge baú para melodia (pedras sem luz nem nota) e corrida para vento.",
+   "situacao": "consertado e provado",
+   "prova": "G4_mundo rev: 'a corrida começou, as argolas estão lá' (dava 'ninho') e 'e a cena fica' falhavam e passam. Provado de ninho para corrida; os outros pares usam o mesmo código, sem caso próprio."
+  },
+  {
+   "gravidade": "errado",
+   "onde": "StarterPlayer/StarterPlayerScripts/Controllers/StepWorld.luau:65 e 1295",
+   "cena": "O 2º papel do mapa foge, a pessoa dá uma volta longe e volta. O papel era desenhado no lugar antigo, mas o servidor e a seta apontavam para onde ele pousou, a uns 12 passos: encostar no papel desenhado não fazia nada.",
+   "situacao": "consertado e provado",
+   "prova": "G4_mundo rev: 'o papel está onde pousou, não onde estava antes' falhava (143, 0, 40) e passa; 'o próximo papel não nasce fugido' também passa."
+  },
+  {
+   "gravidade": "errado",
+   "onde": "StarterPlayer/StarterPlayerScripts/Controllers/StepWorld.luau:1126 (corrida, late)",
+   "cena": "O tempo acaba com ela perto da largada, ela recomeça em menos de 1 s, e a arrumação da corrida velha apagava as argolas e setas da corrida que já estava valendo.",
+   "situacao": "consertado e provado",
+   "prova": "G4_mundo rev: 'a corrida nova não é apagada pela velha' dava 0 peças acesas de 10 antes desta linha e passa agora."
+  },
+  {
+   "gravidade": "errado",
+   "onde": "StarterPlayer/StarterPlayerScripts/Controllers/StepWorld.luau:558 e 1283",
+   "cena": "Se o chão grande chega ao aparelho antes do muro ou do piso da Toca, a Dona Cida nascia enterrada no muro e as pedras de pisar ficavam quase todas debaixo do chão. Ficava assim até a pessoa se afastar e voltar.",
+   "situacao": "consertado e provado",
+   "prova": "G4_mundo rev, com o chão chegando em duas etapas: 'a Dona Cida nunca afunda no muro' (altura 3,45) e 'as pedras sobem com ele' (0,63) falhavam e passam; 'só monta de novo uma vez' passa. No Studio não foi visto, nem com que frequência isso acontece."
+  },
+  {
+   "gravidade": "feio",
+   "onde": "StarterPlayer/StarterPlayerScripts/Controllers/StepWorld.luau:1296 (stage)",
+   "cena": "A pessoa entrega o contrato e o passo do Pavio começa na hora: o susto e o pulo dele aconteciam atrás da janela de conversa, e a fala 'Aquela luz ali me CONHECE!' podia vencer sem ser dita.",
+   "situacao": "consertado e provado",
+   "prova": "G4_mundo rev: 'o susto do Pavio espera a conversa fechar' falhava e passa; 'fechou, ele dispara' e 'e fala' passam."
+  },
+  {
+   "gravidade": "feio",
+   "onde": "StarterPlayer/StarterPlayerScripts/Controllers/StepWorld.luau:1162 (vento, ask)",
+   "cena": "A janela da pergunta já mostra 'Quem é você?'. O balão com a mesma frase ficava na fila e podia aparecer depois da resposta, antes de 'O vento levou o seu chapéu!'.",
+   "situacao": "consertado sem prova",
+   "prova": "Tirei o balão repetido, lendo o caminho. A prova antiga 'vento: pergunta' já falhava antes de eu mexer; troquei por 'nenhum balão a repete depois da resposta', que passa. Não rodei a prova nova com o código antigo, e a bancada de G4_mundo não abre a janela de verdade."
+  },
+  {
+   "gravidade": "pequeno",
+   "onde": "StarterPlayer/StarterPlayerScripts/Controllers/StepWorld.luau:139 (pump)",
+   "cena": "O Pavio está no meio de uma frase comum e a fala do passo a cortava.",
+   "situacao": "consertado e provado",
+   "prova": "G4_mundo rev: 'ninguém corta a frase do Pavio no meio' falhava (2 falas em 0,8 s) e passa; a fala do passo vem logo depois, no máximo 4 s de espera."
+  },
+  {
+   "gravidade": "pequeno",
+   "onde": "ServerScriptService/Server/Plugins/StepService.luau:276 (tune)",
+   "cena": "Em grupo, se uma pessoa ficava numa parte diferente da roda das pedras, o servidor a tirava calado e a tela dela seguia mostrando a rodada.",
+   "situacao": "consertado e provado",
+   "prova": "G4_passos: 'saiu da roda com aviso' falhava e passa."
+  },
+  {
+   "gravidade": "pequeno",
+   "onde": "bancada/G4_passos.luau (lugares no mapa montado)",
+   "cena": "Depois da junção, a prova acusava 'socorro: chão livre no lugar 2' porque agora existe o muro da Dona Cida nesse ponto. O mapa está certo; a prova é que estava velha.",
+   "situacao": "consertado e provado",
+   "prova": "A prova agora exige que haja muro debaixo dela. Falhava 2 vezes na primeira rodada, antes de qualquer edição minha, e passa."
+  },
+  {
+   "gravidade": "pequeno",
+   "onde": "bancada/G4_lutas_tela.luau:111 (metade do outro revisor)",
+   "cena": "49 falhas em 'nada sobrou | Why'. A prova procura qualquer objeto chamado 'Why', e WorldHud.luau:390 tem um rótulo permanente com esse nome. Lendo, parece alarme falso, não resto de luta.",
+   "situacao": "nao consertado",
+   "prova": "G4_lutas_tela: 360 ok, 49 falhas na minha cópia. Só vi as 22 primeiras linhas de falha, todas iguais. Não rodei com o código original, e não mexi porque o outro revisor está editando esse arquivo."
+  }
+ ],
+ "arquivos": [
+  "C:/cardsParry/.obra/g4_rev1/ServerScriptService/Server/Plugins/StepService.luau",
+  "C:/cardsParry/.obra/g4_rev1/ServerScriptService/Server/Plugins/WorldSpawns.luau",
+  "C:/cardsParry/.obra/g4_rev1/StarterPlayer/StarterPlayerScripts/Controllers/StepWorld.luau",
+  "C:/cardsParry/.obra/g4_rev1/StarterPlayer/StarterPlayerScripts/Controllers/WorldController.luau",
+  "C:/cardsParry/.obra/g4_rev1/bancada/G4_passos.luau",
+  "C:/cardsParry/.obra/g4_rev1/bancada/G4_mundo.luau"
+ ],
+ "provas": [
+  "confere.sh g4_rev1 (final) -> 325 arquivos, 0 com erro",
+  "prova.sh G4_passos (final) -> G4_passos: 312 conferidos, 0 falhas (o total muda entre rodadas; a anterior deu 324, 0 falhas)",
+  "prova.sh G4_mundo (final) -> G4_mundo: 446 certas, 0 falhas",
+  "prova.sh G1_mapa -> G1_mapa: 10 conferidos, 0 falhas",
+  "prova.sh G1_tela (final) -> G1_tela: 43 conferidos, 0 falhas",
+  "prova.sh G1_jornada -> G1_jornada: 90 conferidos, 0 falhas",
+  "prova.sh G2_acontece -> G2_acontece: 159 conferidos, 0 falhas",
+  "prova.sh G2_acontece_tela (final) -> G2_acontece_tela: 308 conferidos, 0 falhas",
+  "prova.sh G3_mural -> G3_mural: 901 conferidos, 0 falhas",
+  "prova.sh R3_saves -> R3_saves: 6 ok, 0 falhas",
+  "prova.sh G4_passos_tela (final) -> G4_passos_tela: 2136 conferidos, 0 falhas",
+  "prova.sh G2_juntos -> G2_juntos: 12 conferidos, 0 falhas",
+  "prova.sh R2_streaming -> R2_streaming: 37 conferidos, 0 falhas",
+  "prova.sh B2_mundo -> B2_mundo: 39 conferidos, 0 falhas",
+  "prova.sh G3_procurados -> G3_procurados: 222 provas, 0 falhas",
+  "prova.sh G4_lutas_tela -> G4_lutas_tela: 360 ok, 49 falhas (FALHOU; ver achados)",
+  "ANTES dos consertos: G4_passos: 315 conferidos, 5 falhas",
+  "ANTES dos consertos, com StepWorld e WorldController originais: G4_mundo rev -> G4_mundo: 9 certas, 7 falhas",
+  "Primeira rodada, sem nenhuma edição minha: G4_passos: 305 conferidos, 2 falhas; G4_mundo: 427 certas, 1 falhas"
+ ],
+ "graca": [
+  "Corrida: perdeu e nada diz que é preciso se afastar uns 8 passos e voltar à largada. Conserto: botão 'De novo!' que mande o pedido 'go' (o servidor já aceita, mas nenhuma tela envia) ou uma seta de volta à largada.",
+  "Vento: fechou a janela sem querer e ele só pergunta de novo se a criança sair 8 passos e voltar. Conserto: botão 'Falar com o vento' no catavento, usando o mesmo 'go'.",
+  "Pedras e melodia: o que começa a roda é pisar bem no meio, e nada marca o meio. Conserto: um desenho de pegadas pulsando no centro enquanto a roda está parada.",
+  "Melodia: ir da pedra 1 para a 3 passa a menos de 1 passo da área da pedra 2, então no celular dá para errar sem culpa. Conserto: afastar um pouco a pedra 2 ou só contar a pisada de quem fica um instante em cima.",
+  "Melodia: é a última nota do capítulo e tem uma rodada só. Conserto: começar com 3 notas e depois as 5, para ter subida antes do final.",
+  "Mapa rasgado: cinco vezes 'chegue e pegue', e só o 2º e o 4º fogem. Conserto: o 5º, que revela o Nilo, podia fugir duas vezes ou cair da árvore grande.",
+  "Abrir um menu no meio da roda para tudo sem explicar. Conserto: ao fechar, uma linha curta 'Volte ao meio para continuar'."
+ ],
+ "pedidos": [
+  "Juntar: além da minha metade, mexi em WorldSpawns.luau (função meant, 2 linhas), que é usado por todas as criaturas com dono.",
+  "Outro revisor: em G4_lutas_tela.luau:111, trocar a busca por x.Name == 'Why' para aceitar só o TextButton do TwistView, e rodar de novo para confirmar que as 49 falhas somem.",
+  "Ver no Studio, porque a bancada não tem chão nem streaming de verdade: altura das pedras na Toca e da Dona Cida chegando depressa de longe; botão de luta só na criatura da frente debaixo da árvore; ninho e corrida emendados.",
+  "Não revisei os cenários de passo em Tests/Scenarios.luau linha a linha nem medi o custo por quadro em aparelho; G4_mundo só confere o teto de 40 peças e que nada da cena sobra."
+ ]
+}

@@ -166,10 +166,10 @@ local function belongs(c: any, pl: Player): boolean
 end
 -- várias caçadas podem estar no mesmo ponto e o Roblox mostra um botão só: qualquer um deles abre a caçada certa
 local function meant(c: any, pl: Player): any?
-	if not c.ownerId or c.ownerId == pl.UserId then return c end
+	if not c.ownerId or c.ownerId == pl.UserId and not c.extra then return c end
 	local shared: any? = nil
 	for _, o in creatures do
-		if not o.ownerId or o.engaged or o.leaving or flat(o.part.Position, c.part.Position) > OWN_REACH then continue end
+		if not o.ownerId or o.extra or o.engaged or o.leaving or flat(o.part.Position, c.part.Position) > OWN_REACH then continue end
 		if o.ownerId == pl.UserId then return o end
 		if not shared and belongs(o, pl) then shared = o end
 	end

@@ -97,9 +97,13 @@ local list: { Def } = {
 	{ id = "mapa", chapter = 2, kind = "paper", total = 5, level = 6, near = 5, give = { xp = 180 },
 		title = t("O mapa rasgado", "The torn map"), line = t("Pedaços %d/%d", "Pieces %d/%d"), why = t("Quem desenha tão mal assim está perdido", "Anyone who draws this badly is lost"),
 		places = { V(122, 0, 28), V(143, 0, 40), V(150, 0, -14), V(196, 0, 34), V(187, 0, -8) },
-		hops = { [2] = V(133, 0, 47), [4] = V(206, 0, 41) },
+		hops = { [2] = V(133, 0, 47), [4] = V(206, 0, 41), [5] = V(194, 0, 14) },
 		say = {
-			hop = { t("Ei! Volta aqui, papel!", "Hey! Come back here, paper!") },
+			hop = { -- uma por fuga, na ordem
+				t("Ei! Volta aqui, papel!", "Hey! Come back here, paper!"),
+				t("De novo? Ele está gostando disso.", "Again? It's enjoying this."),
+				t("Papel! Eu queimo você! Desculpa. Falei sem pensar.", "Paper! I'll burn you! Sorry. That slipped out."),
+			},
 			touch = {
 				t("Norte é para lá.", "North is that way."),
 				t("Aqui tem uma árvore.", "There is a tree here."),
@@ -160,10 +164,11 @@ local list: { Def } = {
 		-- hp: já começa cansado da subida. Medido em ferramentas/simula/passos.luau com deck fraco e sem Talento: com 0,47, quem defende 60% vence 73 em 100 de 1ª, e quem defende 35%, 86 em 100 até a 5ª (com 0,5 eram 80)
 		foe = { species = "pedraio", level = 8, top = 18, elite = "Swift", hp = 0.47, at = V(-200, 0, -242.5), touch = 2.4, sub = t("Está sentado no baú", "It's sitting on the chest") },
 		say = { lost = { t("Sentou de novo. Com mais vontade.", "It sat back down. On purpose.") }, done = { t("Ele não estava guardando. Só gostou do banco.", "It wasn't guarding it. It just liked the seat.") } } },
-	{ id = "melodia", chapter = 3, kind = "tune", total = 1, level = 12, near = 0, give = { xp = 300 }, vane = 5,
+	{ id = "melodia", chapter = 3, kind = "tune", total = 2, level = 12, near = 0, give = { xp = 300 }, vane = 5,
 		title = t("A última nota", "The last note"), line = t("Toque de volta o que ele cantar", "Play back what it sings"), why = t("Faltou só a última nota", "Only the last note was missing"),
-		places = { V(-233, 0, -250) },
-		tune = { center = V(-233, 0, -250), stones = { V(-240, 0, -252), V(-236, 0, -245), V(-229, 0, -244), V(-225, 0, -250) }, rounds = { 5 }, fixed = S.Melody },
+		places = { V(-233, 0, -250), V(-233, 0, -250) },
+		-- nenhum caminho da melodia passa a menos de 5 do meio de outra pedra: com o dedo no celular, ninguém pisa na errada sem querer
+		tune = { center = V(-233, 0, -250), stones = { V(-241, 0, -251), V(-238, 0, -243), V(-228, 0, -243), V(-225, 0, -251) }, rounds = { 3, 5 }, fixed = S.Melody },
 		say = { bad = { t("ffff", "ffff") }, done = { t("O pico respondeu.", "The peak answered.") } } },
 }
 S.Order, S.ById = {} :: { string }, {} :: { [string]: Def }

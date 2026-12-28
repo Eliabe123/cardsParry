@@ -135,7 +135,7 @@ local function owners()
 		v.foreign = Sense.foreign(src)
 		local pp = src:FindFirstChildOfClass("ProximityPrompt")
 		if not pp then continue end
-		local want = not v.foreign and not v.engaged and not v.leaving and src:GetAttribute("Nap") == nil
+		local want = not v.foreign and not v.engaged and not v.leaving and src:GetAttribute("Nap") == nil and src:GetAttribute("StepExtra") == nil
 		if pp.Enabled ~= want then pp.Enabled = want end
 	end
 end

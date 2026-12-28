@@ -294,7 +294,7 @@ do
 	for id, d in St.ById do texts(d, id) end texts(St.Fights, "Fights")
 	check("todo texto em pt e en, sem a palavra proibida", bad == nil, bad)
 	for id, d in St.ById do
-		check(id .. ": título curto, lugares e total batem", utf8.len(d.title.pt) <= 26 and utf8.len(d.line.pt) <= 40 and utf8.len(d.why.pt) <= 60 and #d.places == (if d.kind == "torch" or d.kind == "paper" or id == "pedras" then d.total else 1) and d.give.xp > 0)
+		check(id .. ": título curto, lugares e total batem", utf8.len(d.title.pt) <= 26 and utf8.len(d.line.pt) <= 40 and utf8.len(d.why.pt) <= 60 and #d.places == (if d.kind == "torch" or d.kind == "paper" or d.kind == "tune" then d.total else 1) and d.give.xp > 0)
 		if d.foe and d.foe.twist then check(id .. ": a regra existe", St.Fights[d.foe.twist] ~= nil) end
 	end
 	check("XP do projeto", St.ById.fuga.give.xp == 60 and St.ById.socorro.give.xp == 120 and St.ById.mapa.give.xp == 180 and St.ById.pedras.give.xp == 180 and St.ById.melodia.give.xp == 300)
@@ -507,11 +507,12 @@ do
 	put(ana, d.places[3]) M.runFor(1.2) put(ana, OUT) M.runFor(1)
 	put(ana, d.places[4]) M.runFor(0.3) check("o 4º também foge", #msgs(s, ana, "hop") == 2 and (s.R.StepService.place(ana) - d.hops[4]).Magnitude < 1)
 	put(ana, d.places[4]) M.runFor(3) check("onde ele estava não há mais nada", sa.steps.mapa == 3)
-	put(ana, d.hops[4]) M.runFor(1.2) local x0 = xpOf(sa, s) put(ana, d.places[5]) M.runFor(1.2)
+	put(ana, d.hops[4]) M.runFor(1.2) local x0 = xpOf(sa, s) put(ana, d.places[5]) M.runFor(2.4)
+	check("o último também foge", #msgs(s, ana, "hop") == 3 and sa.steps.mapa == 4) put(ana, d.hops[5]) M.runFor(1.2)
 	check("cinco pedaços: 180 de XP e a vez é da árvore", sa.steps.mapa == 5 and xpOf(sa, s) - x0 == 180 and cur(s, ana).part == "arvore", xpOf(sa, s) - x0)
 	local bia, sb = s.join(2, "mapa") local caio, sc = s.join(3, "mapa") friends(s, bia, caio) M.runFor(1)
 	for i = 1, 5 do put(caio, far(d.places[i], 20)) put(bia, d.places[i]) M.runFor(1) if d.hops[i] then put(bia, d.hops[i]) M.runFor(2.4) end end
-	check("em dupla: os dois completam, o papel foge uma vez só para cada", sb.steps.mapa == 5 and sc.steps.mapa == 5 and #msgs(s, caio, "hop") == 2 and #msgs(s, caio, "done") == 1, tostring(sc.steps.mapa))
+	check("em dupla: os dois completam, o papel foge uma vez só para cada", sb.steps.mapa == 5 and sc.steps.mapa == 5 and #msgs(s, caio, "hop") == 3 and #msgs(s, caio, "done") == 1, tostring(sc.steps.mapa))
 	check("nenhum erro no servidor", #M.log == 0, M.log[1])
 end
 
@@ -611,11 +612,22 @@ do
 	put(bia, far(t.center, 40)) M.runFor(0.5) check("andou: a espera esquecida cai sozinha", SS.live(bia).wait == nil)
 	-- melodia
 	local eva, se = s.join(4, "melodia") M.runFor(1) local mt = St.ById.melodia.tune
+	for i = 1, #St.Melody - 1 do
+		local a, b = mt.stones[St.Melody[i]], mt.stones[St.Melody[i + 1]]
+		for k, c in mt.stones do
+			if c == a or c == b then continue end
+			local ab, ac = b - a, c - a
+			local u = math.clamp(ac:Dot(ab) / ab:Dot(ab), 0, 1)
+			check("melodia: indo da " .. St.Melody[i] .. " para a " .. St.Melody[i + 1] .. ", a " .. k .. " fica longe do caminho", (ac - ab * u).Magnitude >= St.Tune.stone + 2, (ac - ab * u).Magnitude)
+		end
+	end
 	walk(eva, mt.center, 80) M.runFor(0.3)
-	check("melodia: canta as cinco, sempre as mesmas", table.concat(last(s, eva, "show").seq) == table.concat(St.Melody), last(s, eva, "show") and table.concat(last(s, eva, "show").seq))
-	stomp(s, eva, "melodia", 3) M.runFor(1.6) check("errou uma nota: canta de novo a mesma", last(s, eva, "show").why == "again" and table.concat(last(s, eva, "show").seq) == table.concat(St.Melody))
+	check("melodia: começa pelas três primeiras", table.concat(last(s, eva, "show").seq) == table.concat(St.Melody, "", 1, 3), last(s, eva, "show") and table.concat(last(s, eva, "show").seq))
+	stomp(s, eva, "melodia", 3) M.runFor(1.6) check("errou uma nota: canta de novo a mesma", last(s, eva, "show").why == "again" and table.concat(last(s, eva, "show").seq) == table.concat(St.Melody, "", 1, 3))
+	put(eva, mt.center) stomp(s, eva, "melodia") M.runFor(2)
+	check("depois as cinco, sempre as mesmas", se.steps.melodia == 1 and table.concat(last(s, eva, "show").seq) == table.concat(St.Melody), table.concat(last(s, eva, "show").seq))
 	put(eva, mt.center) stomp(s, eva, "melodia")
-	check("tocou de volta: 300 de XP, catavento 5, e a vez é do Chefe", se.steps.melodia == 1 and last(s, eva, "done").vane == 5 and cur(s, eva).id == "chefe3" and #R.vanes(se) == 5, tostring(se.steps.melodia))
+	check("tocou de volta: 300 de XP, catavento 5, e a vez é do Chefe", se.steps.melodia == 2 and last(s, eva, "done").vane == 5 and cur(s, eva).id == "chefe3" and #R.vanes(se) == 5, tostring(se.steps.melodia))
 	check("nenhum erro no servidor", #M.log == 0, M.log[1])
 end
 
@@ -844,6 +856,39 @@ do
 	check("nenhum erro no servidor", #M.log == 0, M.log[1])
 end
 
+-- ===== revisão: os passos trabalhando juntos =====
+do
+	local s = world("revisao")
+	local SS, C = s.R.StepService, s.R.CombatService
+	-- o botão de uma das duas que só esperam: é a luta das três, nunca uma luta avulsa que não termina o passo
+	local ana, sa = s.join(1, "arvore", { level = 9 })
+	local at = St.ById.arvore.foe.at
+	M.runFor(1) put(ana, far(at, 14)) M.runFor(1.5)
+	put(ana, St.ById.arvore.foe.crowd[1].at + V3.new(-1, 0, 2)) M.runFor(0.3)
+	check("ainda não começou sozinha", C.battleOf(ana) == nil)
+	SS.live(ana).crowd[1].prompt.Triggered:Fire(ana) M.runFor(1)
+	local b = C.battleOf(ana)
+	check("apertou a de trás: começa a fila inteira", b and b.tw and b.tw.id == "fila" and b.enemy.species == "cascalho", b and b.enemy.species)
+	battle(s, ana, "win") M.runFor(1)
+	check("e a vitória termina o passo", sa.steps.arvore == 1, sa.steps.arvore)
+	-- "Resetar" no meio da pergunta e com o chapéu no ar: o corpo some por um instante
+	local d = St.ById.vento
+	local function blink() local ch = ana.Character ana.Character = nil M.runFor(0.6) ana.Character = ch end
+	s.set(ana, "vento") SS.reset(ana) put(ana, far(d.places[1], 14)) M.runFor(1.5) put(ana, d.places[1]) M.runFor(0.8)
+	check("o vento perguntou", SS.live(ana).act ~= nil)
+	blink() put(ana, far(d.places[1], 30)) M.runFor(0.5)
+	check("sem corpo: a pergunta larga a pessoa e a tela é avisada", SS.live(ana).act == nil and last(s, ana, "off") ~= nil and last(s, ana, "off").why == "far")
+	local n = #msgs(s, ana, "ask") put(ana, d.places[1]) M.runFor(0.8)
+	check("voltou ao catavento: ele pergunta de novo", #msgs(s, ana, "ask") == n + 1 and SS.live(ana).act ~= nil)
+	-- o grupo andou por outro caminho no meio da rodada: a tela dela fica sabendo
+	local bia = s.join(2, "pedras") local t = St.ById.pedras.tune
+	put(bia, far(t.center, 15)) M.runFor(0.5) put(bia, t.center) M.runFor(0.5)
+	check("a roda abriu", SS.live(bia).act ~= nil)
+	SS.live(bia).n = 1 M.runFor(0.3)
+	check("saiu da roda com aviso", last(s, bia, "off") ~= nil and last(s, bia, "off").why == "far")
+	check("nenhum erro no servidor", #M.log == 0, M.log[1])
+end
+
 -- ===== os lugares, no mapa montado de verdade =====
 do
 	local A = require("./G2_apoio")
@@ -855,7 +900,7 @@ do
 			for _, p in d.rings or {} do table.insert(list, p) end
 			if d.tune then for _, p in d.tune.stones do table.insert(list, p) end end
 			if d.foe then for _, x in d.foe.crowd or {} do table.insert(list, x.at) end end
-			if d.who and id == "socorro" then table.insert(list, d.who.pos) end
+			if d.who and id == "socorro" then local h = o.stand(d.who.pos.X, d.who.pos.Z, 1) if not (h and h > 3) then check("a Dona Cida tem o muro debaixo dela", false, h) end end
 			if d.hat then table.insert(list, d.hat) end
 			for i, p in list do
 				if not o.reach(p.X, p.Z, 4) then check(id .. ": dá para chegar no lugar " .. i, false, tostring(p)) end

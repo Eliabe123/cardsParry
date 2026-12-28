@@ -77,7 +77,8 @@ function R.tune(n: number, stones: number, rnd: (number) -> number, avoid: numbe
 	return out
 end
 function R.round(t: S.Tune, round: number, rnd: (number) -> number, avoid: number?): { number }
-	return if t.fixed then table.clone(t.fixed) else R.tune(t.rounds[math.clamp(round, 1, #t.rounds)], #t.stones, rnd, avoid)
+	local n = t.rounds[math.clamp(round, 1, #t.rounds)]
+	return if t.fixed then table.move(t.fixed, 1, math.min(n, #t.fixed), 1, {}) else R.tune(n, #t.stones, rnd, avoid) -- melodia certa: as n primeiras notas dela
 end
 -- pisou na pedra i quando era a vez da k-ésima
 function R.press(seq: { number }, k: number, i: number): "good" | "end" | "bad"
