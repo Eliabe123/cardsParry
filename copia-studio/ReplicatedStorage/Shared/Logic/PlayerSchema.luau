@@ -67,7 +67,7 @@ function S.newSlot(id: string, name: string, now: number): SlotData
 		deck = {}, vanguard = nil, album = { seen = {}, weakness = {}, tracked = nil, captured = {}, goals = {} },
 		campfire = { flask = B.Combat.FlaskCharges, lastFire = nil, meal = nil, oils = {}, feastDay = nil, feastUntil = nil },
 		contracts = {}, road = { seen = {}, last = 0 }, novelty = {}, friendship = {}, activeBattle = nil, pendingTrades = {},
-		firstCaptureDone = false, tutorialDone = false, stats = { wins = 0, streak = 0, bossWins = {}, bossLosses = {}, parries = 0, playSeconds = 0 },
+		works = {}, worksDay = {}, firstCaptureDone = false, tutorialDone = false, stats = { wins = 0, streak = 0, bossWins = {}, bossLosses = {}, parries = 0, playSeconds = 0 },
 		flags = {}, daily = { lastClaim = nil, scores = {} }, lume = 0, finds = {}, wanted = {}, steps = {}, tired = {}, keep = { have = {}, offer = {}, wins = 0, picks = 0 },
 		well = { best = 0, runs = 0, week = 0, weekBest = 0, weekOf = {}, got = {} },
 	}
@@ -204,6 +204,9 @@ local function tidySlot(slot: any)
 	while #slot.keep.have > Keepsakes.Max do table.remove(slot.keep.have) end
 	if slot.keep.wins ~= slot.keep.wins then slot.keep.wins = 0 end
 	tidyWell(slot.well)
+	-- Obras do Lume (Configs/Works): só degraus 1 a 3; worksDay = dia da cesta e do sino, e as festas já feitas
+	for _, t in { slot.works, slot.worksDay } do only(t, "number") end
+	for id, n in slot.works do slot.works[id] = if n == n then math.clamp(math.floor(n), 0, 3) else nil end
 	local meal = slot.campfire.meal
 	if meal and (type(meal.id) ~= "string" or type(meal.untilTime) ~= "number") then slot.campfire.meal = nil end
 	for k, g in slot.gear do if type(g.id) ~= "string" or type(g.kind) ~= "string" then slot.gear[k] = nil end end

@@ -896,4 +896,24 @@ S.fx_end = function(R, pl)
 	R.__fxB = nil
 	return "ok"
 end
+-- Obras do Lume: deixa a um passo da novidade, ao lado do quadro. FxWorks = degraus já feitos (0, 7, 15 ou 23: título, festa, estátua);
+-- FxRank = patente (2 a 8) para ver a vila que lembra, enquanto o sistema de patentes não a escreve
+S.obras = function(R, pl)
+	local RS = game:GetService("ReplicatedStorage")
+	local W = require(RS.Shared.Configs.Works)
+	local slot = R.DataService.slot(pl)
+	local done = math.clamp(tonumber(RS:GetAttribute("FxWorks")) or 0, 0, 23)
+	local rank = tonumber(RS:GetAttribute("FxRank"))
+	slot.tutorialDone = true
+	slot.works, slot.worksDay = {}, {}
+	for n = 0, done - 1 do local id = W.Order[n % #W.Order + 1] slot.works[id] = (slot.works[id] or 0) + 1 end
+	for _, mark in W.Marks do if done >= mark.n then slot.worksDay["m" .. mark.n] = 1 end end
+	slot.gold = math.max(slot.gold, 600)
+	for _, el in { "Fire", "Water", "Lightning", "Wind", "Earth" } do slot.materials[el] = math.max(slot.materials[el] or 0, 12) end
+	if rank then slot.renown = { rank = rank } end
+	R.DataService.push(pl)
+	local at = W.Board.pos + Vector3.new(0, 3.4, 0)
+	pl.Character:PivotTo(CFrame.lookAt(at + Vector3.new(0, 0, 7), at))
+	return "quadro das obras, degraus: " .. done
+end
 return S

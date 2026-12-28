@@ -7,6 +7,8 @@ local K = require(script.Parent.MenuKit)
 local Flame = require(script.Parent.PixelFlame)
 require(script.Parent.WorldPoses) -- a pose de sentar
 local B = require(RS.Shared.Configs.BalanceConfig)
+local Works = require(RS.Shared.Logic.WorkRules)
+local WorkCfg = require(RS.Shared.Configs.Works)
 local Gear = require(RS.Shared.Configs.Gear)
 local Cards = require(RS.Shared.Configs.Cards)
 local Text = require(RS.Shared.Configs.Text)
@@ -79,7 +81,7 @@ local function rest(c: K.Ctx, y: number)
 	hearth(c, y, K.H - y)
 	local w = K.W - RX - 4
 	local l = K.list(c.body, "rest", RX, y, w, K.H - y)
-	local flask = string.rep("●", s.campfire.flask) .. string.rep("○", math.max(0, B.Combat.FlaskCharges - s.campfire.flask))
+	local flask = string.rep("●", s.campfire.flask) .. string.rep("○", math.max(0, Works.flask(s) - s.campfire.flask))
 	local safe = Rules.total(s.pouch) > 0 and not s.pouchRisk
 	-- o preço do descanso (a Sequência) é dito antes do toque
 	local streak = s.stats.streak or 0
@@ -127,12 +129,17 @@ local function cook(c: K.Ctx, y: number)
 		local _, h = K.text(f, L(d[2] :: string, d[3] :: string), 8, 5, w - 50, 14, { Font = T.fontBold })
 		K.text(f, L(d[4] :: string, d[5] :: string), 8, 5 + h, w - 46, 12, { TextColor3 = T.dim }, if big > 1 then 2 else 1)
 		Icons.put(f, id, 30, UDim2.new(1, -38, 0, 7), 2)
-		local b = UI.button(f, if on then L(("mais %d min"):format(left), ("%d min left"):format(left)) else tostring(price), function() c.ask("cook", "Cook", { id = id }) end, { Size = UDim2.new(1, -12, 0, 44), Position = UDim2.new(0, 6, 1, -49), TextSize = 14 })
+		local b = UI.button(f, if on then L(("mais %d min"):format(left), ("%d min left"):format(left)) else tostring(Works.mealPrice(s, price)), function() c.ask("cook", "Cook", { id = id }) end, { Size = UDim2.new(1, -12, 0, 44), Position = UDim2.new(0, 6, 1, -49), TextSize = 14 })
 		if not on then UI.cap(b, "coin", "mid", 18) end
-		if far or s.gold < price or c.waiting("cook") then UI.off(b, true) end
+		if far or s.gold < Works.mealPrice(s, price) or c.waiting("cook") then UI.off(b, true) end
+	end
+	-- Cozinha da Praça II (Obras): o quarto prato
+	if Works.bread(s) then
+		local on, price = left > 0 and s.campfire.meal.id == "bread", Works.mealPrice(s, WorkCfg.Num.bread)
+		K.row(l, L("Pão de Brasa", "Ember Bread"), L("+1 AP no começo das lutas do mapa. Sai quentinho.", "+1 AP at the start of map fights. Served warm."), if on then L(("mais %d min"):format(left), ("%d min left"):format(left)) else tostring(price), function() c.ask("cook", "Cook", { id = "bread" }) end, { icon = "stew", coin = not on, on = on, bw = 92, off = far or s.gold < price or c.waiting("cook") })
 	end
 	-- óleo feito na hora com o que caiu das lutas
-	K.section(l, L(("ÓLEO: junte %d de um elemento para a sua Mira usar por 3 lutas"):format(B.Materials.OilCost), ("OIL: gather %d of one element and your Aim uses it for 3 fights"):format(B.Materials.OilCost)))
+	K.section(l, L(("ÓLEO: junte %d de um elemento para a sua Mira usar por %d lutas"):format(Works.oilCost(s), Works.oilFights(s, 3)), ("OIL: gather %d of one element and your Aim uses it for %d fights"):format(Works.oilCost(s), Works.oilFights(s, 3))))
 	local ow = (K.W - 8 - 4 * 5) / 5
 	local ot = 50 + K.fs(12)
 	local oil = UI.frame(l, { Size = UDim2.fromOffset(K.W - 8, ot), BackgroundTransparency = 1, LayoutOrder = K.next() })
@@ -141,9 +148,9 @@ local function cook(c: K.Ctx, y: number)
 		local left3 = (s.campfire.oils or {})[el] or 0
 		local b = UI.button(oil, "", function() c.ask("oil", "MakeOil", { element = el }) end, { Name = "Oil_" .. el, Size = UDim2.fromOffset(ow, ot), Position = UDim2.fromOffset((i - 1) * (ow + 5), 0), BackgroundColor3 = if left3 > 0 then K.Warm else T.panel2 })
 		Icons.put(b, "oil", 26, UDim2.fromOffset(9, 6), 2, Cards.Elements[el])
-		local enough = have >= B.Materials.OilCost
+		local enough = have >= Works.oilCost(s)
 		Icons.put(b, el, 16, UDim2.fromOffset(40, 11), 2)
-		UI.label(b, ("%d/%d"):format(have, B.Materials.OilCost), { Size = UDim2.new(1, -60, 0, 20), Position = UDim2.fromOffset(59, 9), TextSize = 12, Font = T.fontBold, TextColor3 = if enough then T.good else T.dim, TextWrapped = false })
+		UI.label(b, ("%d/%d"):format(have, Works.oilCost(s)), { Size = UDim2.new(1, -60, 0, 20), Position = UDim2.fromOffset(59, 9), TextSize = 12, Font = T.fontBold, TextColor3 = if enough then T.good else T.dim, TextWrapped = false })
 		K.text(b, if left3 > 0 then L(("mais %d lutas"):format(left3), ("%d fights left"):format(left3)) else nm(Gear.Oils[el]), 4, 36, ow - 8, 12, { TextXAlignment = Enum.TextXAlignment.Center, Font = T.fontBold, TextColor3 = if left3 > 0 then T.accent else T.text }, 1)
 		if left3 > 0 then UI.gold(b, true) end
 		if far or not enough or c.waiting("oil") then UI.off(b, true) end

@@ -4,6 +4,7 @@ local RS = game:GetService("ReplicatedStorage")
 local Text = require(RS.Shared.Configs.Text)
 local B = require(RS.Shared.Configs.BalanceConfig)
 local Cosmetics = require(RS.Shared.Configs.Cosmetics)
+local Works = require(RS.Shared.Logic.WorkRules)
 local N = {}
 export type Say = { text: string, bad: boolean, secs: number }
 local function L(pt: string, en: string): string return if Text.lang == "en" then en else pt end
@@ -82,7 +83,9 @@ function N.trainer(key: string, extra: any, slot: any): Say?
 	local text = L(n[1], n[2])
 	if key == "cooked" then
 		local double = slot ~= nil and table.find(slot.trainer.talents, "banquete") ~= nil
-		text = text:format(B.Economy.MealMinutes * (if double then 2 else 1))
+		text = text:format(B.Economy.MealMinutes * (if double then 2 else 1) * (if slot then Works.mealMult(slot) else 1))
+	elseif key == "nomat" and slot and Works.oilCost(slot) ~= B.Materials.OilCost then text = L(("Faltam materiais. São %d do mesmo elemento."):format(Works.oilCost(slot)), ("Not enough materials. It takes %d of one element."):format(Works.oilCost(slot)))
+	elseif key == "oilmade" and slot and Works.oilFights(slot, 3) ~= 3 then text = L(("Óleo pronto! Sua Mira ganhou um elemento por %d lutas."):format(Works.oilFights(slot, 3)), ("Oil ready! Your Aim has an element for %d fights."):format(Works.oilFights(slot, 3)))
 	elseif key == "feast" then text = text:format(B.Feast.Minutes)
 	elseif key == "goal" then text = text:format(if type(extra) == "number" then extra else 0)
 	elseif key == "pouchsaved" and type(extra) == "table" then

@@ -10,6 +10,7 @@ local Flame = require(script.Parent.PixelFlame)
 require(script.Parent.WorldPoses) -- a pose de sentar
 local Net = require(RS.Shared.NetClient)
 local B = require(RS.Shared.Configs.BalanceConfig)
+local Works = require(RS.Shared.Logic.WorkRules)
 local Cards = require(RS.Shared.Configs.Cards)
 local Gear = require(RS.Shared.Configs.Gear)
 local Text = require(RS.Shared.Configs.Text)
@@ -71,7 +72,7 @@ local function says(c: K.Ctx): string
 	end
 	if c.mem.sold == "upgraded" then return L("Pronto. Se quebrar, foi você.", "Done. If it breaks, that was you.") end
 	if c.mem.sold then return L("Vendido. Devolução, só em sopa.", "Sold. Refunds in soup only.") end
-	if s.gold < B.Economy.Prices.seal then return L("Bolsa vazia? Vai lutar. Eu espero.", "Empty purse? Go fight. I'll wait.") end
+	if s.gold < Works.price(s, "seal", B.Economy.Prices.seal) then return L("Bolsa vazia? Vai lutar. Eu espero.", "Empty purse? Go fight. I'll wait.") end
 	if s.seals == 0 then return L("Sem Selo você só apanha dela. Leva um.", "With no Seal you just get hit. Take one.") end
 	return L("Olha com o olho. A mão, só com ouro.", "Look with your eyes. Hands cost gold.")
 end
@@ -117,22 +118,22 @@ function M.shop(c: K.Ctx)
 	local function item(head: string, sub: string, price: number, data: any, owned: boolean?, icon: string?, tone: Color3?, main: boolean?)
 		K.row(l, head, sub, if owned then L("Já é seu", "Owned") else tostring(price), function() if not owned then c.ask("buy", "Buy", data) end end, { off = owned or not open or s.gold < price or c.waiting("buy"), coin = not owned, icon = icon, tone = tone, bw = 92, main = main })
 	end
-	item(L("Carta de Selo", "Seal Card"), L("Captura uma criatura enfraquecida.", "Captures a weakened creature."), B.Economy.Prices.seal, { item = "seal" }, false, "seal", nil, true)
+	item(L("Carta de Selo", "Seal Card"), L("Captura uma criatura enfraquecida.", "Captures a weakened creature."), Works.price(s, "seal", B.Economy.Prices.seal), { item = "seal" }, false, "seal", nil, true)
 	local lv = Gear.weaponLevel(tr, tr.weapon)
 	local cost = Gear.UpgradeCosts[lv + 1]
 	if cost then
 		local pct = math.floor(Gear.UpgradeStep * 100 * (lv + 1) + 0.5)
-		item(L("Melhorar: ", "Upgrade: ") .. nm(Gear.Weapons[tr.weapon].name) .. " +" .. (lv + 1), L(("+%d%% no seu dano e na Postura dos tiros."):format(pct), ("+%d%% to your damage and shot Posture."):format(pct)), cost, { item = "upgrade" }, false, tr.weapon)
+		item(L("Melhorar: ", "Upgrade: ") .. nm(Gear.Weapons[tr.weapon].name) .. " +" .. (lv + 1), L(("+%d%% no seu dano e na Postura dos tiros."):format(pct), ("+%d%% to your damage and shot Posture."):format(pct)), Works.price(s, "upgrade", cost), { item = "upgrade" }, false, tr.weapon)
 	else
 		K.row(l, Trainer.weaponName(tr, tr.weapon), L("No máximo. A Dona Brasa não acha mais onde bater.", "Maxed out. Dona Brasa can't find a spot left to hammer."), nil, nil, { icon = tr.weapon })
 	end
 	K.section(l, L("ÓLEO: SÓ UM POR VEZ", "OIL: ONE AT A TIME"))
-	for _, el in K.Elements do item(L("Óleo de ", "Oil: ") .. nm(Gear.Oils[el]), L(("Sua Mira aplica %s por 3 lutas."):format(Text.get(el)), ("Your Aim applies %s for 3 fights."):format(Text.get(el))), B.Economy.Prices.oil, { item = "oil", element = el }, false, "oil", Cards.Elements[el]) end
+	for _, el in K.Elements do item(L("Óleo de ", "Oil: ") .. nm(Gear.Oils[el]), L(("Sua Mira aplica %s por %d lutas."):format(Text.get(el), Works.oilFights(s, 3)), ("Your Aim applies %s for %d fights."):format(Text.get(el), Works.oilFights(s, 3))), B.Economy.Prices.oil, { item = "oil", element = el }, false, "oil", Cards.Elements[el]) end
 	K.section(l, L("PARA USAR", "TO WEAR"))
 	for _, id in { "sling", "bow" } do item(nm(Gear.Weapons[id].name), nm(Gear.Weapons[id].desc), B.Economy.Prices[id], { item = id }, s.flags["own_" .. id] == true, id) end
 	-- relíquia só entra na banca quando a pessoa já sabe o que é
 	if c.open("relics") then
-		for _, id in Gear.RelicOrder do item(nm(Gear.Relics[id].name), nm(Gear.Relics[id].desc), B.Economy.Prices.relic, { item = id }, s.flags["relic_" .. id] == true, id) end
+		for _, id in Gear.RelicOrder do item(nm(Gear.Relics[id].name), nm(Gear.Relics[id].desc), Works.price(s, "relic", B.Economy.Prices.relic), { item = id }, s.flags["relic_" .. id] == true, id) end
 	end
 	passes(c, l)
 end

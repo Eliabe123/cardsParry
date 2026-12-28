@@ -16,7 +16,7 @@ local LENS = 9
 local POLE = 14 -- o lampião é um risco escuro no meio da tela: some de mais longe (a luz dele fica)
 C.TREE = 17 -- tronco, coluna e copa: a árvore some inteira, medida pelo chão (o AmbientLife usa a mesma distância nas folhas)
 local BASE = 1.7 -- construção: some inteira, menos o alicerce, para não virar névoa de vinte paredes sobrepostas
-local GROUPS = { House = true, Mill = true, Gate = true, MerchantStall = true, Smithy = true, Well = true, Lamp = true, Sign = true }
+local GROUPS = { House = true, Mill = true, Gate = true, MerchantStall = true, Smithy = true, Well = true, Lamp = true, Sign = true, Work = true }
 local SKIP = { Hill = true, BellArch = true, Boat = true, Dock = true, Garden = true, Campfire_village = true, Campfire_ruins = true, Campfire_deep = true }
 local grid: { [string]: { [BasePart]: boolean } } = {}
 local keysOf: { [BasePart]: { string } } = {}

@@ -19,6 +19,8 @@ local Flags = require(Shared.Configs.Flags)
 local Unlocks = require(Shared.Logic.Unlocks)
 local Deck = require(Shared.Logic.DeckValidator)
 local Pouch = require(Shared.Logic.Pouch)
+local Works = require(Shared.Logic.WorkRules) -- descontos e o Pão de Brasa das Obras
+local WorkNum = require(Shared.Configs.Works).Num
 local Cards = require(Shared.Configs.Cards)
 local Story = require(Shared.Configs.Story)
 
@@ -27,7 +29,7 @@ local emitTalent = Bus.claim("TalentChosen")
 local rng = Random.new()
 local STALL = Vector3.new(24, 0, -14)
 local PRICES = B.Economy.Prices
-local MEALS = { stew = 30, roast = 30, tea = 20 } -- ouro
+local MEALS = { stew = 30, roast = 30, tea = 20, bread = WorkNum.bread } -- ouro (bread = Cozinha da Praça II)
 local OIL_FIGHTS = 3
 -- para onde foi o ouro da banca, em uma palavra (métricas)
 local SOURCE: { [string]: string } = { seal = "selo", oil = "oleo", sling = "arma", bow = "arma", upgrade = "melhoria" }
@@ -96,7 +98,7 @@ function S.rest(pl: Player): (string?, string?, { [string]: number }?)
 	if not slot or busy(pl) then return nil end
 	local fire = Fires.at(pl)
 	if not fire then return "far" end
-	slot.campfire.flask = B.Combat.FlaskCharges
+	slot.campfire.flask = Works.flask(slot)
 	local calmed = (slot.stats.streak or 0) > 0
 	slot.stats.streak = 0 -- descansar acalma as criaturas: a Sequência recomeça
 	slot.campfire.lastFire = fire
@@ -115,7 +117,7 @@ function S.swapTalent(pl: Player, id: string): string?
 	if #tr.talentRolls > 0 then return "pending" end
 	local i = table.find(tr.talents, id)
 	if not i then return nil end
-	if not Data.gold(pl, -B.Economy.TalentSwapPrice, "talento") then return "poor" end
+	if not Data.gold(pl, -Works.talentSwap(slot), "talento") then return "poor" end
 	table.remove(tr.talents, i)
 	tr.talentRolls = Talents.reoffer(rng, tr.talents, id, tr.talentOffers[id], pastAttr(tr), B.Progression.TalentChoices)
 	tr.talentOffers[id] = nil
@@ -131,7 +133,7 @@ local function eat(pl: Player, id: string, own: boolean): boolean
 	if not slot or not own and busy(pl) then return false end
 	local now, meal = os.time(), slot.campfire.meal
 	if not own and meal and meal.untilTime > now and meal.id ~= id then return false end
-	local mins = B.Economy.MealMinutes * (if table.find(slot.trainer.talents, "banquete") then 2 else 1)
+	local mins = B.Economy.MealMinutes * (if table.find(slot.trainer.talents, "banquete") then 2 else 1) * Works.mealMult(slot)
 	slot.campfire.meal = { id = id, untilTime = math.max(now + mins * 60, if meal and meal.id == id then meal.untilTime else 0) }
 	Data.save(pl, false)
 	snapshot(pl)
@@ -142,9 +144,9 @@ function S.cook(pl: Player, id: string): (string?, { Player }?)
 	local slot = Data.slot(pl)
 	if not slot or busy(pl) then return nil end
 	local price = MEALS[id]
-	if not price then return nil end
+	if not price or id == "bread" and not Works.bread(slot) then return nil end
 	if not Fires.near(pl) then return "far" end
-	if not Data.gold(pl, -price, "comida") then return "poor" end
+	if not Data.gold(pl, -Works.mealPrice(slot, price), "comida") then return "poor" end
 	eat(pl, id, true)
 	local others = {}
 	local party = Registry.PartyService
@@ -184,9 +186,10 @@ function S.makeOil(pl: Player, el: string): string?
 	if not slot or busy(pl) or not Gear.Oils[el] then return nil end
 	if not Fires.near(pl) then return "far" end
 	local have = slot.materials[el] or 0
-	if have < B.Materials.OilCost then return "nomat" end
-	slot.materials[el] = if have > B.Materials.OilCost then have - B.Materials.OilCost else nil
-	slot.campfire.oils = { [el] = OIL_FIGHTS } -- um óleo por vez: o novo troca o antigo
+	local cost = Works.oilCost(slot)
+	if have < cost then return "nomat" end
+	slot.materials[el] = if have > cost then have - cost else nil
+	slot.campfire.oils = { [el] = Works.oilFights(slot, OIL_FIGHTS) } -- um óleo por vez: o novo troca o antigo
 	Data.save(pl, false)
 	snapshot(pl)
 	return "oilmade"
@@ -286,6 +289,7 @@ function S.start()
 			price = Gear.UpgradeCosts[Gear.weaponLevel(slot.trainer, slot.trainer.weapon) + 1]
 			if not price then return notice(pl, "maxweapon") end
 		else return end
+		price = Works.price(slot, if Gear.Relics[item] then "relic" else item, price)
 		if item == "oil" and (type(d.element) ~= "string" or not Gear.Oils[d.element]) then return end
 		if (item == "sling" or item == "bow") and slot.flags["own_" .. item] then return notice(pl, "owned") end
 		if Gear.Relics[item] then
@@ -294,7 +298,7 @@ function S.start()
 		end
 		if not Data.gold(pl, -price, SOURCE[item] or "reliquia") then return notice(pl, "poor") end
 		if item == "seal" then slot.seals += 1
-		elseif item == "oil" then slot.campfire.oils = { [d.element] = OIL_FIGHTS } -- um óleo por vez: o novo troca o antigo
+		elseif item == "oil" then slot.campfire.oils = { [d.element] = Works.oilFights(slot, OIL_FIGHTS) } -- um óleo por vez: o novo troca o antigo
 		elseif item == "upgrade" then slot.trainer.weaponLevels[slot.trainer.weapon] = Gear.weaponLevel(slot.trainer, slot.trainer.weapon) + 1
 		else Data.giveGear(pl, if Gear.Relics[item] then "relic" else "weapon", item, "banca") end
 		Data.save(pl, false) snapshot(pl)

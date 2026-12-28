@@ -144,7 +144,7 @@ function X.new(o)
 	d.lp.CameraMinZoomDistance = 12
 	local order = { "Coach", "CombatController", "CutsceneController", "DataController", "HubController", "Interact", "IntroController", "Signs", "StoryController", "WorldCamera", "WorldController", "WorldHud" }
 	if fs.isFile((require("@lune/process").env.SIM or "..") .. "/StarterPlayer/StarterPlayerScripts/Controllers/CallFriend.luau") then table.insert(order, "CallFriend") end -- obra D
-	for _, n in { "LumeController", "PavioController", "KeepsakeController", "FindsController", "HappeningsController", "WantedController", "WantedFolk", "StepView" } do if fs.isFile((require("@lune/process").env.SIM or "..") .. "/StarterPlayer/StarterPlayerScripts/Controllers/" .. n .. ".luau") then table.insert(order, n) end end -- obra G1
+	for _, n in { "LumeController", "PavioController", "KeepsakeController", "FindsController", "HappeningsController", "WantedController", "WantedFolk", "StepView", "WorksController" } do if fs.isFile((require("@lune/process").env.SIM or "..") .. "/StarterPlayer/StarterPlayerScripts/Controllers/" .. n .. ".luau") then table.insert(order, n) end end -- obra G1
 	if fs.isFile((require("@lune/process").env.SIM or "..") .. "/StarterPlayer/StarterPlayerScripts/Controllers/StepWorld.luau") then table.insert(order, "StepWorld") end -- obra G4 (Mundo)
 	if fs.isFile((require("@lune/process").env.SIM or "..") .. "/StarterPlayer/StarterPlayerScripts/Controllers/WellController.luau") then table.insert(order, "WellController") end -- obra G5 (Descida)
 	if fs.isFile((require("@lune/process").env.SIM or "..") .. "/StarterPlayer/StarterPlayerScripts/Controllers/WellWorld.luau") then table.insert(order, "WellWorld") end -- obra G5 (Vila)

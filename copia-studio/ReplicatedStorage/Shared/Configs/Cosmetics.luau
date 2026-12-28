@@ -28,11 +28,14 @@ C.Items = {
 	dourada = { id = "dourada", kind = "frame", color = Color3.fromRGB(255, 205, 90), name = { pt = "Moldura Dourada", en = "Golden Frame" }, how = { pt = "Registre as 20 espécies no Álbum", en = "Register all 20 species in the Album" } },
 	aceno = { id = "aceno", kind = "emote", pose = "wave", free = true, name = { pt = "Acenar", en = "Wave" }, how = { pt = "De todos", en = "For everyone" } },
 	danca = { id = "danca", kind = "emote", pose = "dance", name = { pt = "Dança da Fogueira", en = "Campfire Dance" }, how = { pt = "Traga um amigo novo", en = "Bring a new friend" } },
+	-- Obras do Lume
+	o_pedreiro = { id = "o_pedreiro", kind = "title", name = { pt = "Mão na Massa", en = "Hands On" }, how = { pt = "Levante 8 degraus de obra na vila", en = "Raise 8 building stages in the village" } },
+	o_fundador = { id = "o_fundador", kind = "title", name = { pt = "Refez a Vila", en = "Rebuilt the Village" }, how = { pt = "Termine as 8 obras da vila", en = "Finish all 8 village works" } },
 	patrono = { id = "patrono", kind = "title", pass = "vip", name = { pt = "Patrono", en = "Patron" }, how = { pt = "Passe VIP", en = "VIP pass" } },
 	violeta = { id = "violeta", kind = "frame", pass = "vip", color = Color3.fromRGB(178, 132, 255), name = { pt = "Moldura do Patrono", en = "Patron Frame" }, how = { pt = "Passe VIP", en = "VIP pass" } },
 } :: { [string]: Item }
 C.PassOrder = { "patrono", "violeta" }
-C.Order = { "colecionador", "pioneiro", "guia", "lembra", "w_brasao", "w_gemeas", "w_dorminhoco", "w_atrasado", "w_escuro", "w_chumbo", "w_espelho", "w_voce", "p_pes", "p_quase", "p_fundo", "p_mora", "manto", "dourada", "p_moldura", "aceno", "danca" }
+C.Order = { "colecionador", "pioneiro", "guia", "lembra", "w_brasao", "w_gemeas", "w_dorminhoco", "w_atrasado", "w_escuro", "w_chumbo", "w_espelho", "w_voce", "p_pes", "p_quase", "p_fundo", "p_mora", "o_pedreiro", "o_fundador", "manto", "dourada", "p_moldura", "aceno", "danca" }
 function C.owns(account: any, id: string): boolean
 	local it = C.Items[id]
 	return it ~= nil and (it.free == true or account ~= nil and type(account.cosmetics) == "table" and account.cosmetics[id] == true)
