@@ -35,7 +35,7 @@ local function last(s, p, kind) local l = msgs(s, p, kind) return l[#l] or {} en
 -- o que sobrou no mapa: peças dos acontecimentos e criaturas com dono
 local function left(s)
 	local n = #s.workspace.Happenings:GetChildren()
-	for _, c in s.R.WorldSpawns.creatures() do if c.only then n += 1 end end
+	for _, c in s.R.WorldSpawns.creatures() do if c.only and not c.twist then n += 1 end end
 	return n
 end
 local ROAD = V3.new(112, 3, 16)

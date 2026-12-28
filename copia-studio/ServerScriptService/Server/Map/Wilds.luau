@@ -2,13 +2,14 @@
 -- Fora da vila: chão por região, trilhas, ruínas, campina, mata, toca, pico e o paredão que fecha o vale.
 local W = require(game.ReplicatedStorage.Shared.Configs.World)
 local Finds = require(game.ReplicatedStorage.Shared.Configs.Finds)
+local Wanted = require(game.ReplicatedStorage.Shared.Configs.Wanted)
 local K = require(script.Parent.Kit)
 local C, box, shade, rng = K.C, K.box, K.shade, K.rng
 local rgb = Color3.fromRGB
 local M = {}
 -- árvore ou pedra solta que cairia em cima de um achado: gasta os mesmos sorteios (o resto do mapa não sai do lugar) e não entra no mapa
 local nowhere = Instance.new("Folder")
-local function keep(root: Instance, p: Vector3): Instance return if Finds.close(p.X, p.Z, Finds.Apart) then nowhere else root end
+local function keep(root: Instance, p: Vector3): Instance return if Finds.close(p.X, p.Z, Finds.Apart) or Wanted.close(p.X, p.Z, 7) then nowhere else root end
 
 local SNOW = rgb(206, 214, 232)
 -- cor do chão de cada região: base, manchas claras e escuras

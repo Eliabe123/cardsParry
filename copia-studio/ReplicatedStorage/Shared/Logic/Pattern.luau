@@ -85,15 +85,15 @@ function P.generateMob(rng: Random, tier: { MinHits: number, MaxHits: number, Fe
 	return out
 end
 
--- Valida o relatório de defesa. Devolve ok, motivo.
+-- Valida o relatório de defesa. Devolve ok, motivo. early = quem mandou diz que já caiu: pode vir antes do último golpe (quem chama confere a queda)
 export type Report = { nonce: string, turn: number, presses: { { AtMs: number, Action: string } } }
-function P.validateReport(seed: Seed, expectedNonce: string, expectedTurn: number, report: any, elapsedMs: number, used: boolean, allowTrap: boolean): (boolean, string)
+function P.validateReport(seed: Seed, expectedNonce: string, expectedTurn: number, report: any, elapsedMs: number, used: boolean, allowTrap: boolean, early: boolean?): (boolean, string)
 	if type(report) ~= "table" then return false, "formato" end
 	if used then return false, "repetido" end
 	if report.nonce ~= expectedNonce then return false, "nonce" end
 	if report.turn ~= expectedTurn then return false, "turno" end
 	local last = seed.hits[#seed.hits].ImpactMs
-	if elapsedMs < last - B.Defense.FutureToleranceMs then return false, "futuro" end
+	if not early and elapsedMs < last - B.Defense.FutureToleranceMs then return false, "futuro" end
 	if elapsedMs > seed.durationMs + B.Defense.NetworkGraceMs then return false, "atrasado" end
 	local presses = report.presses
 	if type(presses) ~= "table" or #presses > #seed.hits * 4 then return false, "toques" end

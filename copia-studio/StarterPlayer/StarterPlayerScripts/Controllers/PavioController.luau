@@ -120,7 +120,7 @@ function M.start()
 	Net.on("CombatEnded", function(d)
 		if d.captured then task.delay(3, function() M.say("capture") end)
 		elseif d.win then task.delay(3, function() M.say("win") end)
-		else queue = "lose" end
+		elseif d.result ~= "Escaped" then queue = "lose" end -- ela foi embora: ninguém perdeu, ninguém precisa de consolo
 	end)
 	local level = nil :: number?
 	Data.onChange(function()

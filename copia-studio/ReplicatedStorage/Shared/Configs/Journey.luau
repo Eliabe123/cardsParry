@@ -71,10 +71,11 @@ J.Folk = {
 		{ pt = "Folha ou brasa? Decide com o nariz.", en = "Leaf or ember? Let your nose decide." },
 		{ pt = "Quando estava tudo cinza, nem cheiro ficava. Sente agora.", en = "When it was all gray, not even smells would stay. Smell it now." },
 	} },
-	bento = { flame = 1, pos = Vector3.new(-12, 0, -26), pitch = 0.75, lines = {
+	bento = { flame = 1, pos = Vector3.new(-29.5, 0, 4.6), pitch = 0.75, lines = {
 		{ pt = "Voltei ao posto. O joelho pediu férias. Neguei.", en = "Back at my post. My knee asked for leave. Denied." },
 		{ pt = "Parry é igual a porta: se fecha na hora certa.", en = "A Parry is like a door: you shut it at the right time." },
 		{ pt = "Vi você passar três vezes. Anotei as três. Força do hábito.", en = "Saw you walk by three times. Logged all three. Old habits." },
+		{ pt = "O mural é meu. Os papéis também. A letra feia é da minha mão esquerda.", en = "The board is mine. So are the posters. The bad handwriting is my left hand's." },
 	} },
 	nilo = { flame = 2, pos = Vector3.new(7, 0, -26), pitch = 1.15, lines = {
 		{ pt = "Achei a vila! Só levei cinco dias e você.", en = "I found the village! It only took five days and you." },

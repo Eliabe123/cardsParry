@@ -310,4 +310,16 @@ function T.world(d, tint)
 	-- a interface começa por cima de tudo isto
 	return "<div style=\"inset:0;z-index:0\">" .. table.concat(buf) .. "</div>"
 end
+function T.fonts()
+	local buf = {}
+	for name, file in FILES do table.insert(buf, ("@font-face{font-family:'%s';src:url('file:///%s%s')}"):format(name, F.DIR, file)) end
+	return table.concat(buf)
+end
+-- obra G3b: uma SurfaceGui (ou BillboardGui) sozinha, em pixels, para G3_vista colar na face de uma peça
+function T.sheet(g, w, h)
+	contents(g, 0, 0, w, h, 1)
+	local buf = {}
+	for _, c in g:GetChildren() do draw(c, buf, 0, 0) end
+	return table.concat(buf)
+end
 return T

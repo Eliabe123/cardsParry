@@ -469,7 +469,11 @@ local function spin(t: number)
 end
 -- cada nome sai do lampião e fica um instante no ar
 local function shout(i: number)
-	local a = i / #F.Names * math.pi * 2
+	-- duas alas viradas para a câmera, três fileiras de cada lado: nenhum nome fica atrás de outro
+	local side, k = if i % 2 == 1 then -1 else 1, (i - 1) // 2
+	local cam = workspace.CurrentCamera.CFrame
+	local right, back = cam.RightVector * Vector3.new(1, 0, 1), cam.LookVector * Vector3.new(-1, 0, -1)
+	local at = LAMP + right.Unit * side * (if k % 2 == 0 then 6.6 else 13.4) + back.Unit * 3 + Vector3.new(0, 6 - k // 2 * 2.9 - k % 2 * 1.2, 0)
 	local color = LIGHTS[(i - 1) % #LIGHTS + 1]
 	local p = spot("NameTag", LAMP)
 	local bb = Instance.new("BillboardGui")
@@ -477,7 +481,7 @@ local function shout(i: number)
 	local l = UI.label(bb, pick(F.Names[i].name), { Size = UDim2.fromScale(1, 1), Font = T.fontBold, TextScaled = true, TextColor3 = color, TextStrokeTransparency = 0.1, TextStrokeColor3 = T.ink, TextXAlignment = Enum.TextXAlignment.Center })
 	Sfx.play("perfect", 0.005, 0.5, 0.5 + i * 0.05)
 	Fx.burst(LAMP, color, 8, 9)
-	UI.tween(p, 0.9, { Position = LAMP + Vector3.new(math.cos(a) * 9, 1 + (i % 4) * 2.1, math.sin(a) * 3) })
+	UI.tween(p, 0.9, { Position = at })
 	task.delay(5.5, function()
 		UI.tween(l, 0.5, { TextTransparency = 1, TextStrokeTransparency = 1 })
 		task.wait(0.55)

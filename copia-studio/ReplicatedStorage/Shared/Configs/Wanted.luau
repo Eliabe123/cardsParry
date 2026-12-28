@@ -4,9 +4,9 @@
 -- night = só aparece de noite. title = título que só este cartaz dá.
 local W = {}
 export type Two = { pt: string, en: string }
-export type Poster = { id: string, flame: number, species: string, level: number, top: number, name: Two, crime: Two, rule: Two, where: Two, night: boolean?, prize: { gold: number, seals: number }, title: string }
+export type Poster = { id: string, flame: number, species: string, level: number, top: number, name: Two, crime: Two, rule: Two, where: Two, night: boolean?, prize: { gold: number, seals: number }, title: string, pos: Vector3 }
 W.Order, W.Posters = {} :: { string }, {} :: { [string]: Poster }
-local list: { Poster } = {
+local list: { any } = {
 	{ id = "brasao", flame = 0, species = "brasinha", level = 3, top = 14, title = "w_brasao", prize = { gold = 80, seals = 2 },
 		name = { pt = "Brasinha, o Terrível", en = "Emberling the Terrible" },
 		crime = { pt = "Declarou guerra ao padeiro. Queria o pão queimado.", en = "Declared war on the baker. Wanted the burnt bread." },
@@ -65,5 +65,17 @@ W.Num = {
 	-- heal: o Frasco dela
 	voce = { hp = 1, hit = 3.6, heal = 0.10 },
 }
-for _, w in list do table.insert(W.Order, w.id) W.Posters[w.id] = w end
+-- Onde cada um espera, no chão do vale (WantedService). Mudou um lugar? Rode bancada/G3_mural: ele monta o mapa e diz se cabe.
+local V = Vector3.new
+local POS: { [string]: Vector3 } = {
+	brasao = V(-44, 0, -118), gemeas = V(-64, 0, 68), dorminhoco = V(82, 0, 72), atrasado = V(90, 0, 0),
+	escuro = V(12, 0, -142), chumbo = V(46, 0, 126), espelho = V(170, 0, 44), voce = V(-9, 0, -8),
+}
+W.Twin = V(-41, 0, 76) -- a outra beira da Lagoa: a gêmea que não é essa
+-- perto demais de um deles para nascer árvore, pedra solta ou acontecimento?
+function W.close(x: number, z: number, r: number): boolean
+	for _, p in POS do if (p.X - x) ^ 2 + (p.Z - z) ^ 2 < r * r then return true end end
+	return (W.Twin.X - x) ^ 2 + (W.Twin.Z - z) ^ 2 < r * r
+end
+for _, w in list do w.pos = POS[w.id] table.insert(W.Order, w.id) W.Posters[w.id] = w end
 return W

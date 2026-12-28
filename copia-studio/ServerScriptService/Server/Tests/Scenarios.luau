@@ -311,6 +311,53 @@ S.lembra = function(R, pl)
 	R.DataService.push(pl)
 	return #slot.keep.have
 end
+-- luta de um Procurado na hora, com a regra dele. FxWanted = id do cartaz (Configs/Wanted.Order); no nível em que a pessoa a encontraria
+S.procurado = function(R, pl)
+	local Wanted = require(game.ReplicatedStorage.Shared.Configs.Wanted)
+	local w = Wanted.Posters[game.ReplicatedStorage:GetAttribute("FxWanted") or "brasao"]
+	if not w then return "cartazes: " .. table.concat(Wanted.Order, ", ") end
+	local slot = R.DataService.slot(pl)
+	slot.tutorialDone = true
+	if w.night then game:GetService("Lighting").ClockTime = 22 end
+	local level = require(game.ReplicatedStorage.Shared.Configs.Enemies).wildLevel(w.level, w.top, slot.trainer.level)
+	local b = R.CombatService.begin({ pl }, { kind = "mob", species = w.species, level = level, twist = w.id })
+	if not b then return "a luta nao comecou (ja esta em outra?)" end
+	R.__fxB = b -- fx_hp, fx_end e os outros fx_ mexem nesta
+	return { id = b.id, cartaz = w.id, nivel = level, vida = b.enemy.maxHp }
+end
+-- deixa quem testa com as chamas pedidas: os Chefes que as deram contam como vencidos
+local function flames(R, pl, n: number)
+	local slot = R.DataService.slot(pl)
+	slot.tutorialDone = true
+	if (slot.trainer.past or "") == "" then slot.trainer.past = "cacador" end
+	slot.lume = math.clamp(n, 0, 3)
+	for i = 1, slot.lume do slot.stats.bossWins["boss" .. i] = math.max(1, slot.stats.bossWins["boss" .. i] or 0) end
+	return slot
+end
+-- em frente ao mural da vila. FxFlames = quantas chamas acesas (0 a 3); FxDone = "brasao,gemeas" para já ter carimbos
+S.mural = function(R, pl)
+	local M = require(game.ReplicatedStorage.Shared.Configs.WantedBoard)
+	local slot = flames(R, pl, tonumber(game.ReplicatedStorage:GetAttribute("FxFlames")) or 1)
+	slot.wanted = {}
+	for _, id in string.split(game.ReplicatedStorage:GetAttribute("FxDone") or "", ",") do if id ~= "" then slot.wanted[id] = true end end
+	R.DataService.push(pl)
+	local to = M.Pos + Vector3.new(0, 3.4, 0)
+	pl.Character:PivotTo(CFrame.lookAt(to + Vector3.new(0, 0, 8), to))
+	return "mural, chamas: " .. slot.lume
+end
+-- FxWanted = id do cartaz: deixa a uns 12 passos dele, com a chama certa, ainda por capturar e, no escuro, de noite
+S.procurado_mapa = function(R, pl)
+	local Wanted = require(game.ReplicatedStorage.Shared.Configs.Wanted)
+	local w = Wanted.Posters[game.ReplicatedStorage:GetAttribute("FxWanted") or "brasao"]
+	if not w then return "cartazes: " .. table.concat(Wanted.Order, ", ") end
+	local slot = flames(R, pl, math.max(w.flame, R.DataService.slot(pl).lume or 0))
+	slot.wanted[w.id] = nil
+	if w.night then game:GetService("Lighting").ClockTime = 22 end
+	R.DataService.push(pl)
+	local at = require(game.ServerScriptService.Server.Map.Ground).near(w.pos + Vector3.new(0, 0, 12))
+	pl.Character:PivotTo(CFrame.lookAt(at + Vector3.new(0, 3.4, 0), w.pos + Vector3.new(0, 3.4, 0)))
+	return w.name.pt .. ", a 12 passos"
+end
 S.nivel = function(R, pl)
 	local slot = R.DataService.slot(pl)
 	slot.trainer.level = game.ReplicatedStorage:GetAttribute("FxLevel") or 10

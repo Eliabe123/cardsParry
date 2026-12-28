@@ -48,7 +48,7 @@ local function album(): string
 end
 
 local function attach(src: BasePart, born: boolean)
-	if views[src] or not src.Parent then return end
+	if views[src] or not src.Parent or src:GetAttribute("Wanted") then return end -- Procurado: quem desenha é o WantedFolk
 	local species = src:GetAttribute("Species")
 	if type(species) ~= "string" or not Cards.Species[species] then return end
 	local sp = Cards.Species[species]
@@ -74,6 +74,7 @@ local function attach(src: BasePart, born: boolean)
 		Size = UDim2.new(1.6, 0, if elite then 0.26 else 0.2, 0), Position = UDim2.new(-0.3, 0, if elite then -0.38 else -0.26, 0),
 		TextXAlignment = Enum.TextXAlignment.Center, TextScaled = true, Font = UI.T.fontBold, TextColor3 = tint, TextStrokeTransparency = 0.3, Visible = false,
 	})
+	UI.new("UITextSizeConstraint", label, { MaxTextSize = if src:GetAttribute("Boss") then 24 else 17 }) -- bicho perto da câmera não vira letreiro
 	local v: View = {
 		part = view, an = an, bb = bb, label = label, tint = tint, elite = elite, species = species, boss = src:GetAttribute("Boss") ~= nil, hidden = false, foreign = Sense.foreign(src),
 		engaged = src:GetAttribute("Engaged") == true, leaving = src:GetAttribute("Leaving") == true, alert = src:GetAttribute("Alert") == true,

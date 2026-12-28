@@ -134,7 +134,7 @@ R.chumbo = {
 		e.posture = math.max(0, e.posture - n)
 		tell(b, "crack", { amount = n })
 	end,
-	info = function() return {} end,
+	info = function(b) return { crack = b.tw.num.crack * b.enemy.tier.Posture / b.enemy.maxPosture } end, -- parte da barra de agora: em grupo a Postura é maior
 }
 
 -- ===== Geodo Espelhado: vira o que bateu nele =====
@@ -167,7 +167,8 @@ R.voce = {
 		local p = b.participants[1]
 		local c = front(p)
 		b.enemy.mask, b.enemy.hasSpecial = true, true
-		if c then b.enemy.species = c.species end -- o que ela deixa cair é do baralho da pessoa
+		b.enemy.prize = b.enemy.species -- a carta que ela deixa cair é a do cartaz: com uma Mítica na frente, sairiam Míticas sem fim
+		if c then b.enemy.species = c.species end
 		dressAs(b, p)
 	end,
 	acted = function(b, p, kind)

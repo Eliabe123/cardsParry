@@ -190,6 +190,7 @@ X.flags.set("Finds", nil) run(1.5) check("chave ligada: volta", piece("praca") ~
 slot.finds.raizes_sono = nil push() go("raizes_sono", V3.new(0, 0, 26)) run(3)
 cr = nil for _, x in d.CS:GetTagged("Creature") do if x:GetAttribute("NapFor") == "raizes_sono" then cr = x end end
 go("raizes_sono", V3.new(0, 0, 14)) run(3.2)
+t = 0 while cr and cr:GetAttribute("Nap") == "peek" and t < 12 do run(0.05) t += 0.05 end -- uma espiada já no fim acabava no meio do passo
 t = 0 while cr and cr:GetAttribute("Nap") ~= "peek" and t < 12 do run(0.05) t += 0.05 end
 run(0.55) go("raizes_sono", V3.new(0, 0, 9)) run(0.45)
 check("andou na espiada: placa ACORDOU", cr and cr:FindFirstChild("NapSign") and said(F.Woke.pt, cr) ~= nil, cr and cr:GetAttribute("Nap"))

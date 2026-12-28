@@ -20,6 +20,7 @@ local El = require(RS.Shared.Logic.Elements)
 local CardReveal = require(Lib.CardReveal)
 local Result = require(Lib.ResultPanel)
 local Flame = require(Lib.PixelFlame)
+local Twist = require(Lib.TwistView) -- as oito lutas do mural: cartaz, plaquinha e o que a regra delas desenha
 local Enemies = require(RS.Shared.Configs.Enemies)
 local Net = require(RS.Shared.NetClient)
 local J = require(RS.Shared.Logic.DefenseJudge)
@@ -37,6 +38,7 @@ local WorldCamera = require(script.Parent.WorldCamera)
 local T = UI.T
 local lp = Players.LocalPlayer
 local StarterGui = game:GetService("StarterGui")
+local UIS = game:GetService("UserInputService")
 local C = {}
 
 local active = false
@@ -103,7 +105,7 @@ local function keepOnScreen(cam: Camera, pos: Vector3, text: string, big: boolea
 	local sc = gui and els.topW and gui:FindFirstChildOfClass("UIScale")
 	if sc then
 		local s, room = sc.Scale, (if big then 19 else 14) * k
-		if math.abs(x - size.X / 2 - els.midX * s) < half + els.topW * s / 2 then lid = math.max(lid, (6 + (els.topH or 70)) * s + room) end
+		if math.abs(x - size.X / 2 - els.midX * s) < half + els.topW * s / 2 then lid = math.max(lid, (6 + (els.topH or 70) + (els.tw or 0)) * s + room) end
 		if els.tl.Visible and x - half < 120 * s then lid = math.max(lid, (els.tlY + 54) * s + room) end
 		local band = els.band
 		if view.enemyBoss and band.Visible and x - half < band.Size.X.Offset * s then lid = math.max(lid, (band.Position.Y.Offset + band.Size.Y.Offset) * s + room) end
@@ -661,7 +663,7 @@ end
 local function enemyCenter(): Vector3?
 	local part = view.enemyPart :: BasePart?
 	if not part then return nil end
-	return part.Position + Vector3.new(0, (view.enemySize or 2.5) * 0.28, 0) -- mesmo StudsOffset do sprite
+	return part.Position + Vector3.new(0, (view.enemySize or 2.5) * 0.28 + (view.lift or 0), 0) -- mesmo StudsOffset do sprite; lift = pulo de Procurado
 end
 -- onde o golpe do inimigo encosta: na frente dele, na altura do peito da carta
 local function contactPos(): Vector3
@@ -774,7 +776,7 @@ local function userName(userId: number): string
 	return "?"
 end
 -- o que está acontecendo agora, para o professor da primeira luta (Controllers/Coach)
-function C.peek(): any return { active = active, mode = mode, menu = menu, els = els, state = state, defense = defense, watching = watching, eyeId = eyeId, battleId = battleId } end
+function C.peek(): any return { active = active, mode = mode, menu = menu, els = els, view = view, state = state, defense = defense, watching = watching, eyeId = eyeId, battleId = battleId } end
 
 -- botões da base entram de baixo para cima, em 0,15 s (todos moram no mesmo lugar)
 -- nome comprido cortado: num botão pequeno ele quebrava em três linhas
@@ -919,6 +921,9 @@ local function lessonButtons(s: any, canAct: boolean, burst: boolean, thirst: bo
 	els.cardEl.Position = UDim2.fromOffset(7, y + 8)
 	els.you.Size, els.you.Position = UDim2.fromOffset(244, y + 38), UDim2.new(0, 6, 1, -44 - y)
 end
+local function lifeBar(hp: number, maxHp: number)
+	Music.setLife(hp / maxHp) els.hpY.set(hp / maxHp) els.hpY.text(("%d / %d"):format(hp, maxHp))
+end
 function C.refresh()
 	if not active or not state or not gui then return end
 	local s = state
@@ -955,7 +960,7 @@ function C.refresh()
 	els.top.Size = UDim2.fromOffset(els.topW, els.topH)
 	-- a mensagem do meio desce junto, senão cai em cima do painel
 	-- e em tela baixa (celular) ela começa logo depois do painel, não por cima da Postura
-	local low = els.topH - 70 + (if rows > 0 then 2 else 0) + math.max(0, math.ceil(82 - workspace.CurrentCamera.ViewportSize.Y / (gui:FindFirstChildOfClass("UIScale") :: UIScale).Scale * 0.17))
+	local low = els.topH - 70 + (if rows > 0 then 2 else 0) + math.max(0, math.ceil(82 - workspace.CurrentCamera.ViewportSize.Y / (gui:FindFirstChildOfClass("UIScale") :: UIScale).Scale * 0.17)) + (els.tw or 0) -- els.tw = a plaquinha dos Procurados, embaixo do painel
 	els.low = low
 	placeMsg()
 	-- marcas na vida do Chefe: é ali que ele muda de fase
@@ -999,7 +1004,12 @@ function C.refresh()
 	view.turnLeft = -1 -- o laço da tela escreve o turno e o tempo
 	if mode ~= "player" and mode ~= "qte" then els.turn.Text = L("turn") .. " " .. math.max(1, s.turn) els.turn.TextColor3 = view.turnColor end
 	drawRank(s.style)
-	Music.setLife(y.hp / y.maxHp) els.hpY.set(y.hp / y.maxHp) els.hpY.text(("%d / %d"):format(y.hp, y.maxHp))
+	lifeBar(if view.left then math.min(view.left, y.hp) else y.hp, y.maxHp) -- no meio do combo vale o que a pessoa já sentiu
+	if view.fell and mode == "player" and not y.downed then -- a conta do servidor não derrubou: levanta
+		view.fell = nil
+		local r = userRig(lp.UserId)
+		if r then r.anim:setBase("idle") r.anim:play("appear") end
+	end
 	for i, pip in els.pipList do pip.BackgroundColor3 = if i <= y.ap then T.accent else Color3.fromRGB(40, 36, 60) pip.Hi.Visible = i <= y.ap end
 	elIcon(els.enemyEl, e.element)
 	els.od.set(y.overdrive / y.overdriveMax) els.od.text("Overdrive")
@@ -1044,6 +1054,7 @@ function C.refresh()
 	UI.gold(els.b_flask, thirst)
 	dis(els.b_seal, not canAct or not s.sealOk or y.seals <= 0)
 	els.b_seal.Text = if e.isBoss then L("seal") else (L("seal") .. " " .. math.floor(s.captureChance * 100 + 0.5) .. "% (" .. y.seals .. ")")
+	if s.twist then els.b_seal.Text = two("Sem Selo", "No Seal") end
 	local burst = y.overdrive >= y.overdriveMax and front ~= nil and not front.fallen -- sem carta de pé não há quem solte
 	dis(els.b_overdrive, not canAct or not burst)
 	els.b_overdrive.BackgroundColor3 = if burst then Color3.fromRGB(196, 118, 30) else T.panel2
@@ -1153,6 +1164,7 @@ function C.refresh()
 			say(L("yourTurn"), T.text, if new then two("O Frasco cura e não gasta o turno.", "The Flask heals and won't use your turn.") elseif s.turn == 1 then firstHint else nil)
 		end
 	end
+	Twist.refresh(s, open ~= "")
 end
 
 function C.toggleTalk()
@@ -1350,7 +1362,9 @@ local function onSeed(seed: any)
 	els.qteBtn.Visible = false
 	-- view = quem assiste ou está caído: vê o golpe sair, sem botão e sem resposta
 	view.lunge, view.creep = nil, 0
-	defense = { view = seed.nonce == "", canTrap = seed.canTrap == true, nonce = seed.nonce, turn = seed.turn, presses = {}, hits = seed.hits, start = os.clock(), windows = seed.windows, resolved = {}, duration = seed.durationMs, announced = {}, cues = Pattern.cues(seed.hits), cueAt = 1 }
+	view.left, view.fell = nil, nil -- vida que a tela mostra enquanto a conta do servidor não chega; e se a pessoa já caiu na tela
+	view.felt, view.held = {}, {} -- golpes deste combo que a pessoa já sentiu: { [golpe] = dano } e { [golpe] = quanto o Escudo segurou }
+	defense = { view = seed.nonce == "", canTrap = seed.canTrap == true, nonce = seed.nonce, turn = seed.turn, presses = {}, hits = seed.hits, start = os.clock(), windows = seed.windows, hurt = seed.hurt, graze = seed.graze, hold = seed.hold, resolved = {}, duration = seed.durationMs, announced = {}, cues = Pattern.cues(seed.hits), cueAt = 1 }
 	pattern = seed
 	C.refresh()
 	els.defense.Visible = not defense.view
@@ -1444,6 +1458,72 @@ local function worldPosOfUser(userId: number): Vector3
 	local r = userRig(userId)
 	if r and r.root then return r.root.Position + Vector3.new(0, 4, 0) end
 	return (view.center or Vector3.zero) + Vector3.new(-15, 6, 0)
+end
+-- alguém do lado da pessoa levou um golpe: número, pose de dor, corte e faísca
+local function ouch(userId: number, amount: number, note: string?)
+	popup(worldPosOfUser(userId), "-" .. amount .. (note or ""), T.bad)
+	local r = userRig(userId)
+	if r then
+		r.anim:play("hurt") r.anim:flash(0.07)
+		if r.root then Fx.slash(r.root.Position + Vector3.new(0.5, 0, 0.5), T.bad, 8, true) Fx.burst(r.root.Position, T.bad, 9, 9, { dir = -1 }) end
+	end
+	Sfx.play("hit", 0.05)
+	if userId == lp.UserId then shake(1.1) hitstop(60) Sfx.play("grunt", 0.08) end
+end
+-- O golpe entrou: a pessoa sente NA HORA, golpe por golpe. Antes o número e a barra só vinham depois do último, todos juntos.
+-- O dano (hurt; graze = errou a Esquiva) veio do servidor junto com o combo. A conta de verdade chega no fim, acerta a barra, e onFx não repete o que já doeu
+local function feelHit(i: number)
+	local d, y = defense, state and state.you
+	if not d or not y then return end
+	local amount = if d.graze and J.tried(d.presses, d.hits[i].ImpactMs, "Dodge") then d.graze else d.hurt or 0
+	d.guard = d.guard or y.shield or 0
+	local held = if d.hurt then math.min(d.guard, amount) else d.guard
+	d.guard -= held
+	if held > 0 then
+		if d.hurt then view.held[i] = held popup(worldPosOfUser(lp.UserId) + Vector3.new(0, 1, 0), two("ESCUDO -", "SHIELD -") .. held, SHIELD) end
+		if held >= amount then flashScreen(SHIELD, 0.25) Sfx.play("fake", 0, 1.4, 0.7) say(two("O Escudo segurou!", "The Shield held!"), SHIELD) return end
+	end
+	flashScreen(T.bad, 0.35)
+	say(L("hitTaken"), T.bad)
+	if not d.hurt then shake(1) Sfx.play("hit") return end
+	amount -= held
+	view.felt[i] = amount
+	view.left = math.max(if d.hold then 1 else 0, (view.left or y.hp) - amount)
+	lifeBar(view.left, y.maxHp)
+	ouch(lp.UserId, amount)
+end
+-- A vida acabou no meio do combo: a pessoa cai agora, e não com o corpo em pé esperando o último golpe. A resposta vai já, o servidor refaz a conta
+-- e encerra. Em grupo, quem caiu assiste ao resto. ending = era o último golpe, a resposta sai em seguida de qualquer jeito
+local function fall(ending: boolean)
+	local d = defense :: any
+	view.fell = true
+	clearTells()
+	els.defense.Visible = false
+	say(L("down"), T.bad)
+	Sfx.play("bad")
+	local r = userRig(lp.UserId)
+	if r then r.anim:setBase("down") r.anim:play("down") end
+	if ending then return end
+	local id, msg = battleId, { battleId = battleId, nonce = d.nonce, turn = d.turn, presses = d.presses, fell = true }
+	Net.fire("CombatDefenseReport", msg)
+	-- garantia: se o servidor não concordou com a queda, a resposta inteira vai na hora de sempre
+	task.delay(math.max(0, d.duration / 1000 - 0.2 - (os.clock() - d.start)), function()
+		if active and battleId == id and view.answered ~= msg.nonce then Net.fire("CombatDefenseReport", { battleId = id, nonce = msg.nonce, turn = msg.turn, presses = msg.presses }) end
+	end)
+	if state and #state.others > 0 then d.view = true else defense = nil mode = "wait" end
+end
+-- um instante depois do golpe: a Esquiva atrasada ainda alivia, e só então se sabe se ele derrubou
+local function settle(i: number, ending: boolean)
+	local d = defense :: any
+	local felt = view.felt[i]
+	if not felt or d.announced["s" .. i] or view.fell then return end
+	d.announced["s" .. i] = true
+	if d.graze and felt > d.graze and not view.held[i] and J.tried(d.presses, d.hits[i].ImpactMs, "Dodge") then
+		view.felt[i] = d.graze
+		view.left = math.min(view.left + felt - d.graze, state.you.hp)
+		lifeBar(view.left, state.you.maxHp)
+	end
+	if view.left <= 0 then fall(ending) end
 end
 local enemySparkPos = enemyCenter
 -- O Selo em cena: a carta voa, engole a criatura, treme três vezes e decide. Dura SEAL_SECS (o servidor espera quando falha).
@@ -1590,7 +1670,7 @@ end
 local function cardStrip(ev: any, title: string, sub: string?, color: Color3, back: Color3, secs: number?)
 	if odStrip then odStrip:Destroy() odStrip = nil end
 	-- no alto à esquerda, logo abaixo do painel do inimigo: no meio da tela ela tapava o Treinador e a carta bem na hora em que a carta brilha
-	local y = 14 + (els.topH or 70)
+	local y = 14 + (els.topH or 70) + (els.tw or 0)
 	local f = UI.panel(gui :: ScreenGui, { Size = UDim2.new(0.46, 0, 0, 58), Position = UDim2.new(-0.75, 0, 0, y), Rotation = -3, BackgroundColor3 = back, ZIndex = 30 })
 	odStrip = f
 	if sub then
@@ -1609,6 +1689,13 @@ end
 onFx = function(ev: any)
 	if not active then return end
 	local ty = ev.type
+	local later = Twist.defer(ev) -- a pose do Procurado acaba antes da quebra
+	if later > 0 then
+		ev.held = true
+		local mine = battleId
+		task.delay(later, function() if battleId == mine and mode ~= "result" then onFx(ev) end end)
+		return
+	end
 	-- o servidor manda o dano junto com o golpe; aqui o dano espera o golpe chegar (3 quadros a 22 por segundo)
 	if not ev.late and ((ty == "damage" and ev.target == "enemy" and (ev.kind == "basic" or ev.kind == "tech" or ev.kind == "aim")) or (ty == "break" and mode ~= "defense")) then
 		ev.late = true
@@ -1639,14 +1726,9 @@ onFx = function(ev: any)
 				shake(if ev.kind == "counter" then 1.2 else 0.5)
 			end
 		else
-			popup(worldPosOfUser(ev.target), "-" .. ev.amount .. (if ev.reflect then two(" devolvido", " reflected") else ""), T.bad)
-			local r = userRig(ev.target)
-			if r then
-				r.anim:play("hurt") r.anim:flash(0.07)
-				if r.root then Fx.slash(r.root.Position + Vector3.new(0.5, 0, 0.5), T.bad, 8, true) Fx.burst(r.root.Position, T.bad, 9, 9, { dir = -1 }) end
-			end
-			Sfx.play("hit", 0.05)
-			if ev.target == lp.UserId then flashScreen(T.bad, 0.35) shake(1.1) hitstop(60) Sfx.play("grunt", 0.08) end
+			if ev.target == lp.UserId and ev.hitIndex and view.felt and view.felt[ev.hitIndex] then view.felt[ev.hitIndex] = nil return end -- já doeu na hora do impacto
+			if ev.target == lp.UserId then flashScreen(T.bad, 0.35) end
+			ouch(ev.target, ev.amount, if ev.reflect then two(" devolvido", " reflected") else nil)
 		end
 	elseif ty == "heal" then
 		popup(worldPosOfUser(ev.target), "+" .. ev.amount, T.good)
@@ -1672,8 +1754,11 @@ onFx = function(ev: any)
 			for id in table.clone(shown) do dropCard(id) end
 			syncCards(state)
 		end)
+	elseif ty == "absorbed" and ev.target == lp.UserId and ev.hitIndex and view.held and view.held[ev.hitIndex] then view.held[ev.hitIndex] = nil
 	elseif ty == "absorbed" then popup(worldPosOfUser(ev.target) + Vector3.new(0, 1, 0), two("ESCUDO -", "SHIELD -") .. ev.amount, SHIELD)
 	elseif ty == "say" then balloon(ev.userId, ev.i)
+	elseif (ty == "twist" or ty == "sealNo" or ty == "foeDown" or ty == "nextFoe") and Twist.event(ev) then
+		-- Procurado: Lib/TwistActs já desenhou
 	elseif ty == "foeDown" then
 		-- aula: o primeiro caiu e se desfaz
 		local part, an = view.enemyPart :: BasePart?, view.enemyAn
@@ -1780,6 +1865,7 @@ onFx = function(ev: any)
 		if ca then ca:play("down") end
 		Sfx.play("bad") popup(worldPosOfUser(ev.target), "Zzz", T.dim)
 	elseif ty == "down" then
+		if ev.target == lp.UserId and view.fell then view.fell = nil return end -- já caiu na hora do golpe
 		Sfx.play("bad")
 		if ev.target == lp.UserId then say(L("down"), T.bad) end
 		local r = userRig(ev.target)
@@ -1869,6 +1955,7 @@ local function closeAll()
 	watching = false
 	eyeId = lp.UserId
 	mode = "wait"
+	Twist.stop()
 	destroyGui()
 	clearView()
 	Scene.destroy()
@@ -1969,8 +2056,35 @@ local function bossFall(mine: string)
 		end
 	end)
 end
+-- Procurado que foi embora: ninguém venceu nem perdeu. Ela some correndo, a pessoa fica de pé e o painel não tem cara de derrota
+local function onEscaped(r: any)
+	local mine, foe = battleId, state and state.enemy.species or "zunido"
+	local function still(): boolean return active and battleId == mine end
+	mode, qte, defense = "result", nil, nil
+	clearTells()
+	say("", T.text)
+	for _, k in { "defense", "actions", "sub", "back", "qte", "qteBtn", "talkBtn" } do if els[k] then els[k].Visible = false end end
+	if state then
+		standIn(eyeId, "idle")
+		for _, o in state.others do standIn(o.userId, "idle") end
+	end
+	Music.setLife(1) Music.set("world")
+	local secs = math.max(1.2, Twist.over(r))
+	task.delay(secs, function()
+		if not still() then return end
+		hideHud()
+		if watching then callout(two("Foi embora!", "It got away!"), T.accent, 1.6) return end
+		local at = view["spot_" .. eyeId]
+		if at then dolly({ cf = CFrame.lookAt(at + Vector3.new(11.4, 2.8, 20), at + Vector3.new(10.4, 0.2, 0)), k = 0 }, 1, 0.7) end
+	end)
+	task.delay(secs + (if watching then 2.4 else 0.5), function()
+		if not still() then return end
+		if watching then leaveFight() elseif gui then Twist.escaped(gui, foe, leaveFight) view.enter, view.enterAt = leaveFight, os.clock() + 0.6 end
+	end)
+end
 local function onEnded(r: any)
 	if not active or r.battleId ~= battleId then return end
+	if r.result == "Escaped" then onEscaped(r) return end
 	-- pulou a aula, ou quem lutava saiu do jogo
 	if r.result == "Abandoned" then
 		Music.set("world")
@@ -1980,6 +2094,7 @@ local function onEnded(r: any)
 	mode = "result"
 	qte = nil
 	clearTells()
+	Twist.over(r)
 	if r.win and view.enemyBoss and view.enemyPart then
 		view.sealUntil = os.clock() + FALL_SECS -- o resto espera a cena, como já espera a do Selo
 		bossFall(battleId)
@@ -2082,6 +2197,7 @@ local function onEnded(r: any)
 				task.delay(2.5, function() if active and battleId == mine and btn.Parent then leaveFight() end end) -- não deu (o grupo saiu, passou o tempo): volta ao mapa
 			end else nil,
 		})
+		view.enter, view.enterAt = Result.main, os.clock() + 0.6
 	end
 	task.delay(1.3 + lag, function()
 		if not active or battleId ~= mine then return end -- outra luta já começou: não abre o resultado velho por cima
@@ -2107,7 +2223,7 @@ local function onStarted(info: any)
 	-- o que esta luta tem de diferente é dito logo no 1º turno
 	local el = info.enemy.elite and Enemies.Elites[info.enemy.elite]
 	local rule = info.rule and DailyRules.byId(info.rule)
-	firstHint = if rule then Text.pick(rule.desc) elseif el then Text.pick(el.tip) else nil
+	firstHint = if rule then Text.pick(rule.desc) elseif el then Text.pick(el.tip) else Twist.rule(info.twist)
 	lp:SetAttribute("Arena", true) -- só neste cliente: o Menu espera a tela de resultado fechar
 	battleId = info.battleId
 	mode = "wait"
@@ -2115,6 +2231,16 @@ local function onStarted(info: any)
 	state = nil
 	buildGui()
 	setupScene(info.arena, info.enemy)
+	Twist.start(info.twist, {
+		gui = gui, els = els, view = view, popup = popup, callout = callout, say = say, flash = flashScreen, shake = shake, punch = punch, hitstop = hitstop, look = lookFor,
+		center = enemyCenter, worldPos = worldPosOfUser, rig = userRig, voice = voiceOf, settings = settings, me = lp.UserId,
+		defense = function() return defense end, mode = function() return mode end, eye = function() return eyeId end,
+		appearance = function(id: number)
+			local HD = require(script.Parent.HD2D)
+			for _, p in Players:GetPlayers() do if p.UserId == id then return HD.appearanceOf(p) end end
+			return HD.appearanceOf(lp)
+		end,
+	})
 	Fx.less = settings().reducedFlash == true or settings().lowFx == true
 	Animator.calm = settings().reducedFlash == true -- "Menos clarão" vale também para o corpo: o "já!" fica no som, na forma que fecha e na troca de cor
 	if watching then
@@ -2196,13 +2322,11 @@ local function onStarted(info: any)
 						Fx.dust(Vector3.new((view.enemyPart :: BasePart).Position.X + (view.enemySize or 5) * 0.3, (view.center :: Vector3).Y + 1.9, (view.enemyHome :: Vector3).Z + 0.6), 1, if view.enemyBoss then 12 else 7)
 					end
 				end
-				if ms >= h.ImpactMs and not defense.announced["i" .. i] then
+				-- sem resposta ainda: espera a folga do toque atrasado, para não doer um golpe que a pessoa defendeu
+				if ms >= h.ImpactMs + (if defense.view or defense.resolved[i] then 0 else defense.windows.LateGraceMs) and not defense.announced["i" .. i] then
 					defense.announced["i" .. i] = true
 					local res = defense.resolved[i]
-					if not defense.view and (res == nil or res == "TooEarly" or res == "Hit") then
-						if state and (state.you.shield or 0) > 0 then flashScreen(SHIELD, 0.25) Sfx.play("fake", 0, 1.4, 0.7) say(two("O Escudo segurou!", "The Shield held!"), SHIELD)
-						else flashScreen(T.bad, 0.3) shake(1) Sfx.play("hit") say(L("hitTaken"), T.bad) end
-					end
+					if not defense.view and (res == nil or res == "TooEarly" or res == "Hit") then feelHit(i) end
 				end
 			end
 			-- silêncio comprido no meio do combo: a mensagem velha sai, e o Chefe dá um passo devagar. Sem pose de preparo, sem som e sem dizer
@@ -2234,7 +2358,12 @@ local function onStarted(info: any)
 				local sc = els.trapBtn:FindFirstChildOfClass("UIScale") or UI.new("UIScale", els.trapBtn)
 				sc.Scale = if special then 1.06 + math.sin(os.clock() * 14) * 0.06 else 1
 			end
-			if ms >= defense.duration - 200 then
+			if ms < defense.duration - 200 then
+				for i, h in defense.hits do
+					if ms >= h.ImpactMs + J.TriedLateMs + 15 then settle(i, false) if not defense then break end end
+				end
+			else
+				for i in defense.hits do settle(i, true) end
 				if #pattern.hits > 0 then endDefenseSend() end
 				clearTells()
 				mode = "wait"
@@ -2262,6 +2391,7 @@ local function onStarted(info: any)
 			if not qte.late and ms > qte.target + qte.window then qte.late = true els.qteBtn.Text = two("Passou!", "Too late!") end -- não vem outro verde
 			if ms > qte.duration then qteSend(qte.duration + 1) end
 		end
+		Twist.step(dt)
 	end)
 	-- entradas
 	if watching then
@@ -2271,7 +2401,12 @@ local function onStarted(info: any)
 	conns[#conns + 1] = Input.onPressed("Parry", function(t) if mode == "defense" then judgeNow("Parry", t) elseif mode == "qte" and qte then qteSend((t - qte.start) * 1000) end end)
 	conns[#conns + 1] = Input.onPressed("Dodge", function(t) if mode == "defense" then judgeNow("Dodge", t) end end)
 	conns[#conns + 1] = Input.onPressed("Trap", function(t) if mode == "defense" then judgeNow("TrapTrigger", t) end end)
-	conns[#conns + 1] = Input.onPressed("Confirm", function(t) if mode == "qte" and qte then qteSend((t - qte.start) * 1000) end end)
+	conns[#conns + 1] = Input.onPressed("Confirm", function(t)
+		if mode == "qte" and qte then qteSend((t - qte.start) * 1000) return end
+		-- painel do fim aberto: Enter aperta o botão principal, mas não no mesmo instante em que ele aparece
+		local go = view.enter
+		if go and t > view.enterAt and not UIS:GetFocusedTextBox() then view.enter = nil go() end
+	end)
 	conns[#conns + 1] = Input.onPressed("Attack", function() if mode == "player" and state and not state.you.mainDone then fire("Basic") end end)
 	local function lit(name: string): boolean local b = els["b_" .. name] return b ~= nil and b.Visible and b.Active end -- a tecla vale o mesmo que o botão
 	conns[#conns + 1] = Input.onPressed("Aim", function() if mode == "player" and lit("aim") then fire("Aim") end end)
@@ -2281,7 +2416,7 @@ local function onStarted(info: any)
 	conns[#conns + 1] = Input.onPressed("Cards", function() if mode == "player" and lit("cards") then menu = if menu == "cards" then "main" else "cards" C.refresh() end end)
 	-- as teclas dos botões pequenos só valem com o botão aceso
 	for _, k in { { "Flask", "flask" }, { "Seal", "seal" }, { "Overdrive", "overdrive" } } do
-		conns[#conns + 1] = Input.onPressed(k[1], function() if mode == "player" and menu == "main" and lit(k[2]) then fire(k[1]) end end)
+		conns[#conns + 1] = Input.onPressed(k[1], function() if mode ~= "player" or menu ~= "main" then return elseif lit(k[2]) then fire(k[1]) elseif k[2] == "seal" and Twist.on() then Twist.deny() end end)
 	end
 	-- 1 a 6: a opção aberta naquela posição
 	for i = 1, 6 do
@@ -2360,7 +2495,7 @@ function C.start()
 	Net.on("CombatQTESeed", onQTE)
 	Net.on("CombatJuiceFeedback", onFx)
 	Net.on("CombatEnded", onEnded)
-	Net.on("CombatDefenseResult", function() end)
+	Net.on("CombatDefenseResult", function(r: any) view.left, view.answered = nil, r.nonce end) -- a conta do servidor chegou: vale a dele
 	Net.on("JoinAsk", askJoin)
 	Net.on("JoinResult", joinResult)
 end

@@ -41,6 +41,15 @@ function J.judgeCombo(hits: { Hit }, presses: { Press }, w: Windows, allowDodge:
 	return results
 end
 
+-- apertou por perto deste golpe? Quem tentou a Esquiva e errou leva menos (até 200 ms depois do golpe ainda conta como tentativa)
+J.TriedLateMs = 200
+function J.tried(presses: { Press }, impactMs: number, action: Action): boolean
+	for _, p in presses do
+		if p.Action == action and p.AtMs >= impactMs - 500 and p.AtMs <= impactMs + J.TriedLateMs then return true end
+	end
+	return false
+end
+
 function J.earnsCounter(results: { Result }): boolean
 	for _, r in results do if r ~= "Parry" and r ~= "TrapSuccess" then return false end end
 	return #results > 0

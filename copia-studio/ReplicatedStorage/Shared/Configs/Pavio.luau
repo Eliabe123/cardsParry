@@ -54,6 +54,16 @@ P.When = {
 	star = { first = true, lines = { { pt = "Caiu um pedaço do céu! Alguém avisou o céu?", en = "A piece of the sky fell! Did anyone tell the sky?" }, { pt = "Uma prima minha! Vai lá antes que ela apague!", en = "A cousin of mine! Go before she goes out!" } } },
 	star_got = { lines = { { pt = "Está quentinha! Posso chamar de prima?", en = "It's so warm! Can I call it cousin?" } } },
 	star_cold = { first = true, lines = { { pt = "Apagou. Acontece com os melhores. Comigo, quase.", en = "It went out. Happens to the best. Almost to me." } } },
+	-- os Procurados (Controllers/WantedController)
+	mural = { first = true, once = true, lines = { { pt = "Procurados! Eu conferi todos. Não sou nenhum. Ufa.", en = "Wanted posters! I checked them all. None is me. Phew." } } },
+	wanted_new = { first = true, lines = {
+		{ pt = "Chegou cartaz novo no mural! O Seu Bento caprichou no carimbo.", en = "New posters on the board! Old Bento went all out with the stamp." },
+		{ pt = "Mais procurados! De onde sai tanta gente sem juízo?", en = "More outlaws! Where do they all come from?" },
+	} },
+	wanted_got = { first = true, lines = {
+		{ pt = "CAPTURADO! Posso bater o próximo carimbo? Eu queimo pouco.", en = "CAPTURED! Can I stamp the next one? I only burn a little." },
+		{ pt = "Um papel a menos para o vento levar!", en = "One less poster for the wind to steal!" },
+	} },
 	level = { lines = { { pt = "Você cresceu! Eu também. Olha. Olha direito.", en = "You grew! So did I. Look. Look closer." } } },
 } :: { [string]: { first: boolean?, once: boolean?, lines: { T } } }
 return P

@@ -144,7 +144,7 @@ function X.new(o)
 	d.lp.CameraMinZoomDistance = 12
 	local order = { "Coach", "CombatController", "CutsceneController", "DataController", "HubController", "Interact", "IntroController", "Signs", "StoryController", "WorldCamera", "WorldController", "WorldHud" }
 	if fs.isFile((require("@lune/process").env.SIM or "..") .. "/StarterPlayer/StarterPlayerScripts/Controllers/CallFriend.luau") then table.insert(order, "CallFriend") end -- obra D
-	for _, n in { "LumeController", "PavioController", "KeepsakeController", "FindsController", "HappeningsController" } do if fs.isFile((require("@lune/process").env.SIM or "..") .. "/StarterPlayer/StarterPlayerScripts/Controllers/" .. n .. ".luau") then table.insert(order, n) end end -- obra G1
+	for _, n in { "LumeController", "PavioController", "KeepsakeController", "FindsController", "HappeningsController", "WantedController", "WantedFolk" } do if fs.isFile((require("@lune/process").env.SIM or "..") .. "/StarterPlayer/StarterPlayerScripts/Controllers/" .. n .. ".luau") then table.insert(order, n) end end -- obra G1
 	local mod = {}
 	for _, n in order do if not (n == "IntroController" and o.noIntro) then mod[n] = d.req(d.top.Controllers[n]) end end
 	for _, n in order do if mod[n] and mod[n].start then K.spawn(mod[n].start) end end

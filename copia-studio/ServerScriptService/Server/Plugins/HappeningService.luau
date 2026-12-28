@@ -10,6 +10,7 @@ local HttpService = game:GetService("HttpService")
 local Shared = RS.Shared
 local H = require(Shared.Configs.Happenings)
 local Finds = require(Shared.Configs.Finds)
+local Wanted = require(Shared.Configs.Wanted)
 local R = require(Shared.Logic.HappeningRules)
 local W = require(Shared.Configs.World)
 local Cards = require(Shared.Configs.Cards)
@@ -70,7 +71,7 @@ end
 -- chão que serve: dentro do vale, fora da água, da vila, dos Chefes e das fogueiras
 local function open(x: number, z: number): boolean
 	if x < W.Region.min.X + EDGE or x > W.Region.max.X - EDGE or z < W.Region.min.Z + EDGE or z > W.Region.max.Z - EDGE then return false end
-	if Ground.inPond(x, z, 5) or Ground.inVillage(x, z) or nearBoss(x, z, H.BossAway) or Finds.close(x, z, 14) then return false end -- nem em cima de um Achado
+	if Ground.inPond(x, z, 5) or Ground.inVillage(x, z) or nearBoss(x, z, H.BossAway) or Finds.close(x, z, 14) or Wanted.close(x, z, 14) then return false end -- nem em cima de um Achado ou de um Procurado
 	for _, f in W.Fires do if Vector2.new(x - f.pos.X, z - f.pos.Z).Magnitude < H.FireAway then return false end end
 	return true
 end

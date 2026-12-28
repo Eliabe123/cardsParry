@@ -18,6 +18,7 @@ local Animator = require(script.Parent.SpriteAnimator)
 local T = UI.T
 local P = {}
 local W, PAD = 330, 14
+P.main = nil :: (() -> ())? -- o que o botão principal do painel aberto faz: a tecla Enter faz o mesmo (CombatController)
 P.Rank = { D = T.dim, C = T.text, B = T.good, A = T.parry, S = T.accent, SS = T.trap } :: { [string]: Color3 }
 local function two(pt: string, en: string): string return if Text.lang == "en" then en else pt end
 local MID = Enum.TextXAlignment.Center
@@ -296,15 +297,17 @@ function P.show(gui: Instance, r: any, o: Opts): Frame
 	if o.retry then
 		-- a vontade de tentar de novo é agora: um toque e a luta recomeça, sem andar até lá
 		local again
-		again = UI.button(f, two("Tentar de novo", "Try again"), function()
+		P.main = function()
 			if again:GetAttribute("Used") then return end
 			again:SetAttribute("Used", true)
 			o.retry(again)
-		end, { Size = UDim2.fromOffset(182, 46), Position = UDim2.fromOffset(PAD, y), ZIndex = 52, BackgroundColor3 = Color3.fromRGB(104, 78, 30) })
+		end
+		again = UI.button(f, two("Tentar de novo", "Try again"), P.main, { Size = UDim2.fromOffset(182, 46), Position = UDim2.fromOffset(PAD, y), ZIndex = 52, BackgroundColor3 = Color3.fromRGB(104, 78, 30) })
 		again:SetAttribute("PadFirst", true)
 		UI.gold(again, true)
 		UI.button(f, two("Voltar", "Leave"), o.close, { Size = UDim2.fromOffset(112, 46), Position = UDim2.new(1, -112 - PAD, 0, y), ZIndex = 52 })
 	else
+		P.main = o.close
 		UI.gold(UI.button(f, if win and rw.keep and rw.keep.ready then two("Escolher", "Choose") else Text.get("continue"), o.close, { Size = UDim2.fromOffset(180, 46), Position = UDim2.new(0.5, -90, 0, y), ZIndex = 52, BackgroundColor3 = Color3.fromRGB(104, 78, 30) }), true)
 	end
 	y += 46 + 14

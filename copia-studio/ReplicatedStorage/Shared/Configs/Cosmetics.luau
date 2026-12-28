@@ -9,6 +9,15 @@ C.Items = {
 	pioneiro = { id = "pioneiro", kind = "title", name = { pt = "Pioneiro", en = "Pioneer" }, how = { pt = "Código do teste fechado", en = "Closed test code" } },
 	guia = { id = "guia", kind = "title", name = { pt = "Guia", en = "Guide" }, how = { pt = "Traga um amigo novo", en = "Bring a new friend" } },
 	lembra = { id = "lembra", kind = "title", name = { pt = "Quem Lembra", en = "The One Who Remembers" }, how = { pt = "Lembre os 12 nomes perdidos do vale", en = "Remember the valley's 12 lost names" } },
+	-- os oito do mural (Configs/Wanted): só o WantedService dá
+	w_brasao = { id = "w_brasao", kind = "title", name = { pt = "Quase Terrível", en = "Almost Terrible" }, how = { pt = "Capture Brasinha, o Terrível, do mural", en = "Catch Emberling the Terrible, from the board" } },
+	w_gemeas = { id = "w_gemeas", kind = "title", name = { pt = "Vê em Dobro", en = "Sees Double" }, how = { pt = "Capture Pinga e Ping, do mural", en = "Catch Drip and Drop, from the board" } },
+	w_dorminhoco = { id = "w_dorminhoco", kind = "title", name = { pt = "Despertador", en = "Alarm Clock" }, how = { pt = "Capture o Pedraio Soneca, do mural", en = "Catch Snoozing Stonebolt, from the board" } },
+	w_atrasado = { id = "w_atrasado", kind = "title", name = { pt = "Hora Marcada", en = "Right on Time" }, how = { pt = "Capture o Zunido Atrasado, do mural", en = "Catch Late Buzzfang, from the board" } },
+	w_escuro = { id = "w_escuro", kind = "title", name = { pt = "Dorme de Luz Apagada", en = "Sleeps Lights-Out" }, how = { pt = "Capture a Fagulha Apaga-Luz, do mural", en = "Catch Lights-Out Sparkmage, from the board" } },
+	w_chumbo = { id = "w_chumbo", kind = "title", name = { pt = "Peso Pena", en = "Featherweight" }, how = { pt = "Capture a Pluma de Chumbo, do mural", en = "Catch Lead Featherkin, from the board" } },
+	w_espelho = { id = "w_espelho", kind = "title", name = { pt = "Cópia Autenticada", en = "Certified Copy" }, how = { pt = "Capture o Geodo Espelhado, do mural", en = "Catch Mirror Geodeling, from the board" } },
+	w_voce = { id = "w_voce", kind = "title", name = { pt = "Só Existe Um", en = "One and Only" }, how = { pt = "Capture Você?, do mural", en = "Catch You?, from the board" } },
 	manto = { id = "manto", kind = "outfit", outfit = 6, name = { pt = "Manto de Folhas", en = "Leaf Mantle" }, how = { pt = "Registre 15 espécies no Álbum", en = "Register 15 species in the Album" } },
 	dourada = { id = "dourada", kind = "frame", color = Color3.fromRGB(255, 205, 90), name = { pt = "Moldura Dourada", en = "Golden Frame" }, how = { pt = "Registre as 20 espécies no Álbum", en = "Register all 20 species in the Album" } },
 	aceno = { id = "aceno", kind = "emote", pose = "wave", free = true, name = { pt = "Acenar", en = "Wave" }, how = { pt = "De todos", en = "For everyone" } },
@@ -17,7 +26,7 @@ C.Items = {
 	violeta = { id = "violeta", kind = "frame", pass = "vip", color = Color3.fromRGB(178, 132, 255), name = { pt = "Moldura do Patrono", en = "Patron Frame" }, how = { pt = "Passe VIP", en = "VIP pass" } },
 } :: { [string]: Item }
 C.PassOrder = { "patrono", "violeta" }
-C.Order = { "colecionador", "pioneiro", "guia", "lembra", "manto", "dourada", "aceno", "danca" }
+C.Order = { "colecionador", "pioneiro", "guia", "lembra", "w_brasao", "w_gemeas", "w_dorminhoco", "w_atrasado", "w_escuro", "w_chumbo", "w_espelho", "w_voce", "manto", "dourada", "aceno", "danca" }
 function C.owns(account: any, id: string): boolean
 	local it = C.Items[id]
 	return it ~= nil and (it.free == true or account ~= nil and type(account.cosmetics) == "table" and account.cosmetics[id] == true)

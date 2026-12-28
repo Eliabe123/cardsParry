@@ -1,0 +1,106 @@
+{
+ "achados": [
+  {
+   "gravidade": "errado",
+   "arquivo": "ServerScriptService/Server/Plugins/CombatService.luau",
+   "linha": 390,
+   "oque": "Gêmeas em grupo: a rodada em que a primeira gêmea cai não conta como 'agiu' para ninguém. O amigo que jogou direito pode terminar a luta com 0 de XP e 0 de ouro.",
+   "cenario": "1) Duas pessoas entram nas Gêmeas. 2) Rodada 1: as duas atacam e a primeira gêmea cai. 3) Rodada 2: A derruba a outra antes de B escolher. 4) B, que agiu na única rodada em que pôde, recebe xp 0. A mesma sequência em luta comum dá o prêmio a B. Também acontece quando A é sempre mais rápido e a queda fecha a vez de B.",
+   "prova": "Teste que escrevi e rodei: revisa_g3b/bancada/V_justo.luau. Saída:\ngemeas rodadas 2 | B com premio? false xp 0 | A true 52\nluta comum rodadas 2 | B com premio? true xp 52 | A true 52\nCausa: nextFoe sai sem passar pela contagem de endPlayerPhase (p.actedTurns += 1), mas b.turn sobe e grant divide um pelo outro.\nCom o conserto na minha cópia: 'gemeas rodadas 2 | B com premio? true xp 52'. G3_procurados com o conserto: 222 provas, 0 falhas.",
+   "conserto": "Em nextFoe (este conserto resolve também o achado seguinte).\nANTES:\n\tb.phase = \"wave\"\n\t...\n\tfor _, p in b.participants do p.qte = nil p.mainDone = true end\nDEPOIS:\n\tlocal open = b.phase == \"player\" and b.countedTurn ~= b.turn\n\tb.phase = \"wave\"\n\t...\n\tfor _, p in b.participants do\n\t\tlocal q = p.qte\n\t\tif q then addAP(p, q.cost) end\n\t\tif open and (q or p.mainDone and p.manual) then p.actedTurns += 1 p.missed = 0\n\t\telseif open and not p.mainDone and not p.downed then p.lateTurns = (p.lateTurns or 0) + 1 end\n\t\tp.qte = nil p.mainDone = true\n\tend",
+   "confirmado": true
+  },
+  {
+   "gravidade": "errado",
+   "arquivo": "ServerScriptService/Server/Plugins/CombatService.luau",
+   "linha": 390,
+   "oque": "Gêmeas em grupo: se um amigo derruba a gêmea da frente enquanto você está na barra da técnica, a técnica some e o AP gasto não volta.",
+   "cenario": "1) A e B lutam contra as Gêmeas. 2) B tem 6 AP e aperta uma técnica de 2 AP com barra (fica com 4). 3) Antes de B acertar a barra, A derruba a gêmea da frente. 4) B acerta a barra na hora certa: 0 de dano e nenhum AP devolvido. Antes desta obra a troca de inimigo só existia na aula, que é jogada sozinho.",
+   "prova": "Teste que escrevi e rodei: revisa_g3b/bancada/V_servidor.luau, cena B. Saída:\ntecnica com barra 1 custa 2 AP antes 6\nAP ao apertar 4 na barra true\nfase wave barra do amigo ainda vale? false\ndano da tecnica dele 0 AP devolvido? 4 fase wave\nproxima rodada: AP 5 (ganho normal da rodada 1)\nCom o conserto na minha cópia: 'AP devolvido? 6' e 'proxima rodada: AP 7'.",
+   "conserto": "É o mesmo trecho do achado anterior. A parte que resolve este é, dentro do for: local q = p.qte; if q then addAP(p, q.cost) end, antes de p.qte = nil. Fica de fora, e não testei: a Mão Pesada (v.golpeUsed, linha 818) continua gasta.",
+   "confirmado": true
+  },
+  {
+   "gravidade": "errado",
+   "arquivo": "ServerScriptService/Server/Core/Twists.luau",
+   "linha": 170,
+   "oque": "O 'Você?' vira a espécie da carta da frente também na hora do prêmio raro. Com uma Mítica ou Épica na frente, ele pode deixar cair outra cópia dela, sem limite pelo 'De novo' do mural. Em grupo, o amigo pode ganhar a Mítica de um Chefe que nunca venceu.",
+   "cenario": "1) A tem a Mítica tocaia na frente e entra no 'Você?' com B, que nunca venceu o Chefe 2. 2) Vencem e sai a carta rara. 3) Os dois ganham uma tocaia. 4) A repete pelo mural quantas vezes quiser. O guia docs/jogo/3-cartas.md, linha 14, diz que Mítica é 'Drop do 2º e do 3º Boss'. O comentário do código mostra que cair do baralho foi escolha do autor; o que ficou de fora foi a Mítica, a Épica e o grupo.",
+   "prova": "Teste que escrevi e rodei: V_servidor.luau, cena C. Saída:\nchance de fabrica do premio raro em luta comum 0.03 Miticas antes 1 0\nMiticas depois 2 1 vitorias do amigo sobre o Chefe 2: nil\nAtenção: no teste forcei a chance para 100% para não depender de sorte. No jogo a base é 3% por luta. Linhas: Twists 170 troca b.enemy.species; CombatService 1256 usa Data.newCard(e.species).",
+   "conserto": "Guardar a espécie do cartaz para o prêmio (conserto não testado).\nTwists.luau 170 ANTES: if c then b.enemy.species = c.species end\nDEPOIS: b.enemy.prize = b.enemy.species if c then b.enemy.species = c.species end\nCombatService.luau 1256 e 1259 ANTES: Data.newCard(e.species, ...) e id = e.species\nDEPOIS: Data.newCard(e.prize or e.species, ...) e id = e.prize or e.species\nSe a ideia for manter a cópia do baralho, usar c.species só quando a raridade for Comum ou Rara.",
+   "confirmado": true
+  },
+  {
+   "gravidade": "errado",
+   "arquivo": "ServerScriptService/Server/Plugins/WantedService.luau",
+   "linha": 54,
+   "oque": "Quem fica parado a luta inteira ganha a captura, 80 de ouro, 2 Selos e o título. A própria luta decide que essa pessoa não merece prêmio, mas o Procurado não olha essa decisão.",
+   "cenario": "1) A e B em grupo entram no Brasão. 2) B larga o controle e não age nenhuma vez. 3) A vence sozinho em 5 rodadas. 4) A luta dá xp 0 e ouro 0 a B, mas o mural marca o Procurado como capturado para ele e paga o prêmio único.",
+   "prova": "Teste que escrevi e rodei: revisa_g3b/bancada/V_parado.luau. Saída:\nturnos 5 acoes do amigo 0 luta diz que ele vale premio? false xp dele 0 ouro da luta dele 0\nmesmo assim: capturou true ouro 80 Selos 2 titulo true recado 1\nCom o conserto na minha cópia: capturou nil, ouro 0, Selos 0. G3_mural com o conserto: 899 conferidos, 0 falhas. O desenho diz 'quem ficou até o fim ganha o seu'; se ausente também vale de propósito, ignorar este achado.",
+   "conserto": "ANTES: if not p.gone and p.player.Parent then S.award(p.player, id) end\nDEPOIS: if not p.gone and p.player.Parent and battle.eligible[p.userId] then S.award(p.player, id) end\nImportante: aplicar junto com o primeiro achado. Sem ele, o amigo que jogou direito nas Gêmeas perderia também a captura.",
+   "confirmado": true
+  },
+  {
+   "gravidade": "errado",
+   "arquivo": "StarterPlayer/StarterPlayerScripts/Lib/TwistActs.luau",
+   "linha": 673,
+   "oque": "Chumbo em grupo: a plaquinha promete 'Parry racha 50%', mas a rachadura tira 28% da barra com 2 pessoas, 19% com 3 e 15% com 4.",
+   "cenario": "1) Quatro pessoas entram no Chumbo. 2) A plaquinha diz 50%, então dois Parrys deveriam quebrar a Postura. 3) Cada Parry tira 45 de 306. Mesmo somando o tanto que todo Parry já tira, a barra cai 21%.",
+   "prova": "Teste que escrevi e rodei: revisa_g3b/bancada/V_tela.luau, com a tela de verdade. O apoio do teste troca a Postura por 3000, então repus a conta de fábrica. Saída:\n1 pessoa(s): Parry racha 50% | Postura cheia 90 | crack de 45 = 50% da barra | total 72%\n2 pessoa(s): Parry racha 50% | Postura cheia 162 | crack de 45 = 28% da barra | total 40%\n3 pessoa(s): Parry racha 50% | Postura cheia 234 | crack de 45 = 19% da barra | total 28%\n4 pessoa(s): Parry racha 50% | Postura cheia 306 | crack de 45 = 15% da barra | total 21%",
+   "conserto": "Mandar a conta de verdade para a tela (conserto não testado).\nTwists.luau 137 ANTES: info = function() return {} end,\nDEPOIS: info = function(b) return { crack = b.tw.num.crack * b.enemy.tier.Posture / b.enemy.maxPosture } end,\nTwistActs.luau 670-673 ANTES: plate = function(h) ... num = pct(h.num.crack)\nDEPOIS: plate = function(h, tw) ... num = pct(tw and tw.crack or h.num.crack)\nConferir se 'key' precisa mudar junto para a plaquinha redesenhar quando o grupo muda.",
+   "confirmado": true
+  },
+  {
+   "gravidade": "chato",
+   "arquivo": "StarterPlayer/StarterPlayerScripts/Controllers/PavioController.luau",
+   "linha": 123,
+   "oque": "Quando o Atrasado vai embora, a tela diz que nada foi perdido, mas o Pavio consola a pessoa como se ela tivesse perdido.",
+   "cenario": "1) Lute com o Atrasado até ele ir embora. 2) A janela diz 'FOI EMBORA! Nada foi perdido'. 3) Feche a janela. 4) De volta ao mapa, o Pavio usa a fala de derrota: 'Até o Lume apaga às vezes. Vamos de novo?' ou 'Perder esquenta...'.",
+   "prova": "Teste que escrevi e rodei: revisa_g3b/bancada/V_pavio.luau. Saída:\nfim Escaped win false captured nil\nluta fechada true InBattle nil Arena nil Pavio na tela true\nPavio quis dizer: lose\nO teste mostra a fala escolhida ('lose'); o balão em si já tinha sumido quando olhei.",
+   "conserto": "ANTES: else queue = \"lose\" end\nDEPOIS: elseif d.result ~= \"Escaped\" then queue = \"lose\" end\n(conserto não testado)",
+   "confirmado": true
+  },
+  {
+   "gravidade": "chato",
+   "arquivo": "StarterPlayer/StarterPlayerScripts/Lib/TwistView.luau",
+   "linha": 311,
+   "oque": "Na revanche pelo mural, a janela diz 'Ela volta em 1 minuto', e isso é falso: não há espera nenhuma, e no mapa a criatura já capturada não volta mais.",
+   "cenario": "1) Já tendo capturado o Atrasado, aperte 'De novo' no mural. 2) Deixe ele ir embora. 3) A janela promete a volta em 1 minuto. 4) Aperte 'De novo' outra vez: a luta abre na hora.",
+   "prova": "Dois testes que escrevi e rodei. V_servidor.luau, cena D: 'fim Escaped recado de descanso 0' e '2,5 s depois ja luta de novo? true | no mapa ele volta algum dia? false'. V_pavio.luau: \"janela diz 'Ela volta em 1 minuto': true (luta sem criatura no mapa: ja capturada)\".",
+   "conserto": "Trocar a segunda frase por uma que vale nos dois casos (conserto não testado).\nANTES: \"Nada foi perdido: nem ouro, nem Frasco.\\nEla volta em 1 minuto.\" / \"Nothing lost: not gold, not your Flask.\\nIt'll be back in 1 minute.\"\nDEPOIS: \"Nada foi perdido: nem ouro, nem Frasco.\\nDá para tentar de novo.\" / \"Nothing lost: not gold, not your Flask.\\nYou can try again.\"\nTrocar também a frase com 'São 60 segundos' na linha 291. No mapa, a tela já recebe o recado de descanso à parte.",
+   "confirmado": true
+  }
+ ],
+ "instavel": "É o TESTE, não o jogo. Na cena 10 do G2_achados_tela, a linha 193 espera a criatura 'espiar', mas aceita uma espiada que já está acabando. Logo depois o teste anda por 0,55 s, a espiada termina no meio e a criatura volta a 'snore'. Nesse estado andar é permitido, então ela não acorda, e a segunda falha (luta não abre) é consequência da primeira.\n\nProvas que rodei:\n1) Teste original, 4 vezes: 1 falhou com 2 falhas e 3 deram 110 conferidos, 0 falhas.\n2) Cópia com marcação de tempo, 10 vezes: nenhuma falhou, e em todas as que li faltava mais de 1 s de espiada.\n3) V_nap, 80 repetições da cena: 5 falhas desse tipo, todas com 0,03 a 0,13 s de espiada sobrando (outras 3 foram defeito do meu próprio laço).\n4) V_forcado, igual ao original, mas começando a espera com menos de 0,2 s de espiada: falhou 2 de 2, com as mesmas mensagens ('andou na espiada: placa ACORDOU | snore' e 'luta aberta e ela ataca primeiro'; 108 conferidos, 2 falhas).\n5) V_forcado_ok, a mesma situação ruim com o conserto: 2 de 2 com 110 conferidos, 0 falhas. V_achados_ok, o original só com o conserto: 2 de 2 com 0 falhas.\n\nConserto: pôr esta linha antes da linha 193 de bancada/G2_achados_tela.luau:\nt = 0 while cr and cr:GetAttribute(\"Nap\") == \"peek\" and t < 12 do run(0.05) t += 0.05 end",
+ "olhado": [
+  "Prêmio único: a marca slot.wanted[id] é gravada antes de pagar; pedir o prêmio duas vezes paga uma só (rodei V_ritmo: 'premio true de novo false').",
+  "Save antigo sem slot.wanted: a criatura aparece no mapa e o prêmio funciona (rodei V_ritmo).",
+  "Seis pedidos de 'De novo' ao mesmo tempo abrem uma luta só (rodei V_ritmo).",
+  "Pedido de 'De novo' falso, longe do mural ou de cartaz não capturado: recusado pelo código (validação, distância de 20 e estado 'done'; li as linhas).",
+  "Perder, usar 'Tentar de novo' e vencer: a revanche mantém a regra do cartaz e dá um prêmio só (rodei V_bordas).",
+  "Dono sai do servidor no meio da luta: o amigo vence e ganha o dele, e a criatura do dono não fica no mapa (rodei V_bordas).",
+  "Atrasado vai embora em dupla: o Frasco dos dois volta ao que era e os dois ficam livres (rodei V_bordas: 3 e 2 antes, 2 e 1 no meio, 3 e 2 no fim).",
+  "Luta comum logo depois de um Procurado: no servidor nada da regra sobra (rodei V_bordas).",
+  "Limpeza da tela no fim da luta: Twist.stop apaga peças do mundo, plaquinha e cartaz (li o código).",
+  "Luta com Escaped não quebra quem escuta o fim da luta: Metrics, Friend, Happening, Coach e Cutscene (li o código).",
+  "Troca de aventura no meio da luta: SlotService recusa enquanto a pessoa está em luta, e na troca as criaturas da aventura antiga saem do mapa (li o código).",
+  "Procurado de outra pessoa não entra no faro, nas pegadas nem no desenho comum do mapa (li WorldHud, WetGround e WorldController).",
+  "Posição antiga do Bento (-12,0,-26): nenhum uso sobrou no código nem nos testes (procurei).",
+  "Textos em pt e en contra os números de W.Num: batem para uma pessoa; a exceção em grupo é o Chumbo.",
+  "Flag Wanted desligada no meio da luta: a pessoa vence e não recebe a captura (rodei V_bordas). Não listei como defeito porque o teste do autor espera esse comportamento e dá para repetir a luta depois.",
+  "Oito papéis no quadro somam 1295 peças de interface, visíveis até 95 passos (contei em V_pecas).",
+  "Testes do autor na minha cópia: G3_procurados com 222 provas, 0 falhas (já com o conserto de CombatService) e G3_mural com 899 conferidos, 0 falhas (com os consertos de CombatService e WantedService)."
+ ],
+ "nao_olhado": [
+  "Nada foi visto no Roblox Studio nem em celular de verdade (uso proibido nesta tarefa): StreamingEnabled, quadros por segundo e peso real das 1295 peças do quadro não foram medidos.",
+  "A bancada inteira não foi rodada, por ordem. Também não rodei G3_procurados_tela nem G3_mural_tela inteiros; usei só o começo deles como base dos meus testes.",
+  "G3_procurados e G3_mural foram rodados com meus consertos aplicados, não com o código original.",
+  "Quem assiste à luta e quem entra no meio de cada uma das oito: só li o código, sem teste.",
+  "Personagem morto ou renascendo na hora de pedir 'De novo': não testei.",
+  "Volta do som, da música e do escuro na tela depois da luta: só li a limpeza, sem teste próprio.",
+  "Convivência ao vivo com Acontecimentos, Lembranças e Jornada ao mesmo tempo: só li o código.",
+  "Os consertos do 'Você?', da plaquinha do Chumbo, do Pavio e da janela 'Foi embora' são propostas que não rodei.",
+  "Aviso: no começo rodei uma vez 'git status' e 'git log' dentro de C:/cardsParry/.obra/graca. São comandos de leitura, mas o status pode ter atualizado o arquivo de índice do git. Não editei nada lá.",
+  "Meus testes ficaram em C:/cardsParry/.obra/revisa_g3b/bancada, com nomes V_*. Os arquivos do jogo na minha cópia voltaram ao original."
+ ]
+}

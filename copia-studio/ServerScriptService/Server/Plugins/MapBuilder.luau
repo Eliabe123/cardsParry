@@ -10,6 +10,7 @@ local Village = require(Map.Village)
 local Wilds = require(Map.Wilds)
 local Landmarks = require(Map.Landmarks)
 local Lume = require(Map.Lume)
+local WantedBoard = require(Map.WantedBoard)
 local M = {}
 local C, box = K.C, K.box
 
@@ -37,6 +38,7 @@ local function build()
 	for id, f in W.Fires do campfire(root, id, f.pos) end
 	Village.build(root)
 	Lume.build(root)
+	WantedBoard.build(root)
 	for id, b in W.Bosses do
 		local m = box(root, CFrame.new(b.pos + Vector3.new(0, 1, 0)), 2, 1, 2, C.stone, { alpha = 1, shadow = false, name = "BossSpot_" .. id })
 		m:SetAttribute("BossId", id)
