@@ -122,8 +122,8 @@ Selo não vale nessas lutas.
 
 **Onde entra no código:** `Configs/Wanted` (dados), `Core/Twists` (as regras, por ganchos: começo, turno, combo, levou golpe, pula a vez, caiu, depois; estado em `b.tw`), `Plugins/WantedService` (nasce com `WorldSpawns.spawnNow`, atributo `Wanted`, prêmio no `extraOnEnd`, volta em uns 90 s, invisível para quem não tem a chama ou já capturou, amigo do grupo pode ajudar), `Controllers/WantedController` (mural e aparência no mapa). Mexe também em CombatService (`spec.twist`), CombatController, WorldController, PlayerSchema (`wanted`), Flags e Cosmetics (8 títulos). Testes: `G3_procurados` e um de tela.
 
-## 9. A Fenda (depois do final, e antes também)
-Abre com a 1ª chama; sem fim depois da 3ª. Lutas seguidas, a vida continua de uma para a outra, 1 lembrança de 3 entre elas, uma regra nova a cada 5. Perdeu, acabou: vale a profundidade. Placar de amigos (o `DayBoard` já faz). É o "só mais uma".
+## 9. O Poço (depois do final, e antes também)
+Era "a Fenda". O desenho inteiro está em `G5-POCO.md`: descida sem fim pelo poço da praça, uma escolha por andar, subir com tudo ou arriscar mais um, regra nova a cada 5, placar da semana.
 
 ## Ordem de obra
 | Parte | O quê | Por quê primeiro |
@@ -132,7 +132,7 @@ Abre com a 1ª chama; sem fim depois da 3ª. Lutas seguidas, a vida continua de 
 | **G2** | Achados e acontecimentos | acaba o vazio |
 | **G3** | Lembranças e Procurados | acaba a luta igual |
 | **G4** | Passos novos dos capítulos e a conta de XP | acaba a moagem |
-| **G5** | Fenda | dá motivo para voltar |
+| **G5** | O Poço | dá motivo para voltar |
 
 ## Regras da obra
 * Servidor decide prêmio, dano e o que já foi feito; cliente só desenha. Todo pedido passa pelo `NetworkRouter` com limite e conferência de distância.
