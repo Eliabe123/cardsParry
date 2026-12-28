@@ -7,6 +7,7 @@ export type SeedHit = { CueMs: number, ImpactMs: number, Telegraph: "Standard" |
 export type Seed = { hits: { SeedHit }, durationMs: number }
 
 local TELEGRAPH = 650 -- preparo de cada golpe (>= MinTelegraphMs)
+P.TELEGRAPH = TELEGRAPH
 
 -- O jeito de bater de cada classe. text = o que o Álbum conta depois da 1ª captura. gap = pausa entre golpes (ms),
 -- delayed e feint = chance de golpe atrasado e de finta, steady = a pausa não muda no combo, turn = a 2ª metade acelera

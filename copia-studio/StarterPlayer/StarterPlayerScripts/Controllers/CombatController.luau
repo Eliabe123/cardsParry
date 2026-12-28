@@ -20,7 +20,8 @@ local El = require(RS.Shared.Logic.Elements)
 local CardReveal = require(Lib.CardReveal)
 local Result = require(Lib.ResultPanel)
 local Flame = require(Lib.PixelFlame)
-local Twist = require(Lib.TwistView) -- as oito lutas do mural: cartaz, plaquinha e o que a regra delas desenha
+local Twist = require(Lib.TwistView) -- as oito lutas do mural e as três dos passos: cartaz, plaquinha e o que a regra delas desenha
+local StepRules = require(RS.Shared.Logic.StepRules)
 local Enemies = require(RS.Shared.Configs.Enemies)
 local Net = require(RS.Shared.NetClient)
 local J = require(RS.Shared.Logic.DefenseJudge)
@@ -60,6 +61,7 @@ local punchAmt = 0 -- empurrão de câmera (graus de zoom que somem sozinhos)
 local bound: { InputBinding } = {}
 local eyeId = lp.UserId -- por quem a luta é vista: você, ou a pessoa que você assiste
 local watching = false -- só assistindo: nada aqui manda pedido de luta
+local lostInRow = 0 -- derrotas seguidas nesta visita: o painel do fim oferece ajuda
 local firstHint: string? = nil -- o que esta luta tem de diferente (Elite, regra do dia), dito no 1º turno
 
 -- som de cada Domínio abrindo: nome, tom e volume
@@ -1055,7 +1057,8 @@ function C.refresh()
 	UI.gold(els.b_flask, thirst)
 	dis(els.b_seal, not canAct or not s.sealOk or y.seals <= 0)
 	els.b_seal.Text = if e.isBoss then L("seal") else (L("seal") .. " " .. math.floor(s.captureChance * 100 + 0.5) .. "% (" .. y.seals .. ")")
-	if s.twist then els.b_seal.Text = two("Sem Selo", "No Seal") end
+	-- cartaz do mural: nunca. Fila da árvore: só na última. Nas outras lutas de passo o botão é o de sempre
+	if s.twist and not s.sealOk then els.b_seal.Text = if Twist.isStep() then two("Só a última", "Last one only") else two("Sem Selo", "No Seal") end
 	local burst = y.overdrive >= y.overdriveMax and front ~= nil and not front.fallen -- sem carta de pé não há quem solte
 	dis(els.b_overdrive, not canAct or not burst)
 	els.b_overdrive.BackgroundColor3 = if burst then Color3.fromRGB(196, 118, 30) else T.panel2
@@ -2109,6 +2112,7 @@ local function onEnded(r: any)
 	if els.qteBtn then els.qteBtn.Visible = false end
 	local win = r.win
 	local mine = battleId
+	if not watching and not r.lesson then lostInRow = if win then 0 elseif r.result == "Defeat" then lostInRow + 1 else lostInRow end
 	defense = nil
 	if state then
 		-- com a carta ainda tremendo, ninguém comemora antes da hora
@@ -2192,7 +2196,9 @@ local function onEnded(r: any)
 	local function summary()
 		if not active or battleId ~= mine or not gui then return end
 		Result.show(gui, r, {
-			state = state, slot = Data.slot(), close = leaveFight,
+			state = state, slot = Data.slot(), close = leaveFight, step = Twist.isStep(),
+			-- a cada duas derrotas seguidas, enquanto a pessoa não tiver ligado: metade das vezes fica para a dica
+			assist = if r.result == "Defeat" and not r.lesson and not r.daily and lostInRow > 0 and lostInRow % 2 == 0 and Data.settings().assisted ~= true then function() Net.fire("SetSetting", { key = "assisted", value = true }) end else nil,
 			retry = if r.retry then function(btn: TextButton)
 				Net.fire("BossRetry", true)
 				task.delay(2.5, function() if active and battleId == mine and btn.Parent then leaveFight() end end) -- não deu (o grupo saiu, passou o tempo): volta ao mapa
@@ -2236,6 +2242,7 @@ local function onStarted(info: any)
 		gui = gui, els = els, view = view, popup = popup, callout = callout, say = say, flash = flashScreen, shake = shake, punch = punch, hitstop = hitstop, look = lookFor,
 		center = enemyCenter, worldPos = worldPosOfUser, rig = userRig, voice = voiceOf, settings = settings, me = lp.UserId,
 		defense = function() return defense end, mode = function() return mode end, eye = function() return eyeId end,
+		calling = function() return calloutLbl ~= nil end, seat = seatEnemy, enemy = info.enemy, step = if watching then nil else StepRules.current(Data.slot()),
 		appearance = function(id: number)
 			local HD = require(script.Parent.HD2D)
 			for _, p in Players:GetPlayers() do if p.UserId == id then return HD.appearanceOf(p) end end
@@ -2499,5 +2506,6 @@ function C.start()
 	Net.on("CombatDefenseResult", function(r: any) view.left, view.answered = nil, r.nonce end) -- a conta do servidor chegou: vale a dele
 	Net.on("JoinAsk", askJoin)
 	Net.on("JoinResult", joinResult)
+	Net.on("Step", function(m: any) if type(m) == "table" and m.what == "lost" then Result.tired(m.tired) end end)
 end
 return C

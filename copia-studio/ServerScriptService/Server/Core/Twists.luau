@@ -1,11 +1,14 @@
 --!strict
--- Regras das lutas do mural de Procurados (Configs/Wanted). A luta (Plugins/CombatService) só chama os ganchos daqui, sem saber qual é o cartaz.
+-- Regras das lutas do mural de Procurados (Configs/Wanted) e dos passos da Jornada (Configs/Steps.Fights). A luta (Plugins/CombatService) só chama os ganchos daqui, sem saber qual é o cartaz.
 -- O estado mora em b.tw. Gancho que falhar avisa no registro e a luta segue como uma luta comum.
 -- Ganchos: start(b) · turn(b) começo da vez da pessoa · acted(b, p, o que fez) · hit(b, p, ctx, dano) antes de conferir a Postura · parry(b, p)
 -- over(b) fim da vez, true = foi embora · skip(b) true = não ataca · combo(b, golpes) · dealt(b)/taken(b) vezes de dano na criatura e na pessoa
 -- down(b) vida em 0: a próxima criatura, se a luta continua · foes(b) as que esperam fora (para a vida delas acompanhar o grupo) · info(b) o que a tela vê
+-- seal(b) true = o Selo pode ser usado agora (sem este gancho, não pode)
 local RS = game:GetService("ReplicatedStorage")
 local Wanted = require(RS.Shared.Configs.Wanted)
+local Steps = require(RS.Shared.Configs.Steps)
+local Pattern = require(RS.Shared.Logic.Pattern)
 local Cards = require(RS.Shared.Configs.Cards)
 local B = require(RS.Shared.Configs.BalanceConfig)
 local T = {}
@@ -193,6 +196,94 @@ R.voce = {
 	info = function(b) return { copy = b.tw.copy, face = b.tw.face, element = b.enemy.element } end,
 }
 
+-- ===== Dona Cida em cima do muro: chá nas rodadas certas, açúcar em todo Parry =====
+R.cha = {
+	start = function(b) b.tw.weak, b.tw.struck, b.tw.cups = false, false, 0 end,
+	turn = function(b)
+		local tw, n, e = b.tw, b.tw.num, b.enemy
+		if tw.struck then tw.weak, tw.struck = false, false end
+		if not table.find(n.turns, b.turn) then return end
+		tw.weak = true -- vale para o próximo ataque, mesmo que ela perca uma vez no chão
+		tw.cups += 1
+		local lost = if e.broken then 0 else math.min(e.posture, n.posture)
+		e.posture -= lost -- em zero, o próximo toque quebra
+		tell(b, "tea", { amount = lost, n = tw.cups })
+	end,
+	combo = function(b) b.tw.struck = true return nil end,
+	taken = function(b) return if b.tw.weak then b.tw.num.weak else 1 end,
+	parry = function(b, p)
+		local e = b.enemy
+		local n = math.min(e.hp, b.tw.num.sugar)
+		if n <= 0 then return end
+		e.hp -= n
+		p.damageDealt += n
+		tell(b, "sugar", { amount = n, userId = p.userId })
+	end,
+	seal = function() return true end,
+	info = function(b)
+		local nxt = nil
+		for _, t in b.tw.num.turns do if t > b.turn then nxt = t - b.turn break end end
+		return { weak = b.tw.weak, cups = b.tw.cups, next = nxt }
+	end,
+}
+
+-- ===== Três embaixo da árvore: uma atrás da outra =====
+R.fila = {
+	start = function(b)
+		local tw, n = b.tw, b.tw.num
+		tw.at, tw.line = 1, { b.enemy }
+		for i = 2, #n.species do tw.line[i] = tw.build(n.species[i]) end
+		for i, e in tw.line do
+			local k = n.hps[i]
+			e.baseHp *= k
+			e.maxHp = math.max(1, math.floor(e.maxHp * k))
+			e.hp = math.max(1, math.floor(e.maxHp * math.clamp(b.spec.foeHp or 1, 0.05, 1))) -- as três cansam juntas (Steps.Mercy)
+		end
+	end,
+	turn = function(b) if b.turn == 1 then tell(b, "foe", { at = 1, left = #b.tw.line }) end end,
+	-- a Postura gasta passa para a próxima; quebrada, não: ela chega inteira
+	down = function(b)
+		local tw, e = b.tw, b.enemy
+		local nxt = tw.line[tw.at + 1]
+		if not nxt then return nil end
+		if not e.broken and e.posture > 0 then nxt.posture = math.max(1, math.floor(nxt.maxPosture * e.posture / e.maxPosture)) end
+		tw.at += 1
+		tell(b, "foe", { at = tw.at, left = #tw.line - tw.at + 1 })
+		return nxt
+	end,
+	foes = function(b)
+		local out = {}
+		for i = b.tw.at, #b.tw.line do table.insert(out, b.tw.line[i]) end
+		return out
+	end,
+	seal = function(b) return b.tw.at >= #b.tw.line end, -- prender antes acabaria a luta com duas de fora
+	info = function(b)
+		local line = {}
+		for i, e in b.tw.line do line[i] = e.species end
+		return { at = b.tw.at, left = #b.tw.line - b.tw.at + 1, line = line }
+	end,
+}
+
+-- ===== Zunido do catavento: tudo mais depressa e mais fraco =====
+R.pressa = {
+	combo = function(b, combo)
+		local k, D = b.tw.num.speed, B.Defense
+		local out = {}
+		for i, h in combo do
+			local c = table.clone(h)
+			c.gap = math.max(D.MinHitSpacingMs, math.floor(h.gap * k))
+			c.delay = math.max(D.MinTelegraphMs, math.floor((Pattern.TELEGRAPH + (h.delay or 0)) * k)) - Pattern.TELEGRAPH
+			if h.fake then c.fake = math.floor(h.fake * k) end
+			out[i] = c
+		end
+		tell(b, "rush")
+		return out
+	end,
+	taken = function(b) return b.tw.num.hurt end,
+	seal = function() return true end,
+	info = function() return {} end,
+}
+
 -- ===== O que a luta usa =====
 local said: { [string]: boolean } = {}
 -- chama um gancho sem deixar um erro parar a luta. Sem gancho, ou com erro, devolve nil
@@ -215,9 +306,19 @@ function T.combo(b: any, combo: any): any
 	local c = T.run("combo", b, combo)
 	return if type(c) == "table" and #c > 0 then c else combo
 end
--- a luta começou: vida, golpe e nome do cartaz. Cartaz que não existe = luta comum
-function T.open(b: any, id: any, emit: (any) -> ())
+-- a luta começou: vida, golpe e nome do cartaz. Regra que não existe = luta comum. build(espécie) faz outra criatura do mesmo nível
+function T.open(b: any, id: any, emit: (any) -> (), build: ((string) -> any)?)
 	local w = if type(id) == "string" then Wanted.Posters[id] else nil
+	local step = if type(id) == "string" and not w then Steps.Fights[id] else nil
+	if step and R[id] then
+		b.tw = { id = id, num = step, emit = emit, build = build, step = true }
+		local e, k = b.enemy, step.hp or 1
+		e.baseHp *= k
+		e.maxHp = math.floor(e.maxHp * k)
+		e.hp = math.max(1, math.floor(e.hp * k))
+		T.run("start", b)
+		return
+	end
 	if not w or not R[w.id] then return end
 	local n = (Wanted.Num :: any)[w.id]
 	b.tw = { id = w.id, num = n, emit = emit }

@@ -91,7 +91,7 @@ check("abre pelo botao", d.trigger(pp) == true) run(1)
 check("janela aberta, dona da tela", Con.window() ~= nil and me:GetAttribute("Dialog") == true)
 check("oito papeis", (function() local n = 0 for _, b in find(d.pg, "TextButton") do if b.Name:find("^Poster_") then n += 1 end end return n == 8 end)())
 check("comeca num que da para procurar", said(d, WC.Posters.brasao.crime.pt) and said(d, "Procurar"))
-check("diz o premio e o titulo", said(d, "+80 de ouro") and said(d, "Quase Terrível"))
+check("diz o premio e o titulo", said(d, "+80 ouro · +2 Selos · +") and said(d, " XP") and said(d, "Quase Terrível"))
 audit(d, "janela") save(d, "janela_aberta")
 local function poster(id) return named(d.pg, "Poster_" .. id) end
 for _, id in { "gemeas", "dorminhoco", "atrasado" } do d.click(poster(id)) run(0.6) check("papel de " .. id, said(d, WC.Posters[id].rule.pt) and said(d, WC.Posters[id].where.pt)) audit(d, "janela " .. id) save(d, "janela_" .. id) end
@@ -205,7 +205,7 @@ check("de volta ao mapa, o carimbo", t0 ~= nil)
 check("pago e guardado", me.slot.wanted.brasao == true and me.slot.gold >= gold0 + 80 and me.account.cosmetics.w_brasao == true)
 check("a Lembranca espera", d.pg:FindFirstChild("Keepsakes") == nil and me:GetAttribute("Dialog") == true)
 run(0.75) check("o carimbo bateu", named(d.pg.WantedGot, "Stamp") ~= nil and said(d, "CAPTURADO"))
-run(0.9) check("premio e titulo na tela", said(d, "+80 de ouro") and said(d, "Quase Terrível"))
+run(0.9) check("premio e titulo na tela", said(d, "+80 ouro · +2 Selos · +") and said(d, " XP") and said(d, "Quase Terrível"))
 audit(d, "carimbo") save(d, "carimbo")
 local rest = wait_(function() return Con.moment() == nil end, 4)
 check("menos de 3 segundos", rest ~= nil and rest + 1.65 < 3, rest)
@@ -283,7 +283,7 @@ for _, c in { { "en", 1.3, 666, 374 }, { "pt", 1, 1334, 750 }, { "en", 1, 844, 3
 		Con.close() run(0.5)
 	end
 	for _, id in { "brasao", "escuro", "voce" } do Con.track(id) run(0.6) audit(d, "plaquinha " .. tag .. " " .. id) end
-	me.hear("Wanted", { s = "got", id = "brasao", gold = 80, seals = 2, title = "w_brasao", n = 2 }) run(1.8)
+	me.hear("Wanted", { s = "got", id = "brasao", gold = 220, seals = 4, xp = 800, title = "w_brasao", n = 2 }) run(1.8)
 	check(tag .. ": carimbo", Con.moment() ~= nil) audit(d, "carimbo " .. tag) save(d, "carimbo_" .. tag .. (if w > 1000 then "_1334x750" else ""))
 	run(3) errs(tag)
 end

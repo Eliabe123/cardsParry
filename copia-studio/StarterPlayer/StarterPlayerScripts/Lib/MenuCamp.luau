@@ -90,7 +90,7 @@ local function rest(c: K.Ctx, y: number)
 		K.row(l, nm(Unlocks.Items.daily.name), L("Trancada: abre no nível 6 ou ao vencer o 1º Chefe.", "Locked: opens at level 6 or by beating the 1st Boss."), nil, nil, { icon = "lock", tint = T.dim })
 	end
 	if s.tutorialDone and c.on("Tutorial") then
-		K.row(l, L("Refazer a aula", "Replay the lesson"), L("A luta do começo, passo a passo. Você não perde nada.", "The first fight, step by step. You lose nothing."), L("Treinar", "Train"), function() c.ask("lesson", "TutorialStart", { again = true }) end, { icon = "parry", bw = 84, off = c.waiting("lesson") or not c.near.fire })
+		K.row(l, L("Refazer a aula", "Replay the lesson"), L("A luta do começo, passo a passo. Você não perde nada.", "The first fight, step by step. You lose nothing."), L("Refazer", "Replay"), function() c.ask("lesson", "TutorialStart", { again = true }) end, { icon = "parry", bw = 84, off = c.waiting("lesson") or not c.near.fire })
 	end
 end
 

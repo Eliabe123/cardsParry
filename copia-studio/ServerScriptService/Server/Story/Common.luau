@@ -57,6 +57,7 @@ function C.give(pl: Player, r: any, origin: string, from: any?): number?
 	local instead: number? = nil
 	if r.gold then Data.gold(pl, gold(pl, r.gold), origin) end
 	if r.seals then slot.seals += r.seals end
+	if r.xp and Registry.CombatService then Registry.CombatService.giveXP(pl, r.xp) end
 	if r.relic and not Data.giveGear(pl, "relic", r.relic, origin) then
 		instead = B.Economy.Prices.relic
 		Data.gold(pl, instead :: number, origin)

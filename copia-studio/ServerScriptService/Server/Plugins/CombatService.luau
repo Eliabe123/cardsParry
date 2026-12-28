@@ -106,7 +106,7 @@ end
 -- ter visto Esquiva, Parry, técnica nem Quebra. A tela e o professor leem este mesmo sim ou não (sealOk)
 local function sealReady(b: any): boolean
 	local e = b.enemy
-	if e.isBoss or b.tw then return false end
+	if e.isBoss or b.tw and Twists.run("seal", b) ~= true then return false end -- Procurado nunca; na fila da árvore, só a última
 	return not b.spec.tutorial or (b.wave ~= 1 and (e.broken or e.hp < e.maxHp * B.Lesson.SealBelow))
 end
 local function stylePts(p: any, n: number) p.style = math.clamp(p.style + n * (p.styleGain or 1), 0, B.Style.Steps[#B.Style.Steps] + 60) end
@@ -281,6 +281,7 @@ local function hitEnemy(b: any, p: any, ctx: any): number
 	if rush then p.rushed = true mult.extra *= Keep.Num.rush keepFx(b, p, "rush") end
 	-- passiva do Duelista: cresce com Parries seguidos, zera ao levar um golpe
 	if p.streak > 0 and has(p, "ParryStreak") then mult.extra *= 1 + math.min(p.streak, B.Passives.ParryStreakMax) * B.Passives.ParryStreakStep end
+	if (p.grit or 0) > 0 then mult.extra *= 1 + B.Combat.GritATK * p.grit end -- Garra: quem já perdeu para este Chefe bate mais forte nele
 	if b.tw then mult.extra *= Twists.mult("dealt", b) end
 	local dmg = if ctx.power > 0 then CM.damage(ctx.atk, ctx.power, e.defStat, mult) else 0
 	local blocked = false
@@ -400,7 +401,8 @@ local function nextFoe(b: any): boolean
 	end
 	fx(b, { type = "foeDown" })
 	push(b)
-	task.delay(B.Lesson.FallSeconds, function()
+	local pace = b.tw and b.tw.num -- a regra pode ter o seu tempo entre uma e outra
+	task.delay(pace and pace.fall or B.Lesson.FallSeconds, function()
 		if not still() then return end
 		b.enemy, b.second = b.second, nil
 		if b.wave then b.wave, b.taught = 2, 0 end
@@ -412,7 +414,7 @@ local function nextFoe(b: any): boolean
 		end
 		fx(b, { type = "nextFoe", enemy = foeInfo(b.enemy) })
 		push(b)
-		task.delay(B.Lesson.EnterSeconds, function() if still() then beginPlayerPhase(b) end end)
+		task.delay(pace and pace.enter or B.Lesson.EnterSeconds, function() if still() then beginPlayerPhase(b) end end)
 	end)
 	return true
 end
@@ -863,7 +865,7 @@ end
 
 local function doSeal(b: any, p: any)
 	local e = b.enemy
-	if b.tw then fx(b, { type = "sealNo", userId = p.userId, why = "wanted" }) return end -- Procurado não vira carta: o motivo volta para a tela
+	if b.tw and not sealReady(b) then fx(b, { type = "sealNo", userId = p.userId, why = if b.tw.step then "step" else "wanted" }) return end -- Procurado não vira carta: o motivo volta para a tela
 	if not sealReady(b) then return end
 	local slot = Data.slot(p.player)
 	if b.spec.lesson and slot then
@@ -1316,6 +1318,14 @@ local function rareDrop(p: any, slot: any, e: any, tier: string, rankIdx: number
 	return nil
 end
 
+-- XP do Treinador, de onde vier. As cartas do deck crescem com o nível dele
+local function learn(pl: Player, slot: any, xp: number): (number, number)
+	local lv, nx, ups = CM.addXP(slot.trainer.level, slot.trainer.xp, xp)
+	slot.trainer.level, slot.trainer.xp = lv, nx
+	Data.touch(pl)
+	if ups > 0 and emitLevel then emitLevel(pl, lv, ups) end
+	return lv, ups
+end
 local function grant(b: any, p: any, result: string): any
 	local info: any = { xp = 0, gold = 0, seals = 0, rank = CM.rankOf(p.style) }
 	local slot = Data.slot(p.player)
@@ -1388,12 +1398,7 @@ local function grant(b: any, p: any, result: string): any
 	-- Sync por uso: a carta da Vanguarda ganha afinidade
 	local v = vanguard(p)
 	if v then local c = slot.cards[v.uuid] if c and c.affinity < B.SyncRate.MaxAffinityBonus then c.affinity += 1 end end
-	local lv, nx, ups = CM.addXP(slot.trainer.level, slot.trainer.xp, info.xp)
-	slot.trainer.level, slot.trainer.xp = lv, nx
-	info.levelUps = ups
-	info.level = lv
-	Data.touch(p.player)
-	if ups > 0 and emitLevel then emitLevel(p.player, lv, ups) end
+	info.level, info.levelUps = learn(p.player, slot, info.xp)
 	return info
 end
 
@@ -1526,7 +1531,7 @@ local function markCouldFace(b: any, p: any)
 	local slot = Data.slot(p.player)
 	p.styleGain = if b.enemy.isBoss then 1 else B.Style.CommonGain -- luta curta: o Estilo sobe mais depressa
 	p.couldFace = b.enemy.isBoss ~= true or (slot ~= nil and (Enemies.canFace(b.enemy.bossId, slot.trainer.level, slot.stats.bossWins)))
-	-- Garra: cada derrota para este Chefe dá mais vida na próxima tentativa; some quando ele cai
+	-- Garra: cada derrota para este Chefe dá mais vida e mais dano na próxima tentativa (o dano entra em hitEnemy); some quando ele cai
 	if b.enemy.isBoss and not b.spec.daily and slot then
 		p.grit = math.min(B.Combat.GritMax, slot.stats.bossLosses[b.enemy.bossId] or 0)
 		p.maxHp = math.floor(p.maxHp * (1 + B.Combat.GritHP * p.grit))
@@ -1563,7 +1568,7 @@ local function enlist(b: any, p: any)
 end
 -- spec: kind, bossId | species + level + elite, firstStrike, ambush, tutorial, lesson, daily, prizeFor, retry, contract, onEnd,
 -- rule (uma das regras de Logic/DailyRules), comboSeed (os mesmos combos para todos) e foeHp (com que fração da vida o inimigo começa)
--- twist = id de um cartaz de Configs/Wanted: a luta ganha a regra dele (Core/Twists), sem Selo, sem emboscada e sem contar a Sequência
+-- twist = id de um cartaz de Configs/Wanted ou de Configs/Steps.Fights: a luta ganha a regra dele (Core/Twists), sem Selo no cartaz, sem emboscada e sem contar a Sequência
 function C.begin(players: { Player }, spec: any): any?
 	if not Flags.isOn("Combat") then return nil end
 	if #players == 0 or #players > B.Coop.MaxPlayers then return nil end
@@ -1591,7 +1596,7 @@ function C.begin(players: { Player }, spec: any): any?
 		first.hit *= B.Lesson.FirstHit
 		b.wave, b.enemy, b.second = 1, first, late
 	end
-	if spec.twist then Twists.open(b, spec.twist, function(ev) fx(b, ev) end) end
+	if spec.twist then Twists.open(b, spec.twist, function(ev) fx(b, ev) end, function(species: string): any return buildEnemy({ kind = "mob", species = species, level = spec.level }, #players) end) end
 	for _, p in b.participants do enlist(b, p) end
 	b.streak = 0
 	if not b.enemy.isBoss and not spec.tutorial and not spec.lesson and not b.tw then
@@ -1611,6 +1616,14 @@ function C.begin(players: { Player }, spec: any): any?
 	return b
 end
 
+-- XP de fora da luta (passo da Jornada): o passe Ganhos 2x vale aqui também. Devolve o nível, quantos subiu e o XP que entrou
+function C.giveXP(pl: Player, xp: number): (number, number, number)
+	local slot = Data.slot(pl)
+	if not slot or xp ~= xp or xp <= 0 or xp > 1e6 then return if slot then slot.trainer.level else 1, 0, 0 end
+	local n = math.floor(xp * (if Registry.ShopService then Registry.ShopService.gainsMult(pl) else 1))
+	local lv, ups = learn(pl, slot, n)
+	return lv, ups, n
+end
 -- Entrar em uma luta que já começou: só até o fim da 1ª rodada, e nunca na aula nem na Memória do Dia
 function C.canJoin(b: any): boolean
 	return not b.done and b.turn <= B.Coop.JoinUntilTurn and #b.participants < B.Coop.MaxPlayers and present(b) > 0 and not noRisk(b.spec)

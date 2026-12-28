@@ -7,7 +7,7 @@ Sfx.volume = 0.8 -- efeitos (opção do jogador)
 Sfx.music = 0.7 -- música (opção do jogador), lida por Controllers/Music
 Sfx.muted = false
 -- from = começa daqui, quando o arquivo demora a soar. exact = aviso de golpe: o tom quase não varia, e a música abaixa enquanto ele soa. pan = lado da cena (inimigo à direita, Treinador à esquerda)
-local lib: { [string]: { id: string, pitch: number, vol: number, exact: boolean?, pan: number?, bus: string?, long: number?, from: number? } } = {
+local lib: { [string]: { id: string, pitch: number, vol: number, exact: boolean?, flat: boolean?, pan: number?, bus: string?, long: number?, from: number? } } = {
 	parry = { id = "rbxasset://sounds/swordlunge.wav", pitch = 1.5, vol = 1.0 },
 	swordlunge_parry = { id = "rbxasset://sounds/swordlunge.wav", pitch = 1.5, vol = 1.3, bus = "Warn" }, -- no Parry a música também abre espaço
 	perfect = { id = "rbxasset://sounds/electronicpingshort.wav", pitch = 1.8, vol = 1.3, bus = "Warn" },
@@ -35,6 +35,7 @@ local lib: { [string]: { id: string, pitch: number, vol: number, exact: boolean?
 	bad = { id = "rbxasset://sounds/uuhhh.mp3", pitch = 1.0, vol = 0.6 },
 	seal = { id = "rbxasset://sounds/bass.wav", pitch = 1.4, vol = 0.8 },
 	reveal = { id = "rbxasset://sounds/electronicpingshort.wav", pitch = 1.0, vol = 1.0 },
+	note = { id = "rbxasset://sounds/electronicpingshort.wav", pitch = 1.0, vol = 1.0, flat = true }, -- nota de melodia: sempre no tom pedido (StepArt.tone)
 	open = { id = "rbxasset://sounds/swoosh.wav", pitch = 1.25, vol = 1.1 },
 	close = { id = "rbxasset://sounds/swoosh.wav", pitch = 0.85, vol = 0.8 },
 	page = { id = "rbxasset://sounds/snap.mp3", pitch = 1.7, vol = 0.14 },
@@ -87,7 +88,7 @@ function Sfx.play(name: string, pitchJitter: number?, volMul: number?, pitchMul:
 	local s = lib[name]
 	if not s then return end
 	local vp, vv = Sfx.pickVariant(name)
-	if s.exact then vp = 1 + (vp - 1) * 0.25 end
+	if s.flat then vp = 1 elseif s.exact then vp = 1 + (vp - 1) * 0.25 end
 	local ok = pcall(function()
 		local p = Instance.new("AudioPlayer")
 		p.Asset = s.id

@@ -8,6 +8,7 @@ local RS = game:GetService("ReplicatedStorage")
 local W = require(RS.Shared.Configs.World)
 local Finds = require(RS.Shared.Configs.Finds)
 local Wanted = require(RS.Shared.Configs.Wanted)
+local Steps = require(RS.Shared.Configs.Steps)
 local Sense = require(script.Parent.Parent.Lib.WorldSense)
 local F = {}
 local rgb = Color3.fromRGB
@@ -48,7 +49,7 @@ local function plant(cx: number, cz: number): Clump?
 	local b = W.biome(x, z)
 	if b == "grass" and W.biome(x, z, 24) == "peak" then b = "peak" end -- a beira da subida já é seca: nada de flor ao lado da neve
 	local d = DENSITY[b]
-	if not d or hash(cx, cz, 3) > d[1] or x * x + (z - 10) ^ 2 < 54 * 54 or W.pathGap(x, z) < 1.4 or Finds.close(x, z, 3) or Wanted.close(x, z, 5) then return nil end
+	if not d or hash(cx, cz, 3) > d[1] or x * x + (z - 10) ^ 2 < 54 * 54 or W.pathGap(x, z) < 1.4 or Finds.close(x, z, 3) or Wanted.close(x, z, 5) or Steps.close(x, z, 3) then return nil end
 	for _, q in W.Bosses do if (x - q.pos.X) ^ 2 + (z - q.pos.Z) ^ 2 < 34 * 34 then return nil end end
 	for _, q in W.Fires do if (x - q.pos.X) ^ 2 + (z - q.pos.Z) ^ 2 < 36 then return nil end end
 	local c = table.remove(free) or newClump()

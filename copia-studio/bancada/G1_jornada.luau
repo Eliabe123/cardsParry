@@ -20,7 +20,8 @@ end
 local used = {}
 for i, ch in J.Chapters do
 	check("capitulo " .. i .. " acaba em Chefe e chama", ch.steps[#ch.steps].kind == "lume" and ch.steps[#ch.steps - 1].kind == "boss" and ch.steps[#ch.steps - 1].boss == J.Flames[i].boss)
-	for _, st in ch.steps do if st.kind == "contract" then used[st.contract] = true check("contrato existe: " .. st.contract, Story.Contracts[st.contract] ~= nil) end end
+	for _, st in ch.steps do if st.kind == "contract" then used[st.contract] = true check("contrato existe: " .. st.contract, Story.Contracts[st.contract] ~= nil) end
+		if st.kind == "step" then check("passo existe: " .. st.step, s.req("ReplicatedStorage/Shared/Configs/Steps").ById[st.step] ~= nil) end end
 end
 for _, id in Story.Order do check("contrato entra na Jornada: " .. id, used[id]) end
 -- todo texto existe nos dois idiomas
@@ -32,15 +33,20 @@ end
 texts(J.Flames, "Flames") texts(J.Chapters, "Chapters") texts(J.End, "End") texts(J.Carry, "Carry") texts(J.Houses, "Houses")
 
 -- ===== 2. as contas =====
-local function slot(lume, wins, done)
+-- sem "steps": os próprios (Configs/Steps) contam como feitos; a prova deles é G4_passos
+local function slot(lume, wins, done, steps)
 	local w, c = {}, {}
+	if not steps then steps = {} for id, d in s.req("ReplicatedStorage/Shared/Configs/Steps").ById do steps[id] = d.total end end
 	for i = 1, wins do w[Enemies.BossOrder[i]] = 1 end
 	for _, id in done or {} do c[id] = { state = "done" } end
-	return { lume = lume, stats = { bossWins = w }, contracts = c }
+	return { lume = lume, stats = { bossWins = w }, contracts = c, steps = steps }
 end
 local function at(x) local n = R.now(x) return if n then n.id else "fim" end
 check("comeca pelo contrato da Mara", at(slot(0, 0)) == "lagoa", at(slot(0, 0)))
 check("depois dele, o Chefe 1", at(slot(0, 0, { "lagoa" })) == "chefe1")
+check("antes dele, os passos proprios: a fuga e o socorro", at(slot(0, 0, { "lagoa" }, {})) == "fuga" and at(slot(0, 0, { "lagoa" }, { fuga = 5 })) == "socorro" and at(slot(0, 0, {}, {})) == "lagoa")
+check("nos outros capitulos tambem", at(slot(1, 1, { "lagoa", "vento", "ruina" }, {})) == "mapa" and at(slot(2, 2, Story.Order, {})) == "ninho")
+check("Chefe vencido antes: passo nao prende", at(slot(0, 1, { "lagoa" }, {})) == "chama1")
 check("venceu: levar a chama", at(slot(0, 1, { "lagoa" })) == "chama1" and R.carrying(slot(0, 1)) == 1)
 check("venceu o Chefe sem fazer o contrato: a chama vem primeiro", at(slot(0, 1)) == "chama1")
 check("acendeu: capitulo 2", at(slot(1, 1, { "lagoa" })) == "vento" and R.carrying(slot(1, 1)) == nil)
@@ -51,7 +57,7 @@ check("save antigo com os 3 Chefes ganha as chamas, uma de cada vez", R.carrying
 check("chama a mais do que os Chefes deram nao vale", R.lit(slot(3, 1)) == 1 and R.lit(slot(9, 0)) == 0)
 for _, bad in { -4, 0 / 0, 1 / 0, "3", true, {} } do local n = R.lit(slot(bad, 2)) check("numero estragado nao quebra: " .. tostring(bad), n >= 0 and n <= 2 and n == n) end
 check("Chefe pulado nao conta", R.won({ lume = 0, stats = { bossWins = { boss2 = 1, boss3 = 1 } }, contracts = {} }) == 0)
-check("passo e total aparecem certos", R.now(slot(1, 1, { "vento" })).step == 2 and R.now(slot(1, 1)).total == 4)
+check("passo e total aparecem certos", R.now(slot(1, 1, { "vento" })).step == 2 and R.now(slot(1, 1)).total == 7)
 
 -- as placas perdem letras, mas da para ler
 for _, w in { "VILA DO LUME", "Ruínas da Forja", "Pico da Tormenta", "Mata Funda", "Lagoa do Eco", "Windy Hill" } do

@@ -34,6 +34,9 @@ local said: { [string]: number } = {}
 local queue: string? = nil
 local scent: Vector3? = nil -- o faro: onde está o que ele sentiu (FindsController)
 local lean: Frame -- a chama inteira, que se inclina para lá
+-- o passo da vez pode mandar nele (StepWorld): (pessoa, onde ele está, segundos) -> para onde ir agora. nil = fica do lado dela, como sempre
+M.lead = nil :: ((Vector3, Vector3?, number) -> Vector3?)?
+local hush = 0 -- até quando outra pessoa está falando
 
 local function rootPos(): Vector3?
 	local r = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -68,11 +71,16 @@ end
 function M.sense(at: Vector3?) scent = at end
 -- onde ele está na tela agora (nil = não está)
 function M.where(): Vector3? return pos end
+-- outra fala está na tela: ele espera a vez
+function M.hold(secs: number) hush = math.max(hush, os.clock() + secs) end
+-- quem fala por ele (nil = não está à vista, ou a pessoa pediu silêncio)
+function M.mouth(): BasePart? return if body and bb.Enabled and Data.settings().quietGuide ~= true then body else nil end
 function M.say(why: string): boolean?
 	local e = P.When[why]
 	if not e or not Flags.isOn("Pavio") or Data.settings().quietGuide == true or (e.once and said[why]) then return false end
 	if not free() then if e.first then queue = why end return false end
 	local now = os.clock()
+	if now < hush then if e.first then queue = why end return false end
 	if Balloon.busy(body) and not e.first then return false end
 	if not e.first and now - lastSaid < P.Gap then return false end
 	if e.first and now - lastSaid < 3 then queue = why return false end
@@ -157,8 +165,9 @@ function M.start()
 		light.Range = if scent then 18 else 13
 		want += Vector3.new(0, UP + math.sin(now * 2.6) * 0.28, 0)
 		local cur = pos or (want + Vector3.new(0, 4, 0))
-		if (cur - want).Magnitude > 45 then cur = want + Vector3.new(0, 4, 0) end -- a pessoa foi para longe de uma vez
-		cur = cur:Lerp(want, 1 - math.exp(-4.2 * dt))
+		local led = if M.lead then M.lead(me, pos, dt) else nil
+		if led then want = led elseif (cur - want).Magnitude > 45 then cur = want + Vector3.new(0, 4, 0) end -- a pessoa foi para longe de uma vez
+		cur = cur:Lerp(want, 1 - math.exp((if led then -30 else -4.2) * dt))
 		pos = cur
 		body.Position = cur
 		-- pisca e olha para onde vai

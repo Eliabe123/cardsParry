@@ -122,7 +122,18 @@ local function news(r: any, rw: any): { { any } }
 	return out
 end
 
-export type Opts = { state: any, slot: any, retry: ((TextButton) -> ())?, close: () -> () }
+-- luta de passo da Jornada: a derrota chama de volta. n = quantas vezes a criatura já cansou (mensagem Step "lost"): chega antes ou depois do painel
+local call: TextLabel? = nil
+local weary = { n = 0, at = -99 }
+local function calls(): string
+	if weary.n > 0 and os.clock() - weary.at < 20 then return two("Ela está mais cansada agora", "It's more tired now") end
+	return two("Ela continua lá, e você já sabe como ela bate.", "It's still there, and now you know how it hits.")
+end
+function P.tired(n: any)
+	weary = { n = tonumber(n) or 0, at = os.clock() }
+	if call and call.Parent then call.Text = calls() end
+end
+export type Opts = { state: any, slot: any, step: boolean?, retry: ((TextButton) -> ())?, assist: (() -> ())?, close: () -> () } -- assist = liga o tempo assistido
 function P.show(gui: Instance, r: any, o: Opts): Frame
 	local rw = r.rewards or {}
 	local win = r.win == true
@@ -181,7 +192,7 @@ function P.show(gui: Instance, r: any, o: Opts): Frame
 	local title = if r.lesson and win then two("Aula concluída!", "Lesson complete!") elseif r.result == "Captured" then Text.get("captured") elseif win then Text.get("victory") else Text.get("defeat")
 	UI.label(f, title, { Size = UDim2.new(1, 0, 0, 40), Position = UDim2.fromOffset(0, 8), TextXAlignment = MID, Font = T.fontPixel, TextSize = 24, TextColor3 = if win then T.accent else T.bad, TextStrokeTransparency = 0, TextStrokeColor3 = T.ink, ZIndex = 51 })
 	if win and rw.lesson then
-		say(two("Treino não dá prêmio, mas a mão fica mais rápida.", "Training gives no prize, but your hands get faster."), T.text, 16)
+		say(two("Aula não dá prêmio, mas a mão fica mais rápida.", "Lessons give no prize, but your hands get faster."), T.text, 16)
 	elseif win and rw.eligible == false then
 		say(two("Você jogou menos da metade dos turnos.\nSem prêmio desta vez.", "You played less than half of the turns.\nNo reward this time."), T.text, 16)
 	elseif win and rw.xp then
@@ -272,20 +283,41 @@ function P.show(gui: Instance, r: any, o: Opts): Frame
 		local en = o.state and o.state.enemy
 		local left = if en then math.max(1, math.floor(en.hp / en.maxHp * 100 + 0.5)) else nil
 		-- "só" é para quem chegou perto: com metade da vida de pé, soava como deboche
-		say(if left and left <= 25 then two(("Faltou só %d%% da vida dele."):format(left), ("Only %d%% of its health was left."):format(left))
+		local tw = o.state and o.state.twist
+		say(if tw and tw.id == "fila" and (tw.left or 1) > 1 then two(("Ainda faltavam %d na fila."):format(tw.left), ("There were still %d in line."):format(tw.left))
+			elseif left and left <= 25 then two(("Faltou só %d%% da vida dele."):format(left), ("Only %d%% of its health was left."):format(left))
 			elseif left and left <= 60 then two(("Você tirou %d%% da vida dele."):format(100 - left), ("You took %d%% of its health."):format(100 - left)) else two("A fogueira ainda está acesa.", "The campfire is still burning."), T.text, 16)
+		if o.step and o.retry then call = box("attack", calls(), T.accent, 38):FindFirstChildOfClass("TextLabel") end
+		weary.n = 0
 		local tip, why = tipFor(r, o.state)
 		if (rw.streakLost or 0) > 1 and why ~= "streak" then say(two(("Sua Sequência de %d acabou aqui."):format(rw.streakLost), ("Your Streak of %d ends here."):format(rw.streakLost)), T.bad, 14) end
 		if rw.keep and rw.keep.lost then local k = Keepsakes.Items[rw.keep.lost] box(k.icon, two("Uma lembrança se apagou: ", "A keepsake faded: ") .. Text.pick(k.name), T.dim, 34) end
 		if rw.grit then
-			local pct = B.Combat.GritHP * rw.grit * 100 + 0.5
-			box("heart", two(("Garra: +%d%% de vida contra este Chefe"):format(pct), ("Grit: +%d%% health against this Boss"):format(pct)), T.good, 34)
+			local hp, hit = B.Combat.GritHP * rw.grit * 100 + 0.5, B.Combat.GritATK * rw.grit * 100 + 0.5
+			box("heart", two(("Garra: +%d%% de vida e +%d%% de dano nele"):format(hp, hit), ("Grit: +%d%% health and +%d%% damage here"):format(hp, hit)), T.good, 34)
 		end
 		if rw.pouchRisk then
 			bagBox(rw.pouch or (o.slot and o.slot.pouch) or {}, if r.retry then two("Ficou lá. Vença a revanche e volta tudo.", "Left behind. Win the rematch to get it all back.")
 				else two("Ficou lá. Vença esta criatura para trazer de volta. Outra luta perde metade.", "Left behind. Beat this creature to get it back. Any other fight loses half."))
 		end
-		say(tip, T.parry, 14)
+		if o.assist then
+			-- duas derrotas seguidas: o Pavio oferece mais tempo, no lugar da dica. Quem aceita já sente na próxima tentativa
+			local b = UI.frame(f, { Name = "Assist", Size = UDim2.new(1, -2 * PAD, 0, 50), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(W / 2, y + 25), BackgroundColor3 = T.accent:Lerp(T.ink, 0.82), ZIndex = 51 })
+			UI.px(b, T.accent:Lerp(T.ink, 0.35))
+			Icons.put(b, "wait", 22, UDim2.new(0, 9, 0.5, -11), 52)
+			local l = UI.label(b, two("Pavio: Quer que eu segure o tempo um pouquinho?", "Wick: Want me to hold back time a little?"), { Size = UDim2.new(1, -128, 1, 0), Position = UDim2.fromOffset(38, 0), Font = T.fontBold, TextSize = 13, ZIndex = 52 })
+			local yes: TextButton
+			yes = UI.button(b, two("Quero", "Yes"), function()
+				if not yes.Visible then return end
+				yes.Visible = false;
+				(o.assist :: () -> ())()
+				l.Size = UDim2.new(1, -46, 1, 0)
+				l.Text = two("Segurei. Mais tempo em cada Parry e Esquiva. Dá para mudar nas Opções.", "Holding. More time on every Parry and Dodge. Change it in Options.")
+				Sfx.play("good")
+			end, { Name = "AssistYes", Size = UDim2.fromOffset(80, 44), Position = UDim2.new(1, -83, 0, 3), TextSize = 14, ZIndex = 53 })
+			enter(b)
+			y += 56
+		else say(tip, T.parry, 14) end
 		-- sem revanche na hora e com o Frasco gasto, a 2ª tentativa saía pior que a 1ª e nada dizia o porquê
 		local camp = o.slot and o.slot.campfire
 		if not r.retry and not r.lesson and camp and camp.flask == 0 then

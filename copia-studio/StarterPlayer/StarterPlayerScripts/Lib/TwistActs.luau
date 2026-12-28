@@ -1,10 +1,12 @@
 --!strict
--- O desenho de cada uma das oito lutas do mural: o que se vê e se ouve quando a regra age. Lib/TwistView chama; as regras moram no servidor (Core/Twists).
+-- O desenho de cada uma das oito lutas do mural e das três dos passos da Jornada (cha, fila, pressa): o que se vê e se ouve quando a regra age.
+-- Lib/TwistView chama; as regras moram no servidor (Core/Twists).
 -- Por id: spec(h) o boneco, se não for a criatura do cartaz · start(h, tw) · refresh(h, tw, s) a cada estado · event(h, ev) true = já desenhei ·
 -- defer(h, ev) segundos a esperar · step(h, dt) por quadro · plate(h, tw) a plaquinha · over(h, r) acabou, devolve a duração do fim · stop(h)
 -- h = o que a luta empresta (view, popup, callout, say, flash, shake, punch, hitstop, look...) e: h.data (desta luta), h.own(peça) some no fim,
 -- h.after(seg, fn), h.run(seg, fn(0 a 1), fim), h.calm "Menos clarão", h.less "Menos efeitos"
 local RS = game:GetService("ReplicatedStorage")
+local TextService = game:GetService("TextService")
 local Lib = script.Parent
 local UI = require(Lib.UI)
 local Sfx = require(Lib.Sfx)
@@ -12,8 +14,12 @@ local Fx = require(Lib.PixelFx)
 local Animator = require(Lib.SpriteAnimator)
 local Gen = require(Lib.SpriteGen)
 local Icons = require(Lib.Icons)
+local Pixel = require(Lib.Pixel)
+require(Lib.WorldPoses) -- sentar e acenar, para quem assiste
 local Cards = require(RS.Shared.Configs.Cards)
 local Text = require(RS.Shared.Configs.Text)
+local Road = require(RS.Shared.Configs.Road)
+local Steps = require(RS.Shared.Configs.Steps)
 local Pattern = require(RS.Shared.Logic.Pattern)
 local T = UI.T
 local A = {}
@@ -34,6 +40,8 @@ A.Icons = {
 	weight = { "....kkkk....", "...kggggk...", "...kg..gk...", "...kg..gk...", "..kkkkkkkk..", ".klggggGGGk.", ".kggggGGGGk.", "klggggGGGGGk", "kgggggGGGGGk", "kggggGGGGGGk", "kGGGGGGGGGGk", "kkkkkkkkkkkk" },
 	mask = { "............", ".kkkkkkkkkk.", "kPPPPPPPPPPk", "kPkkPPPPkkPk", "kPkwkPPkwkPk", "kPPPPPPPPPPk", "kpPPPPPPPPpk", "kppPkkkkPppk", ".kppPPPPppk.", "..kppppppk..", "...kkkkkk...", "............" },
 	form = { "............", ".....kk.....", "....kyyk....", "...kyyyyk...", "..kyyyyyyk..", ".kkkkyykkkk.", ".....kk.....", "....kook....", "...kooook...", "..koooooook.", ".kkkkkkkkkk.", "............" },
+	kettle = { "....kkkk....", "...k....k...", "...k.kk.k...", "..kkkyykkk..", ".koooooook.k", "koyoooooookk", "koyooooooook", "koooooooook.", "koooooooook.", ".koooooook..", "..kkkkkkk...", "............" },
+	sugar = { "............", "....kkkkkk..", "...kwwwwkk..", "..kkkkkkwk..", "..kwwwwklk..", "..kwwlwklk..", "..kwwwwkk...", "kkkkkkkkkkk.", "kwwwwkwwwwk.", "kwlwwkwwlwk.", "kwwwwkwwwwk.", "kkkkkkkkkkk." },
 } :: { [string]: { string } }
 
 -- ===== o boneco em campo =====
@@ -822,5 +830,606 @@ L.voce = {
 -- o retrato do cartaz usa as mesmas cores da luta
 function A.dress(h: H, an: any)
 	if h.id == "chumbo" then dye(an, LEAD, 0.62) elseif h.id == "voce" then dye(an, SHADE, 0.16) end
+end
+
+-- ===== as três lutas dos passos da Jornada (Configs/Steps.Fights): aqui não há cartaz, e quem ajuda ou atrapalha está em cena =====
+-- Os lugares contam do meio da arena. A câmera deixa livre a faixa entre a mensagem do turno e os botões: num celular ela é estreita,
+-- e por isso quem assiste fica nas pontas, em cima de alguma coisa.
+local function spot(h: H, x: number, y: number, z: number): Vector3 local c = h.view.center return V3(c.X + x, h.floor + y, c.Z + z) end
+-- peça do cenário que pode vir virada
+local function slab(h: H, size: Vector3, cf: CFrame, color: Color3, neon: boolean?): any
+	local p = block(h, size, cf.Position, color, 0, neon)
+	if not neon then p.Material = Enum.Material.Plaster end
+	p.CFrame = cf
+	return p
+end
+-- gente ou criatura que não luta: foot = onde pisa
+local function guest(h: H, spec: any, foot: Vector3, size: number, mirror: boolean): any
+	local part = block(h, Vector3.one, foot + V3(0, size * 0.22, 0), WHITE, 1)
+	local bb, an = Animator.billboard(part, spec, size, size * 0.28, mirror)
+	bb.MaxDistance = math.huge
+	bb.Parent = part
+	return pupOf(part, an, size)
+end
+-- só o tremor e a altura. O tamanho fica: o Selo encolhe o desenho por conta própria
+local function nudge(p: any) if p.bb and p.bb.Parent then p.bb.StudsOffset = V3(p.ox, p.size * p.k * 0.28 + p.lift, 0) end end
+-- ponto do mundo na régua da interface
+local function onGui(h: H, at: Vector3): (number, number)
+	local sc = h.gui:FindFirstChildOfClass("UIScale")
+	local k = if sc then sc.Scale else 1
+	local p = workspace.CurrentCamera:WorldToViewportPoint(at)
+	return p.X / k, p.Y / k
+end
+-- coisa jogada de um lado ao outro. Vai na interface: no celular a placa do turno fica bem no caminho, e no mundo o voo sumia atrás dela
+local function fly(h: H, icon: string, size: number, from: Vector3, to: () -> Vector3, secs: number, arc: number, steam: boolean, done: () -> ())
+	local function piece(props: any): any
+		local f = UI.frame(h.gui, props)
+		f.Name = "TwistFly" f.AnchorPoint = Vector2.new(0.5, 0.5)
+		return h.own(f)
+	end
+	local x0, y0 = onGui(h, from)
+	local f = piece({ Size = UDim2.fromOffset(size, size), Position = UDim2.fromOffset(x0, y0), BackgroundTransparency = 1, ZIndex = 34 })
+	if A.Icons[icon] then Pixel.render(A.Icons[icon], A.Pal, f) else Icons.put(f, icon, size, UDim2.new(), 35) end
+	local puff = 0
+	h.run(secs, function(a)
+		local x1, y1 = onGui(h, to())
+		local x, y = x0 + (x1 - x0) * a, y0 + (y1 - y0) * a - math.sin(a * math.pi) * arc
+		f.Position = UDim2.fromOffset(x, y)
+		f.Rotation = if h.less then math.sin(a * 6) * 14 else a * 360
+		if steam and a * 8 > puff then
+			puff += if h.less then 3 else 1
+			local s = 6 + puff % 3 * 2
+			local w = piece({ Size = UDim2.fromOffset(s, s), Position = UDim2.fromOffset(x, y - size * 0.4), BackgroundColor3 = WHITE, BackgroundTransparency = 0.25, ZIndex = 33 })
+			UI.tween(w, 0.45, { Position = UDim2.fromOffset(x - 6, y - size * 0.4 - 18), BackgroundTransparency = 1 })
+			h.after(0.5, function() w:Destroy() end)
+		end
+	end, function() f:Destroy() done() end)
+end
+-- Fala de quem assiste, em balão ao lado dele, no lugar da mensagem do turno enquanto dura (como os avisos grandes). Espera a vez da pessoa
+-- e a frase da regra ser lida; sai da frente no golpe
+local function speak(h: H, who: any, text: string, wait: number, tone: number)
+	h.data.line = { who = who, text = text, at = os.clock() + wait, tone = tone }
+end
+local function rest(who: any) if who.an and who.an.pose == "talk" then who.an:play("idle") end end
+local function hush(h: H)
+	local b = h.data.bub
+	if not b then return end
+	h.data.bub = nil
+	b.f:Destroy()
+	rest(b.who)
+	if h.els.banner and not h.calling() then h.els.banner.Visible, h.els.hint.Visible = true, true end
+end
+local function talkStep(h: H)
+	local d, now = h.data, os.clock()
+	local free = h.mode() == "player" and not h.defense() and not h.calling()
+	local b, w = d.bub, d.line
+	if b and (not free or now > b.over) then hush(h) b = nil end
+	if not b and w and free and now > w.at then
+		d.line = nil
+		local f = h.own(UI.panel(h.els.root, { Name = "TwistBubble", AnchorPoint = Vector2.new(1, 0), ZIndex = 7 }))
+		UI.tint(f, T.accent)
+		local box = TextService:GetTextSize(w.text, 13 * UI.textK(f), T.fontBold, Vector2.new(196, 1000))
+		f.Size = UDim2.fromOffset(math.ceil(box.X) + 24, math.ceil(box.Y) + 14)
+		UI.frame(f, { Name = "Tail", AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(9, 9), Position = UDim2.new(1, 2, 0.5, 0), Rotation = 45, BackgroundColor3 = T.accent, ZIndex = 6 })
+		local l = UI.label(f, w.text, { Size = UDim2.new(1, -18, 1, 0), Position = UDim2.fromOffset(10, 0), Font = T.fontBold, TextSize = 13, ZIndex = 8 })
+		local n = utf8.len(w.text) or #w.text
+		b = { f = f, l = l, who = w.who, t0 = now, over = now + 1.9 + n * 0.055, n = n, tone = w.tone, beat = 0 }
+		d.bub = b
+		if b.who.an then b.who.an:play("talk") end
+		local pop = UI.new("UIScale", f, { Scale = 0.5 })
+		UI.tween(pop, 0.18, { Scale = 1 }, Enum.EasingStyle.Back)
+	end
+	if not b then return end
+	if h.els.banner then h.els.banner.Visible, h.els.hint.Visible = false, false end
+	local seen = math.floor((now - b.t0) * 34)
+	b.l.MaxVisibleGraphemes = if seen >= b.n then -1 else seen
+	if seen < b.n then
+		if seen // 5 > b.beat then b.beat = seen // 5 Sfx.play("talk", 0.12, 0.7, b.tone) end
+	elseif not b.shut then b.shut = true rest(b.who) end
+	local x, y = onGui(h, headOf(h, b.who, -b.who.size * 0.25))
+	local lid = 6 + (h.els.topH or 70) + (h.els.tw or 0) + 4 -- embaixo da vida e da plaquinha
+	b.f.Position = UDim2.fromOffset(math.max(b.f.Size.X.Offset + 8, x - 30), math.max(lid, y - b.f.Size.Y.Offset / 2))
+end
+-- a queda da última: a câmera fica mais um instante na arena, para se ver quem ajudou comemorar. O fim comum espera, como na cena do Selo
+local function lastFall(h: H, secs: number): boolean
+	local v = h.view
+	if (v.sealUntil or 0) > os.clock() then return false end -- foi para dentro da carta
+	v.sealUntil = os.clock() + secs
+	local p = h.pup
+	Sfx.play("good")
+	h.after(0.18, function() if p.an then p.an:setBase("down") if p.an.pose ~= "hurt" then p.an:play("down") end end end)
+	h.after(0.95, function()
+		Fx.burst(p.part.Position + V3(0, 0.4, 0), elColor(if h.state then h.state.enemy.element else "Fire"), 22, 9, { up = true, life = 1 })
+		if p.bb then p.bb.Enabled = false end
+	end)
+	return true
+end
+local function lookOf(id: string): any local a = table.clone(Road.Meets[id].app) a.prop = a.prop or "none" return a end -- sem adereço, a arte põe uma besta na mão
+if not Gen.poses.toss then
+	-- pega impulso para trás e joga com o corpo todo
+	Gen.poses.toss = { fps = 13, loop = false, hold = nil, from = nil, frames = 9, keys = {
+		{ v = "crouch", e = "angry", h = 0.95, w = 1.03, r = -5 }, { v = "crouch", e = "angry", h = 0.9, w = 1.06, x = -0.8, r = -10 }, { v = "crouch", e = "angry", p = 2, h = 0.89, w = 1.06, x = -1, r = -13 },
+		{ v = "crouch", e = "angry", h = 0.88, w = 1.07, x = -1.2, r = -15 }, { v = "crouch", e = "angry", p = 2, h = 0.9, w = 1.06, x = -1, r = -13 },
+		{ v = "talk", e = "angry", h = 1.08, w = 0.95, x = 1.4, r = 13 }, { v = "talk", e = "angry", p = 2, h = 1.02, x = 1.2, r = 10 }, { v = "talk", e = "happy", x = 0.6, r = 5 }, { v = "talk", e = "happy" },
+	} } :: any
+	-- pendurado pelas mãos
+	Gen.poses.dangle = { fps = 13, loop = true, hold = nil, from = nil, frames = 8, keys = {
+		{ v = "cheer", e = "scared", h = 1.05, w = 0.96, r = -10 }, { v = "cheer", e = "scared", p = 2, h = 1.06, w = 0.96, r = -7 }, { v = "cheer", e = "scared", h = 1.07, w = 0.95 }, { v = "cheer", e = "scared", p = 2, h = 1.06, w = 0.96, r = 7 },
+		{ v = "cheer", e = "scared", h = 1.05, w = 0.96, r = 10 }, { v = "cheer", e = "scared", p = 2, h = 1.06, w = 0.96, r = 7 }, { v = "cheer", e = "scared", h = 1.07, w = 0.95 }, { v = "cheer", e = "scared", p = 2, h = 1.06, w = 0.96, r = -7 },
+	} } :: any
+end
+
+-- ===== Socorro: Dona Cida em cima do muro, de chaleira na mão =====
+local TEA = rgb(176, 104, 48)
+local BRICK = rgb(128, 104, 108)
+local CIDA = 5.8
+-- as peças do muro, contadas do meio dele: { x, y, z, largura, altura, fundura, tom, virada }
+local WALL: { { number } } = {
+	{ 0, 1.85, 0, 7.6, 3.7, 2.2, 0 }, { 0.1, 3.62, 0, 7.9, 0.36, 2.5, 0.12 }, { -3.7, 3, -0.1, 2, 6, 2, -0.08 }, { -3.9, 6.2, -0.1, 1.2, 0.9, 1.7, 0.04 }, { 4.8, 1.3, 0.2, 2.4, 2.6, 2, -0.12 },
+	{ 0.2, 2.5, 1.12, 7.2, 0.16, 0.1, -0.3 }, { 0.2, 1.2, 1.12, 7.2, 0.16, 0.1, -0.3 }, { -1.2, 1.85, 1.12, 0.16, 1.2, 0.1, -0.3 }, { 1.7, 3, 1.12, 0.16, 0.9, 0.1, -0.3 }, { 6.9, 0.45, 1.1, 1.7, 0.9, 1.3, 0.05, 0.5 },
+}
+local function layCida(h: H)
+	local d = h.data
+	local x = if h.state and #h.state.others > 0 then -14.3 else -10 -- em grupo, ela vai para o vão entre os dois da frente
+	if d.x == x then return end
+	d.x = x
+	for i, w in WALL do d.wall[i].CFrame = CFrame.new(spot(h, x + w[1], w[2], -9.4 + w[3])) * CFrame.Angles(0, w[8] or 0, if w[8] then 0.12 else 0) end
+	d.cida.part.Position = spot(h, x + 0.4, 3.8 + CIDA * 0.22, -9.2)
+end
+local function wet(h: H, on: boolean)
+	local d = h.data
+	if d.wet == on or on and h.mode() == "result" then return end -- a xícara que ainda voava não molha quem já caiu
+	d.wet = on
+	d.drops.Enabled = on
+end
+L.cha = {
+	start = function(h, tw)
+		local d, p = h.data, h.pup
+		d.wall = {}
+		for i, w in WALL do d.wall[i] = slab(h, V3(w[4], w[5], w[6]), CFrame.new(AWAY), if w[7] >= 0 then BRICK:Lerp(WHITE, w[7]) else BRICK:Lerp(T.ink, -w[7])) end
+		d.wall[2].CanQuery = true -- a sombra dela cai em cima do muro
+		d.cida = guest(h, { kind = "trainer", appearance = lookOf("cida") }, AWAY, CIDA, false)
+		layCida(h)
+		-- a chaleira na mão, soltando fumaça
+		d.host = block(h, Vector3.one * 0.2, AWAY, WHITE, 1)
+		local bb = Instance.new("BillboardGui")
+		bb.Name = "TwistKettle" bb.Size = UDim2.fromScale(2.3, 4.6) bb.LightInfluence = 0 bb.MaxDistance = 400 bb.Adornee = d.host bb.Parent = d.host
+		d.kettle = UI.frame(bb, { AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromScale(1, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundTransparency = 1, ZIndex = 2 })
+		Pixel.render(A.Icons.kettle, A.Pal, d.kettle)
+		d.steam = {}
+		for i = 1, 3 do d.steam[i] = UI.frame(bb, { AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromScale(0.14, 0.07), Position = UDim2.fromScale(0.9, 0.3 - i * 0.06), BackgroundColor3 = WHITE, BackgroundTransparency = 0.4 }) end
+		-- molhada: as gotinhas no corpo e o sinal de golpe fraco ao lado
+		local g = Instance.new("BillboardGui")
+		g.Name = "TwistDrops" g.Size = UDim2.fromScale(p.size * 0.9, p.size * 0.9) g.LightInfluence = 0 g.MaxDistance = 400 g.StudsOffset = V3(0, p.size * 0.28, 0.6) g.Enabled = false g.Adornee = p.part g.Parent = p.part
+		d.drops, d.drop = h.own(g), {}
+		for i = 1, 5 do
+			local o = UI.frame(g, { AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromScale(0.045, 0.075), Position = UDim2.fromScale(0.26 + i * 0.09, 0.4 + i % 2 * 0.2), BackgroundColor3 = TEA })
+			UI.frame(o, { Size = UDim2.fromScale(0.45, 0.4), BackgroundColor3 = rgb(255, 214, 150) })
+			d.drop[i] = o
+		end
+		local t, f = tag(h, p.part, 74, 34)
+		t.StudsOffset = V3(p.size * 0.5 + 2.2, p.size * 0.12, 0.8) t.Enabled = false
+		UI.tint(f, TEA)
+		UI.label(f, h.two("GOLPE FRACO", "WEAK HIT"), { Size = UDim2.fromScale(0.92, 0.36), Position = UDim2.fromScale(0.04, 0.08), TextScaled = true, Font = T.fontBold, TextXAlignment = MID, ZIndex = 2, Own = true })
+		UI.label(f, "-" .. pct(1 - h.num.weak), { Size = UDim2.fromScale(0.92, 0.5), Position = UDim2.fromScale(0.04, 0.46), TextScaled = true, Font = T.fontBold, TextXAlignment = MID, TextColor3 = T.good, ZIndex = 2, Own = true })
+		d.weak = t
+		if tw.weak then wet(h, true) end -- quem chegou no meio
+		h.after(0.8, function()
+			d.cheer = os.clock() + 1
+			hop(h, d.cida, 0.9, 0.3) cry(h, 0.9, 0.4)
+			h.popup(headOf(h, d.cida, 0.3), h.two("Eu ajudo daqui!", "I'll help from here!"), T.accent)
+		end)
+	end,
+	refresh = function(h, tw)
+		layCida(h)
+		if not tw.weak then wet(h, false) elseif not h.data.cup then wet(h, true) end
+	end,
+	event = function(h, ev)
+		if ev.type ~= "twist" then return false end
+		local d, p, c = h.data, h.pup, h.data.cida
+		if ev.what == "tea" then
+			-- gira a chaleira, joga, e só então molha
+			local cup = {}
+			d.cup, d.busy = cup, os.clock() + 0.75
+			h.after(3, function() if d.cup == cup then d.cup = nil end end) -- nunca fica esperando uma xícara que não chegou
+			-- o grito do último açúcar ainda está na tela: o letreiro espera ele acabar
+			h.after(math.max(0, (d.shout or 0) - 0.7 - os.clock()), function() h.callout(Text.pick(Steps.ById.socorro.say.tea[1]), T.accent, 0.8) end)
+			if c.an then c.an:setBase("idle") c.an:play("toss") end
+			Sfx.play("open", 0.02, 0.8, 1.2) h.after(0.2, function() Sfx.play("open", 0.02, 0.8, 1.5) end)
+			h.run(0.4, function(a) d.kettle.Rotation = if h.less then 0 else -360 * a end)
+			h.after(0.4, function()
+				Sfx.play("dodge", 0.02, 1.2, 0.8)
+				d.kettle.Rotation = 50
+				h.after(0.35, function() d.kettle.Rotation = 0 end)
+				fly(h, "tea", 34, headOf(h, c), h.center, 0.52, 34, true, function()
+					d.cup = nil
+					if h.mode() == "result" then return end
+					local at = h.center()
+					wet(h, h.tw.weak == true)
+					Sfx.play("hit", 0.02, 1.2, 1.5) Sfx.play("close", 0.02, 1.4, 1.9) -- a batida e o chiado
+					Fx.burst(at, TEA, 24, 12) Fx.burst(at + V3(0, 1, 0), WHITE, 12, 9, { up = true, life = 0.9 }) Fx.ring(at, rgb(255, 200, 130), 9)
+					h.shake(0.7)
+					if p.an then p.an:flash(0.08) p.an:play("hurt") end
+					cry(h, 1.35, 1.1)
+					h.run(0.6, function(a) p.ox = if h.less then 0 else math.sin(a * 70) * 0.2 * (1 - a) nudge(p) end)
+					if (ev.amount or 0) > 0 then h.popup(headOf(h, p), h.two("POSTURA -", "POSTURE -") .. ev.amount, T.break_, true)
+					else h.popup(headOf(h, p), h.two("Quente!", "Hot!"), T.break_, true) end
+				end)
+			end)
+		elseif ev.what == "sugar" then
+			-- os Parries de uma defesa chegam juntos: um cubinho por vez, cada um num tom acima
+			local now = os.clock()
+			local late = math.max(0, (d.queue or 0) - now)
+			d.queue = now + late + 0.17
+			d.combo = if late > 0 then (d.combo or 0) + 1 else 0
+			local tone = 1.1 + math.min(d.combo, 6) * 0.13
+			d.cheer = now + late + 1.1
+			if now > (d.shout or 0) then
+				d.shout = now + 1.6
+				h.popup(headOf(h, c, 0.3), Text.pick(Steps.ById.socorro.say.sugar[1]), T.accent, true)
+				Sfx.play("cry", 0.02, 1.2, 0.8)
+			end
+			h.after(late, function()
+				hop(h, c, 0.7, 0.16)
+				fly(h, "sugar", 22, headOf(h, c, -1), h.center, 0.26, 14, false, function()
+					local at = h.center()
+					Fx.burst(at, rgb(255, 244, 236), 14, 11) Fx.burst(at, rgb(255, 190, 214), 7, 8)
+					Sfx.play("perfect", 0, 0.7, tone) Sfx.play("hit", 0.05, 0.6, 1.8)
+					if p.an and h.mode() ~= "result" then p.an:play("hurt") end
+					h.popup(headOf(h, p, 0.2), tostring(ev.amount), T.accent, true)
+				end)
+			end)
+		end
+		return true
+	end,
+	step = function(h)
+		local d, c, now = h.data, h.data.cida, os.clock()
+		-- ela vive a luta junto: encolhe no golpe, pula a cada Parry
+		local df = h.defense()
+		local n = 0
+		for _, r in df and df.resolved or {} do if r == "Parry" then n += 1 end end
+		if n > (d.parries or 0) then d.cheer = now + 0.7 hop(h, c, 1.1, 0.3) end
+		d.parries = n
+		d.weak.Enabled = d.wet == true and not df -- no golpe, só o aviso
+		if h.mode() ~= "result" and now > (d.busy or 0) then
+			local you = h.state and h.state.you
+			local base = if now < (d.cheer or 0) then "victory" elseif df or you and you.hp / you.maxHp < 0.3 then "fear" else "idle"
+			if c.an and c.an.base ~= base then c.an:setBase(base) c.an:play(base) end
+		end
+		d.host.Position = c.part.Position + V3(2, CIDA * 0.1 + c.lift, 0.5)
+		if h.less then return end
+		for i, o in d.steam do
+			local a = (now * 0.7 + i / 3) % 1
+			o.Position = UDim2.fromScale(0.92 + math.sin(now * 3 + i * 2) * 0.05, 0.36 - a * 0.3) o.BackgroundTransparency = 0.25 + a * 0.7
+		end
+		if d.wet then for i, o in d.drop do o.Position = UDim2.fromScale(0.26 + i * 0.09, 0.28 + (now * 0.45 + i * 0.37) % 1 * 0.5) end end
+	end,
+	over = function(h, r)
+		local d, c = h.data, h.data.cida
+		wet(h, false)
+		local pose = if r.win then "victory" else "sad"
+		if c.an then c.an:setBase(pose) c.an:play(pose) end
+		if r.win and lastFall(h, 1.25) then
+			h.run(0.9, function(a) d.kettle.Rotation = if h.less then 0 else -720 * a end)
+			for i = 0, 2 do h.after(0.15 + i * 0.3, function() Fx.burst(headOf(h, c, 0.5), ({ T.accent, TEA, WHITE })[i + 1], 12, 10, { life = 0.9 }) Sfx.play("reveal", 0.02, 0.5, 1 + i * 0.25) end) end
+		end
+		return 0
+	end,
+	plate = function(h, tw)
+		if tw.next then
+			return { key = tw.next .. tostring(tw.weak), icon = "tea", text = if tw.weak then h.two("Golpe fraco! Mais chá em", "Weak hit! More tea in") else h.two("Chá da Dona Cida em", "Old Cida's tea in"), num = tostring(tw.next), color = if tw.weak then T.good else rgb(240, 170, 100), hot = tw.next == 1, tone = 1.3 }
+		end
+		if tw.weak then return { key = "w", icon = "tea", text = h.two("Golpe fraco!", "Weak hit!"), num = "-" .. pct(1 - h.num.weak), color = T.good, tone = 1.3 } end
+		return { key = "s", icon = "sugar", text = h.two("O chá acabou. Parry leva açúcar", "Tea's gone. Parries get sugar"), num = "+" .. h.num.sugar, color = rgb(255, 206, 222), tone = 0.9 }
+	end,
+}
+
+-- ===== Árvore Velha: três em fila, e o Nilo dando palpite do galho =====
+local BARK, LEAF, GLOW = rgb(116, 82, 68), rgb(70, 126, 84), rgb(92, 226, 208) -- as cores dela no mapa (Server/Map/Landmarks)
+local NILO, PERCH = 5, V3(23.4, 5.1, -11)
+local QUEUE = { V3(5.8, 0, -5.8), V3(0.9, 0, -8) } -- quem é a próxima, e quem vem depois dela
+local SMALL = 0.74
+local function tree(h: H)
+	local function at(x: number, y: number, z: number, sx: number, sy: number, sz: number, c: Color3, roll: number?, neon: boolean?): any
+		return slab(h, V3(sx, sy, sz), CFrame.new(spot(h, x, y, z)) * CFrame.Angles(0, 0, roll or 0), c, neon)
+	end
+	at(32.6, 5, -18, 13, 12, 9, BARK) at(33.2, 15, -18.4, 11, 9, 8, BARK:Lerp(WHITE, 0.06)) -- só um pedaço cabe na tela: ela é enorme
+	for _, q in { { 28, 5.6, 7 }, { 31, 7.4, 5 }, { 34, 5, 8 } } do at(q[1], q[2], -13.4, 0.5, q[3], 0.3, BARK:Lerp(T.ink, 0.35)) end
+	at(26.2, 0.2, -14.4, 7, 2.4, 3, BARK:Lerp(T.ink, 0.12), 0.26) at(31, 0, -12.8, 5, 2.2, 3.4, BARK:Lerp(WHITE, 0.04), -0.1)
+	local limb = at(24, 4.52, -11.4, 9.8, 1.15, 1.5, BARK:Lerp(WHITE, 0.08), 0.05) -- o galho dele
+	limb.CanQuery = true
+	local twig = at(18.7, 4, -11.4, 2.4, 0.6, 0.8, BARK:Lerp(WHITE, 0.12), -0.35)
+	h.data.limb = { limb, twig, at(17.8, 4.4, -11.5, 2.4, 1.5, 1.8, LEAF) }
+	at(27.6, 13.2, -13, 15, 2.6, 5, LEAF:Lerp(T.ink, 0.16)) at(23.4, 11.9, -12.4, 6, 1.4, 4, LEAF:Lerp(WHITE, 0.07))
+	at(26.8, 2, -13, 2, 0.5, 1.6, GLOW, 0, true) at(29.4, 3.8, -13, 1.6, 0.45, 1.4, GLOW, 0, true)
+end
+-- a sombra de quem vai cair, no lugar da que caiu
+local function shadeAt(h: H, k: number) h.data.shadow(V3(h.view.enemyHome.X, h.floor + 0.14, h.view.enemyHome.Z), k) end
+-- anda até o lugar dela na fila. slot 1 = a próxima
+local function queueUp(h: H, p: any, slot: number, secs: number)
+	local to = spot(h, QUEUE[slot].X, p.size * p.k * 0.22, QUEUE[slot].Z)
+	if secs == 0 then p.part.Position = to return end
+	local from = p.part.Position
+	h.run(secs, function(a) p.part.Position = from:Lerp(to, a) p.lift = math.abs(math.sin(a * math.pi * 2)) * 0.7 put(h, p) end)
+end
+local function perch(n: any) if n.an then n.an:setBase("sit") n.an:play("sit") end end
+-- comemora demais, escorrega, fica pendurado e sobe de volta
+local function slip(h: H)
+	local n = h.data.nilo
+	h.data.slip = true
+	h.popup(headOf(h, n, 0.2), h.two("Opa!", "Whoa!"), T.bad, true)
+	Sfx.play("dodge", 0.02, 1, 0.55) Sfx.play("cry", 0.02, 1.1, 1.25)
+	Fx.burst(n.part.Position, LEAF:Lerp(WHITE, 0.2), 10, 8)
+	if n.an then n.an:setBase("dangle") n.an:play("dangle") end
+	h.run(0.2, function(a) n.lift = -NILO * 0.82 * a * a put(h, n) end, function() Sfx.play("hit", 0.02, 0.7, 1.4) h.shake(0.4) end)
+	h.after(1.05, function()
+		h.run(0.28, function(a) n.lift = -NILO * 0.82 * (1 - a) + math.sin(a * math.pi) * 0.8 put(h, n) end, function()
+			h.data.slip = false
+			n.lift = 0 put(h, n)
+			if h.mode() ~= "result" then perch(n) end
+			Sfx.play("step", 0.05, 2, 1.2)
+		end)
+	end)
+end
+local function bravo(h: H, big: boolean?)
+	local n = h.data.nilo
+	if h.data.slip then return end
+	hop(h, n, if big then 1.3 else 0.9, 0.3)
+	if n.an then n.an:play("wave") end
+	Sfx.play("cry", 0.03, 0.9, 1.5)
+	Fx.burst(headOf(h, n, 0.4), T.accent, 10, 8, { life = 0.7 })
+end
+L.fila = {
+	start = function(h, tw)
+		local d = h.data
+		d.at, d.wait = tw.at, {}
+		tree(h)
+		d.nilo = guest(h, { kind = "trainer", appearance = lookOf("nilo") }, spot(h, PERCH.X, PERCH.Y, PERCH.Z), NILO, true)
+		perch(d.nilo)
+		d.shadow = disc(h, 1, 8, rgb(8, 6, 16), 0.45)
+		for i = tw.at + 1, #tw.line do
+			local size = Cards.Species[tw.line[i]].size * 0.9 * 2.5 -- a mesma conta de quem entra (CombatService.buildEnemy e seatEnemy)
+			local p = guest(h, { kind = "creature", species = tw.line[i] }, AWAY, size, true)
+			p.k = SMALL put(h, p)
+			queueUp(h, p, i - tw.at, 0)
+			d.wait[i] = p
+		end
+		speak(h, d.nilo, Text.pick(Steps.ById.arvore.say.foe[tw.at]), 3.4, 1.15) -- depois de a frase da regra ser lida
+	end,
+	refresh = function(h, _, s)
+		-- com quatro na luta, a lista do grupo desce até o Nilo: o galho fica mais baixo
+		if #s.others > 2 and not h.data.low then
+			h.data.low = true
+			for _, x in h.data.limb do x.CFrame += V3(0, -2.2, 0) end
+			h.data.nilo.part.Position += V3(0, -2.2, 0)
+		end
+		-- entre uma e outra o estado ainda traz a que caiu: ela continua no chão
+		if h.data.falling and h.pup.an then h.pup.an:setBase("down") end
+	end,
+	event = function(h, ev)
+		local d, say = h.data, Steps.ById.arvore.say
+		if ev.type == "twist" then
+			if ev.what ~= "foe" then return true end
+			d.at = ev.at
+			-- na última ele ainda está se segurando quando a vez começa
+			if ev.at > 1 then speak(h, d.nilo, Text.pick(say.foe[ev.at]), if ev.left == 1 then 2.3 else 1.4, 1.15) end
+			return true
+		elseif ev.type == "foeDown" then
+			local p, left = h.pup, #h.tw.line - d.at + 1
+			d.falling = true
+			hush(h)
+			h.after(0.14, function() -- o golpe que a derrubou chega primeiro
+				Sfx.play("good", 0, 0.7)
+				if h.pup == p and p.an then p.an:setBase("down") p.an:play("down") end
+				h.callout(Text.pick(say.left[left] or say.left[1]), T.accent, 0.9)
+			end)
+			h.after(0.44, function()
+				if h.pup ~= p then return end
+				Fx.burst(p.part.Position + V3(0, 0.4, 0), elColor("Earth"), 20, 9, { up = true, life = 0.8 })
+				if p.bb then p.bb.Enabled = false end
+			end)
+			-- a próxima se abaixa para o pulo, e o chão já escurece onde ela vai cair
+			local n = d.wait[d.at]
+			if n then h.after(0.2, function() h.run(0.38, function(a) if d.wait[d.at] ~= n then return end n.wide = 1 + 0.2 * a n.ox = if h.less then 0 else math.sin(a * 40) * 0.08 put(h, n) shadeAt(h, 0.6 + a) end) end) end
+			h.after(0.1, function() bravo(h) end)
+			if left == 1 then h.after(0.62, function() slip(h) end) end
+			return true
+		elseif ev.type == "nextFoe" then
+			local old = d.wait[d.at]
+			local from = if old then old.part.Position else spot(h, QUEUE[1].X, 1, QUEUE[1].Z)
+			d.falling = false
+			h.seat(ev.enemy)
+			A.adopt(h)
+			h.poster_of.species = ev.enemy.species
+			if old then d.wait[d.at] = nil old.part:Destroy() end
+			for i, w in d.wait do queueUp(h, w, math.clamp(i - d.at, 1, 2), 0.5) end -- a fila anda
+			local p, home = h.pup, h.view.enemyHome
+			p.k = SMALL put(h, p)
+			p.part.Position = from
+			if p.an then p.an:play("cast") end
+			cry(h, 0.8, 1.1) Sfx.play("dodge", 0.02, 0.9, 0.7)
+			Fx.dust(from - V3(0, 0.6, 0), -1, 7)
+			h.run(0.42, function(a)
+				p.k = SMALL + (1 - SMALL) * a
+				p.lift = math.sin(a * math.pi) * 3.4
+				p.part.Position = from:Lerp(home, a) put(h, p)
+				shadeAt(h, 1.6 + a * 1.2)
+			end, function()
+				p.k, p.lift = 1, 0 put(h, p)
+				Sfx.play("break_", 0.02, 1, 0.6) Sfx.play("rumble", 0.02, 0.6, 0.8)
+				h.shake(1.7) h.punch(2)
+				local foot = V3(home.X, h.floor + 0.4, home.Z)
+				Fx.dust(foot, -1, 13) Fx.dust(foot, 1, 13) Fx.ring(foot, rgb(214, 200, 178), 12)
+				h.run(0.26, function(a) p.wide = 1 + 0.26 * (1 - a) put(h, p) shadeAt(h, 2.8 * (1 - a)) end)
+			end)
+			return true
+		end
+		return false
+	end,
+	step = function(h)
+		talkStep(h)
+		-- quem espera não fica parada: espia a luta por cima
+		local d, now = h.data, os.clock()
+		if now < (d.peek or 0) or h.mode() == "result" then return end
+		d.peek = now + 1.9
+		d.who = (d.who or 1) % 3 + 1
+		local w = d.wait[d.who]
+		if w and w.an and not d.falling then w.an:play("look") if not h.less then hop(h, w, 0.5, 0.24) end end
+	end,
+	over = function(h, r)
+		local d, n = h.data, h.data.nilo
+		d.line = nil
+		hush(h)
+		d.shadow(AWAY, 0)
+		if r.win and lastFall(h, 1.5) then
+			h.after(0.12, function() bravo(h, true) end)
+			h.after(0.6, function() if n.an then n.an:setBase("victory") n.an:play("victory") end h.popup(headOf(h, n, 0.4), h.two("Eu sabia!", "I knew it!"), T.accent, true) end)
+		elseif not r.win then for _, w in d.wait do if w.an then w.an:setBase("victory") w.an:play("victory") end end end
+		return 0
+	end,
+	plate = function(h, tw)
+		return { key = tw.at, color = if tw.left == 1 then T.accent else rgb(232, 176, 120), hot = tw.left == 1, tone = 0.9 + tw.at * 0.2, custom = function(p)
+			local d = h.data
+			local shade = rgb(40, 34, 58)
+			if not d.face then
+				p.icon.Visible = false
+				d.face = {}
+				for i, sp in tw.line do
+					local f = UI.frame(p.f, { Name = "Cara", Size = UDim2.fromOffset(22, 22), Position = UDim2.fromOffset(7 + (i - 1) * 27, 2), BackgroundColor3 = shade, ZIndex = 5 })
+					d.face[i] = { f = f, sp = sp, pic = UI.frame(f, { Size = UDim2.fromOffset(20, 20), Position = UDim2.fromOffset(1, 1), BackgroundTransparency = 1, ZIndex = 6 }) }
+					UI.px(f, T.edge, 1, 9)
+				end
+			end
+			for i, e in d.face do
+				local look = if i < tw.at then "out" elseif i == tw.at then "on" else "wait"
+				if e.look == look then continue end
+				e.look = look
+				e.pic:ClearAllChildren()
+				local spec: any = { kind = "creature", species = e.sp }
+				local pal = Gen.palette(spec)
+				if look ~= "on" then for k, c in pal do pal[k] = c:Lerp(shade, if look == "out" then 0.7 else 0.36) end end
+				Pixel.render(Gen.grid(spec, "stand", if look == "out" then "blink" else "open", 1), pal, e.pic)
+				UI.tint(e.f, if look == "on" then T.accent else T.edge)
+				e.f.BackgroundColor3 = if look == "on" then rgb(96, 70, 40) else shade
+				if look == "out" then for _, r in { 45, -45 } do UI.frame(e.f, { Name = "Risco", AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(25, 3), Position = UDim2.fromScale(0.5, 0.5), Rotation = r, BackgroundColor3 = T.bad, ZIndex = 8 }) end end
+			end
+			local x = 7 + #tw.line * 27 + 4
+			local text = if tw.left == 1 then Text.pick(Steps.ById.arvore.say.left[1]) else h.two("Faltam " .. tw.left, tw.left .. " left")
+			local w = math.ceil(TextService:GetTextSize(text, 12 * UI.textK(p.f), T.fontBold, Vector2.new(1000, 100)).X) + 4
+			p.text.Text, p.text.Size, p.text.Position = text, UDim2.new(0, w, 1, 0), UDim2.fromOffset(x, 0)
+			return x + w + 8
+		end }
+	end,
+}
+
+-- ===== Zunido do catavento: tudo nele tem pressa =====
+local CLOTH = { rgb(92, 190, 200), rgb(246, 200, 92), rgb(170, 120, 214), rgb(232, 104, 96) } -- os panos dos cataventos do mapa
+local BREEZE = rgb(190, 246, 230)
+local HUB = V3(23.6, 7.2, -12)
+-- o catavento, travado pelo ninho; solto, gira
+local function turnVane(h: H, rot: number)
+	local hub = CFrame.new(spot(h, HUB.X, HUB.Y, HUB.Z)) * CFrame.Angles(0, -0.2, 0)
+	for j, b in h.data.blade do b.CFrame = hub * CFrame.Angles(0, 0, rot + (j - 1) * math.pi / 2) * CFrame.new(2.1, 0.45, 0) end
+end
+local function nestAt(h: H, off: Vector3)
+	for _, e in h.data.nest do e.p.CFrame = CFrame.new(spot(h, HUB.X, HUB.Y + 0.7, HUB.Z + 0.6) + e.at + off) * CFrame.Angles(0, 0, e.r) end
+end
+L.pressa = {
+	start = function(h)
+		local d, p = h.data, h.pup
+		slab(h, V3(0.8, HUB.Y + 1.4, 0.8), CFrame.new(spot(h, HUB.X, HUB.Y / 2 - 0.7, HUB.Z - 0.7)), rgb(110, 78, 62))
+		for j = 0, 2 do slab(h, V3(1.7, 1.2, 1.4), CFrame.new(spot(h, HUB.X - 1.4 + j * 1.4, -0.6, HUB.Z + 0.2 - j % 2)) * CFrame.Angles(0, j, 0), rgb(112, 118, 148):Lerp(T.ink, 0.1 * j)) end
+		slab(h, V3(1.1, 1.1, 0.8), CFrame.new(spot(h, HUB.X, HUB.Y, HUB.Z + 0.1)), rgb(240, 190, 90))
+		d.blade = {}
+		for j = 1, 4 do d.blade[j] = slab(h, V3(3.4, 1.4, 0.26), CFrame.new(AWAY), CLOTH[j]) end
+		-- o ninho em cima do eixo, com caixa de correio: ele é vizinho
+		d.nest = {}
+		local function straw(x: number, y: number, z: number, size: Vector3, c: Color3, r: number) table.insert(d.nest, { p = slab(h, size, CFrame.new(AWAY), c), at = V3(x, y, z), r = r }) end
+		local hay = rgb(142, 104, 66)
+		straw(0, 0, 0, V3(3, 0.7, 1.7), hay, 0.03) straw(-1.3, 0.45, 0, V3(0.7, 0.8, 1.5), hay:Lerp(WHITE, 0.12), 0.3) straw(1.3, 0.45, 0, V3(0.7, 0.8, 1.5), hay:Lerp(WHITE, 0.12), -0.3)
+		straw(0.1, 0.55, 0, V3(2.2, 0.3, 1.8), hay:Lerp(WHITE, 0.24), -0.06)
+		straw(-2, 0.7, 0.5, V3(0.8, 0.7, 0.6), rgb(214, 74, 70), 0) straw(-1.6, 1.2, 0.7, V3(0.12, 0.6, 0.12), rgb(250, 230, 160), 0)
+		d.rot = 0.35
+		turnVane(h, d.rot) nestAt(h, Vector3.zero)
+		-- risquinhos de vento, atrás dele
+		local bb = Instance.new("BillboardGui")
+		bb.Name = "TwistWind" bb.Size = UDim2.fromScale(p.size * 1.7, p.size) bb.LightInfluence = 0 bb.MaxDistance = 400 bb.StudsOffset = V3(p.size * 0.3, p.size * 0.28, -0.5) bb.Adornee = p.part bb.Parent = p.part
+		d.wind, d.gust = h.own(bb), {}
+		for i = 1, 6 do d.gust[i] = UI.frame(bb, { AnchorPoint = Vector2.new(0, 0.5), Size = UDim2.fromScale(0.2, 0.034), Position = UDim2.fromScale(0.62 + i % 3 * 0.1, 0.1 + i * 0.13), BackgroundColor3 = if i % 2 == 0 then WHITE else BREEZE, BackgroundTransparency = 0.35 }) end
+	end,
+	event = function(h, ev)
+		if ev.type ~= "twist" then return false end
+		if ev.what ~= "rush" then return true end
+		-- vrum: sobe de tom e acaba antes do primeiro aviso, que manda no som dali em diante
+		local d, p = h.data, h.pup
+		d.fast = os.clock() + 0.36
+		for i = 0, 4 do h.after(i * 0.07, function() Sfx.play("open", 0, 0.55 + i * 0.1, 0.6 + i * 0.26) if i % 2 == 0 then cry(h, 0.7 + i * 0.2, 0.45) end end) end
+		if h.less then return true end
+		Fx.dust(p.part.Position - V3(-1, 1, 0), 1, 8)
+		h.run(0.34, function(a) p.ox = math.sin(a * 60) * 0.14 * (1 - a) + math.sin(a * math.pi) * 0.7 nudge(p) end, function() p.ox = 0 nudge(p) end)
+		return true
+	end,
+	step = function(h)
+		local d, p, now = h.data, h.pup, os.clock()
+		if d.free then return end
+		local on = h.mode() ~= "result" and not (h.state and h.state.enemy.broken)
+		d.wind.Enabled = on and p.bb ~= nil and p.bb.Enabled ~= false
+		if h.less then return end
+		-- não sabe ficar parado: treme e, de vez em quando, quase sai. No golpe fica firme, para o aviso se ler
+		if now > (d.fast or 0) then
+			if on and not h.defense() then
+				local dart = math.max(0, math.sin(now * 2.6) - 0.86) * 5
+				p.ox = math.sin(now * 43) * 0.07 - dart * math.sin(now * 19) * 0.5
+				p.lift = math.abs(math.sin(now * 9)) * 0.16
+				nudge(p)
+			elseif p.ox ~= 0 or p.lift ~= 0 then p.ox, p.lift = 0, 0 nudge(p) end
+		end
+		if d.wind.Enabled then
+			local v = if now < (d.fast or 0) then 3.4 else 1.5
+			for i, f in d.gust do
+				local a = (now * v + i * 0.31) % 1
+				f.Position = UDim2.fromScale(0.5 + a * 0.36, 0.1 + i * 0.13) f.Size = UDim2.fromScale(0.08 + 0.24 * math.sin(a * math.pi), 0.034) f.BackgroundTransparency = 0.2 + a * 0.7
+			end
+		end
+		-- o catavento força contra o ninho e não consegue
+		if now > (d.tug or 0) then d.tug = now + 0.06 turnVane(h, d.rot + math.sin(now * 5) * 0.05) end
+		h.plate.icon.Rotation = math.sin(now * 10) * 14
+	end,
+	over = function(h, r)
+		local d, p = h.data, h.pup
+		d.wind.Enabled = false
+		p.ox, p.lift = 0, 0 nudge(p)
+		if not r.win or not lastFall(h, 1.8) then return 0 end
+		d.free = true
+		-- o ninho desce e o vento volta: o catavento gira cada vez mais
+		h.after(0.35, function()
+			Sfx.play("hit", 0.02, 0.8, 1.3)
+			h.run(0.45, function(a) nestAt(h, V3(-3.4 * a, math.sin(a * math.pi) * 1.4 - (HUB.Y + 0.4) * a * a, 1.4 * a)) end, function() Sfx.play("step", 0.02, 3, 0.8) Fx.dust(spot(h, HUB.X - 3.4, 0.4, HUB.Z + 2), -1, 7) end)
+			for i = 0, 5 do h.after(0.1 + i * 0.17, function() Sfx.play("open", 0, 0.6, 0.7 + i * 0.16) end) end
+			Fx.burst(spot(h, HUB.X, HUB.Y, HUB.Z + 1), BREEZE, 16, 14, { life = 0.9 })
+			h.run(12, function(a) local t = a * 12 turnVane(h, d.rot + (if h.less then 1.2 else 7) * t * t / (t + 1.2)) end)
+		end)
+		return 0
+	end,
+	plate = function(h) return { key = "p", icon = "clock", text = h.two("Com pressa! O golpe dói", "In a hurry! Hits hurt"), num = "-" .. pct(1 - h.num.hurt), color = rgb(150, 236, 214) } end,
+}
+
+-- ===== O baú no eixo: a luta é comum, só o banco dela está em cena. Devolve o que fazer quando ela cai: abrir =====
+local SEAT = 20.6
+function A.chest(h: H): () -> ()
+	local wood, gold = rgb(126, 82, 52), rgb(246, 200, 92)
+	local function at(x: number, y: number, z: number, size: Vector3, c: Color3): any return slab(h, size, CFrame.new(spot(h, SEAT + x, y, -4.6 + z)), c) end
+	at(0, 1.1, 0, V3(4.8, 2.2, 3), wood)
+	for _, x in { -1.7, 1.7 } do at(x, 1.1, 0, V3(0.5, 2.24, 3.1), gold) end
+	local lid, lock = at(0, 2.65, 0, V3(5, 0.95, 3.2), wood:Lerp(WHITE, 0.14)), at(0, 2.1, 1.6, V3(0.8, 1, 0.24), gold)
+	local glow = block(h, V3(4.2, 0.2, 2.4), AWAY, rgb(255, 226, 130), 0, true)
+	return function()
+		glow.CFrame = CFrame.new(spot(h, SEAT, 2.3, -4.6))
+		lid.CFrame = CFrame.new(spot(h, SEAT, 3.5, -6)) * CFrame.Angles(math.rad(-62), 0, 0)
+		lock.CFrame = CFrame.new(AWAY)
+		Sfx.play("open", 0.02, 1, 0.7) Sfx.play("good", 0, 0.6, 1.2)
+		local up = spot(h, SEAT, 2.9, -4)
+		Fx.burst(up, T.accent, 24, 12, { up = true, life = 1.1 }) Fx.ring(up, T.accent, 11)
+	end
 end
 return A

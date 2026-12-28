@@ -18,6 +18,7 @@ local World = require(RS.Shared.Configs.World)
 local Net = require(RS.Shared.NetClient)
 local Data = require(script.Parent.DataController)
 local W = {}
+W.raise = {} :: { [BasePart]: number } -- quem está sentada em cima de alguma coisa (o baú do cata-vento): quanto o desenho sobe
 type View = {
 	part: Part, an: any, bb: BillboardGui, label: TextLabel, zzz: TextLabel?, tint: Color3, elite: any?, species: string, boss: boolean, light: PointLight?, ring: Part?,
 	hidden: boolean, foreign: boolean, engaged: boolean, leaving: boolean, alert: boolean, asleep: boolean, drinking: boolean, nextFx: number, tagFor: () -> string, conns: { RBXScriptConnection }, act: { till: number, push: Vector3 }?,
@@ -134,7 +135,7 @@ local function owners()
 		v.foreign = Sense.foreign(src)
 		local pp = src:FindFirstChildOfClass("ProximityPrompt")
 		if not pp then continue end
-		local want = not v.foreign and not v.engaged and not v.leaving and src:GetAttribute("Nap") == nil
+		local want = not v.foreign and not v.engaged and not v.leaving and src:GetAttribute("Nap") == nil and src:GetAttribute("StepExtra") == nil
 		if pp.Enabled ~= want then pp.Enabled = want end
 	end
 end
@@ -186,7 +187,7 @@ function W.start()
 			end
 			local act = v.act
 			if act and now >= act.till then act = nil v.act = nil if v.an.pose ~= v.an.base then v.an:play("idle") end end
-			local target, cur = src.Position + (if act then act.push else Vector3.zero), v.part.Position
+			local target, cur = src.Position + (if act then act.push else Vector3.zero) + Vector3.new(0, W.raise[src] or 0, 0), v.part.Position
 			local nxt = cur
 			if (target - cur).Magnitude > 0.01 then
 				nxt = cur:Lerp(target, ease)

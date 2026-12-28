@@ -13,6 +13,10 @@ local Story, Text = d.req(d.RS.Shared.Configs.Story), d.req(d.RS.Shared.Configs.
 local me = d.all[1]
 local s = me.slot
 local bad, n, seen, longest = 0, 0, {}, 0
+-- G4: os passos da Jornada vêm antes de quase tudo. Aqui eles ficam prontos, para o resto continuar aparecendo; os dez têm a volta deles no fim
+local Steps, SR = d.req(d.RS.Shared.Configs.Steps), d.req(d.RS.Shared.Logic.StepRules)
+s.steps = {} for _, id in Steps.Order do s.steps[id] = Steps.ById[id].total end
+d.req(d.RS.Shared.Configs.Flags).set("Happenings", false)
 local function lines(font, text, size, width)
 	local x, l = 0, 1
 	for i, word in text:split(" ") do
@@ -24,8 +28,10 @@ end
 local function look(where, mayWait)
 	for _, lang in { "pt", "en" } do
 		Text.lang = lang
-		local a, b, g = H.goal(s, V3.new(0, 3, 30))
+		local a, b, g, note = H.goal(s, V3.new(0, 3, 30))
 		n += 1
+		if note and lines(MED, note, 11, 178) > 3 then bad += 1 print("  FALHOU: frase de baixo comprida: " .. note) end -- três linhas dela cabem no celular
+		if (a or ""):lower():find("trein[oea]") or (b or ""):lower():find("trein[oea]") or (tostring(a) .. tostring(b)):lower():find("train") then bad += 1 print("  FALHOU: manda treinar: " .. a .. " / " .. b) end
 		local k = tostring(a) .. "|" .. tostring(b)
 		if not a or a == "" or not b or b == "" then bad += 1 print("  FALHOU: objetivo vazio em " .. where) continue end
 		if not g and not mayWait and not seen[k] then print("  sem seta: " .. a .. " / " .. b) end
@@ -35,7 +41,7 @@ local function look(where, mayWait)
 		longest = math.max(longest, l)
 		if l > LINHAS then bad += 1 print(("  FALHOU: %d linhas: %s"):format(l, b)) end
 		if F.em(BOLD, a) * 11 > 150 then -- a letra desce de 13 até 11 antes de cortar
-			 bad += 1 print("  FALHOU: titulo cortado: " .. a) end
+			 bad += 1 print(("  FALHOU: titulo cortado (%.1f): %s"):format(F.em(BOLD, a) * 11, a)) end
 	end
 	Text.lang = "pt"
 end
@@ -57,6 +63,25 @@ for level = 1, 26 do
 			end end
 		end
 	end
+end
+-- os dez passos, em cada parte
+do
+	local all, seenSteps = s.steps, 0
+	s.contracts, s.friendship = {}, {}
+	for _, cid in Story.Order do s.contracts[cid] = { state = "done", clues = {}, ending = "talk" } end
+	for _, id in Steps.Order do
+		local def = Steps.ById[id]
+		s.trainer.level, s.lume, s.stats.bossWins = def.level, def.chapter - 1, {}
+		for i = 1, def.chapter - 1 do s.stats.bossWins["boss" .. i] = 1 end
+		for k = 0, def.total - 1 do
+			s.steps = {} for _, q in Steps.Order do if q == id then break end s.steps[q] = Steps.ById[q].total end
+			s.steps[id] = k
+			if SR.current(s) == id and select(5, H.goal(s, V3.new(0, 3, 30))) == id then seenSteps += 1 else bad += 1 print("  FALHOU: o passo nao aparece: " .. id) end
+			look("passo " .. id)
+		end
+	end
+	n += seenSteps
+	s.steps, s.trainer.level, s.lume, s.stats.bossWins = all, 26, 3, { boss1 = 1, boss2 = 1, boss3 = 1 }
 end
 -- a seta de cada pedido leva a um lugar onde ele se cumpre
 do

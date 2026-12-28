@@ -11,6 +11,7 @@ local Shared = RS.Shared
 local H = require(Shared.Configs.Happenings)
 local Finds = require(Shared.Configs.Finds)
 local Wanted = require(Shared.Configs.Wanted)
+local Steps = require(Shared.Configs.Steps)
 local R = require(Shared.Logic.HappeningRules)
 local W = require(Shared.Configs.World)
 local Cards = require(Shared.Configs.Cards)
@@ -19,6 +20,7 @@ local Road = require(Shared.Configs.Road)
 local Journey = require(Shared.Configs.Journey)
 local JR = require(Shared.Logic.JourneyRules)
 local WR = require(Shared.Logic.WorldRules)
+local StepRules = require(Shared.Logic.StepRules)
 local Flags = require(Shared.Configs.Flags)
 local Events = require(Shared.Configs.Events)
 local Core = script.Parent.Parent.Core
@@ -69,7 +71,9 @@ local function nearBoss(x: number, z: number, reach: number): boolean
 	return false
 end
 -- chão que serve: dentro do vale, fora da água, da vila, dos Chefes e das fogueiras
+local avoid: Vector3? = nil -- enquanto um começa: o lugar do passo da vez da pessoa, que fica livre
 local function open(x: number, z: number): boolean
+	if avoid and Vector2.new(x - avoid.X, z - avoid.Z).Magnitude < Steps.HapAway then return false end
 	if x < W.Region.min.X + EDGE or x > W.Region.max.X - EDGE or z < W.Region.min.Z + EDGE or z > W.Region.max.Z - EDGE then return false end
 	if Ground.inPond(x, z, 5) or Ground.inVillage(x, z) or nearBoss(x, z, H.BossAway) or Finds.close(x, z, 14) or Wanted.close(x, z, 14) then return false end -- nem em cima de um Achado ou de um Procurado
 	for _, f in W.Fires do if Vector2.new(x - f.pos.X, z - f.pos.Z).Magnitude < H.FireAway then return false end end
@@ -246,7 +250,7 @@ MAKE.siege = function(pl, m, me, way, close)
 	local seen = type(slot.road) == "table" and type(slot.road.seen) == "table" and slot.road.seen or {}
 	local flags = type(slot.flags) == "table" and slot.flags or {}
 	local lit = JR.lit(slot)
-	local id = R.victim(Road.Order, function(id)
+	local id = R.victim(StepRules.folk(slot, Road.Order), function(id) -- quem está preso num passo não está também aqui
 		local home = Journey.Folk[id]
 		return { saved = flags["saved_" .. id] == true, met = seen[id] == true, home = home ~= nil and lit >= home.flame }
 	end, lastWho[pl], rnd())
@@ -337,7 +341,10 @@ local function begin(pl: Player, want: string?, close: boolean): string?
 	if not kind or not MAKE[kind] then return nil end
 	local w = walked[pl]
 	local m: Live = { id = HttpService:GenerateGUID(false), kind = kind, phase = "on", pos = r.Position, till = 0, over = false, bye = 0, last = 0, parts = {}, foes = {}, body = nil, who = nil, chosen = nil, landed = 0, run = nil, zone = nil }
+	local Step = Registry.StepService
+	avoid = if not close and Step and Step.place then Step.place(pl) else nil
 	local ok, info = pcall(MAKE[kind], pl, m, r.Position, w and w.way, close)
+	avoid = nil
 	live[pl] = m
 	if not ok or not info then
 		if not ok then warn("[HappeningService] " .. kind .. ": " .. tostring(info)) end
@@ -512,6 +519,10 @@ local function watch(pl: Player, dt: number)
 	-- nada começa com a pessoa na ponta dos pés, lendo o resultado, escolhendo Lembrança, na luneta ou conversando
 	local Spawns = Registry.WorldSpawns
 	if pl:GetAttribute("Sneak") ~= nil or Spawns and Spawns.isSafe and Spawns.isSafe(pl) then return end
+	-- nem em cima do passo da Jornada
+	local Step = Registry.StepService
+	local spotNow = if Step and Step.place then Step.place(pl) else nil
+	if spotNow and flat(r.Position, spotNow) < Steps.HapAway then return end
 	if R.roadTurn(st) and Folk and Folk.wants and Folk.wants(pl) then return end
 	hold[pl] = now + H.Retry
 	begin(pl, nil, false)

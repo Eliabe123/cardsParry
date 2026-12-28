@@ -401,6 +401,7 @@ do
 	fight(s, p, "win")
 	-- as oito pessoas, sem repetir, primeiro quem ela não conhece
 	slot.flags = {} slot.road = { seen = { nilo = true, cida = true }, last = 0 } slot.lume = 0
+	slot.steps = { socorro = 1, arvore = 1 } -- Dona Cida já saiu do muro e o Nilo da árvore: antes disso os dois não aparecem (G4_passos)
 	local got = {}
 	for _ = 1, 8 do siege() table.insert(got, m.who) step() fight(s, p, "win") end
 	local uniq, n = {}, 0 for _, id in got do if not uniq[id] then uniq[id] = true n += 1 end end

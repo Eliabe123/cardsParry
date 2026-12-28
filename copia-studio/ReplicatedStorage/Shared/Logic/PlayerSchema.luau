@@ -4,6 +4,7 @@ local B = require(script.Parent.Parent.Configs.BalanceConfig)
 local Cards = require(script.Parent.Parent.Configs.Cards)
 local Gear = require(script.Parent.Parent.Configs.Gear)
 local Keepsakes = require(script.Parent.Parent.Configs.Keepsakes)
+local Steps = require(script.Parent.Parent.Configs.Steps)
 local S = {}
 S.VERSION = 3
 
@@ -32,6 +33,8 @@ export type SlotData = {
 	keep: { have: { string }, offer: { string }, wins: number, picks: number }, -- Lembranças (Logic/KeepsakeRules)
 	finds: { [string]: boolean }, -- os Achados do mapa que a pessoa já pegou (Logic/FindRules)
 	wanted: { [string]: boolean }, -- os Procurados que a pessoa já capturou (Logic/WantedRules)
+	steps: { [string]: number }, -- partes feitas de cada passo próprio da Jornada (Logic/StepRules)
+	tired: { [string]: number }, -- quantas vezes a criatura de um passo já cansou (Steps.Mercy); some quando o passo termina
 }
 export type AccountData = {
 	version: number, createdAt: number, lastSlot: string?, echoes: number, slots: { [string]: SlotData },
@@ -62,7 +65,7 @@ function S.newSlot(id: string, name: string, now: number): SlotData
 		campfire = { flask = B.Combat.FlaskCharges, lastFire = nil, meal = nil, oils = {}, feastDay = nil, feastUntil = nil },
 		contracts = {}, road = { seen = {}, last = 0 }, novelty = {}, friendship = {}, activeBattle = nil, pendingTrades = {},
 		firstCaptureDone = false, tutorialDone = false, stats = { wins = 0, streak = 0, bossWins = {}, bossLosses = {}, parries = 0, playSeconds = 0 },
-		flags = {}, daily = { lastClaim = nil, scores = {} }, lume = 0, finds = {}, wanted = {}, keep = { have = {}, offer = {}, wins = 0, picks = 0 },
+		flags = {}, daily = { lastClaim = nil, scores = {} }, lume = 0, finds = {}, wanted = {}, steps = {}, tired = {}, keep = { have = {}, offer = {}, wins = 0, picks = 0 },
 	}
 end
 
@@ -162,6 +165,14 @@ local function tidySlot(slot: any)
 	only(tr.talentOffers, "table") for k, l in tr.talentOffers do tr.talentOffers[k] = texts(l) end
 	for _, t in { tr.weaponLevels, tr.relicUse, tr.attrs, slot.materials, slot.pouch, slot.campfire.oils, al.captured, slot.stats.bossWins, slot.stats.bossLosses, slot.daily.scores } do only(t, "number") end
 	for _, t in { slot.flags, slot.novelty, slot.finds, slot.wanted, slot.road.seen, al.seen, al.weakness, al.goals } do only(t, "boolean") end
+	for id, n in slot.steps do
+		local d = Steps.ById[id]
+		slot.steps[id] = if d and type(n) == "number" and n == n then math.clamp(math.floor(n), 0, d.total) else nil
+	end
+	for id, n in slot.tired do
+		local d = Steps.ById[id]
+		slot.tired[id] = if d and d.foe and (slot.steps[id] or 0) < d.total and type(n) == "number" and n >= 1 then math.floor(math.min(n, Steps.TiredMax)) else nil
+	end
 	for npc, f in slot.friendship do if type(f) == "number" then slot.friendship[npc] = { points = f } end end -- nos primeiros saves a amizade era só um número
 	for _, t in { slot.contracts, slot.friendship, slot.gear, slot.cards, slot.parked } do only(t, "table") end
 	maybe(slot, { vanguard = "string", activeBattle = "table" }) maybe(slot.look, { title = "string", frame = "string" }) maybe(al, { tracked = "string" })

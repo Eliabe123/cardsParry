@@ -152,15 +152,19 @@ do
 	for _, c in Story.Order do s.contracts[c] = { state = "done", clues = {}, ending = "talk" } end
 	for npc in Story.Npcs do s.friendship[npc] = { points = 9, claimed = 3, lastTalk = 0 } end
 	s.stats.bossWins = { boss1 = 1, boss2 = 1 } s.lume = 2
+	-- G4: os passos da Jornada, os acontecimentos e os cartazes vêm antes dela
+	local Steps = d.req(d.RS.Shared.Configs.Steps) s.steps = {} for _, id in Steps.Order do s.steps[id] = Steps.ById[id].total end
+	s.wanted = {} for _, id in d.req(d.RS.Shared.Configs.Wanted).Order do s.wanted[id] = true end
+	d.req(d.RS.Shared.Configs.Flags).set("Happenings", false)
 	local Daily = d.req(d.RS.Shared.Logic.DailyRules)
 	s.trainer.level = math.clamp(Daily.today(math.floor(os.time() / 86400)).level - 2, 8, 12) -- falta nível para o próximo Chefe, e a regra de hoje cabe (o nível dela muda com o dia)
 	s.daily = s.daily or {}
 	s.daily.lastClaim = 0
-	local a, b, g = H.goal(s, V3(0, 3, 30))
-	is(b and b:find("Regra nova hoje"), "a Memória do Dia entra na seta quando ainda paga", tostring(a) .. " / " .. tostring(b)) is(g ~= nil, "e tem lugar")
+	local a, b, g, why = H.goal(s, V3(0, 3, 30))
+	is(a == "Memória do Dia" and b and b:find("^Falta") and why and why:find("Regra nova hoje"), "a Memória do Dia entra na seta quando ainda paga", tostring(a) .. " / " .. tostring(b)) is(g ~= nil, "e tem lugar")
 	s.daily.lastClaim = math.floor(os.time() / 86400)
-	a, b = H.goal(s, V3(0, 3, 30))
-	is(not (b and b:find("Regra nova hoje")), "prêmio já ganho hoje: a seta muda de assunto", b)
+	a, b, g, why = H.goal(s, V3(0, 3, 30))
+	is(a ~= "Memória do Dia" and not (why and why:find("Regra nova hoje")), "prêmio já ganho hoje: a seta muda de assunto", b)
 	is(type(Daily.today) == "function", "regra do dia existe")
 	-- placa
 	local function plates() local new, old = 0, 0 for _, x in d.ws:GetDescendants() do if x.ClassName == "TextLabel" and x.Text:find("Nv") then if x.Text:find("NOVA") then new += 1 else old += 1 end end end return new, old end

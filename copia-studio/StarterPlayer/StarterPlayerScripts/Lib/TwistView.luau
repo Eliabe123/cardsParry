@@ -1,6 +1,6 @@
 --!strict
 -- A tela das oito lutas do mural (Configs/Wanted): o cartaz que bate na tela, a plaquinha com o estado da regra, por que o Selo não vale
--- e o painel de quando ela vai embora. O desenho de cada luta fica em Lib/TwistActs; quem chama tudo é Controllers/CombatController.
+-- e o painel de quando ela vai embora. As três lutas dos passos (Configs/Steps.Fights) usam tudo, menos o cartaz. O desenho de cada luta fica em Lib/TwistActs; quem chama tudo é Controllers/CombatController.
 -- Um erro aqui avisa uma vez no registro e a luta segue sem o enfeite.
 local RS = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
@@ -12,6 +12,7 @@ local Pixel = require(Lib.Pixel)
 local Animator = require(Lib.SpriteAnimator)
 local Acts = require(Lib.TwistActs)
 local Wanted = require(RS.Shared.Configs.Wanted)
+local Steps = require(RS.Shared.Configs.Steps)
 local Text = require(RS.Shared.Configs.Text)
 local T = UI.T
 local M = {}
@@ -172,16 +173,32 @@ local function openPoster(): boolean
 end
 
 -- ===== o que a luta chama =====
+local chest: any = nil -- o baú atrás da Elite do passo "bau": enfeite sem regra, fora de h
+local function dropChest()
+	if not chest then return end
+	for _, i in chest.live do i:Destroy() end
+	chest = nil
+end
+-- c.enemy = quem se enfrenta; c.step = o passo da Jornada desta pessoa; c.calling() = há um aviso grande na tela; c.seat(quem) = troca a criatura em campo
 -- c = { gui, els, view, popup, callout, say, flash, shake, punch, hitstop, look, center, worldPos, rig, defense, mode, settings, appearance, voice, eye = de quem são os olhos, me }
 function M.start(tw: any, c: any)
 	M.stop()
 	local id = type(tw) == "table" and tw.id
-	local w = id and Wanted.Posters[id]
+	local sat: any = if c.step == "bau" then Steps.ById.bau.foe else nil
+	if not tw and sat and c.enemy.species == sat.species and c.enemy.elite == sat.elite then
+		local live = {}
+		chest = { live = live }
+		chest.open = guard("bau", Acts.chest, { view = c.view, floor = c.view.center.Y + 1.4, own = function(i: Instance) table.insert(live, i) return i end })
+		return
+	end
+	local step = if id and not Wanted.Posters[id] then Steps.Fights[id] else nil
+	local w: any = if step then { species = c.enemy.species } else id and Wanted.Posters[id]
 	if not w or not Acts.List[id] then return end
 	local mine = {}
 	for k, v in c do mine[k] = v end
 	h = mine
-	h.id, h.tw, h.act, h.poster_of, h.num, h.two, h.data = id, tw, Acts.List[id], w, (Wanted.Num :: any)[id], two, {}
+	h.id, h.tw, h.act, h.poster_of, h.num, h.two, h.data = id, tw, Acts.List[id], w, step or (Wanted.Num :: any)[id], two, {}
+	h.step = step ~= nil
 	h.live, h.runs = {}, {}
 	h.calm, h.less = c.settings().reducedFlash == true, c.settings().lowFx == true
 	h.floor = c.view.center.Y + 1.4
@@ -201,8 +218,10 @@ function M.start(tw: any, c: any)
 	if seal then
 		local why = UI.new("TextButton", seal, { Name = "Why", Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 21, Selectable = false, AutoButtonColor = false })
 		why.Activated:Connect(function() if h == me then M.deny() end end)
+		h.why = why
 	end
 	local late = h.data.late or 0 -- quem tem chegada própria bate o cartaz depois dela
+	if step then h.after(0.7, showPlate) return end
 	h.after(0.42 + late, function() -- depois da cortina
 		if guard("cartaz", openPoster) then return end
 		if h.poster then h.poster:Destroy() h.poster = nil end -- cartaz pela metade não fica na tela
@@ -213,12 +232,13 @@ end
 function M.on(): boolean return h ~= nil end
 -- a regra em uma frase, para a dica do 1º turno
 function M.rule(tw: any): string?
-	local w = type(tw) == "table" and tw.id and Wanted.Posters[tw.id]
+	local w = type(tw) == "table" and tw.id and (Wanted.Posters[tw.id] or Steps.Fights[tw.id])
 	return if w then Text.pick(w.rule) else nil
 end
 function M.refresh(s: any, menuOpen: boolean?)
 	if not h or type(s.twist) ~= "table" or s.twist.id ~= h.id then return end
 	h.tw, h.state = s.twist, s
+	if h.why then h.why.Visible = s.sealOk ~= true end -- valendo, o toque é do próprio botão
 	if h.poster and (menuOpen or s.phase == "enemy") then guard("cartaz", closePoster) end
 	act("refresh", s.twist, s)
 	if h.plate then guard("placa", if h.plate.open then drawPlate else lay) end
@@ -255,12 +275,17 @@ function M.step(dt: number)
 end
 -- acabou (vitória, derrota ou fuga): o cartaz sai e cada desenho arruma o fim. Devolve quantos segundos a cena do fim ainda dura
 function M.over(r: any): number
+	local mine = chest
+	if mine and mine.open and r.win then task.delay(0.35, function() if chest == mine then guard("bau", mine.open) end end) end
 	if not h then return 0 end
 	if h.poster then h.poster:Destroy() h.poster = nil end
 	local n = act("over", r)
 	return if type(n) == "number" then n else 0
 end
+-- luta de um passo da Jornada (com regra ou com o baú): a derrota chama de volta na hora
+function M.isStep(): boolean return chest ~= nil or (h ~= nil and h.step == true) end
 function M.stop()
+	dropChest()
 	local me = h
 	h = nil
 	if not me then return end
@@ -277,10 +302,16 @@ local NO: { { any } } = {
 	{ { pt = "O Bento quer a culpada, não a carta dela.", en = "Bento wants the culprit, not its card." }, { pt = "Vence primeiro. Coleciona depois.", en = "Win first. Collect later." } },
 	{ { pt = "Prender em carta? Isso é mudança, não prisão.", en = "Into a card? That's moving house, not jail." }, { pt = "Nesta luta o Selo fica no bolso.", en = "Your Seals stay in your pocket here." } },
 }
+-- na fila da árvore só a última pode ser presa (why = "step")
+local NO_STEP: { { any } } = {
+	{ { pt = "Só a última entra na carta.", en = "Only the last one fits the card." }, { pt = "As outras não querem furar a fila.", en = "The others won't cut the line." } },
+	{ { pt = "Selo? Só na última.", en = "A Seal? Only on the last one." }, { pt = "Com plateia ele trava.", en = "It gets stage fright." } },
+}
 local lastNo, denied = 0, 0
 function M.deny()
-	if not h or os.clock() - denied < 0.5 then return end
+	if not h or os.clock() - denied < 0.5 or h.state and h.state.sealOk == true then return end
 	denied = os.clock()
+	local NO = if h.step then NO_STEP else NO
 	lastNo = lastNo % #NO + 1
 	Sfx.play("fake", 0.03)
 	h.say(Text.pick(NO[lastNo][1]), T.accent, Text.pick(NO[lastNo][2]))

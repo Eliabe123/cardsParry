@@ -29,7 +29,8 @@ M.Stop = { pt = "Parar de procurar", en = "Stop tracking" }
 M.Again = { pt = "De novo", en = "Again" }
 M.AgainSub = { pt = "Já é seu. Agora é revanche, com prêmio de luta comum.", en = "Already yours. This is a rematch, with a regular prize." }
 M.Close = { pt = "Fechar", en = "Close" }
-M.Prize = { pt = "+%d de ouro  ·  +%d Selos", en = "+%d gold  ·  +%d Seals" }
+M.Prize = { pt = "+%d ouro · +%d Selos · +%d XP", en = "+%d gold · +%d Seals · +%d XP" }
+M.PrizeTop = { pt = "+%d ouro · +%d Selos", en = "+%d gold · +%d Seals" } -- quem já está no último nível não ganha XP
 M.TitlePrize = { pt = "Título: %s", en = "Title: %s" }
 M.NewTitle = { pt = "TÍTULO NOVO: %s", en = "NEW TITLE: %s" }
 M.All = { pt = "Capturou todos! O Seu Bento pendurou a pena.", en = "You caught them all! Old Bento retired his quill." }

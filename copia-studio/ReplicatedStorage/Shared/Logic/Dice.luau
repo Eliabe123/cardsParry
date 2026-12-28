@@ -25,6 +25,15 @@ function D.bonus(slot: any, cid: string): Bonus
 	n = math.min(D.MaxTalents, n)
 	return { total = fromPast + n, past = fromPast, talents = n, attr = attr }
 end
+-- o mesmo, para uma pergunta que não é de contrato: o Passado soma 2 se é do mesmo atributo
+function D.byAttr(slot: any, attr: string): Bonus
+	local past = (Story.Past :: any)[slot.trainer.past]
+	local fromPast = if past and past.attr == attr then 2 else 0
+	local n = 0
+	for _, id in slot.trainer.talents do local t = Talents.Talents[id] if t and t.attr == attr then n += 1 end end
+	n = math.min(D.MaxTalents, n)
+	return { total = fromPast + n, past = fromPast, talents = n, attr = attr }
+end
 -- quanto o dado precisa mostrar; 1 sempre erra, então o alvo nunca desce de 2
 function D.need(target: number, bonus: number): number return math.clamp(target - bonus, 2, 20) end
 function D.passes(roll: number, need: number): boolean return roll == 20 or (roll ~= 1 and roll >= need) end

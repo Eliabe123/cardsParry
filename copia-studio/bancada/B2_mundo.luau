@@ -141,6 +141,7 @@ do
 	check("e a proxima demora", R.live(bia) == nil)
 	-- a lista inteira, sem repetir
 	D.slot(ana).trainer.past = "cacador" put(ana, V3.new(0, 3, 400)) -- longe das trilhas
+	D.slot(bia).steps = { socorro = 1, arvore = 1 } -- Dona Cida já saiu do muro e o Nilo da árvore: antes disso os dois não estão na estrada (G4_passos)
 	local order, twice = { m.id }, false
 	for _ = 2, #Road.Order do
 		put(bia, ROAD)

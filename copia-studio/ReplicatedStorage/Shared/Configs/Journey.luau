@@ -1,12 +1,12 @@
 --!strict
 -- A Jornada: o que a pessoa quer em cada momento do jogo. Um capítulo por Chefe, uma chama por capítulo.
 -- O Lume é o lampião no meio da vila. Apagou, e o vale começou a esquecer: as casas, os nomes, as vozes.
--- Passo novo é só dados. kind = "contract" (contrato de um morador) | "boss" | "lume" (levar a chama para casa).
+-- Passo novo é só dados. kind = "contract" (contrato de um morador) | "step" (passo próprio, Configs/Steps) | "boss" | "lume" (levar a chama para casa).
 -- As contas (onde a pessoa está, o que falta) ficam em Logic/JourneyRules. Desenho completo: docs/trabalho/graca/DESENHO.md
 local J = {}
 type T = { pt: string, en: string }
 export type Flame = { id: string, boss: string, name: T, colors: { Color3 }, back: T, scene: { T } }
-export type Step = { id: string, kind: string, contract: string?, boss: string? }
+export type Step = { id: string, kind: string, contract: string?, step: string?, boss: string? }
 export type Chapter = { id: string, name: T, why: T, steps: { Step } }
 
 J.Pos = Vector3.new(0, 0, -5) -- no meio da praça, atrás da fogueira
@@ -39,16 +39,26 @@ J.Flames = {
 J.Chapters = {
 	{ id = "fogo", name = { pt = "O Fogo", en = "The Fire" }, why = { pt = "Sem fogo, a vila esquece as casas", en = "With no fire, the village forgets its houses" }, steps = {
 		{ id = "lagoa", kind = "contract", contract = "lagoa" },
+		{ id = "fuga", kind = "step", step = "fuga" },
+		{ id = "socorro", kind = "step", step = "socorro" },
 		{ id = "chefe1", kind = "boss", boss = "boss1" },
 		{ id = "chama1", kind = "lume" },
 	} },
 	{ id = "nomes", name = { pt = "Os Nomes", en = "The Names" }, why = { pt = "Sem nomes, ninguém acha ninguém", en = "With no names, nobody finds anybody" }, steps = {
 		{ id = "vento", kind = "contract", contract = "vento" },
 		{ id = "ruina", kind = "contract", contract = "ruina" },
+		{ id = "mapa", kind = "step", step = "mapa" },
+		{ id = "arvore", kind = "step", step = "arvore" },
+		{ id = "pedras", kind = "step", step = "pedras" },
 		{ id = "chefe2", kind = "boss", boss = "boss2" },
 		{ id = "chama2", kind = "lume" },
 	} },
 	{ id = "voz", name = { pt = "A Voz", en = "The Voice" }, why = { pt = "O pico chama alguém. Falta saber quem", en = "The peak is calling someone. But whom?" }, steps = {
+		{ id = "ninho", kind = "step", step = "ninho" },
+		{ id = "corrida", kind = "step", step = "corrida" },
+		{ id = "vento", kind = "step", step = "vento" },
+		{ id = "bau", kind = "step", step = "bau" },
+		{ id = "melodia", kind = "step", step = "melodia" },
 		{ id = "chefe3", kind = "boss", boss = "boss3" },
 		{ id = "chama3", kind = "lume" },
 	} },

@@ -3,13 +3,14 @@
 local W = require(game.ReplicatedStorage.Shared.Configs.World)
 local Finds = require(game.ReplicatedStorage.Shared.Configs.Finds)
 local Wanted = require(game.ReplicatedStorage.Shared.Configs.Wanted)
+local Steps = require(game.ReplicatedStorage.Shared.Configs.Steps)
 local K = require(script.Parent.Kit)
 local C, box, shade, rng = K.C, K.box, K.shade, K.rng
 local rgb = Color3.fromRGB
 local M = {}
 -- árvore ou pedra solta que cairia em cima de um achado: gasta os mesmos sorteios (o resto do mapa não sai do lugar) e não entra no mapa
 local nowhere = Instance.new("Folder")
-local function keep(root: Instance, p: Vector3): Instance return if Finds.close(p.X, p.Z, Finds.Apart) or Wanted.close(p.X, p.Z, 7) then nowhere else root end
+local function keep(root: Instance, p: Vector3): Instance return if Finds.close(p.X, p.Z, Finds.Apart) or Wanted.close(p.X, p.Z, 7) or Steps.close(p.X, p.Z, 5) then nowhere else root end
 
 local SNOW = rgb(206, 214, 232)
 -- cor do chão de cada região: base, manchas claras e escuras
@@ -146,6 +147,13 @@ function M.ruins(root: Instance)
 		box(r, cf * CFrame.new(1.2, 5.8, 0), 1.9, 2.6, 0.16, cloth, { tag = "Sway" }) box(r, cf * CFrame.new(0.75, 3.9 + (i % 3) * 0.2, 0), 0.8, 1.6, 0.14, shade(cloth, -0.14), { tag = "Sway" })
 		box(r, cf * CFrame.new(1.2, 6, 0.1), 0.7, 0.9, 0.12, C.ember, { tag = "Sway" })
 	end
+	-- o muro caído onde a Dona Cida se defende com a chaleira (passo "socorro"). Sem sorteio: o resto do mapa não sai do lugar
+	local wall = K.model(r, "TeaWall")
+	local M0 = K.at(Vector3.new(-48.3, 0.4, -136), 6)
+	box(wall, M0 * CFrame.new(0, 1.3, 0), 5.6, 2.8, 2.2, shade(st, -0.04), { solid = true }) box(wall, M0 * CFrame.new(0.1, 3, 0), 5.2, 0.7, 2.6, shade(st, 0.12), { solid = true })
+	box(wall, M0 * CFrame.new(-3.7, 2.4, 0) * CFrame.Angles(0, 0, 0.07), 2.2, 5, 2.4, shade(st, -0.12), { solid = true }) box(wall, M0 * CFrame.new(-3.9, 5.1, 0.1) * CFrame.Angles(0, 0.2, 0.16), 1.5, 0.9, 1.8, shade(st, 0.04))
+	for i, q in { { -1.2, 0.9 }, { 1.3, 0.9 }, { 0.2, 1.9 } } do box(wall, M0 * CFrame.new(q[1], q[2], 1.12), 1.9, 0.12, 0.1, shade(st, -0.3)) end
+	box(wall, M0 * CFrame.new(-2.2, 0.5, 2.1) * CFrame.Angles(0.2, 0.5, 0.1), 1.5, 1, 1.2, shade(st, -0.18)) box(wall, M0 * CFrame.new(1.7, 0.35, 2) * CFrame.Angles(0, 0.8, 0.14), 1.1, 0.8, 0.9, shade(st, 0.02))
 	-- pistas da Dona Brasa: martelo nas cinzas, diário queimado, armadura sentada junto da bigorna
 	box(r, K.at(Vector3.new(-18, 0.6, -120), 20), 4, 0.3, 3.4, rgb(72, 66, 74), { shadow = false })
 	box(r, K.at(Vector3.new(-18, 1, -120), 50), 0.4, 0.4, 2.8, C.woodLight) box(r, K.at(Vector3.new(-18, 1.1, -120), 50) * CFrame.new(0, 0, -1.4), 1.6, 0.9, 0.9, C.iron)

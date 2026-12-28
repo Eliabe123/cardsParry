@@ -134,7 +134,7 @@ function pick(id: string, quiet: boolean?)
 		text(paper, Text.pick(B.AgainSub), 10, 185, 216, 28, 11, Paper.FADE)
 		Paper.stamp(paper, 84, 21, UDim2.fromOffset(45, 52), 9) -- em cima do retrato: o texto continua legível
 	else
-		text(paper, Text.pick(B.Prize):format(p.prize.gold, p.prize.seals), 10, 184, 218, 14, 12, Paper.RED, { Font = T.fontBold, TextWrapped = false })
+		text(paper, Text.pick(B.Prize):format(p.prize.gold, p.prize.seals, p.prize.xp), 10, 184, 218, 14, 12, Paper.RED, { Font = T.fontBold, TextWrapped = false })
 		text(paper, Text.pick(B.TitlePrize):format(titleOf(id)), 10, 199, 218, 14, 11, Paper.INK, { TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
 	end
 	local b = UI.button(page, Text.pick(if st == "done" then B.Again elseif track == id then B.Stop else B.Find), function() act(id) end, { Name = "Act", Size = UDim2.fromOffset(236, 44), Position = UDim2.fromOffset(0, 222), TextSize = 16, ZIndex = 4 })
@@ -377,7 +377,7 @@ local function celebrate(e: any)
 	end)
 	at(0.95, function()
 		Sfx.play("good", 0.02, 0.8)
-		local l = text(hold, Text.pick(B.Prize):format(e.gold, e.seals), 0, 250, 330, 24, 18, T.accent, { Font = T.fontBold, TextXAlignment = MID, TextWrapped = false, TextStrokeTransparency = 0.3 })
+		local l = text(hold, (if (e.xp or 0) > 0 then Text.pick(B.Prize):format(e.gold, e.seals, e.xp) else Text.pick(B.PrizeTop):format(e.gold, e.seals)), 0, 250, 330, 24, 18, T.accent, { Font = T.fontBold, TextXAlignment = MID, TextWrapped = false, TextStrokeTransparency = 0.3 })
 		UI.enter(l, UDim2.fromOffset(0, 14))
 	end)
 	at(1.3, function()

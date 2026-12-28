@@ -160,16 +160,16 @@ end
 -- criatura de contrato: é de quem pegou o contrato e de quem do grupo dele está junto
 local function belongs(c: any, pl: Player): boolean
 	if not c.ownerId or c.ownerId == pl.UserId then return true end
-	if c.only and not c.twist then return false end -- criatura de um acontecimento: nem o grupo mexe (num Procurado, o grupo ajuda)
+	if c.only and not c.twist and not c.step then return false end -- criatura de um acontecimento: nem o grupo mexe (num Procurado e num passo da Jornada, o grupo ajuda)
 	for _, o in team(pl) do if o.UserId == c.ownerId then return true end end
 	return false
 end
 -- várias caçadas podem estar no mesmo ponto e o Roblox mostra um botão só: qualquer um deles abre a caçada certa
 local function meant(c: any, pl: Player): any?
-	if not c.ownerId or c.ownerId == pl.UserId then return c end
+	if not c.ownerId or c.ownerId == pl.UserId and not c.extra then return c end
 	local shared: any? = nil
 	for _, o in creatures do
-		if not o.ownerId or o.engaged or o.leaving or flat(o.part.Position, c.part.Position) > OWN_REACH then continue end
+		if not o.ownerId or o.extra or o.engaged or o.leaving or flat(o.part.Position, c.part.Position) > OWN_REACH then continue end
 		if o.ownerId == pl.UserId then return o end
 		if not shared and belongs(o, pl) then shared = o end
 	end
@@ -320,7 +320,7 @@ startEncounter = function(players: { Player }, c: any, first: boolean): boolean
 	local spec
 	-- retry: Chefe do mapa e caçada de contrato sempre aceitam "Tentar de novo"; a revanche também, por isso vale em toda luta com eles
 	if c.boss then spec = { kind = "boss", bossId = c.boss, level = c.level, retry = true }
-	else spec = { kind = "mob", species = c.species, level = levelFor(c, players), elite = if Flags.isOn("Elites") then c.elite else nil, firstStrike = first and not c.twist, contract = c.part:GetAttribute("ContractId"), retry = c.ownerId ~= nil and not c.only or c.twist ~= nil, ambush = c.nap, foeHp = c.foeHp, twist = c.twist } end
+	else spec = { kind = "mob", species = c.species, level = levelFor(c, players), elite = if Flags.isOn("Elites") then c.elite else nil, firstStrike = first and not c.twist, contract = c.part:GetAttribute("ContractId"), retry = c.ownerId ~= nil and not c.only or c.twist ~= nil or c.step ~= nil, ambush = c.nap, foeHp = c.foeHp, twist = c.twist } end
 	-- Boss é de cada jogador ou grupo, sem fila: ele continua no mapa para os outros. Criatura comum fica reservada.
 	if not c.boss then
 		c.engaged = true
@@ -527,7 +527,7 @@ function S.start()
 			local habit = Rules.habit((RS:GetAttribute("Clock") :: number?) or 12)
 			local around = walkers()
 			for _, c in creatures do
-				if c.boss or c.engaged or c.leaving or c.nap or c.twist then continue end -- twist: Procurado fica no lugar dele (WantedService) -- nap: dorme ao lado de um baú, quem cuida dela é o FindService
+				if c.boss or c.engaged or c.leaving or c.nap or c.twist or c.step then continue end -- twist e step: ficam no lugar deles (WantedService, StepService) -- nap: dorme ao lado de um baú, quem cuida dela é o FindService
 				local part: Part = c.part
 				local pos = part.Position
 				local pl, dist, seen = nearest(around, pos)

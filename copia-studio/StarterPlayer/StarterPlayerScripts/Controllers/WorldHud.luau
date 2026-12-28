@@ -29,6 +29,15 @@ local Daily = require(RS.Shared.Logic.DailyRules)
 local Journey = require(RS.Shared.Configs.Journey)
 local Fire = require(Lib.PixelFlame)
 local JR = require(RS.Shared.Logic.JourneyRules)
+local Steps = require(RS.Shared.Configs.Steps)
+local SR = require(RS.Shared.Logic.StepRules)
+local Wanted = require(RS.Shared.Configs.Wanted)
+local WR = require(RS.Shared.Logic.WantedRules)
+local Finds = require(RS.Shared.Configs.Finds)
+local FR = require(RS.Shared.Logic.FindRules)
+local Plates = require(RS.Shared.Configs.Happenings)
+local Road = require(RS.Shared.Configs.Road)
+local Net = require(RS.Shared.NetClient)
 local B = require(RS.Shared.Configs.BalanceConfig)
 local Data = require(script.Parent.DataController)
 local Interact = require(script.Parent.Interact)
@@ -103,9 +112,119 @@ function H.way(to: string, from: Vector3): (string?, string?, Vector3?)
 	if flat(at, from) < 10 then return nil, nil, nil end
 	return Text.pick(name), L("Siga a seta para descansar", "Follow the arrow to rest"), at
 end
-function H.goal(s: any, from: Vector3): (string?, string?, Vector3?)
+-- ===== falta nível para o Chefe: a coisa mais interessante que há para fazer, e para que ela serve =====
+local THE = { boss1 = "o ", boss2 = "a ", boss3 = "a " } -- o Forjão, a Tocaia, a Ventania
+local function bossName(b: string): string return Text.pick(Cards.Species[Enemies.Bosses[b].species].name) end
+-- o Chefe aceita o desafio antes, mas só mandamos para lá quem está quase no nível dele
+local function needOf(b: string): number return math.max(Enemies.Bosses[b].needLevel, Enemies.Bosses[b].level - 1) end
+local function nextBoss(s: any): string?
+	for _, b in BOSSES do if (s.stats.bossWins[b] or 0) < 1 then return b end end
+	return nil
+end
+local function short(s: any): boolean
+	local b = nextBoss(s)
+	return b ~= nil and not (s.trainer.level >= needOf(b) and Enemies.canFace(b, s.trainer.level, s.stats.bossWins))
+end
+-- o acontecimento que está vivo agora, já anunciado, perto e com tempo de chegar. A tela dele usa esta: por isso o require vem tarde
+local HAP_NEAR, HAP_LEFT = 120, 6 -- passos e segundos
+local function happening(from: Vector3): (string?, Vector3?)
+	if not Flags.isOn("Happenings") then return nil, nil end
+	local ok, M = pcall(function(): any return (require :: any)(script.Parent.HappeningsController) end)
+	local c = if ok and type(M) == "table" and M.now then M.now() else nil
+	if not c or not c.told or c.till - os.clock() < HAP_LEFT or not Plates.Plate[c.plate] then return nil, nil end
+	local at = if c.body and c.body:IsA("BasePart") then c.body.Position else c.pos
+	if flat(at, from) > HAP_NEAR then return nil, nil end
+	local name = Text.pick(Plates.Plate[c.plate].name)
+	return if c.who and Road.Meets[c.who] then name:format(Text.pick(Road.Meets[c.who].name)) else name, at
+end
+-- o cartaz aberto mais perto do nível da pessoa; empate fica com o mais perto no mapa. Forte demais para agora não entra
+local function poster(s: any, from: Vector3): Wanted.Poster?
+	if not Flags.isOn("Wanted") then return nil end
+	local lv = s.trainer.level
+	local night = RS:GetAttribute("Night") == true or not Flags.isOn("WorldLife")
+	local best, bd = nil :: Wanted.Poster?, math.huge
+	for _, id in Wanted.Order do
+		local w = Wanted.Posters[id]
+		local gap = Enemies.wildLevel(w.level, w.top, lv) - lv
+		local d = math.abs(gap) * 1000 + flat(w.pos, from)
+		if gap <= STRETCH and d < bd and WR.out(s, id, night) then best, bd = w, d end
+	end
+	return best
+end
+-- achados que a pessoa já teve à vista nesta aventura, desde que abriu o jogo. Os outros continuam segredo: o painel não os entrega
+local spotted: { [string]: boolean } = {}
+local spottedOf: any = nil
+function H.look(s: any, from: Vector3)
+	if s.id ~= spottedOf then spottedOf = s.id table.clear(spotted) end
+	for _, f in Finds.List do if not spotted[f.id] and flat(f.pos, from) < Finds.Sniff then spotted[f.id] = true end end
+end
+local function find(s: any, from: Vector3): Finds.Find?
+	if not Flags.isOn("Finds") or s.id ~= spottedOf then return nil end
+	local c, w = s.vanguard and s.cards[s.vanguard], RS:GetAttribute("Weather")
+	local now = { night = RS:GetAttribute("Night") == true, rain = w == "Rain" or w == "Storm", still = not Flags.isOn("WorldLife"), element = if c and Cards.Species[c.species] then Cards.Species[c.species].element else nil }
+	local best, bd = nil :: Finds.Find?, math.huge
+	for _, f in Finds.List do
+		local d = flat(f.pos, from)
+		if spotted[f.id] and d < bd and not FR.has(s, f.id) and not FR.locked(f, now) then best, bd = f, d end
+	end
+	return best
+end
+-- (nome da coisa, para quê, onde, o que fazer lá)
+local function meanwhile(s: any, from: Vector3): (string, string, Vector3?, string?)
+	local b = nextBoss(s) :: string
+	local lv, need = s.trainer.level, needOf(b)
+	local miss, nm = need - lv, L(THE[b], "") .. bossName(b)
+	local what = if miss == 1 then L("Falta 1 nível para ", "1 level to go for ") .. nm else L(("Faltam %d níveis para "):format(miss), ("%d levels to go for "):format(miss)) .. nm
+	local name, at = happening(from)
+	if name then return name, what, at, nil end
+	local ft, fs, fp = favor(s, true, from)
+	if ft then return ft, what, fp, fs end
+	local w = poster(s, from)
+	if w then
+		-- o "Procurado:" sai quando o nome é comprido: o papel desenhado no painel já diz o que é
+		local long = L("Procurado: ", "Wanted: ") .. Text.pick(w.name)
+		return if TextService:GetTextSize(long, 11, T.fontBold, Vector2.new(4000, 40)).X <= 150 then long else Text.pick(w.name), what, w.pos, Text.pick(w.where)
+	end
+	ft, fs, fp = favor(s, false, from)
+	if ft then return ft, what, fp, fs end
+	if Flags.isOn("Friendship") then
+		for _, cid in Story.Order do
+			local npc = Story.Contracts[cid].npc
+			if Friend.next(s, npc) and not Friend.blocked(s, npc) then return Story.Npcs[npc].name .. L(" tem um pedido", " has a favor to ask"), what, Sense.npc(npc), nil end
+		end
+	end
+	-- regra nova por dia e prêmio de verdade
+	if memory(s) then return L("Memória do Dia", "Daily Memory"), what, fire(from), L("Regra nova hoje, na fogueira", "New rule today, at the campfire") end
+	local f = find(s, from)
+	-- achado não dá XP: aqui a linha não promete nível
+	if f then return if f.kind == "name" then L("Um nome apagado", "A faded name") else Text.pick(f.name), L("Tem algo escondido por aqui", "Something is hidden around here"), f.pos, if f.kind == "chest" then L("Está fechado. Por enquanto.", "Still shut. For now.") elseif f.kind == "scope" then L("Dá para ver longe dali", "You can see far from there") else L("Uma pedra esperando alguém ler", "A stone waiting to be read") end
+	local spot, z = area(from, function(z) return z.level[1] <= lv and z.top >= lv end)
+	if not z then z = W.Zones[1] for _, q in W.Zones do if flat(q.center, from) < flat(z.center, from) then z = q end end end
+	return Text.pick(z.name), L(("%s%s espera você no nível %d"):format(THE[b]:upper(), bossName(b), need), ("%s awaits you at level %d"):format(bossName(b), need)), spot, nil
+end
+-- o papel que fugiu e o chapéu que voou: mudam a seta do passo da vez (mensagem Step). Vale até o passo recomeçar ou acabar
+local moved: { id: string?, hops: { [number]: boolean }, hat: Vector3? } = { id = nil, hops = {}, hat = nil }
+function H.moved(d: any)
+	if type(d) ~= "table" then return end
+	local w = d.what
+	if w == "hop" and type(d.i) == "number" then
+		if moved.id ~= d.id then moved = { id = d.id, hops = {}, hat = nil } end
+		moved.hops[d.i] = true
+	elseif w == "hat" and typeof(d.pos) == "Vector3" then moved = { id = d.id, hops = {}, hat = d.pos }
+	elseif w == "start" or w == "done" or w == "off" then moved = { id = nil, hops = {}, hat = nil } end
+end
+-- devolve título, linha, lugar, a frase de baixo (por que, ou o que fazer lá) e o passo da vez, se for um
+function H.goal(s: any, from: Vector3): (string?, string?, Vector3?, string?, string?)
 	-- a chama do Chefe está na mão: nada é mais importante do que levar para casa
 	if Flags.isOn("Lume") and JR.carrying(s) then return Text.pick(Journey.Carry.title), Text.pick(Journey.Carry.task), Journey.Pos end
+	-- o passo próprio da vez (Configs/Steps)
+	local id = SR.current(s)
+	local p = if id then SR.panel(s, id) else nil
+	if id and p then
+		local mine = moved.id == id
+		if mine and moved.hat then return Text.pick(p.title), L("Pegue o chapéu que você não tem", "Catch the hat you do not have"), moved.hat, Text.pick(p.why), id end
+		return Text.pick(p.title), Text.pick(p.line), SR.place(id, p.n, mine and moved.hops[p.n + 1] == true), Text.pick(p.why), id
+	end
 	for _, want in { "hunt", "ready", "active" } do
 		for _, cid in Story.Order do
 			local ct, st = Story.Contracts[cid], s.contracts[cid]
@@ -123,36 +242,21 @@ function H.goal(s: any, from: Vector3): (string?, string?, Vector3?)
 		end
 	end
 	local ft, fs, fp = favor(s, true, from)
-	if ft then return ft, fs, fp end
+	local new: any = nil -- contrato que já dá para pegar
 	for _, cid in Story.Order do
 		local ct, st = Story.Contracts[cid], s.contracts[cid]
-		if (not st or st.state == "none") and s.trainer.level >= ct.level then return if (ct :: any).hook then Text.pick((ct :: any).hook) else L("Precisam de você", "Someone needs you"), L("Fale com ", "Talk to ") .. Story.Npcs[ct.npc].name, Sense.npc(ct.npc) end
+		if (not st or st.state == "none") and s.trainer.level >= ct.level then new = ct break end
 	end
-	for _, b in BOSSES do
-		if (s.stats.bossWins[b] or 0) < 1 then
-			local def = Enemies.Bosses[b]
-			local nm = Text.pick((def :: any).name or Cards.Species[def.species].name)
-			-- o Chefe aceita o desafio antes, mas só mandamos para lá quem está quase no nível dele
-			local need = math.max(def.needLevel, def.level - 1)
-			if s.trainer.level >= need and Enemies.canFace(b, s.trainer.level, s.stats.bossWins) then return nm, L("Chefe: ", "Boss: ") .. Text.pick(W.Bosses[b].name), W.Bosses[b].pos end
-			ft, fs, fp = favor(s, false, from) -- o pedido de um amigo ocupa a espera até o próximo Chefe
-			if ft then return ft, fs, fp end
-			-- regra nova por dia e prêmio de verdade: é a melhor coisa para fazer enquanto o nível não vem
-			if memory(s) then return L("Memória do Dia", "Daily Memory"), L("Regra nova hoje, na fogueira", "New rule today, at the campfire"), fire(from) end
-			local up = ("%s %d/%d"):format(L("Nível", "Level"), s.trainer.level, need)
-			-- quem tem pedido novo; sem nenhum, onde treinar
-			for _, cid in Story.Order do
-				local npc = Story.Contracts[cid].npc
-				if Flags.isOn("Friendship") and Friend.next(s, npc) and not Friend.blocked(s, npc) then
-					return L("O Chefe que espere", "The Boss can wait"), up .. ". " .. Story.Npcs[npc].name .. L(" tem um pedido", " has a favor to ask"), Sense.npc(npc)
-				end
-			end
-			local at, z = area(from, function(z) return z.level[1] <= s.trainer.level and z.top >= s.trainer.level end)
-			return L("O Chefe que espere", "The Boss can wait"), up .. "  " .. nm .. (if z then L(". Treino: ", ". Train at: ") .. Text.pick(z.name) else ""), at
-		end
-	end
+	if ft and (new or not short(s)) then return ft, fs, fp end
+	if new then return if new.hook then Text.pick(new.hook) else L("Precisam de você", "Someone needs you"), L("Fale com ", "Talk to ") .. Story.Npcs[new.npc].name, Sense.npc(new.npc) end
+	local b = nextBoss(s)
+	if b and short(s) then return meanwhile(s, from) end
+	if b then return Text.pick((Enemies.Bosses[b] :: any).name or Cards.Species[Enemies.Bosses[b].species].name), L("Chefe: ", "Boss: ") .. Text.pick(W.Bosses[b].name), W.Bosses[b].pos end
 	ft, fs, fp = favor(s, false, from)
 	if ft then return ft, fs, fp end
+	-- depois das três chamas o maior mistério vem antes da luta do dia: o cartaz com a cara da pessoa
+	local you = Wanted.Posters.voce
+	if you and Flags.isOn("Wanted") and WR.out(s, "voce", RS:GetAttribute("Night") == true or not Flags.isOn("WorldLife")) then return Text.pick(you.name), L("Tem um cartaz com a sua cara", "There is a poster with your face on it"), you.pos end
 	return L("Memória do Dia", "Daily Memory"), if memory(s) then L("Regra nova hoje, na fogueira", "New rule today, at the campfire") else L("Lute na fogueira", "Fight at the campfire"), fire(from)
 end
 
@@ -162,6 +266,12 @@ function H.target(): Vector3? return H.aimed end
 -- lugar logo abaixo do painel, para a plaquinha de outra tela (HappeningsController): desce com ele e sai com ele. arrow = a mesma seta em pixel
 H.below = nil :: Frame?
 H.arrow = nil :: ((Instance, number, UDim2) -> (Frame, (Vector3, Vector3) -> ()))?
+-- o cartão do prêmio (StepView) faz XP, ouro e Selos voarem até aqui: purse = as peças do painel; hold = os números esperam a chegada; release = chegou
+H.purse = {} :: { [string]: GuiObject }
+H.hold = function(_: number) end
+H.release = function() end
+-- as formas e as cores das quatro pedras e das notas dos cataventos, na ordem de Configs/Steps: círculo, triângulo, quadrado e losango
+H.NoteColors = { Color3.fromRGB(255, 112, 98), Color3.fromRGB(255, 206, 74), Color3.fromRGB(92, 150, 255), Color3.fromRGB(72, 224, 196) } -- iguais a Lib/StepArt.Stones
 -- o lugar e o que esperar dele: os níveis que a pessoa vai encontrar de verdade (a área acompanha quem chega) e a hora que muda as espécies
 function H.place(p: Vector3, level: number): (string?, string?)
 	for id, b in W.Bosses do if flat(p, b.pos) < 38 then return Text.pick(b.name), Text.pick(b.sub) end end
@@ -241,11 +351,12 @@ function H.start()
 	local badge = UI.frame(st, { Size = UDim2.fromOffset(34, 34), Position = UDim2.fromOffset(5, 5), BackgroundColor3 = T.accent })
 	UI.px(badge, Color3.fromRGB(255, 232, 168))
 	local lv = UI.label(badge, "1", { Size = UDim2.fromScale(1, 1), Font = T.fontPixel, TextSize = 13, TextColor3 = T.bg, TextXAlignment = Enum.TextXAlignment.Center })
-	Icons.put(st, "coin", 15, UDim2.fromOffset(46, 6), 2)
+	local coinIcon = Icons.put(st, "coin", 15, UDim2.fromOffset(46, 6), 2)
 	local bag = UI.label(st, "", { Size = UDim2.fromOffset(50, 18), Position = UDim2.fromOffset(65, 5), Font = T.fontBold, TextSize = 13, TextWrapped = false })
-	Icons.put(st, "seal", 15, UDim2.fromOffset(118, 6), 2)
+	local sealIcon = Icons.put(st, "seal", 15, UDim2.fromOffset(118, 6), 2)
 	local sealsL = UI.label(st, "", { Size = UDim2.fromOffset(30, 18), Position = UDim2.fromOffset(137, 5), Font = T.fontBold, TextSize = 13, TextWrapped = false })
 	local xp = UI.bar(st, T.parry, { Position = UDim2.fromOffset(46, 26), Size = UDim2.fromOffset(116, 11) })
+	H.purse = { xp = xp.frame, gold = coinIcon, seals = sealIcon, level = badge }
 	-- objetivo
 	local ob = UI.panel(col, { Size = UDim2.fromOffset(196, 44), Position = UDim2.fromOffset(0, 50), BackgroundTransparency = 0.15, Visible = false })
 	-- seta em pixel, em oito direções: dois desenhos (reta e na diagonal) girados de 90 em 90 graus
@@ -279,6 +390,59 @@ function H.start()
 	ot:SetAttribute("TextOwn", true)
 	local titled = ""
 	local os_ = UI.label(ob, "", { Size = UDim2.fromOffset(152, 80), Position = UDim2.fromOffset(42, 38), TextSize = 12, TextYAlignment = Enum.TextYAlignment.Top })
+	-- a frase de baixo: por que o passo importa, ou o que fazer lá
+	local why = UI.label(ob, "", { Name = "Note", Size = UDim2.fromOffset(178, 60), Position = UDim2.fromOffset(10, 60), TextSize = 11, TextColor3 = T.dim, TextYAlignment = Enum.TextYAlignment.Top, Visible = false })
+	-- as partes do passo em desenho: tochas, pedaços de papel, rodadas ou os cinco cataventos
+	local parts = UI.frame(ob, { Name = "Parts", Size = UDim2.fromOffset(150, 20), Position = UDim2.fromOffset(42, 56), BackgroundTransparency = 1, Visible = false })
+	local halo = nil :: Frame? -- atrás da parte da vez: pisca devagar
+	local turning: { Frame } = {} -- cataventos prontos
+	local partsKey, partsOf, partsN = "", nil :: string?, 0
+	local function pop(f: Instance) UI.tween(UI.new("UIScale", f, { Scale = 2 }), 0.35, { Scale = 1 }, Enum.EasingStyle.Back) end
+	local function drawParts(s: any, id: string): boolean
+		local d = Steps.ById[id]
+		local n = SR.count(s, id)
+		local kind = if d.vane then "vane" elseif d.total > 1 then d.kind else ""
+		local spun = if kind == "vane" then SR.vanes(s) else {}
+		local key = ("%s/%s/%d/%s"):format(tostring(s.id), id, n, Text.lang)
+		if key == partsKey then return kind ~= "" end
+		local grew = if partsOf == id and n > partsN then n else 0
+		partsKey, partsOf, partsN = key, id, n
+		parts:ClearAllChildren()
+		halo = nil
+		table.clear(turning)
+		if kind == "" then return false end
+		local wide = if kind == "paper" then 22 else 26
+		for i = 1, if kind == "vane" then 5 else d.total do
+			local done, now = i <= n, i == n + 1
+			if kind == "vane" then done, now = spun[i] == true, i == d.vane end
+			local x = (i - 1) * wide
+			if now then
+				halo = UI.frame(parts, { Name = "Halo", Size = UDim2.fromOffset(if kind == "paper" then wide else 24, 20), Position = UDim2.fromOffset(if kind == "paper" then x else x - 1, 0), BackgroundColor3 = T.accent, BackgroundTransparency = 0.8, ZIndex = 1 })
+				UI.corner(halo :: Frame, 4)
+			end
+			local pic: Frame
+			if kind == "torch" then pic = Icons.put(parts, if done then "torch" else "torchoff", 20, UDim2.fromOffset(x + 1, 0), 2)
+			elseif kind == "vane" then
+				pic = Icons.put(parts, "vane", 18, UDim2.fromOffset(x + 2, 1), 2, if done then H.NoteColors[Steps.Melody[i]] else Color3.fromRGB(96, 90, 124))
+				if done then table.insert(turning, pic) end
+			elseif kind == "paper" then
+				-- pedaços vizinhos: sem folga entre eles, e um dente que entra no seguinte
+				pic = UI.frame(parts, { Name = "Piece", Size = UDim2.fromOffset(wide - (if done then 0 else 2), 16), Position = UDim2.fromOffset(x, 2), BackgroundColor3 = if done then Color3.fromRGB(238, 222, 184) else Color3.fromRGB(78, 70, 108), ZIndex = 2 })
+				if done then
+					UI.frame(pic, { Size = UDim2.new(1, -8, 0, 2), Position = UDim2.fromOffset(3 + i % 3, 4 + i % 2 * 2), BackgroundColor3 = Color3.fromRGB(150, 118, 84), ZIndex = 3 })
+					UI.frame(pic, { Size = UDim2.new(1, -12, 0, 2), Position = UDim2.fromOffset(5, 10), BackgroundColor3 = Color3.fromRGB(190, 160, 120), ZIndex = 3 })
+					if i < d.total then UI.frame(pic, { Size = UDim2.fromOffset(3, 5), Position = UDim2.new(1, 0, 0, 3 + i % 2 * 4), BackgroundColor3 = Color3.fromRGB(238, 222, 184), ZIndex = 4 }) end
+				end
+			else
+				pic = UI.frame(parts, { Name = "Round", Size = UDim2.fromOffset(16, 16), Position = UDim2.fromOffset(x + 3, 2), BackgroundColor3 = if done then T.accent else Color3.fromRGB(78, 70, 108), ZIndex = 2 })
+				UI.corner(pic, 8)
+				UI.stroke(pic, if done or now then T.accent else T.edge, 2)
+				if done then Icons.put(pic, "check", 14, UDim2.fromOffset(1, 1), 3) end
+			end
+			if grew > 0 and done and (i == grew or i == d.vane) then pop(pic) end
+		end
+		return true
+	end
 	-- Faro: só aparece com a carta certa no deck e com algo por perto
 	local rd = UI.panel(col, { Size = UDim2.fromOffset(196, 30), Position = UDim2.fromOffset(0, 100), BackgroundTransparency = 0.15, Visible = false })
 	UI.tint(rd, T.trap)
@@ -297,10 +461,11 @@ function H.start()
 		zoneToken += 1
 		local my = zoneToken
 		zn.Text, zs.Text = name, sub
-		-- em tela estreita o nome fica à direita do painel do objetivo, que acaba em 208
+		-- em tela estreita o nome fica à direita do painel do objetivo, que acaba em 208. Letra maior ou nome comprido afasta mais
 		local sc = gui:FindFirstChildOfClass("UIScale")
 		local mid = workspace.CurrentCamera.ViewportSize.X / (if sc then sc.Scale else 1) / 2
-		zone.Position = UDim2.new(0.5, math.max(0, 344 - mid) - 210, 0.17, 0)
+		local function wide(l: TextLabel): number return TextService:GetTextSize(l.Text, l.TextSize, l.Font, Vector2.new(4000, 100)).X end
+		zone.Position = UDim2.new(0.5, math.max(0, 344 - mid, 212 + math.max(wide(zn), wide(zs)) / 2 - mid) - 210, 0.17, 0)
 		zone.Visible = true
 		zone.BackgroundTransparency = 1
 		UI.tween(zone, 0.35, { BackgroundTransparency = 0.12 }) -- escuro o bastante para o nome de uma criatura atrás não se misturar
@@ -324,9 +489,10 @@ function H.start()
 	local radarName = ""
 	local lastGoal = ""
 	local lastGold = nil :: number?
+	local waitTill = 0 -- o prêmio ainda está voando: os números mudam quando ele chega
 	local function refresh()
 		local s = Data.slot()
-		if not s then return end
+		if not s or os.clock() < waitTill then return end
 		local tr = s.trainer
 		lv.Text = tostring(tr.level)
 		bag.Text = Text.num(s.gold) sealsL.Text = Text.num(s.seals)
@@ -335,6 +501,12 @@ function H.start()
 		lastGold = s.gold
 	end
 	Data.onChange(refresh)
+	H.release = function() waitTill = 0 refresh() end
+	H.hold = function(secs: number)
+		waitTill = os.clock() + secs
+		task.delay(secs + 0.05, function() if waitTill > 0 and os.clock() >= waitTill then H.release() end end)
+	end
+	Net.on("Step", H.moved)
 
 	-- marcas nas pistas abertas
 	local marks: { [Instance]: { part: Part, dot: Frame, spark: number } } = {}
@@ -389,13 +561,14 @@ function H.start()
 			for c, m in marks do if not c.Parent then m.part:Destroy() marks[c] = nil end end
 			if not free then continue end
 			-- objetivo
-			local a, b, g = nil :: string?, nil :: string?, nil :: Vector3?
+			H.look(s, p)
+			local a, b, g, note, step = nil :: string?, nil :: string?, nil :: Vector3?, nil :: string?, nil :: string?
 			local way = lp:GetAttribute("Way")
 			if way then
 				a, b, g = H.way(way :: string, p)
 				if not a then lp:SetAttribute("Way", nil) end
 			end
-			if not a then a, b, g = H.goal(s, p) end
+			if not a then a, b, g, note, step = H.goal(s, p) end
 			ob.Visible = a ~= nil and s.tutorialDone == true
 			goalPos = g
 			H.aimed = if ob.Visible then g else nil
@@ -420,9 +593,28 @@ function H.start()
 				ot.TextSize = px
 			end
 			ot.Text = a or ""
-			os_.Text = (b or "") .. (if g then ("  ·  %d m"):format(math.floor(flat(p, g) * 0.28 + 0.5)) else "")
+			local far = if g then ("%d m"):format(math.floor(flat(p, g) * 0.28 + 0.5)) else nil
+			os_.Text = (b or "") .. (if far then "  ·  " .. far else "")
+			-- não coube na mesma linha: a distância desce inteira, sem deixar um "m" sozinho
+			if far and b and os_.Text ~= b then
+				local function high(txt: string): number return TextService:GetTextSize(txt, os_.TextSize, os_.Font, Vector2.new(152, 1000)).Y end
+				if high(os_.Text) > high(b) then os_.Text = b .. "\n" .. far end
+			end
 			-- o painel cresce com o texto: pedido de amigo passa de uma linha
-			local tall = 44 + math.clamp(os_.TextBounds.Y, 16, 80)
+			local y = 38 + math.clamp(math.max(os_.TextBounds.Y, TextService:GetTextSize(os_.Text, os_.TextSize, os_.Font, Vector2.new(152, 1000)).Y), 16, 80)
+			parts.Visible = step ~= nil and drawParts(s, step)
+			if parts.Visible then
+				parts.Position = UDim2.fromOffset(42, y + 4)
+				y += 26
+				if halo then UI.tween(halo, 0.24, { BackgroundTransparency = if os.clock() % 1 < 0.5 then 0.45 else 0.9 }) end
+			end
+			why.Visible = note ~= nil
+			if note then
+				why.Text = note
+				why.Position = UDim2.fromOffset(10, y + 4)
+				y += 4 + math.clamp(TextService:GetTextSize(note, why.TextSize, why.Font, Vector2.new(178, 1000)).Y, 11, 60)
+			end
+			local tall = y + 6
 			ob.Size = UDim2.fromOffset(196, tall)
 			local key = (a or "") .. (b or "")
 			if key ~= lastGoal then
@@ -457,6 +649,7 @@ function H.start()
 	RunService.RenderStepped:Connect(function()
 		local t = os.clock()
 		local here = if ob.Visible or rd.Visible then rootPos() else nil
+		if parts.Visible and #turning > 0 and not Sense.less() then for i, v in turning do v.Rotation = (t * 70 + i * 40) % 360 end end
 		if here and ob.Visible and goalPos then aim(here, goalPos) end
 		if here and rd.Visible and radarPos then sniff(here, radarPos) end
 		for c, m in marks do

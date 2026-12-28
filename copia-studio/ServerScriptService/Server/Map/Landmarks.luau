@@ -116,6 +116,9 @@ local function oldTree(root: Instance)
 	end
 	-- galhos com lanternas
 	for _, s in { -1, 1 } do box(m, F * CFrame.new(s * 9.2, 15.4 + s * 0.8, 1.6) * CFrame.Angles(0, 0, s * 0.14), 10, 1.9, 1.9, shade(bark, -0.02)) end
+	-- o galho do Nilo (passo "arvore"): sai para o lado da trilha, à vista de quem chega
+	box(m, F * CFrame.new(4.4, 9.9, 7) * CFrame.Angles(0.03, 0, 0), 1.7, 1.5, 9, shade(bark, 0.1), SOLID) box(m, F * CFrame.new(4.4, 9.8, 12.2) * CFrame.Angles(-0.5, 0.3, 0), 1.1, 1, 2.6, shade(bark, -0.05))
+	t(4.9, 10.5, 13.4, 2.6, 1.5, 2.2, shade(green, 0.1), { tag = "Sway" })
 	for i, p in { { -12.6, 11.2 }, { -8.6, 12.4 }, { 8.4, 12.6 }, { 12.8, 11.4 } } do
 		t(p[1], (p[2] + 15.4) / 2 + 0.5, 1.8, 0.14, 15.4 - p[2], 0.14, C.woodDark) t(p[1], p[2] + 0.9, 1.8, 1.5, 0.35, 1.5, C.iron)
 		local l = t(p[1], p[2], 1.8, 1.1, 1.4, 1.1, LAMP, { tag = "NightLight" })

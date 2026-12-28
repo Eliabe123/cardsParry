@@ -358,6 +358,40 @@ S.procurado_mapa = function(R, pl)
 	pl.Character:PivotTo(CFrame.lookAt(at + Vector3.new(0, 3.4, 0), w.pos + Vector3.new(0, 3.4, 0)))
 	return w.name.pt .. ", a 12 passos"
 end
+-- um passo próprio da Jornada. FxStep = id (Configs/Steps.Order); FxStepN = partes já feitas. Tudo o que vem antes fica pronto,
+-- a pessoa no nível da hora e a uns 12 passos do lugar da vez. FxStepTired = derrotas que a criatura do passo já contou (0 a 4). Sem FxStep: a lista
+S.passo = function(R, pl)
+	local RS = game.ReplicatedStorage
+	local Steps = require(RS.Shared.Configs.Steps)
+	local J = require(RS.Shared.Configs.Journey)
+	local Rules = require(RS.Shared.Logic.StepRules)
+	local d = Steps.ById[RS:GetAttribute("FxStep") or "fuga"]
+	if not d then return "passos: " .. table.concat(Steps.Order, ", ") end
+	R.StepService.reset(pl)
+	local slot = flames(R, pl, d.chapter - 1)
+	for i = d.chapter, #J.Flames do slot.stats.bossWins[J.Flames[i].boss] = nil end -- com o Chefe vencido o passo não existiria
+	slot.steps = {}
+	for i = 1, d.chapter do
+		for _, st in J.Chapters[i].steps do
+			if st.step == d.id then break end
+			if st.step then slot.steps[st.step] = Steps.ById[st.step].total
+			elseif st.contract then
+				local c = slot.contracts[st.contract] or { clues = {}, choices = {} }
+				c.state, c.ending, c.heard = "done", c.ending or "fight", true
+				slot.contracts[st.contract] = c
+			end
+		end
+	end
+	local n = math.clamp(math.floor(tonumber(RS:GetAttribute("FxStepN")) or 0), 0, d.total - 1)
+	if n > 0 then slot.steps[d.id] = n end
+	slot.tired = { [d.id] = if d.foe then math.clamp(math.floor(tonumber(RS:GetAttribute("FxStepTired")) or 0), 0, Steps.TiredMax) else nil }
+	slot.trainer.level, slot.trainer.xp = d.level, 0
+	R.DataService.push(pl)
+	local to = Rules.place(d.id, n) :: Vector3
+	local at = require(game.ServerScriptService.Server.Map.Ground).near(to + Vector3.new(0, 0, 12))
+	pl.Character:PivotTo(CFrame.lookAt(at + Vector3.new(0, 3.4, 0), to + Vector3.new(0, 3.4, 0)))
+	return ("%s, parte %d de %d, nivel %d"):format(d.id, n + 1, d.total, d.level)
+end
 S.nivel = function(R, pl)
 	local slot = R.DataService.slot(pl)
 	slot.trainer.level = game.ReplicatedStorage:GetAttribute("FxLevel") or 10

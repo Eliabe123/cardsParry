@@ -10,6 +10,7 @@ local RS = game:GetService("ReplicatedStorage")
 local W = require(RS.Shared.Configs.World)
 local Sfx = require(script.Parent.Parent.Lib.Sfx)
 local Mixer = require(script.Parent.Parent.Lib.Mixer)
+local Marks = require(script.Parent.Landmarks)
 local lp = Players.LocalPlayer
 local A = {}
 local POND = Vector3.new(-48, 0, 52)
@@ -90,10 +91,11 @@ function A.start()
 			end
 		end
 		if t > nextClack then
-			local v, fast = 0, 1
-			for i, p in vanes do local n = near(p, 5, 26) if n > v then v, fast = n, 0.8 + i * 0.4 end end
+			local v, fast, broken = 0, 1, false
+			for i, p in vanes do local n = near(p, 5, 26) if n > v then v, fast, broken = n, 0.8 + i * 0.4, Marks.vanes[i] == "still" end end
 			nextClack = t + 1.05 / (fast * (if weather == "Storm" then 3 elseif weather == "Wind" then 2.1 else 1)) -- uma pá por estalo
-			if v > 0 then clack.PlaybackSpeed = rng:NextNumber(0.5, 0.58) clack.Volume = v * 0.12 clack.TimePosition = 0 clack:Play() end
+			if broken then nextClack = t + rng:NextNumber(1.8, 3.6) end -- quebrado: um rangido grave de vez em quando
+			if v > 0 then clack.PlaybackSpeed = if broken then rng:NextNumber(0.2, 0.26) else rng:NextNumber(0.5, 0.58) clack.Volume = v * (if broken then 0.2 else 0.12) clack.TimePosition = 0 clack:Play() end
 		end
 		local clock = game.Lighting.ClockTime
 		if t > nextClang and (clock >= 19.5 or clock < 5) then

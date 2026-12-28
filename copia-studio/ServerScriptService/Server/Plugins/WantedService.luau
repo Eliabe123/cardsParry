@@ -42,11 +42,13 @@ function S.award(pl: Player, id: string): boolean
 	slot.wanted[id] = true
 	Data.gold(pl, w.prize.gold, "procurado")
 	slot.seals += w.prize.seals
+	local xp = 0
+	if Registry.CombatService then local _, _, got = Registry.CombatService.giveXP(pl, w.prize.xp) xp = got end
 	Data.giveCosmetic(pl, w.title)
 	Data.touch(pl)
 	Data.save(pl, false)
 	Data.push(pl)
-	Router.send("Wanted", pl, { s = "got", id = id, gold = w.prize.gold, seals = w.prize.seals, title = w.title, n = R.count(slot) })
+	Router.send("Wanted", pl, { s = "got", id = id, gold = w.prize.gold, seals = w.prize.seals, xp = xp, title = w.title, n = R.count(slot) })
 	return true
 end
 -- quem jogou e ficou até o fim ganha o seu, se já tinha a chama e ainda não tinha capturado. A luta diz quem jogou (battle.eligible)

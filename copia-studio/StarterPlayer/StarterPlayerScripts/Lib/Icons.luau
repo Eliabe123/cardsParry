@@ -86,7 +86,35 @@ local MORE: { [string]: { string } } = {
 	k_gale = { "......kkkkkk", ".....krrryyk", "....krrryyyk", "...krrryyyyk", "...krryyyybk", "...kkyyyybbk", "...kyyyybbk.", "...kkkkkkk..", "..c.........", ".c..c.......", "..cc..c.....", "......c....." },
 	k_hunter = { ".kkkkkkkkkk.", ".kyyyyyyyyk.", ".kykykykkyk.", ".kyyyyyyyyk.", ".kykkkkyyyk.", ".kkwwwwkyyk.", ".kkwkwwkooyk", ".kkwwwwkkkyk", ".kywwwwwwkyk", ".kykkkkkkyyk", ".kyyyyyyyyyk", ".kkkkkkkkkkk" },
 	k_hush = { "...kkkkkk...", "..kssssssk..", ".kssssssssk.", ".kskksskksk.", ".kssssssssk.", ".ksssskkssk.", ".kssrkssksk.", "..ksskssk...", "...kkkssk...", "....ksssk...", "...kssssk...", "...kkkkkk..." },
+	-- passos da Jornada (Configs/Steps): partes do painel, formas das pedras (tom = cor da nota) e o verbo de cada passo
+	torch = { "......k.....", ".....kok....", "....koook...", "....koyok...", "...koyyyok..", "...koywyok..", "....koook...", "....kkkkk...", ".....ktk....", ".....ktk....", ".....kTk....", ".....kkk...." },
+	torchoff = { "............", "............", "............", "............", "............", "....kkkkk...", "....kGGGk...", "....kkkkk...", ".....ktk....", ".....ktk....", ".....kTk....", ".....kkk...." },
+	note1 = { "............", "....kkkk....", "..kkeeeekk..", "..keeeeeek..", ".keewweeeek.", ".keeweeeeek.", ".keeeeeeeek.", ".keeeeeeeek.", "..keeeeeek..", "..kkeeeekk..", "....kkkk....", "............" },
+	note2 = { "............", ".....kk.....", "....keek....", "....keek....", "...keeeek...", "...kweeek...", "..kweeeeek..", "..kweeeeek..", ".keeeeeeeek.", ".keeeeeeeek.", ".kkkkkkkkkk.", "............" },
+	note3 = { "............", ".kkkkkkkkkk.", ".keeeeeeeek.", ".kewweeeeek.", ".keweeeeeek.", ".keeeeeeeek.", ".keeeeeeeek.", ".keeeeeeeek.", ".keeeeeeeek.", ".keeeeeeeek.", ".kkkkkkkkkk.", "............" },
+	note4 = { ".....kk.....", "....keek....", "...keeeek...", "..keweeeek..", ".keweeeeeek.", "keeeeeeeeeek", "keeeeeeeeeek", ".keeeeeeeek.", "..keeeeeek..", "...keeeek...", "....keek....", ".....kk....." },
+	ring = { "....kkkk....", "..kkeeeekk..", ".keekkkkeek.", ".kek....kek.", "kek......kek", "kek......kek", "kek......kek", "kek......kek", ".kek....kek.", ".keekkkkeek.", "..kkeeeekk..", "....kkkk...." },
+	eye = { "............", "............", "...kkkkkk...", ".kkwwwwwwkk.", "kwwwbbbbwwwk", "kwwbbkwbbwwk", "kwwbbkkbbwwk", "kwwwbbbbwwwk", ".kkwwwwwwkk.", "...kkkkkk...", "............", "............" },
+	foot = { "............", "...kkkkk....", "...ktttk....", "...ktttk....", "...ktttk....", "...ktttkk...", "...kttttkkk.", "...kttttttk.", "..kttttttttk", "..kkkkkkkkkk", "..kGGGGGGGGk", "..kkkkkkkkkk" },
+	map = { "............", ".kkkkkkkkkk.", ".kswwwwwwsk.", ".kwrwrwwwwk.", ".kwwrwwwtwk.", ".kwrwrwttwk.", ".kwwwwwtwwk.", ".kwttttwwwk.", ".kwtwwwwwkk.", ".kswwwwwkk..", ".kkkkkkkk...", "............" },
+	uptree = { "....kssk....", "...kkkkkk...", "..knnnnnnk..", ".knnNnnnnnk.", ".knnnnnNnnk.", ".knNnnnnnnk.", "..knnnNnnk..", "...kkttkk...", "....kttk....", "....kTtk....", "...kkTtkk...", "............" },
+	chest = { "............", "..kkkkkkkk..", ".kttttttttk.", "kttttttttttk", "kTTTTTTTTTTk", "kkkkkyykkkkk", "kttttyyttttk", "kttttkkttttk", "kttttttttttk", "kTTTTTTTTTTk", "kkkkkkkkkkkk", "............" },
 }
+-- o catavento: uma pá, girada quatro vezes
+do
+	local q = { "..kkk.", ".kelk.", "keelk.", "keeekk", "kkeeek", ".kkkkw" }
+	local g = {}
+	for y = 1, 12 do
+		local row = ""
+		for x = 1, 12 do
+			local a, b = x, y
+			for _ = 1, 3 do if a > 6 or b > 6 then a, b = b, 13 - a end end -- traz o ponto de volta para a primeira pá
+			row ..= q[b]:sub(a, a)
+		end
+		g[y] = row
+	end
+	MORE.vane = g
+end
 for name, g in MORE do G[name] = g end
 for name, g in G do assert(#g == 12, name) for i, r in g do assert(#r == 12, name .. i) end end
 function I.has(name: string): boolean return G[name] ~= nil end

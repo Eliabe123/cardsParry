@@ -107,8 +107,11 @@ do
 	check("encostar começa a luta com a regra dele", b ~= nil and b.spec.twist == "brasao" and b.tw ~= nil)
 	check("o nível acompanha a pessoa", b and b.enemy.level == 11, b and b.enemy.level)
 	local g0, s0 = sa.gold, sa.seals
+	local gives, giveXP = {}, s.R.CombatService.giveXP
+	s.R.CombatService.giveXP = function(p, n) table.insert(gives, n) return giveXP(p, n) end
 	fight(s, ana, "win")
 	local got = msgs(s, ana, "got")
+	check("e o XP do cartaz, uma vez, no recado também", #gives == 1 and gives[1] == s.req("ReplicatedStorage/Shared/Configs/Wanted").Posters.brasao.prize.xp and got[1] and got[1].xp == gives[1], gives[1])
 	check("venceu: um recado de prêmio", #got == 1 and got[1].id == "brasao" and got[1].gold == 80 and got[1].seals == 2 and got[1].title == "w_brasao" and got[1].n == 1)
 	check("o prêmio entrou e ficou marcado", sa.wanted.brasao == true and sa.gold >= g0 + 80 and sa.seals >= s0 + 2, sa.gold - g0)
 	check("o título é dela", D.account(ana).cosmetics.w_brasao == true)
@@ -126,6 +129,7 @@ do
 	check("no meio da luta: recusa", s.R.CombatService.battleOf(ana) == b)
 	fight(s, ana, "win")
 	check("revanche: sem prêmio de captura", #msgs(s, ana, "got") == 1)
+	check("revanche: sem o XP do cartaz", #gives == 1, #gives) s.R.CombatService.giveXP = giveXP
 	before = wealth(sa)
 	for _, bad in { 7, "brasao", {}, { id = 3 }, { id = "nada" }, { id = { "brasao" } }, true } do s.fire(ana, "WantedAgain", bad) M.runFor(1.2) end
 	check("pedido estragado: nada", ana:GetAttribute("InBattle") == nil and wealth(sa) == before)

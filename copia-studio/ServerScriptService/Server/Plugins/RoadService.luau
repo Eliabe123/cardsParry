@@ -12,6 +12,7 @@ local W = require(Shared.Configs.World)
 local Flags = require(Shared.Configs.Flags)
 local Events = require(Shared.Configs.Events)
 local Rules = require(Shared.Logic.WorldRules)
+local StepRules = require(Shared.Logic.StepRules)
 local Core = script.Parent.Parent.Core
 local Ground = require(script.Parent.Parent.Map.Ground)
 local Router = require(Core.NetworkRouter)
@@ -126,7 +127,7 @@ local function answer(pl: Player, d: any)
 		m.answered = true
 		local prompt = m.part:FindFirstChildOfClass("ProximityPrompt")
 		if prompt then prompt.Enabled = false end
-		Rules.sawRoad(Road.Order, slot.road.seen, m.id)
+		Rules.sawRoad(StepRules.folk(slot, Road.Order), slot.road.seen, m.id)
 		slot.road.last = os.time()
 		pay(pl, slot, c.give)
 		calm(pl, CALM_REPLY)
@@ -160,6 +161,7 @@ local function watch(pl: Player)
 	local m = live[pl]
 	if m then
 		if m.answered then return end -- a despedida já está marcada
+		if slot and StepRules.held(slot, m.id) then leave(pl, Road.MissedSeconds, true) return end -- a vez dela é no lugar do passo (a chave ligou, o cenário mudou o save)
 		if r and flat(r.Position, m.pos) > Road.Forget or (now > m.till and not (r and near(pl, m))) then leave(pl, Road.MissedSeconds) end
 		return
 	end
@@ -175,7 +177,7 @@ local function watch(pl: Player)
 	if Hap and Hap.roadMay and not Hap.roadMay(pl) then return end
 	local pos = spotFor(r)
 	if not pos then return end
-	local id = Rules.nextRoad(Road.Order, slot.road.seen, rng:NextNumber())
+	local id = Rules.nextRoad(StepRules.folk(slot, Road.Order), slot.road.seen, rng:NextNumber()) -- Dona Cida no muro e Nilo na árvore não estão na estrada
 	if id then appear(pl, id, pos) end
 end
 
