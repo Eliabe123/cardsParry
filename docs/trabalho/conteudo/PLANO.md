@@ -23,7 +23,19 @@ Pedido do dono (28/12): o jogo está vazio, a luta chata e sem emoção, sem obj
 A história até o 3º Chefe dura cerca de 2 horas na simulação.
 
 ## Projetos (workflow `projeta-conteudo-novo`, três ângulos)
-(entram aqui quando os projetistas entregarem)
+Os três projetos inteiros (24 propostas) estão em `PROJETOS.json`. O que se repete foi junto: recados do mural = mural de serviços; obras da vila = vila que lembra; colossos = ecos maiores.
+
+**Leva 1** (em construção, `CONTRATO.md`):
+1. Luta com emoção: Supremo que carrega rápido e é um espetáculo, golpe final em câmera lenta, inimigo que avisa o que vai fazer, "por um fio", e a 1ª luta mostrando tudo.
+2. Liga do Vale (9 rivais, Campeã, o rival Caio, Volta de Ouro) e 24 Provas do Bento (72 estrelas).
+3. Patentes (de Ninguém a Inesquecível), provas de patente, recados do dia e da semana, o que ficou na fila.
+4. Obras do Lume (8 construções de 3 estágios) e a vila que lembra de você.
+
+**Leva 2** (depois de juntar a 1):
+5. Manhas das 18 criaturas, combos de dupla, surpresas no meio da luta, Duelo de Forças nos Chefes.
+6. Colossos do vale, Chefes Despertos e os Ecos Maiores (capítulo 4).
+7. Evolução: 17 formas novas com golpe próprio.
+8. Passatempos (pesca, pipa, sino) e Coleções com estrelas por criatura.
 
 ## Ideias da 2ª revisão do Poço (pequenas, para o fim)
 - Descer de novo não desce: toca a volta inteira na praça e a pessoa ainda precisa apertar o botão do poço outra vez. É o ponto que mais esfria a vontade de repetir. Conserto: em descida sozinha, pular a volta e já pedir o pulo.
