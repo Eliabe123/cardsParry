@@ -34,6 +34,9 @@ export type SlotData = {
 	finds: { [string]: boolean }, -- os Achados do mapa que a pessoa já pegou (Logic/FindRules)
 	wanted: { [string]: boolean }, -- os Procurados que a pessoa já capturou (Logic/WantedRules)
 	steps: { [string]: number }, -- partes feitas de cada passo próprio da Jornada (Logic/StepRules)
+	-- o Poço (Plugins/WellService): best = o andar mais fundo; weekBest = o desta semana (weekOf = por tamanho de grupo); got = primeiras vezes já pagas;
+	-- pot = o bolo da descida em curso e at = o andar dela: se ainda estão aqui quando a pessoa entra, o servidor caiu, e o poço devolve tudo
+	well: { best: number, runs: number, week: number, weekBest: number, weekOf: { [string]: number }, got: { [string]: boolean }, pot: { gold: number, seals: number, mats: { [string]: number } }?, at: number? },
 	tired: { [string]: number }, -- quantas vezes a criatura de um passo já cansou (Steps.Mercy); some quando o passo termina
 }
 export type AccountData = {
@@ -66,6 +69,7 @@ function S.newSlot(id: string, name: string, now: number): SlotData
 		contracts = {}, road = { seen = {}, last = 0 }, novelty = {}, friendship = {}, activeBattle = nil, pendingTrades = {},
 		firstCaptureDone = false, tutorialDone = false, stats = { wins = 0, streak = 0, bossWins = {}, bossLosses = {}, parries = 0, playSeconds = 0 },
 		flags = {}, daily = { lastClaim = nil, scores = {} }, lume = 0, finds = {}, wanted = {}, steps = {}, tired = {}, keep = { have = {}, offer = {}, wins = 0, picks = 0 },
+		well = { best = 0, runs = 0, week = 0, weekBest = 0, weekOf = {}, got = {} },
 	}
 end
 
@@ -156,6 +160,22 @@ end
 local STATES = { none = true, active = true, ready = true, rolling = true, hunt = true, done = true } -- andamento de um contrato
 local CARD = { species = "", sync = B.SyncRate.StarterCard, affinity = 0, fusion = 0, shiny = false, xp = 0, focusPoints = 0, focusNodes = {}, origin = "antes", paidOrigin = false, obtainedAt = 0 }
 
+-- o Poço: andar é inteiro e de 0 a 999; bolo estragado perde só a parte estragada
+local function whole(x: any, max: number): number return if type(x) == "number" and x == x then math.clamp(math.floor(x), 0, max) else 0 end
+local function tidyWell(w: any)
+	w.best, w.weekBest, w.runs, w.week = whole(w.best, 999), whole(w.weekBest, 999), whole(w.runs, 1e9), whole(w.week, 1e6)
+	w.weekBest = math.min(w.weekBest, w.best)
+	only(w.got, "boolean") only(w.weekOf, "number")
+	for k, n in w.weekOf do w.weekOf[k] = whole(n, 999) end
+	maybe(w, { pot = "table", at = "number" })
+	local pot = w.pot
+	if not pot then w.at = nil return end
+	local mats = {}
+	for el, n in tab(pot.mats) do if Cards.Elements[el] and whole(n, 999) > 0 then mats[el] = whole(n, 999) end end
+	w.pot = { gold = whole(pot.gold, 1e6), seals = whole(pot.seals, 999), mats = mats }
+	w.at = whole(w.at, 999)
+	if w.pot.gold <= 0 and w.pot.seals <= 0 and next(mats) == nil then w.pot, w.at = nil, nil end
+end
 local function tidySlot(slot: any)
 	local tr, al = slot.trainer, slot.album
 	tr.level = math.clamp(math.floor(tr.level), 1, B.Progression.MaxLevel)
@@ -183,6 +203,7 @@ local function tidySlot(slot: any)
 	slot.keep.offer = texts(slot.keep.offer, function(id) return known(id) and not mine[id] end)
 	while #slot.keep.have > Keepsakes.Max do table.remove(slot.keep.have) end
 	if slot.keep.wins ~= slot.keep.wins then slot.keep.wins = 0 end
+	tidyWell(slot.well)
 	local meal = slot.campfire.meal
 	if meal and (type(meal.id) ~= "string" or type(meal.untilTime) ~= "number") then slot.campfire.meal = nil end
 	for k, g in slot.gear do if type(g.id) ~= "string" or type(g.kind) ~= "string" then slot.gear[k] = nil end end

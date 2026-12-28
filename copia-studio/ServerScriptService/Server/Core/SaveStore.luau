@@ -21,6 +21,7 @@ local S = {}
 S.SAVE = "cardsParry_Save_v1"
 -- Placar do dia: um DataStore em ordem por tamanho de grupo, uma linha por conta (a do último dia jogado). As contas estão em DayBoard.
 S.BOARD = "cardsParry_Dia_%d"
+S.WELL = "cardsParry_Poco_%d" -- quem foi mais fundo no Poço, por tamanho de grupo (Logic/WellRules)
 S.MAX_GROUP = 4
 function S.key(userId: number): string return "u_" .. userId end
 -- o Roblox usa esta lista para achar os dados de quem pede para ser esquecido
@@ -130,8 +131,8 @@ S.offline = {
 } :: Backend
 
 function S.open(): DataStore? local ok, res = pcall(function() return DataStoreService:GetDataStore(S.SAVE) end) return if ok then res else nil end
-function S.board(size: number): OrderedDataStore?
-	local ok, res = pcall(function() return DataStoreService:GetOrderedDataStore(S.BOARD:format(size)) end)
+function S.board(size: number, name: string?): OrderedDataStore?
+	local ok, res = pcall(function() return DataStoreService:GetOrderedDataStore((name or S.BOARD):format(size)) end)
 	return if ok then res else nil
 end
 return S

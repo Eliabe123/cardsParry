@@ -146,6 +146,8 @@ function X.new(o)
 	if fs.isFile((require("@lune/process").env.SIM or "..") .. "/StarterPlayer/StarterPlayerScripts/Controllers/CallFriend.luau") then table.insert(order, "CallFriend") end -- obra D
 	for _, n in { "LumeController", "PavioController", "KeepsakeController", "FindsController", "HappeningsController", "WantedController", "WantedFolk", "StepView" } do if fs.isFile((require("@lune/process").env.SIM or "..") .. "/StarterPlayer/StarterPlayerScripts/Controllers/" .. n .. ".luau") then table.insert(order, n) end end -- obra G1
 	if fs.isFile((require("@lune/process").env.SIM or "..") .. "/StarterPlayer/StarterPlayerScripts/Controllers/StepWorld.luau") then table.insert(order, "StepWorld") end -- obra G4 (Mundo)
+	if fs.isFile((require("@lune/process").env.SIM or "..") .. "/StarterPlayer/StarterPlayerScripts/Controllers/WellController.luau") then table.insert(order, "WellController") end -- obra G5 (Descida)
+	if fs.isFile((require("@lune/process").env.SIM or "..") .. "/StarterPlayer/StarterPlayerScripts/Controllers/WellWorld.luau") then table.insert(order, "WellWorld") end -- obra G5 (Vila)
 	local mod = {}
 	for _, n in order do if not (n == "IntroController" and o.noIntro) then mod[n] = d.req(d.top.Controllers[n]) end end
 	for _, n in order do if mod[n] and mod[n].start then K.spawn(mod[n].start) end end

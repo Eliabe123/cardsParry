@@ -34,6 +34,7 @@ local Cards = require(RS.Shared.Configs.Cards)
 local B = require(RS.Shared.Configs.BalanceConfig)
 local CM = require(RS.Shared.Logic.CombatMath)
 local Text = require(RS.Shared.Configs.Text)
+local W = require(RS.Shared.Configs.Well)
 local Data = require(script.Parent.DataController)
 local WorldCamera = require(script.Parent.WorldCamera)
 local T = UI.T
@@ -347,7 +348,9 @@ local function setupScene(info: any, enemyInfo: any)
 	view.focus = FOCUS.idle
 	view.baseCF = arenaShot(FOCUS.idle)
 	cam.CFrame = view.baseCF
-	Scene.build(c, enemyInfo.element or "Wind", enemyInfo.isBoss == true, battleId, if enemyInfo.isBoss then enemyInfo.species else nil, settings().reducedFlash == true, settings().lowFx == true)
+	local well = info.well and info.well.n
+	if well and Scene.well(c) then Scene.wellAt(well) -- mesmo poço, um andar abaixo: a arena continua de pé
+	else Scene.build(c, enemyInfo.element or "Wind", enemyInfo.isBoss == true, battleId, if enemyInfo.isBoss then enemyInfo.species else nil, settings().reducedFlash == true, settings().lowFx == true, well) end
 	view.enemyAt = info.enemyPos
 	seatEnemy(enemyInfo)
 end
@@ -728,12 +731,37 @@ local function placeMsg()
 		els.hint.Size, els.hint.Position = UDim2.new(1, 0, 0, tall), UDim2.new(0, mid, 0.17, 40 + low)
 	end
 end
+-- "Seu turno" diz o que tem de dizer e sai da frente das criaturas: os botões continuam à vista. Quem fica parado vê de novo
+local sayN = 0
+local function sayShow(on: boolean, secs: number)
+	local k = if on then 0 else 1
+	UI.tween(els.banner, secs, { TextTransparency = k, TextStrokeTransparency = math.max(k, 0.1) })
+	UI.tween(els.hint, secs, { TextTransparency = k, TextStrokeTransparency = math.max(k, 0.2) })
+	UI.tween(els.band, secs, { BackgroundTransparency = math.max(k, 0.15) })
+end
+local function sayRest(my: number, secs: number)
+	task.delay(secs, function()
+		if sayN ~= my or not els.banner or not els.banner.Parent then return end
+		sayShow(false, 0.35)
+		task.delay(14, function()
+			if sayN ~= my or not els.banner or not els.banner.Parent then return end
+			sayShow(true, 0.2)
+			sayRest(my, 2.6)
+		end)
+	end)
+end
 local function say(text: string, color: Color3?, hint: string?)
 	if not els.banner then return end
 	els.banner.Text = text
 	els.banner.TextColor3 = if color == T.bad then ALERT else color or T.text
 	els.hint.Text = hint or ""
 	placeMsg()
+	local key = text .. "|" .. (hint or "")
+	if key == els.said then return end -- a tela repete a mesma mensagem muitas vezes no mesmo turno
+	els.said = key
+	sayN += 1
+	sayShow(true, 0)
+	if text == L("yourTurn") then sayRest(sayN, if hint then 5 else 2.6) end
 end
 -- aviso grande que o "Seu turno" não apaga (Break, inimigo atordoado): pula na tela, segura e some sozinho.
 -- Antes o QUEBRADO! ia no banner e era trocado no mesmo quadro pelo estado novo (0 quadros na tela).
@@ -1058,7 +1086,7 @@ function C.refresh()
 	dis(els.b_seal, not canAct or not s.sealOk or y.seals <= 0)
 	els.b_seal.Text = if e.isBoss then L("seal") else (L("seal") .. " " .. math.floor(s.captureChance * 100 + 0.5) .. "% (" .. y.seals .. ")")
 	-- cartaz do mural: nunca. Fila da árvore: só na última. Nas outras lutas de passo o botão é o de sempre
-	if s.twist and not s.sealOk then els.b_seal.Text = if Twist.isStep() then two("Só a última", "Last one only") else two("Sem Selo", "No Seal") end
+	if (s.twist or view.well) and not s.sealOk then els.b_seal.Text = if Twist.isStep() then two("Só a última", "Last one only") else two("Sem Selo", "No Seal") end
 	local burst = y.overdrive >= y.overdriveMax and front ~= nil and not front.fallen -- sem carta de pé não há quem solte
 	dis(els.b_overdrive, not canAct or not burst)
 	els.b_overdrive.BackgroundColor3 = if burst then Color3.fromRGB(196, 118, 30) else T.panel2
@@ -2001,6 +2029,167 @@ local function revealCard(species: string, sync: number, shiny: boolean?, title:
 end
 
 local dolly: (any, number, number) -> ()
+
+-- ===== Poço: entre um andar e outro a luta não fecha =====
+-- Quem conduz é Controllers/WellController: aqui a arena, a câmera, as pessoas e a vida delas ficam de pé até a próxima luta (ou até C.wellLeave).
+C.onWell = nil :: ((any, any) -> ())? -- começou uma luta do Poço: (info.well, els)
+C.wellBusy = nil :: (() -> boolean)? -- há algo dele na tela: a luta não fecha sozinha
+-- quem o servidor deixou na arena usa o próprio corpo; quem ele devolveu ao mapa ganha um dublê no lugar
+local function seatPeople()
+	for id, pose in view.wellPose do
+		local at, r, stand = view["spot_" .. id], userRig(id), view["stand_" .. id]
+		if at and r and r.root and (r.root.Position - at).Magnitude < 6 then
+			if stand then stand:Destroy() view["stand_" .. id], view["standAn_" .. id] = nil, nil end
+			if r.anim.base ~= pose then r.anim:setBase(pose) end
+		elseif stand then view["standAn_" .. id]:setBase(pose)
+		else standIn(id, pose) end
+	end
+end
+-- a escolha: as pessoas embaixo, entre o painel de vida e o grupo, e a parede do poço inteira livre para as portas
+local function wellShot(): CFrame?
+	local x0, x1, y, z = math.huge, -math.huge, 0, 0
+	for id in view.wellPose do local at = view["spot_" .. id] if at then x0, x1, y, z = math.min(x0, at.X), math.max(x1, at.X + 5.5), at.Y, math.max(z, at.Z) end end
+	if x0 == math.huge then return nil end
+	local v = workspace.CurrentCamera.ViewportSize
+	local d = if x1 - x0 > 9 then 32 else 27 -- em grupo, um passo atrás para caber todo mundo
+	local tall = 2 * TAN * d
+	local eye = Vector3.new((x0 + x1) / 2 - 0.07 * tall * v.X / math.max(1, v.Y), y + tall * 0.29, (view.center :: Vector3).Z + d)
+	return CFrame.lookAt(eye, eye - Vector3.new(0, 0, 10))
+end
+local function wellHold(r: any)
+	local mine = battleId
+	-- no Poço ninguém sai do lugar: vale onde o corpo está agora; se ele ainda não chegou à arena, vale o lugar marcado nela
+	local function mark(id: number, i: number)
+		local g, c = userRig(id), view.center :: Vector3
+		local now = g and g.root and g.root.Position
+		local at = if now and (now - c).Magnitude < 34 then now else view["spot_" .. id]
+		if (not at or (at - c).Magnitude > 34) and view.spots then at = view.spots[math.clamp(i, 1, #view.spots)] + Vector3.new(0, 0.6, 0) end
+		view["spot_" .. id] = at
+	end
+	mark(eyeId, 1)
+	if state then for i, o in state.others do mark(o.userId, i + 1) end end
+	local function on(): boolean return active and battleId == mine and view.hold == true end
+	view.hold, view.wellPose = true, {}
+	if state then
+		view.wellPose[eyeId] = if r.win and not state.you.downed then "victory" else "down"
+		for _, o in state.others do view.wellPose[o.userId] = if r.win and not o.downed then "victory" else "down" end
+	end
+	seatPeople()
+	if els.chipsY then els.chipsY.Visible = false end -- o lugar das etiquetas é das portas
+	for _, k in { "defense", "actions", "sub", "back", "qte", "qteBtn", "talkBtn", "trapBtn" } do if els[k] then els[k].Visible = false end end
+	local ea = view.enemyAn
+	if ea then ea:setBase(if r.win then "down" else "victory") ea:play(if r.win then "down" else "victory") end
+	Music.setLife(1) Music.set("world") -- silêncio: a trilha do mapa descansa antes de começar
+	Sfx.play(if r.win then "hit" else "bad", 0.04, 0.8, if r.win then 0.6 else 1)
+	-- não há painel: o nível novo aparece em cima da pessoa
+	local ups = r.rewards and r.rewards.levelUps
+	if type(ups) == "number" and ups > 0 and view["spot_" .. eyeId] then
+		task.delay(0.7, function() if on() then popup(view["spot_" .. eyeId] + Vector3.new(0, 3.4, 0), two("Nível ", "Level ") .. tostring(r.rewards.level) .. "!", T.accent) Fx.burst(view["spot_" .. eyeId], T.accent, 18, 8, { up = true, life = 1 }) Sfx.play("reveal", 0.02, 0.9) end end)
+	end
+	task.delay(0.4, function()
+		local part = view.enemyPart :: BasePart?
+		local bb = part and part:FindFirstChildOfClass("BillboardGui")
+		if not on() or not r.win or not part or not bb then return end
+		Fx.burst(part.Position + Vector3.new(0, 0.4, 0), elColor(state and state.enemy.element), 22, 9, { up = true, life = 1 })
+		UI.tween(bb, 0.22, { Size = UDim2.fromScale(bb.Size.X.Scale * 0.2, bb.Size.Y.Scale * 1.2) }).Completed:Once(function() bb.Enabled = false end)
+	end)
+	task.delay(0.55, function()
+		if not on() or not r.win or not els.root then return end
+		-- quem caiu não precisa mais de barra; a do grupo desce para o lugar dos botões e deixa o alto livre
+		for _, f in { els.top, els.tl, els.root:FindFirstChild("WellBand") } do UI.leave(f, -70, 0.2) f.Visible = false end
+		els.party.Position = UDim2.new(1, -166, 1, -114)
+		local cf = wellShot()
+		if cf then dolly({ cf = cf, k = 0 }, 1, 0.7) end
+	end)
+	task.spawn(function()
+		local out = 0 -- segundos que a pessoa está fora do Poço com esta arena ainda aberta
+		while on() do
+			seatPeople()
+			task.wait(0.15)
+			out = if lp:GetAttribute("InWell") == nil and not (C.wellBusy and C.wellBusy()) then out + 0.15 else 0
+			if out > 4 and on() then leaveFight() return end
+		end
+	end)
+end
+-- vida, AP e Overdrive ganhos entre os andares: a conta é do servidor e volta no próximo estado; aqui a barra já anda
+-- life = a conta do servidor para cada um { userId, hp (0 a 1), ap, over, flask }: quando vem, vale ela, e quiet não solta o número verde
+function C.wellBoost(b: { heal: number?, ap: number?, over: number?, up: ((number) -> boolean)?, life: { any }?, quiet: boolean? })
+	if not active or not view.hold or not state then return end
+	local y = state.you
+	local function lift(id: number, p: any)
+		local was = p.hp
+		local real
+		for _, l in b.life or {} do if tonumber(l.userId) == id then real = l end end
+		if real then
+			p.hp = math.floor(p.maxHp * (real.hp or 0) + 0.5)
+			p.downed = p.hp <= 0
+			if p == y then y.ap, y.overdrive, y.flask = real.ap or y.ap, real.over or y.overdrive, real.flask or y.flask end
+		elseif p.downed and (b.up and b.up(id)) then p.downed = false p.hp = math.max(p.hp, p.maxHp * W.Lift) end
+		if not p.downed and not real then p.hp = math.floor(math.min(p.maxHp, p.hp + p.maxHp * (b.heal or 0))) end
+		if view.wellPose[id] == "down" and not p.downed then
+			view.wellPose[id] = "idle"
+			local an = view["standAn_" .. id] or (userRig(id) or {} :: any).anim
+			if an then an:setBase("idle") an:play("appear") end
+		end
+		local at = view["spot_" .. id]
+		if p.hp > was and at and not b.quiet then popup(at + Vector3.new(0, 2.4, 0), "+" .. (p.hp - was), T.good) Fx.burst(at, T.good, 10, 6, { up = true, life = 0.9 }) end
+	end
+	lift(eyeId, y)
+	for _, o in state.others do lift(o.userId, o) end
+	y.ap = math.min(9, y.ap + (b.ap or 0))
+	y.overdrive = math.min(y.overdriveMax, y.overdrive + y.overdriveMax * (b.over or 0))
+	view.left = nil
+	C.refresh()
+end
+function C.wellHolding(): boolean return active and view.hold == true end
+function C.wellPose(pose: string) if view.hold then for id, now in view.wellPose do if now ~= "down" then view.wellPose[id] = pose end end seatPeople() end end
+function C.wellHud(on: boolean) if view.hold and els.root then if on then els.root.Visible = true else hideHud() end end end
+-- o fim da descida: a cortina fecha, a arena some atrás dela, mid() arruma o mapa e ela abre
+function C.wellLeave(mid: (() -> ())?)
+	local mine = battleId
+	Music.set("world")
+	curtain(true, function()
+		if active and battleId == mine then closeAll() end
+		if mid then mid() end
+		curtain(false)
+	end)
+end
+-- a próxima luta começa na mesma arena: sai tudo o que era da anterior, menos o cenário e a câmera
+local function passOn()
+	for _, c in conns do c:Disconnect() end
+	table.clear(conns)
+	Twist.stop()
+	destroyGui()
+	clearView()
+	Fx.clear()
+	punchAmt = 0
+	Music.setStage(1)
+	for _, pl in Players:GetPlayers() do local r = userRig(pl.UserId) if r then r.anim:reset() end end
+	Animator.paused = false
+end
+-- quem espera no andar pula para dentro, lá do alto, e a água treme
+local function hopIn()
+	local part, home, mine = view.enemyPart :: BasePart, view.enemyHome :: Vector3, battleId
+	view.enemyHome = home + Vector3.new(6, 24, 0)
+	part.Position = view.enemyHome
+	task.spawn(function()
+		task.wait(0.2)
+		local t0 = os.clock()
+		while active and battleId == mine and part.Parent do
+			local a = math.clamp((os.clock() - t0) / 0.4, 0, 1)
+			view.enemyHome = home + Vector3.new(6 * (1 - a), 24 * (1 - a * a), 0)
+			part.Position = view.enemyHome
+			if a >= 1 then break end
+			RunService.RenderStepped:Wait()
+		end
+		if not active or battleId ~= mine or not part.Parent then return end
+		local foot = Vector3.new(home.X, (view.center :: Vector3).Y + 1.9, home.Z + 0.6)
+		Fx.dust(foot, 1, 9) Fx.dust(foot, -1, 9)
+		shake(if view.enemyBoss then 1.4 else 0.7)
+		Sfx.play("hit", 0.03, 0.8, if view.enemyBoss then 0.5 else 0.75)
+		if view.enemyAn then view.enemyAn:play("appear") end
+	end)
+end
 -- A queda do Chefe: ele treme e racha em luz, depois vira uma coluna de pixels que sobe. Só então vem a comemoração.
 local FALL_SECS = 2.75
 local function bossFall(mine: string)
@@ -2099,7 +2288,7 @@ local function onEnded(r: any)
 	qte = nil
 	clearTells()
 	Twist.over(r)
-	if r.win and view.enemyBoss and view.enemyPart then
+	if r.win and view.enemyBoss and view.enemyPart and not r.well then
 		view.sealUntil = os.clock() + FALL_SECS -- o resto espera a cena, como já espera a do Selo
 		bossFall(battleId)
 	end
@@ -2112,8 +2301,9 @@ local function onEnded(r: any)
 	if els.qteBtn then els.qteBtn.Visible = false end
 	local win = r.win
 	local mine = battleId
-	if not watching and not r.lesson then lostInRow = if win then 0 elseif r.result == "Defeat" then lostInRow + 1 else lostInRow end
+	if not watching and not r.lesson and not r.well then lostInRow = if win then 0 elseif r.result == "Defeat" then lostInRow + 1 else lostInRow end
 	defense = nil
+	if r.well and not watching then wellHold(r) return end
 	if state then
 		-- com a carta ainda tremendo, ninguém comemora antes da hora
 		local wait = math.max(0, (view.sealUntil or 0) - os.clock())
@@ -2221,8 +2411,13 @@ local function onEnded(r: any)
 end
 
 local function onStarted(info: any)
-	if active then closeAll() end
-	curtain(false)
+	-- de um andar do Poço para o outro não há cortina: a arena é a mesma
+	local well = if info.watch then nil else info.well
+	local from: CFrame? = if well and active and view.hold and info.arena and Scene.well(info.arena.center) then workspace.CurrentCamera.CFrame else nil
+	if from then passOn() else
+		if active then closeAll() end
+		curtain(false)
+	end
 	if info.enemy.isBoss then Music.set("boss", info.enemy.species) else Music.set("battle", info.enemy.element) end
 	active = true
 	watching = info.watch == true
@@ -2237,8 +2432,16 @@ local function onStarted(info: any)
 	menu = "main"
 	state = nil
 	buildGui()
+	info.arena.well = info.well
 	setupScene(info.arena, info.enemy)
+	if from then dolly({ cf = from, k = 1 }, 0, 0.5) end
+	view.well, view.spots = well ~= nil, info.arena.spots
+	if well then
+		if not info.twist then hopIn() end -- Guardião com regra de Procurado tem chegada própria
+		if C.onWell then C.onWell(well, els) end
+	end
 	Twist.start(info.twist, {
+		late = if well then 1.35 else nil, -- o cartaz espera o nome do andar
 		gui = gui, els = els, view = view, popup = popup, callout = callout, say = say, flash = flashScreen, shake = shake, punch = punch, hitstop = hitstop, look = lookFor,
 		center = enemyCenter, worldPos = worldPosOfUser, rig = userRig, voice = voiceOf, settings = settings, me = lp.UserId,
 		defense = function() return defense end, mode = function() return mode end, eye = function() return eyeId end,

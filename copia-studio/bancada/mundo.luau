@@ -111,6 +111,7 @@ function W.load(root)
 	}
 	local game = setmetatable({}, { __index = function(_, k)
 		if k == "GetService" then return function(_, s) return services[s] or node(s, s, nil) end end
+		if k == "BindToClose" then return function() end end
 		return services[k] or node(k, k, nil)
 	end })
 	local taskShim = {

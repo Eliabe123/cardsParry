@@ -58,11 +58,44 @@ function A.start()
 	for i = 1, READY do ensure(i) end
 end
 
-function A.enter(b: any, spec: any)
+local function claim(id: any): number
 	local slot
 	for i = 1, SLOTS do if not used[i] then slot = i break end end
 	if not slot then slot = 1 end -- só acontece com mais de 64 lutas ao mesmo tempo
-	used[slot] = b.id
+	used[slot] = id
+	return slot
+end
+-- ===== o Poço: uma arena só para a descida inteira =====
+-- hold() reserva; cada andar entra com spec.hold e ninguém sai do lugar no fim dele; release() devolve todos de uma vez
+local function seat(pl: Player, at: Vector3, look: Vector3)
+	local char = pl.Character
+	local r = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not r then return end
+	r.AssemblyLinearVelocity = Vector3.zero
+	r.CFrame = CFrame.lookAt(at + LIFT, look)
+	r.Anchored = true
+end
+function A.hold(id: string): any
+	local slot = claim(id)
+	return { id = id, slot = slot, model = ensure(slot) }
+end
+-- lugar da pessoa i de um grupo de n (corpo novo no meio da descida: quem usou Resetar volta para cá, não para a praça)
+function A.seat(h: any, pl: Player, i: number, n: number)
+	local m = h.model
+	seat(pl, (m:FindFirstChild(if n > 1 then "Group" .. math.clamp(i, 1, 4) else "Spot1") :: Part).Position, (m:FindFirstChild("EnemyAnchor") :: Part).Position)
+end
+function A.put(pl: Player, at: CFrame)
+	local char = pl.Character
+	local r = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not r then return end
+	r.AssemblyLinearVelocity = Vector3.zero
+	r.Anchored = false
+	r.CFrame = at
+end
+function A.release(h: any) if used[h.slot] == h.id then used[h.slot] = nil end end
+
+function A.enter(b: any, spec: any)
+	local slot = if spec.hold then spec.hold.slot else claim(b.id)
 	local m = ensure(slot)
 	b.arena = m
 	b.arenaSlot = slot
@@ -72,6 +105,7 @@ function A.enter(b: any, spec: any)
 	else table.insert(spots, (m:FindFirstChild("Spot1") :: Part).Position) end
 	local anchor = (m:FindFirstChild("EnemyAnchor") :: Part).Position
 	b.arenaInfo = { slot = slot, enemyPos = anchor, spots = spots, center = (m.PrimaryPart :: Part).Position }
+	if spec.hold then for i, p in b.participants do seat(p.player, spots[i], anchor) end return end -- sem b.returns: ninguém volta para a praça, e a luta não ganha marca no mapa
 	b.returns = {}
 	for i, p in b.participants do
 		local char = p.player.Character
@@ -101,6 +135,7 @@ function A.join(b: any, player: Player)
 	end
 end
 function A.exit(b: any)
+	if b.spec and b.spec.hold then return end
 	if b.arenaSlot and used[b.arenaSlot] == b.id then used[b.arenaSlot] = nil end
 	for _, p in b.participants do
 		local char = p.player.Character

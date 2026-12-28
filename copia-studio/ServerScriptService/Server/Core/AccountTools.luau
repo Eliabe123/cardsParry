@@ -55,8 +55,8 @@ function T.erase(backend: Store.Backend, userId: number): (boolean, { others: nu
 	if not retry(function() return backend.erase(key) end) then return false, done end
 	local ok = true
 	if backend.name ~= "mock" then
-		for size = 1, Store.MAX_GROUP do
-			local board = Store.board(size)
+		for i = 1, Store.MAX_GROUP * 2 do
+			local board = Store.board((i - 1) % Store.MAX_GROUP + 1, if i > Store.MAX_GROUP then Store.WELL else nil)
 			if board and retry(function() return (pcall(function() board:RemoveAsync(key) end)) end) then done.boards += 1 else ok = false end
 		end
 	end

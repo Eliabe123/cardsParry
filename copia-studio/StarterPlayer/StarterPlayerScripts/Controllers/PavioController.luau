@@ -8,11 +8,13 @@ local Lib = script.Parent.Parent.Lib
 local UI = require(Lib.UI)
 local Fire = require(Lib.PixelFlame)
 local Balloon = require(Lib.Balloon)
+local Art = require(Lib.PavioArt)
 local Text = require(RS.Shared.Configs.Text)
 local Flags = require(RS.Shared.Configs.Flags)
 local P = require(RS.Shared.Configs.Pavio)
 local J = require(RS.Shared.Configs.Journey)
 local W = require(RS.Shared.Configs.World)
+local Well = require(RS.Shared.Configs.Well)
 local R = require(RS.Shared.Logic.JourneyRules)
 local Net = require(RS.Shared.NetClient)
 local Data = require(script.Parent.DataController)
@@ -31,12 +33,19 @@ local eyes: { Frame } = {}
 local pos: Vector3? = nil
 local lastSaid, sinceMove, spot = 0, 0, Vector3.zero
 local said: { [string]: number } = {}
-local queue: string? = nil
+local queue: { string } = {} -- falas importantes à espera da vez: uma não apaga a outra
+local function later(why: string)
+	if table.find(queue, why) then return end
+	if #queue >= 3 then table.remove(queue, 1) end
+	table.insert(queue, why)
+end
 local scent: Vector3? = nil -- o faro: onde está o que ele sentiu (FindsController)
 local lean: Frame -- a chama inteira, que se inclina para lá
 -- o passo da vez pode mandar nele (StepWorld): (pessoa, onde ele está, segundos) -> para onde ir agora. nil = fica do lado dela, como sempre
 M.lead = nil :: ((Vector3, Vector3?, number) -> Vector3?)?
 local hush = 0 -- até quando outra pessoa está falando
+local perch: Vector3? = nil -- a borda do poço, enquanto a pessoa pula e volta (WellWorld): ele não desce
+local joy = 0 -- até quando ele pula de alegria
 
 local function rootPos(): Vector3?
 	local r = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -44,23 +53,11 @@ local function rootPos(): Vector3?
 end
 local function flat(a: Vector3, b: Vector3): number return Vector2.new(a.X - b.X, a.Z - b.Z).Magnitude end
 
--- o desenho: chama com dois olhos, um toco de barbante e um pé de cera
 local function draw(stage: number)
 	bb:ClearAllChildren()
-	table.clear(eyes)
-	lean = UI.frame(bb, { Name = "Lean", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
 	local k = GROW[stage] or 1
 	bb.Size = UDim2.fromScale(1.7 * k, 2.5 * k)
-	local wax = Color3.fromRGB(244, 232, 206)
-	UI.frame(lean, { Size = UDim2.fromScale(0.5, 0.12), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), BackgroundColor3 = wax, ZIndex = 1 })
-	UI.frame(lean, { Size = UDim2.fromScale(0.3, 0.07), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.44, 0.89), BackgroundColor3 = wax:Lerp(Color3.new(1, 1, 1), 0.5), ZIndex = 1 })
-	UI.frame(lean, { Size = UDim2.fromScale(0.12, 0.2), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.86), BackgroundColor3 = Color3.fromRGB(58, 42, 52), ZIndex = 2 })
-	local colors = { Fire.WARM[1], Fire.WARM[2], Fire.WARM[3] }
-	if stage > 0 then colors[1] = J.Flames[stage].colors[1] end
-	Fire.ui(lean, UDim2.fromScale(1, 0.74), UDim2.fromScale(0, 0), colors, 3)
-	for _, x in { 0.34, 0.58 } do
-		table.insert(eyes, UI.frame(lean, { Size = UDim2.fromScale(0.1, 0.13), Position = UDim2.fromScale(x, 0.47), BackgroundColor3 = Color3.fromRGB(52, 26, 34), ZIndex = 9 }))
-	end
+	lean, eyes = Art.draw(bb, stage)
 end
 
 -- pode falar agora?
@@ -72,19 +69,23 @@ end
 function M.sense(at: Vector3?) scent = at end
 -- onde ele está na tela agora (nil = não está)
 function M.where(): Vector3? return pos end
+-- fica parado ali, olhando para baixo. nil = volta para o lado da pessoa
+function M.sit(at: Vector3?) perch = at end
+function M.hop(secs: number) joy = math.max(joy, os.clock() + secs) end
 -- outra fala está na tela: ele espera a vez
 function M.hold(secs: number) hush = math.max(hush, os.clock() + secs) end
+function M.release() hush = 0 end
 -- quem fala por ele (nil = não está à vista, ou a pessoa pediu silêncio)
 function M.mouth(): BasePart? return if body and bb.Enabled and Data.settings().quietGuide ~= true then body else nil end
 function M.say(why: string): boolean?
 	local e = P.When[why]
 	if not e or not Flags.isOn("Pavio") or Data.settings().quietGuide == true or (e.once and said[why]) then return false end
-	if not free() then if e.first then queue = why end return false end
+	if not free() then if e.first then later(why) end return false end
 	local now = os.clock()
-	if now < hush then if e.first then queue = why end return false end
+	if now < hush then if e.first then later(why) end return false end
 	if Balloon.busy(body) and not e.first then return false end
 	if not e.first and now - lastSaid < P.Gap then return false end
-	if e.first and now - lastSaid < 3 then queue = why return false end
+	if e.first and now - lastSaid < 3 then later(why) return false end
 	said[why] = (said[why] or 0) + 1
 	lastSaid = now
 	Balloon.say(body, Text.pick(e.lines[(said[why] - 1) % #e.lines + 1]), { lift = 2.2, pitch = P.Pitch, color = Fire.WARM[2] })
@@ -94,7 +95,7 @@ end
 local function watch()
 	local s, me = Data.slot(), rootPos()
 	if not s or not me or s.tutorialDone ~= true then return end
-	if queue and free() and os.clock() - lastSaid >= 3 then local q = queue queue = nil M.say(q :: string) end
+	if #queue > 0 and free() and os.clock() - lastSaid >= 3 and os.clock() >= hush then M.say(table.remove(queue, 1) :: string) end
 	local lit = R.lit(s)
 	if lit == 0 and flat(me, J.Pos) < 40 then M.say("arrive") end
 	for _, h in J.Houses do if lit < h.flame and flat(me, h.pos) < 20 then M.say("gray") break end end
@@ -127,9 +128,10 @@ function M.start()
 	end)
 	RS:GetAttributeChangedSignal("Night"):Connect(function() if RS:GetAttribute("Night") == true then M.say("night") end end)
 	Net.on("CombatEnded", function(d)
+		if d.well then return end -- dentro do poço ele não viu nada: quem fala da volta é o WellWorld
 		if d.captured then task.delay(3, function() M.say("capture") end)
 		elseif d.win then task.delay(3, function() M.say("win") end)
-		elseif d.result ~= "Escaped" then queue = "lose" end -- ela foi embora: ninguém perdeu, ninguém precisa de consolo
+		elseif d.result ~= "Escaped" then later("lose") end -- ela foi embora: ninguém perdeu, ninguém precisa de consolo
 	end)
 	local level = nil :: number?
 	Data.onChange(function()
@@ -161,20 +163,22 @@ function M.start()
 			local to = Vector3.new(scent.X - me.X, 0, scent.Z - me.Z)
 			if to.Magnitude > 1 then want += to.Unit * 1.4 side = to.Unit:Dot(right.Unit) end
 		end
+		if perch then want = perch side = if perch.X < Well.Pos.X then 0.7 else -0.7 end
 		lean.Rotation += (side * (26 + math.sin(now * 5) * 5) - lean.Rotation) * (1 - math.exp(-6 * dt))
 		light.Brightness = if scent then 1.9 + math.sin(now * 5) * 0.35 else 0.9
 		light.Range = if scent then 18 else 13
 		want += Vector3.new(0, UP + math.sin(now * 2.6) * 0.28, 0)
 		local cur = pos or (want + Vector3.new(0, 4, 0))
-		local led = if M.lead then M.lead(me, pos, dt) else nil
+		if now < joy then want += Vector3.new(0, math.abs(math.sin(now * 9)) * 1.9, 0) end
+		local led = if M.lead and not perch then M.lead(me, pos, dt) else nil
 		if led then want = led elseif (cur - want).Magnitude > 45 then cur = want + Vector3.new(0, 4, 0) end -- a pessoa foi para longe de uma vez
-		cur = cur:Lerp(want, 1 - math.exp((if led then -30 else -4.2) * dt))
+		cur = cur:Lerp(want, 1 - math.exp((if led or now < joy then -30 else -4.2) * dt))
 		pos = cur
 		body.Position = cur
 		-- pisca e olha para onde vai
 		if now > blink then blink = now + 2.2 + rng:NextNumber() * 2.6 for _, e in eyes do e.Size = UDim2.fromScale(0.1, 0.03) end task.delay(0.11, function() for _, e in eyes do if e.Parent then e.Size = UDim2.fromScale(0.1, 0.13) end end end) end
 		local look = math.clamp((want - cur):Dot(right.Unit) * 0.12, -0.07, 0.07)
-		for i, e in eyes do e.Position = UDim2.fromScale((if i == 1 then 0.34 else 0.58) + look, 0.47) end
+		for i, e in eyes do e.Position = UDim2.fromScale(Art.EYES[i] + look, if perch then Art.LOOK + 0.08 else Art.LOOK) end
 	end)
 end
 return M

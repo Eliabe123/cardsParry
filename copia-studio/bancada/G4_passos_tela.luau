@@ -601,7 +601,9 @@ for _, lang in { "pt", "en" } do
 		wait_(function() return up(d, "StepDone") end, 2) run(0.5) measure(d, tag .. id .. " cartao") save(d, "g_cartao_" .. id .. "_" .. lang)
 		d.me:SetAttribute("Naming", nil) run(5) clean(d, tag .. id)
 	end
-	at(d, "pedras", 0) send(d, "pedras", "start", { fresh = false }) run(0.2)
+	-- a festa do baú ainda está no mapa: o painel e o nome do capítulo só voltam depois dela
+	at(d, "pedras", 0) wait_(function() return d.me:GetAttribute("StepParty") == nil end, 20) run(4)
+	send(d, "pedras", "start", { fresh = false }) run(0.2)
 	for _, w in { { "show", { round = 1, seq = { 1, 2, 3, 4, 1 }, lead = 0.8, gap = 0.55, why = "new" } }, { "play", { round = 1, of = 5 } }, { "good", { i = 1, k = 1, of = 5 } }, { "bad", { i = 1, misses = 1 } } } do send(d, "pedras", w[1], w[2]) run(0.5) measure(d, tag .. "pedras " .. w[1]) save(d, "g_pedras_" .. w[1] .. "_" .. lang) end
 	send(d, "pedras", "off", { why = "gone" }) run(0.5)
 	at(d, "corrida", 0) send(d, "corrida", "start", { fresh = false }) run(0.2)

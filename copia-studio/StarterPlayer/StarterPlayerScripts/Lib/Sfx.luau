@@ -42,6 +42,13 @@ local lib: { [string]: { id: string, pitch: number, vol: number, exact: boolean?
 	talk = { id = "rbxasset://sounds/clickfast.wav", pitch = 1.0, vol = 0.32 },
 	step = { id = "rbxasset://sounds/action_footsteps_plastic.mp3", pitch = 1.0, vol = 0.2 },
 	thunder = { id = "rbxasset://sounds/HalloweenThunder.wav", pitch = 1.5, vol = 0.8, bus = "Place", long = 14 }, -- o trovão da tempestade rola até o fim
+	-- o Poço da praça (Controllers/WellWorld)
+	snore_in = { id = "rbxasset://sounds/uuhhh.mp3", pitch = 0.3, vol = 0.45, bus = "Place", long = 6 }, -- puxa o ar
+	snore_out = { id = "rbxasset://sounds/uuhhh.mp3", pitch = 0.2, vol = 0.95, bus = "Place", long = 7 }, -- e solta, bem lá do fundo
+	snort = { id = "rbxasset://sounds/uuhhh.mp3", pitch = 0.44, vol = 0.8, bus = "Place" }, -- engasgo e arroto
+	creak = { id = "rbxasset://sounds/unsheath.wav", pitch = 0.42, vol = 0.8, bus = "Place", from = 0.2 }, -- corda e manivela
+	bloop = { id = "rbxasset://sounds/Kerplunk.wav", pitch = 0.75, vol = 1.1, bus = "Place" }, -- bolha
+	splash = { id = "rbxasset://sounds/impact_water.mp3", pitch = 0.55, vol = 1.5, bus = "Place" }, -- tchibum
 	anvil = { id = "rbxasset://sounds/metal.mp3", pitch = 0.78, vol = 0.3, bus = "Place" }, -- o martelo da Dona Brasa: mais grave que o "já!" da luta
 }
 -- Banco: um tocador parado por arquivo, só para o som ficar carregado. Sem ele o Roblox descarrega o arquivo quando o som acaba e o

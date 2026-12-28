@@ -112,10 +112,31 @@ local function well(root: Instance)
 	box(m, B * CFrame.new(0, 2, 0), 3.6, 0.3, 3.6, C.waterDeep)
 	for _, x in { -2.3, 2.3 } do box(m, B * CFrame.new(x, 5, 0), 0.5, 5, 0.5, C.woodDark) end
 	box(m, B * CFrame.new(0, 6.6, 0), 4.6, 0.45, 0.45, C.wood)
-	box(m, B * CFrame.new(0.4, 5.6, 0), 0.12, 2, 0.12, C.cream, { shadow = false })
-	box(m, B * CFrame.new(0.4, 4.4, 0), 1, 0.9, 1, C.woodLight)
+	-- corda e balde: quem ronca, treme e sobe com gente dentro é a tela de cada um (Controllers/WellWorld), pelas etiquetas
+	box(m, B * CFrame.new(0.4, 5.6, 0), 0.12, 2, 0.12, C.cream, { shadow = false, tag = "WellRope" })
+	box(m, B * CFrame.new(0.4, 4.2, 0), 1.5, 1.2, 1.5, C.woodLight, { tag = "WellBucket" })
+	for _, y in { 3.8, 4.65 } do box(m, B * CFrame.new(0.4, y, 0), 1.66, 0.2, 1.66, C.iron, { tag = "WellBucket" }) end
+	box(m, B * CFrame.new(0.4, 4.77, 0), 1.2, 0.08, 1.2, C.woodDark, { tag = "WellBucket", shadow = false })
+	-- manivela
+	box(m, B * CFrame.new(2.75, 6.6, 0), 0.5, 0.25, 0.25, C.iron) box(m, B * CFrame.new(3, 6.15, 0), 0.25, 1.15, 0.25, C.iron) box(m, B * CFrame.new(3.3, 5.7, 0), 0.7, 0.28, 0.28, C.wood)
 	for i = 0, 2 do for _, z in { -1, 1 } do box(m, B * CFrame.new(0, 7.6 + i * 0.6, z * (2 - i * 0.75)), 6, 0.65, 1.1, shade(rgb(92, 128, 176), -i * 0.06)) end end
 	box(m, B * CFrame.new(0, 9.2, 0), 6.3, 0.5, 1, rgb(126, 160, 200))
+end
+
+-- a plaquinha QUEM FOI MAIS FUNDO, ao lado do poço. Aqui só a madeira: quem escreve é a tela de cada um, na peça com a etiqueta "WellBoard"
+local function wellBoard(root: Instance)
+	local m = K.model(root, "WellBoard")
+	local B = K.at(Vector3.new(15.9, 0, -0.6), -7)
+	for _, x in { -3.45, 3.45 } do
+		box(m, B * CFrame.new(x, 0.75, 0), 1, 0.9, 1, C.stone)
+		box(m, B * CFrame.new(x, 4.1, 0), 0.5, 7, 0.5, C.woodDark, { solid = true })
+	end
+	for i = 0, 3 do box(m, B * CFrame.new(0, 2.25 + i * 1.5, 0), 6.6, 1.44, 0.4, if i % 2 == 0 then C.wood else shade(C.wood, -0.08), { solid = i == 1 }) end
+	local face = box(m, B * CFrame.new(0, 4.5, 0.25), 6.4, 5.9, 0.06, shade(C.woodDark, -0.12), { shadow = false, name = "WellFace", tag = "WellBoard" })
+	face.CanQuery = false
+	-- o telhadinho azul do poço, e um pato de borracha que ninguém sabe de quem é
+	for i = 0, 1 do box(m, B * CFrame.new(0, 7.95 + i * 0.45, -0.2), 7.8 - i * 1.6, 0.5, 1.4 - i * 0.6, shade(rgb(92, 128, 176), i * 0.12)) end
+	box(m, B * CFrame.new(2.1, 8.9, -0.2), 1, 0.5, 0.6, C.gold) box(m, B * CFrame.new(2.45, 9.35, -0.2), 0.5, 0.5, 0.5, C.gold, { shadow = false }) box(m, B * CFrame.new(2.8, 9.3, -0.2), 0.3, 0.16, 0.3, C.red, { shadow = false })
 end
 
 local function gate(root: Instance, pos: Vector3, to: Vector3, text: string)
@@ -177,7 +198,7 @@ function V.build(root: Instance)
 	plate(casa1, Vector3.new(-32, 0, -19), 14, 12, 1) plate(casa2, Vector3.new(0, 0, -36), 17, 13, 2) plate(casa3, Vector3.new(-14, 0, 56), 14, 12, 3)
 	K.house(root, Vector3.new(-39, 0, 6), HEART, 12, 12, rgb(172, 82, 96), rgb(100, 150, 104))
 	task.wait()
-	smithy(root) brasaCorner(root) stall(root) well(root)
+	smithy(root) brasaCorner(root) stall(root) well(root) wellBoard(root)
 	garden(root, Vector3.new(-23, 0, 47), 40)
 	garden(root, Vector3.new(26, 0, 34), -60)
 	-- troncos em volta da fogueira

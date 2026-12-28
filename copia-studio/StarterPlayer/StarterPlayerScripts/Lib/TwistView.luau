@@ -220,7 +220,7 @@ function M.start(tw: any, c: any)
 		why.Activated:Connect(function() if h == me then M.deny() end end)
 		h.why = why
 	end
-	local late = h.data.late or 0 -- quem tem chegada própria bate o cartaz depois dela
+	local late = h.data.late or h.late or 0 -- quem tem chegada própria bate o cartaz depois dela
 	if step then h.after(0.7, showPlate) return end
 	h.after(0.42 + late, function() -- depois da cortina
 		if guard("cartaz", openPoster) then return end

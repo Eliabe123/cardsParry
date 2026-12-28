@@ -253,7 +253,7 @@ function C.start()
 	UI.scaleToFit(gui, 820, 400)
 	Combat.onStage = function(name: string, line: string) task.spawn(stage, name, line) end
 	Net.on("CombatStarted", function(d)
-		if not d.enemy.isBoss then return end
+		if not d.enemy.isBoss or d.well then return end -- o eco de um Chefe no Poço chega sem filme
 		local level = d.enemy.level or 1
 		for bid, def in Enemies.Bosses do
 			if def.species ~= d.enemy.species then continue end

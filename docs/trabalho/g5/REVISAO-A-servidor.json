@@ -1,0 +1,145 @@
+{
+ "achados": [
+  {
+   "gravidade": "errado",
+   "onde": "ServerScriptService/Server/Plugins/WellService.luau:198 (e 133, 622)",
+   "cena": "O dono apaga a conta de alguém (pedido de privacidade). O nome continuava na placa QUEM FOI MAIS FUNDO daquele servidor até ele fechar ou a semana virar. Se a pessoa estivesse descendo em outro servidor, a gravação seguinte a tirava do jogo e o fim da descida escrevia a linha dela de novo no OrderedDataStore, já apagado. Agora some da memória do servidor e a descida de conta apagada não anota nada.",
+   "situacao": "consertado e provado",
+   "prova": "G5_rev1 parte 6: 3 conferências falhavam ('apagada: nem na placa...', 'a descida dela não escreve no placar de novo', 'nem na placa') e passam agora."
+  },
+  {
+   "gravidade": "errado",
+   "onde": "ServerScriptService/Server/Plugins/WellService.luau:213",
+   "cena": "Servidor cai ou fecha com a pessoa no andar 12. Na volta o poço devolve o bolo e 'minha linha' mostra 12, mas o placar da semana nunca recebia essa marca: ficava a antiga (6). Agora a devolução também anota o fundo da semana.",
+   "situacao": "consertado e provado",
+   "prova": "G5_rev1 parte 7: 'o servidor caiu: o fundo da semana entra na placa na volta' falhava (12 x 6) e passa."
+  },
+  {
+   "gravidade": "errado",
+   "onde": "ServerScriptService/Server/Plugins/WellService.luau:141",
+   "cena": "A semana vira (segunda, 0h UTC) no meio de um andar e a descida acaba ali: a placa mostrava a pessoa com 6 e a linha dela dizia 0. O fundo da semana passou a ser anotado no save com a mesma conta que vai para a placa.",
+   "situacao": "consertado e provado",
+   "prova": "G5_rev1 parte 7: 'virou no meio: a placa e a minha linha dizem o mesmo' falhava (1 linha, meu = 0) e passa."
+  },
+  {
+   "gravidade": "errado",
+   "onde": "ServerScriptService/Server/Plugins/WellService.luau:55",
+   "cena": "Quem estava assistindo à luta de alguém podia pular, ou era puxado por quem lidera o grupo, com a tela da outra luta aberta. Agora quem assiste não pula nem é convidado.",
+   "situacao": "consertado e provado",
+   "prova": "G5_rev1 parte 8: 'quem assiste não pula' falhava e passa, junto com 'nem é puxado por quem lidera'."
+  },
+  {
+   "gravidade": "errado",
+   "onde": "ServerScriptService/Server/Core/Twists.luau:331",
+   "cena": "Do andar 10 em diante, Guardião com a regra 'Casca Dura' (escudo de 25% da vida): o escudo era calculado antes da vida do cartaz. As Gêmeas vinham com 36%, o Dorminhoco com 14% e o Espelho com 12%. Essa combinação só existe no Poço.",
+   "situacao": "consertado e provado",
+   "prova": "G5_rev1 parte 4: 'o escudo do Guardião é o que a placa diz' falhava com 6 dos 7 cartazes fora e passa. G3_procurados continua 222 provas, 0 falhas."
+  },
+  {
+   "gravidade": "errado",
+   "onde": "ReplicatedStorage/Shared/Configs/Well.luau:35",
+   "cena": "Andar 25, o grande momento 'eco de um Chefe': o do 1º Chefe batia 174, contra 883 da criatura comum do andar 24, e quase ninguém caía nele (0 quedas em 54 lutas em 3; 0 em 24 sozinho). bossHit.boss1 passou de 1 para 4, e ele bate 699, perto do 3º Chefe (680). Mexe em dificuldade: se não gostar, é um número só.",
+   "situacao": "consertado e provado",
+   "prova": "G5_rev1 parte 4 falha com 1 ('174 x 883') e passa com 4. Simulação depois: 6 quedas em 25 sozinho e 3 em 65 em 3, com a corda por medo. O fundo do experiente não saiu do lugar (18.1 e 21.7)."
+  },
+  {
+   "gravidade": "errado",
+   "onde": "ReplicatedStorage/Shared/Configs/Well.luau:26",
+   "cena": "Novato em grupo de 3 caía já no 1º andar em 33% das descidas. Foe.soft[1] passou de 0.55 para 0.4.",
+   "situacao": "consertado e provado",
+   "prova": "Simulação, 200 descidas, 3 pessoas, corda por medo: de 33% para 12%; sozinho, de 9% para 2%. Os outros perfis já tinham 0% no 1º andar, e a média deles mudou menos de 0,7 andar. Baixar também o 2º andar (0.6) não ajudou o 1º, então não mexi."
+  },
+  {
+   "gravidade": "feio",
+   "onde": "ReplicatedStorage/Shared/Configs/Cosmetics.luau:23",
+   "cena": "Em inglês, o título da 1ª vez no andar 10 ('Almost at the Bottom') vazava de lado no painel do fim, nas duas telas e nas duas letras. Virou 'Near the Bottom'. O português não mudou.",
+   "situacao": "consertado e provado",
+   "prova": "G5_descida_tela: 4 falhas antes, 1258 ok e 0 falhas depois."
+  },
+  {
+   "gravidade": "pequeno",
+   "onde": "ServerScriptService/Server/Plugins/PartyService.luau:105",
+   "cena": "A pessoa recebe um convite de grupo, pula no poço e aceita lá dentro. A espera para levá-la até quem chamou acabava em 5 minutos: numa descida mais longa ela subia e nunca era levada. O limite passou para 1 hora.",
+   "situacao": "consertado e provado",
+   "prova": "G5_rev1 parte 8: 'subiu: foi para perto de quem chamou' falhava e passa. c_grupo: 17 ok."
+  },
+  {
+   "gravidade": "pequeno",
+   "onde": "ServerScriptService/Server/Plugins/ReferralService.luau:23",
+   "cena": "O aviso de convite de amigo espera a pessoa sair da luta por no máximo 3 minutos. Numa descida de 10 ele aparecia por cima da luta. O limite passou para 1 hora.",
+   "situacao": "consertado sem prova",
+   "prova": "É a mesma espera do item anterior. Li o caminho inteiro, mas não escrevi caso para ele."
+  },
+  {
+   "gravidade": "pequeno",
+   "onde": "ServerScriptService/Server/Plugins/WellService.luau (leave e closing)",
+   "cena": "Servidor desligado à força no meio de uma luta: se o Roblox avisar que a pessoa saiu ANTES de avisar que o servidor fecha, ela leva metade em vez do bolo inteiro. Na ordem contrária o bolo fica no save e volta inteiro.",
+   "situacao": "nao consertado",
+   "prova": "A bancada só prova a ordem 'fecha primeiro' (G5_rev1 parte 2, passa). A ordem real precisa ser vista num servidor publicado."
+  },
+  {
+   "gravidade": "pequeno",
+   "onde": "bancada/G4_passos.luau e WorldSpawns.luau:543",
+   "cena": "Na minha cópia G4_passos ainda falha em 'a câmera também' (na última vez, também em 'a cena está livre'). Não vem do que mudei: a pasta g5 já tem prova e WorldSpawns mais novos, que chegaram depois da minha cópia.",
+   "situacao": "nao consertado",
+   "prova": "Rodei a G4_passos da g5 sobre o meu código com o WorldSpawns da g5: 355 conferidos, 0 falhas. A prova antiga também falha com o código de g4 e de g5."
+  }
+ ],
+ "arquivos": [
+  "C:/cardsParry/.obra/g5_rev1/ServerScriptService/Server/Plugins/WellService.luau",
+  "C:/cardsParry/.obra/g5_rev1/ServerScriptService/Server/Plugins/PartyService.luau",
+  "C:/cardsParry/.obra/g5_rev1/ServerScriptService/Server/Plugins/ReferralService.luau",
+  "C:/cardsParry/.obra/g5_rev1/ServerScriptService/Server/Core/Twists.luau",
+  "C:/cardsParry/.obra/g5_rev1/ReplicatedStorage/Shared/Configs/Well.luau",
+  "C:/cardsParry/.obra/g5_rev1/ReplicatedStorage/Shared/Configs/Cosmetics.luau",
+  "C:/cardsParry/.obra/g5_rev1/bancada/G5_rev1.luau"
+ ],
+ "provas": [
+  "G5_rev1 (nova; antes dos consertos: 449 conferências, 8 falhas) -> G5_rev1: 455 conferências, 0 falhas",
+  "G5_rev1 9 (outra semente) -> G5_rev1: 455 conferências, 0 falhas",
+  "G5_poco -> G5_poco: 29601 conferências, 0 falhas (e o mesmo com G5_poco 29 60)",
+  "G5_junto - 7 1 -> G5_junto: 68 ok, 0 falhas",
+  "G5_junto - 7 3 -> G5_junto: 68 ok, 0 falhas",
+  "G5_junto - 7 4 -> G5_junto: 66 ok, 0 falhas",
+  "G5_descida_tela -> G5_descida_tela: 1258 ok, 0 falhas",
+  "G5_vila -> G5_vila: 137 certas, 0 falhas",
+  "R3_saves -> R3_saves: 6 ok, 0 falhas",
+  "G4_passos (a da minha cópia) -> G4_passos: 333 conferidos, 2 falhas (na 1ª vez 334 conferidos, 1 falhas)",
+  "G4_passos da g5 sobre o meu código com o WorldSpawns da g5 -> G4_passos: 355 conferidos, 0 falhas",
+  "G4_ajuda -> G4_ajuda: 38 ok, 0 falhas",
+  "luta_uma -> avisos do servidor nil nil (saída 0; não conta acertos)",
+  "G2_juntos -> G2_juntos: 12 conferidos, 0 falhas",
+  "c_grupo -> c_grupo: 17 ok, 0 falhas",
+  "R3_chaves -> R3_chaves: 3 ok, 0 falhas",
+  "c_chaves -> c_chaves: 5 ok, 0 falhas",
+  "R3_abuso -> R3_abuso: 2 ok, 0 falhas",
+  "a_regras -> regras da luta: 111 ok, 0 falhas",
+  "testes -> testes: 136 ok, 0 falhas",
+  "promessas -> promessas: 63 ok, 0 falhas",
+  "G3_lembrancas -> G3_lembrancas: 195 provas, 0 falhas",
+  "G3_procurados -> G3_procurados: 222 provas, 0 falhas",
+  "c_dados -> c_dados: 12 ok, 0 falhas",
+  "G2_acontece -> G2_acontece: 159 conferidos, 0 falhas",
+  "G3_mural -> G3_mural: 902 conferidos, 0 falhas",
+  "confere.sh -> 343 arquivos, 0 com erro",
+  "Simulação poco.luau, já com os consertos, 200 descidas, sozinho, corda por medo (mediana / minutos / ouro contra o mapa): novato 2 / 3.7 / x0.35; iniciante 5 / 7.7 / x0.45; médio 8 / 8.3 / x0.74; experiente 17 / 17.1 / x1.07",
+  "Simulação, em 3, corda por medo: novato 2 / 2.9 / x0.28; iniciante 4 / 6.1 / x0.43; médio 8 / 8.0 / x0.69; experiente 22 / 23.1 / x1.13. As metas batem: iniciante perto do 4, médio entre 7 e 9 e com 8 minutos ou mais, experiente além do 15, ouro abaixo de x1.3",
+  "Simulação sem limite de 30 andares: grupo de nível 30 em 3 deu x1.12 na 1ª medida e x1.38 com o eco dos três Chefes mais forte (só 40 descidas, até o andar 60; não é o ajuste que ficou). Amigo de nível 5 com outro de nível 30, experientes: x1.14 (40 descidas, até o andar 80). Não achei jeito de render ouro sem fim"
+ ],
+ "graca": [
+  "Gole que chega tarde: com 10% de vida a criança escolhe a porta do Gole, entra e morre antes de beber, porque o prêmio só vale ao vencer. Eu daria o Gole ao ENTRAR na porta (os outros continuam ao vencer).",
+  "Andares 1 a 4 só têm luta para quase todo mundo. Acontecimento é 1 em 6 a partir do 3, e novato e iniciante caem entre o 2 e o 5: muita criança nunca vai ver o baú que ronca, o pescador nem a pedra com mão. Eu garantiria que, na 1ª descida da vida, uma das portas para o andar 3 seja um acontecimento.",
+  "O bolo começa pequeno demais para dar medo: no andar 4 são uns 70 de ouro, e novato e iniciante ganham menos da metade do que ganhariam no mapa. Eu daria uns 10 de ouro a mais por andar só do 1 ao 5 e mediria: o experiente já está em x1.13.",
+  "Quem não lidera não tem saída: foi puxada para o poço e só sobe se quem lidera quiser, se cair ou se sair do jogo. Eu daria a ela um 'Subir só eu' na tela das portas, levando o bolo dela. O servidor já trata uma pessoa sair e os outros seguirem.",
+  "O aviso de 6 segundos pode puxar o amigo no meio da cerimônia do Lume ou de uma conversa, porque o servidor não sabe que ela está numa cena. Eu faria a tela responder 'Ficar' sozinha quando há Cinema ou Dialog.",
+  "Do 6 ao 9 muda a cor e entra uma regra, mas a criança ainda escolhe entre os mesmos cinco prêmios. A regra devia mexer nas portas: em 'Sem Frasco', por exemplo, o Gole apareceria mais.",
+  "Patamar com 'Sem Frasco': ela ganha +1 Frasco e, na mesma hora, ouve que não pode usar nos próximos cinco andares. Eu não sortearia essa regra no 1º patamar, ou escreveria 'guardado para o andar 11'.",
+  "Andar 12 em grupo: três portas, e quem não lidera só aponta a mãozinha, andar após andar. Eu faria a liderança girar a cada patamar: 'agora quem escolhe é o Nilo'."
+ ],
+ "pedidos": [
+  "Na junção, WorldSpawns, FindsController, CombatController, WorldHud, G4_passos e G4_passos_tela da pasta g5 são mais novos que os da minha cópia, e eu não os toquei. Levem de mim só os 7 arquivos listados.",
+  "Depois de juntar, rodar G4_passos e G5_rev1 na pasta g5.",
+  "Decidir se o eco do 1º Chefe fica com bossHit.boss1 = 4. É ajuste de dificuldade; para voltar, é um número em Configs/Well.",
+  "No Studio ou num servidor publicado: desligar o servidor no meio de uma luta do poço e ver se o bolo volta inteiro. A bancada não mostra a ordem real dos avisos do Roblox."
+ ]
+}

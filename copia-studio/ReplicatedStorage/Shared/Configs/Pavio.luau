@@ -2,6 +2,7 @@
 -- Pavio, a última faísca do Lume: anda com a pessoa, vai um pouco à frente no caminho certo e comenta o que vê.
 -- Fala curta, uma por vez, nunca por cima de conversa, cena ou luta. Fala nova: uma linha no motivo dela.
 -- Quando cada motivo acontece está em Controllers/PavioController.
+local Well = require(script.Parent.Well)
 local P = {}
 type T = { pt: string, en: string }
 P.Name = { pt = "Pavio", en = "Wick" }
@@ -64,6 +65,12 @@ P.When = {
 		{ pt = "CAPTURADO! Posso bater o próximo carimbo? Eu queimo pouco.", en = "CAPTURED! Can I stamp the next one? I only burn a little." },
 		{ pt = "Um papel a menos para o vento levar!", en = "One less poster for the wind to steal!" },
 	} },
+	-- o Poço (Controllers/WellWorld): as frases moram em Configs/Well
+	well_shut = { first = true, lines = { Well.Shut } },
+	well_open = { first = true, lines = { Well.Opened } },
+	well_rope = { first = true, lines = Well.Back.rope },
+	well_fell = { first = true, lines = Well.Back.fell },
+	well_best = { first = true, lines = Well.Back.best },
 	level = { lines = { { pt = "Você cresceu! Eu também. Olha. Olha direito.", en = "You grew! So did I. Look. Look closer." } } },
 } :: { [string]: { first: boolean?, once: boolean?, lines: { T } } }
 return P

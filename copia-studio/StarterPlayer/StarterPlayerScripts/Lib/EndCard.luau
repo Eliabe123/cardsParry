@@ -10,6 +10,10 @@ local Input = require(Lib.Input)
 local Text = require(RS.Shared.Configs.Text)
 local Cards = require(RS.Shared.Configs.Cards)
 local J = require(RS.Shared.Configs.Journey)
+local Flags = require(RS.Shared.Configs.Flags)
+local Well = require(RS.Shared.Configs.Well)
+local PavioArt = require(Lib.PavioArt)
+local WellArt = require(Lib.WellArt)
 local M = {}
 local T = UI.T
 local SERIF = Enum.Font.Merriweather
@@ -71,8 +75,25 @@ function M.show(slot: any)
 		end)
 	end
 	UI.label(box, L("O vale lembra de todo mundo. Obrigado por ter vindo.", "The vale remembers everyone. Thank you for coming."), { Size = UDim2.new(1, -40, 0, 22), Position = UDim2.fromOffset(20, 182), Font = SERIF, TextSize = 16, TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false })
+	-- o convite do fim: o Pavio na borda do poço, olhando para baixo
+	local deep = Flags.isOn("Well")
+	if deep then
+		local nook = UI.frame(box, { Name = "Deep", Size = UDim2.fromOffset(272, 66), Position = UDim2.fromOffset(20, 211), BackgroundTransparency = 1 })
+		WellArt.pic(nook, "well", UDim2.fromOffset(58, 58), UDim2.fromOffset(34, 35), 3)
+		local wick = UI.frame(nook, { Name = "Wick", Size = UDim2.fromOffset(25, 36), Position = UDim2.fromOffset(56, 6), BackgroundTransparency = 1, ZIndex = 5 })
+		local lean, eyes = PavioArt.draw(wick, #J.Flames, 5)
+		for i, e in eyes do e.Position = UDim2.fromScale(PavioArt.EYES[i] - 0.08, PavioArt.LOOK + 0.12) end
+		UI.label(nook, Text.pick(Well.Goal.title), { Size = UDim2.fromOffset(182, 62), Position = UDim2.fromOffset(90, 2), Font = SERIF, TextSize = 15, TextColor3 = T.accent })
+		task.spawn(function() -- respira, e de vez em quando se debruça mais um pouco
+			while lean.Parent and gui.Parent do
+				local now = os.clock()
+				lean.Rotation = -24 + math.sin(now * 1.9) * 5 - math.max(0, math.sin(now * 0.8)) ^ 6 * 16
+				task.wait()
+			end
+		end)
+	end
 	local closed = false
-	local go = UI.button(box, L("Ficar mais um pouco", "Stay a little longer"), function() closed = true end, { Size = UDim2.fromOffset(230, 48), Position = UDim2.new(0.5, -115, 0, 220), BackgroundColor3 = T.accent, TextColor3 = T.bg })
+	local go = UI.button(box, L("Ficar mais um pouco", "Stay a little longer"), function() closed = true end, { Size = UDim2.fromOffset(230, 48), Position = if deep then UDim2.fromOffset(308, 220) else UDim2.new(0.5, -115, 0, 220), BackgroundColor3 = T.accent, TextColor3 = T.bg })
 	go:SetAttribute("PadFirst", true)
 	Input.enters(go, function() closed = true end)
 	local gone = false

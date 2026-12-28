@@ -6,6 +6,7 @@ local Lighting = game:GetService("Lighting")
 local TweenService = game:GetService("TweenService")
 local Boss = require(script.Parent.BossArena)
 local Horizon = require(script.Parent.ArenaHorizon)
+local Well = require(script.Parent.WellArena)
 local S = {}
 
 type Theme = { ground: Color3, patch: Color3, stone: Color3, stone2: Color3, rune: Color3, far: Color3, mid: Color3, tint: Color3, prop: string, air: string }
@@ -32,6 +33,8 @@ local lift = 0
 local theme: Theme = THEMES.Wind
 local dom: { el: string, theme: Theme, folder: Folder }? = nil -- Domínio aberto por cima do ambiente
 local origin = Vector3.zero
+local slabs: { { p: BasePart, k: string } } = {} -- a plataforma do Poço, que muda de cor com o lugar
+local inWell = false
 
 local function part(shape: string, size: Vector3, cf: CFrame, color: Color3, opt: { [string]: any }?): BasePart
 	local p: BasePart
@@ -218,6 +221,9 @@ function S.destroy()
 	table.clear(sway) table.clear(runes) table.clear(debris) table.clear(emitters) table.clear(lights) table.clear(flames)
 	stage = 1 lift = 0
 	dom = nil
+	table.clear(slabs)
+	inWell = false
+	Well.stop()
 end
 
 -- o ar e a cor da tela, conforme a fase do Chefe e o Domínio aberto
@@ -321,12 +327,14 @@ function S.domain(el: string?)
 	end)
 end
 
--- lair: espécie do Chefe, quando ele tem covil próprio
-function S.build(center: Vector3, element: string, isBoss: boolean, seedText: string, lair: string?, calm: boolean?, low: boolean?)
+local function slabColor(t: Theme, k: string): Color3 return if k == "slab" then t.stone elseif k == "slab2" then shade(t.stone, 0.07) elseif k == "rim" then shade(t.stone2, -0.08) else t.stone2 end
+-- lair: espécie do Chefe, quando ele tem covil próprio · well: o andar, quando a luta é no Poço (Lib/WellArena)
+function S.build(center: Vector3, element: string, isBoss: boolean, seedText: string, lair: string?, calm: boolean?, low: boolean?, well: number?)
 	S.destroy()
 	air = if low then 0.4 else 1
-	local own = lair ~= nil and Boss.has(lair)
-	theme = if own then Boss.THEMES[lair :: string] else THEMES[element] or THEMES.Wind
+	inWell = well ~= nil
+	local own = inWell or lair ~= nil and Boss.has(lair)
+	theme = if well then Well.theme(Well.stageOf(well)) elseif own then Boss.THEMES[lair :: string] else THEMES[element] or THEMES.Wind
 	origin = center
 	local seed = 7
 	for i = 1, #seedText do seed = (seed * 31 + seedText:byte(i)) % 2147483 end
@@ -339,7 +347,8 @@ function S.build(center: Vector3, element: string, isBoss: boolean, seedText: st
 	local horizon: ((number, number) -> ())? = nil
 	if own then
 		hideBase(true)
-		tick = Boss.build(lair :: string, { part = part, paint = paint, shade = shade, vary = vary, swing = swing, at = at, rng = rng, emitter = emitter, SMOKE = SMOKE, SPARK = SPARK, calm = calm, move = move })
+		tick = if well then Well.build({ part = part, paint = paint, shade = shade, vary = vary, swing = swing, at = at, rng = rng, calm = calm, low = low, move = move, folder = f, forget = function(o: Instance) for i = #sway, 1, -1 do if sway[i].part:IsDescendantOf(o) then table.remove(sway, i) end end end }, well)
+			else Boss.build(lair :: string, { part = part, paint = paint, shade = shade, vary = vary, swing = swing, at = at, rng = rng, emitter = emitter, SMOKE = SMOKE, SPARK = SPARK, calm = calm, move = move })
 	else
 	-- chão do ambiente em manchas de pixel
 	part("Block", Vector3.new(460, 1, 300), CFrame.new(at(0, -0.44, -60)), theme.ground, { Material = Enum.Material.Plaster })
@@ -353,17 +362,19 @@ function S.build(center: Vector3, element: string, isBoss: boolean, seedText: st
 	end
 	-- plataforma de lajotas, com a borda em degrau
 	local slab, slab2, rim = theme.stone, shade(theme.stone, 0.07), shade(theme.stone2, -0.08)
-	paint(center, -30, -30, 30, 30, 2, 0.72, 0.9, function(x, z) return if x * x + z * z < 29.4 * 29.4 then rim else nil end)
+	local function keep(p: BasePart) if well then table.insert(slabs, { p = p, k = if p.Color == slab then "slab" elseif p.Color == slab2 then "slab2" elseif p.Color == rim then "rim" else "edge" }) end end
+	paint(center, -30, -30, 30, 30, 2, 0.72, 0.9, function(x, z) return if x * x + z * z < 29.4 * 29.4 then rim else nil end, nil, keep)
 	paint(center, -28, -28, 28, 28, 2, 1.33, 0.7, function(x, z)
 		local d = math.sqrt(x * x + z * z)
 		if d > 27 then return nil end
 		if d > 25 or (d > 20.6 and d < 22.2) then return theme.stone2 end
 		return if (math.floor(x / 4) + math.floor(z / 4)) % 2 == 0 then slab else slab2
-	end, { CanQuery = true })
+	end, { CanQuery = true }, keep)
 	for i = 1, 14 do -- pedras soltas na beira
 		local a = i / 14 * math.pi * 2 + rng:NextNumber(-0.1, 0.1)
 		local h = 1.2 + rng:NextNumber(0, 1.2)
 		part("Block", Vector3.new(rng:NextNumber(2, 4), h, 2.2), CFrame.new(at(math.cos(a) * 29.6, h / 2, math.sin(a) * 29.6)) * CFrame.Angles(0, rng:NextInteger(-1, 1) * 0.2, 0), vary(rng, theme.stone2, 0.05), { CastShadow = true })
+		if well then table.insert(slabs, { p = f:GetChildren()[#f:GetChildren()] :: BasePart, k = "edge" }) end
 	end
 	-- runas acesas: anel e losango de carta, desenhados em pixel
 	local function rune(p: BasePart) table.insert(runes, p) end
@@ -442,4 +453,23 @@ function S.setStage(n: number)
 	mood(1.2)
 end
 function S.stage(): number return stage end
+
+-- ===== Poço: a mesma arena de um andar para o outro =====
+function S.well(center: Vector3?): boolean return inWell and folder ~= nil and (center == nil or (center - origin).Magnitude < 1) end
+-- o andar n: o céu encolhe; se o lugar mudou, a arena inteira troca de cor diante dos olhos. Devolve true quando trocou
+function S.wellAt(n: number): boolean
+	local home = folder
+	if not inWell or not home then return false end
+	Well.depth(n)
+	local i = Well.stageOf(n)
+	if not Well.place(i) then return false end
+	theme = Well.theme(i)
+	for k, q in slabs do TweenService:Create(q.p, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, (k % 9) * 0.05), { Color = slabColor(theme, q.k) }):Play() end
+	fireColor(theme)
+	-- o ar também é outro
+	for q = #emitters, 1, -1 do local e = emitters[q] if not e.dom then e.e.Enabled = false table.remove(emitters, q) end end
+	AIR[theme.air](part("Block", Vector3.new(80, 1, 40), CFrame.new(origin + Vector3.new(0, if theme.air == "ember" then 1 else 9, -14)), Color3.new(1, 1, 1), { Transparency = 1 }))
+	mood(0.8)
+	return true
+end
 return S

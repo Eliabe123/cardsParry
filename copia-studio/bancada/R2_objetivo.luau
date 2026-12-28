@@ -16,7 +16,7 @@ local bad, n, seen, longest = 0, 0, {}, 0
 -- G4: os passos da Jornada vêm antes de quase tudo. Aqui eles ficam prontos, para o resto continuar aparecendo; os dez têm a volta deles no fim
 local Steps, SR = d.req(d.RS.Shared.Configs.Steps), d.req(d.RS.Shared.Logic.StepRules)
 s.steps = {} for _, id in Steps.Order do s.steps[id] = Steps.ById[id].total end
-d.req(d.RS.Shared.Configs.Flags).set("Happenings", false)
+d.req(d.RS.Shared.Configs.Flags).set("Happenings", false) d.req(d.RS.Shared.Configs.Flags).set("Well", true) -- obra G5: o poço entra no fim da lista
 local function lines(font, text, size, width)
 	local x, l = 0, 1
 	for i, word in text:split(" ") do
@@ -64,6 +64,20 @@ for level = 1, 26 do
 		end
 	end
 end
+-- obra G5: o fim da lista de verdade. Cartazes, favores e contratos feitos: sobra o poço, com e sem a regra nova do dia
+do
+	local Flags = d.req(d.RS.Shared.Configs.Flags)
+	s.contracts, s.friendship, s.wanted = {}, {}, {}
+	for _, cid in Story.Order do s.contracts[cid] = { state = "done", clues = {}, ending = "talk" } end
+	for npc in Story.Npcs do s.friendship[npc] = { points = 9, claimed = 3, lastTalk = 0 } end
+	for _, id in d.req(d.RS.Shared.Configs.Wanted).Order do s.wanted[id] = true end
+	for level = 1, 26 do for boss = 1, 3 do for _, best in { 0, 7, 130 } do for _, daily in { true, false } do
+		s.trainer.level, s.lume, s.stats.bossWins, s.well = level, boss, {}, { best = best }
+		for i = 1, boss do s.stats.bossWins["boss" .. i] = 1 end
+		Flags.set("DailyMemory", daily) look("poço, nivel " .. level)
+	end end end end
+	Flags.set("DailyMemory", true) s.wanted, s.well = {}, nil
+end
 -- os dez passos, em cada parte
 do
 	local all, seenSteps = s.steps, 0
@@ -103,5 +117,9 @@ do
 	s.cards.zz = nil
 	is(ask("tito", 3) ~= nil and ask("tito", 2) ~= nil, "Elites e o morro de noite tem seta")
 end
+-- obra G5: sem isto, uma chave que não liga passaria por certa
+local deep = 0 for k in seen do if k:find("O poço ainda") or k:find("The well still") then deep += 1 end end
+if deep < 2 then bad += 1 print("  FALHOU: o poço não entrou na lista: " .. deep) end
+print("textos do poço: " .. deep)
 print(("R2_objetivo: %d conferidos, %d textos, no maximo %d linhas, %d falhas"):format(n, 0 + (function() local c = 0 for _ in seen do c += 1 end return c end)(), longest, bad))
 if bad > 0 then require("@lune/process").exit(1) end

@@ -47,7 +47,9 @@ local function spray(g: Instance, at: UDim2, color: Color3)
 		UI.tween(f, 0.5, { Position = at + UDim2.fromOffset(math.cos(a) * far, math.sin(a) * far), Size = UDim2.fromOffset(2, 2), BackgroundTransparency = 1 })
 	end
 end
-local function deal(offer: { string }, have: { string })
+-- own = a escolha de outro lugar (o Poço): título, frase, o que fazer com a escolhida e para onde ela voa. Sem ele, é a do mapa
+type Own = { title: string, sub: string, take: (string) -> (), goal: Vector2? }
+local function deal(offer: { string }, have: { string }, own: Own?)
 	local g = UI.gui("Keepsakes", 45)
 	win = g
 	UI.scaleToFit(g, 820, 400)
@@ -56,8 +58,8 @@ local function deal(offer: { string }, have: { string })
 	UI.tween(veil, 0.25, { BackgroundTransparency = 0.3 })
 	local W = #offer * CW + (#offer - 1) * GAP
 	local hold = UI.frame(g, { Size = UDim2.fromOffset(W, CH + 96), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 4), BackgroundTransparency = 1, ZIndex = 2 })
-	local title = UI.label(hold, L("O vale lembrou de algo", "The vale remembered something"), { Size = UDim2.new(1, 0, 0, 28), Font = SERIF, TextSize = 24, TextColor3 = T.accent, TextXAlignment = MID, TextWrapped = false, TextStrokeTransparency = 0.4, ZIndex = 3 })
-	local sub = UI.label(hold, L("Escolha uma. Ela luta com você até o próximo Chefe cair.", "Pick one. It fights with you until the next Boss falls."), { Size = UDim2.new(1, 0, 0, 18), Position = UDim2.fromOffset(0, 30), TextSize = 13, TextXAlignment = MID, TextWrapped = false, TextStrokeTransparency = 0.6, ZIndex = 3 })
+	local title = UI.label(hold, if own then own.title else L("O vale lembrou de algo", "The vale remembered something"), { Size = UDim2.new(1, 0, 0, 28), Font = SERIF, TextSize = 24, TextColor3 = T.accent, TextXAlignment = MID, TextWrapped = false, TextStrokeTransparency = 0.4, ZIndex = 3 })
+	local sub = UI.label(hold, if own then own.sub else L("Escolha uma. Ela luta com você até o próximo Chefe cair.", "Pick one. It fights with you until the next Boss falls."), { Size = UDim2.new(1, 0, 0, 18), Position = UDim2.fromOffset(0, 30), TextSize = 13, TextXAlignment = MID, TextWrapped = false, TextStrokeTransparency = 0.6, ZIndex = 3 })
 	UI.enter(title, UDim2.fromOffset(0, -18), "open") UI.enter(sub, UDim2.fromOffset(0, -18))
 	local cards: { { b: TextButton, glow: Frame, pop: UIScale } } = {}
 	local taken = false
@@ -66,8 +68,7 @@ local function deal(offer: { string }, have: { string })
 		local id, c = offer[i], cards[i]
 		if taken or not c then return end
 		taken = true
-		sent = os.clock()
-		Net.fire("KeepsakePick", id)
+		if own then own.take(id) else sent = os.clock() Net.fire("KeepsakePick", id) end
 		local item = K.Items[id]
 		Sfx.play("perfect") Sfx.play("good", 0.02, 0.8)
 		UI.gold(c.b, true)
@@ -86,7 +87,8 @@ local function deal(offer: { string }, have: { string })
 			UI.tween(veil, 0.3, { BackgroundTransparency = 1 })
 			local v = UI.view(g)
 			UI.tween(c.pop, 0.3, { Scale = 0.12 })
-			UI.tween(c.b, 0.3, { Position = UDim2.fromOffset(W / 2 + v.X / 2 - 30, (CH + 96) / 2 - v.Y / 2 + 76 + #have * STEP) })
+			local goal = own and own.goal or Vector2.new(v.X - 30, 76 + #have * STEP)
+			UI.tween(c.b, 0.3, { Position = UDim2.fromOffset(W / 2 + goal.X - v.X / 2, (CH + 96) / 2 + goal.Y - v.Y / 2) })
 			Sfx.play("dodge", 0.04, 0.6, 1.2)
 			task.delay(0.31, function() if win == g then shut() end end)
 		end)
@@ -253,4 +255,6 @@ function M.start()
 end
 -- para os testes e para quem precisa saber se a escolha está na tela
 function M.open(): boolean return win ~= nil end
+-- a mesma escolha para as Lembranças da descida (Controllers/WellController)
+M.deal, M.shut = deal, shut
 return M

@@ -6,6 +6,7 @@
 -- (por chama) e multiplicam o dos passos, só nesta medida; CHEFES=n mede n lutas contra cada Chefe com o jogador típico no nível de chegada
 -- NOVO=1: anota cada novidade (passo, cartaz, criatura nunca vista, Lembrança, talento, fase nova de Chefe...) e mostra os buracos maiores que 3 minutos na 1ª hora.
 -- Acontecimentos do mapa ficam de fora: só tampariam buraco
+-- POCO=0.6: com a 1ª chama acesa e nada mais na lista (falta nível, ou acabou de perder para o Chefe), 6 em 10 pessoas descem o Poço em vez de caçar criatura solta
 local process = require("@lune/process")
 local L = require("./luta")
 local T = require("./tipico")
@@ -13,6 +14,7 @@ local G = L.new(process.env.SIM or "C:/cardsParry/copia-studio")
 math.randomseed(tonumber(process.args[3]) or 3)
 local N, pf = tonumber(process.args[1]) or 10, process.args[2] or "medio"
 local hab, plano = L.Perfis[pf], if pf == "novato" then L.Planos.basico else L.Planos.misto
+local AJUDA, helped = tonumber(process.env.AJUDA or ""), 0
 local ZONES = {
 	{ lv = { 1, 3 }, cap = 10, sp = { gotinha = 5, maresia = 3, bolha = 2 } }, { lv = { 1, 3 }, cap = 10, sp = { pluma = 6 } },
 	{ lv = { 2, 4 }, cap = 14, sp = { brasinha = 5, fagulha = 2, forjao = 3 } }, { lv = { 2, 4 }, cap = 14, sp = { zunido = 2, pedraio = 4, pilha = 2 } },
@@ -61,6 +63,9 @@ local function nov(at, what, once) if not NOVO or once and seen[what] then retur
 local function act(at, what) if NOVO then table.insert(doing, { t = at, what = what }) end end
 -- ===== a Jornada por capítulos =====
 local CAP = process.env.CAPITULOS
+local POCO = tonumber(process.env.POCO)
+local Well = POCO and require("./descida")(G, L)
+local dives = { n = 0, floors = 0, secs = 0, gold = 0 }
 local Steps, Rules, Wanted
 local seg = { {}, {}, {} } -- por Chefe, um registro por pessoa
 if CAP then
@@ -112,7 +117,7 @@ local function nextQuest(ch, lv)
 	return if ch.turn then a or b else b or a
 end
 for person = 1, N do
-	local pl = G.player({ level = 1 })
+	local pl = G.player({ level = 1, wins = 1 }) -- a vitória da aula já conta
 	local slot = pl.slot
 	slot.firstCaptureDone = false
 	local secs, fights = 600, 0 -- 10 min de abertura, tutorial e conversas
@@ -122,6 +127,12 @@ for person = 1, N do
 	local nextBoss, wait = 1, 0
 	local lastLv = 1
 	local bossTry = {}
+	-- AJUDA=0.6: a cada 2 derrotas seguidas o painel oferece mais tempo, e 6 em 10 pessoas aceitam (vale daí em diante)
+	local row = 0
+	local function result(win)
+		row = if win then 0 else row + 1
+		if AJUDA and not win and row % 2 == 0 and not pl.account.settings.assisted and math.random() < AJUDA then pl.account.settings.assisted = true helped += 1 end
+	end
 	local ch = CAP and chapter(1)
 	while (nextBoss <= 3 or not CAP and slot.trainer.level < 20) and fights < 900 do
 		local lv = slot.trainer.level
@@ -152,7 +163,9 @@ for person = 1, N do
 			act(secs, q.kind .. " " .. (q.id or ""))
 			if q.kind == "contrato" and not q.told then q.told = true for i = 0, 3 do nov(secs + q.secs * i / 4, "contrato, parte " .. i) end end -- pistas e conversas no caminho
 			if (q.kind == "passo" or q.kind == "cartaz") and not q.told then q.told = true nov(secs + (q.secs or 20) * 0.3, q.kind .. " " .. (q.id or "")) if not q.spec then nov(secs + q.secs, "passo feito") end end
-			secs += q.secs or 20
+			-- perdeu a luta da história: "Tentar de novo" é na hora, sem as conversas e o caminho de novo
+			secs += if q.again then 12 else (q.secs or 20)
+			q.again = q.kind == "contrato" or q.kind == "passo"
 			if q.spec then local e = q.spec(lv, q) nov(secs, "criatura " .. e.species, true) if e.elite then nov(secs, "elite " .. e.elite, true) end end
 			local ok = true
 			if q.spec then
@@ -162,6 +175,7 @@ for person = 1, N do
 				fights += 1 ch.n[q.kind] += 1
 				secs += r.secs + RESULT
 				ok = r.win
+				result(ok)
 				if not ok then ch.lost = (ch.lost or 0) + 1 if q.kind == "passo" then q.tired = math.min(Steps.TiredMax, q.tired + 1) end end
 				if ok then q.n -= 1 end
 			end
@@ -183,21 +197,50 @@ for person = 1, N do
 			slot.campfire.flask = 2
 			local r = G.fight({ pl }, { kind = "boss", bossId = id, level = boss.level }, hab, plano)
 			act(secs, "Chefe " .. nextBoss .. " tentativa " .. (bossTry[id] or 0) + 1)
-			if not bossTry[id] then nov(secs, "Chefe " .. nextBoss) nov(secs + 45 + r.secs / 3, "fase 2 do Chefe " .. nextBoss) if r.win then nov(secs + 45 + r.secs * 2 / 3, "fase 3 do Chefe " .. nextBoss) end end
+			if not bossTry[id] then nov(secs, "Chefe " .. nextBoss) end
+			-- cada fase é novidade só na primeira vez que a pessoa chega nela
+			local e = r.b.enemy
+			for i, ph in e.def.phases do if i > 1 and (r.win or e.hp / e.maxHp <= ph.below) then nov(secs + 45 + r.secs * math.min(0.95, 1 - ph.below), "fase " .. i .. " do Chefe " .. nextBoss, true) end end
 			if r.win then nov(secs + r.secs + 45, "chama acesa") end
 			secs += r.secs + 45
 			fights += 1
 			bossTry[id] = (bossTry[id] or 0) + 1
+			result(r.win)
 			if r.win then
 				mark(id, secs / 3600, fights)
 				marks[id].tries = (marks[id].tries or 0) + bossTry[id]
 				if bossTry[id] == 1 then marks[id].first = (marks[id].first or 0) + 1 end
 				if ch then ch.first = bossTry[id] == 1 ch.tries = bossTry[id] table.insert(seg[nextBoss], ch) ch = chapter(nextBoss + 1) end
 				nextBoss += 1
-			else tot.losses += 1 wait = if bossTry[id] % 2 == 1 then 0 else 4 end
+			else
+				tot.losses += 1 wait = if bossTry[id] % 2 == 1 then 0 else 4
+				if process.env.QUEDA then G.KeepRules.offer(slot.keep, function(n) return math.random(1, n) end) end -- QUEDA=1: cair diante do Chefe acende uma Lembrança
+			end
 			slot.campfire.flask = 0
 		else
 			wait -= 1
+			-- o Poço: cada andar mais fundo que o seu melhor é lugar novo; Guardião, regra, acontecimento e Lembrança são sempre surpresa
+			if POCO and nextBoss > 1 and math.random() < POCO then
+				local best = slot.wellBest or 0
+				build(slot)
+				act(secs, "poço")
+				if best == 0 then nov(secs, "o pulo no poço") end
+				local r = Well.run({ pl }, pf, function(at, what, floor)
+					if what == "andar" then if floor > best then nov(secs + at, "andar " .. floor .. " do poço") end
+					elseif what:sub(1, 8) == "criatura" or what:sub(1, 5) == "elite" then nov(secs + at, what, true)
+					else nov(secs + at, what) end
+				end)
+				slot.wellBest = math.max(best, r.n)
+				slot.gold += math.floor(r.pot.gold * r.keep) slot.seals += math.floor(r.pot.seals * r.keep)
+				secs += r.secs + 20 -- a volta para a borda e o painel
+				if Well.W.PerWin then local beat = if r.how == "caiu" then r.n - 1 else r.n
+					for _ = 1, beat // Well.W.PerWin do if #slot.keep.offer > 0 or G.KeepRules.win(slot.keep, function(n) return math.random(1, n) end) then break end end end
+				dives.n += 1 dives.floors += r.n dives.secs += r.secs dives.gold += r.pot.gold * r.keep
+				wait -= math.floor(r.n / 2)
+				if ch then ch.n.poco = (ch.n.poco or 0) + 1 end
+				if slot.trainer.level ~= lv then for l = lv + 1, slot.trainer.level do mark("nivel" .. l, secs / 3600, fights) end end
+				continue
+			end
 			-- vai para a área que combina com o nível
 			local z = ZONES[math.random(1, if lv < 2 then 2 elseif lv < 4 then 4 else 5)]
 			local sp = wpick(z.sp)
@@ -214,6 +257,7 @@ for person = 1, N do
 			fights += 1
 			if ch then ch.n.solta += 1 end
 			secs += r.secs + WALK + RESULT
+			result(r.win)
 			if not r.win then tot.mobLoss += 1 secs += 15 end
 		end
 		if slot.trainer.level ~= lv then for l = lv + 1, slot.trainer.level do mark("nivel" .. l, secs / 3600, fights) end end
@@ -231,6 +275,7 @@ for _, l in { 3, 5, 7, 9, 12, 14, 17, 20 } do show("nivel" .. l) end
 for _, b in G.Enemies.BossOrder do show(b) end
 print(("  espécies no fim %.0f, ouro sobrando %.0f (gasto na arma %.0f), derrotas para Chefe %.1f, para criatura %.1f"):format(tot.cards / N, tot.gold / N, (tot.arma or 0) / N, tot.losses / N, tot.mobLoss / N))
 
+if AJUDA then print(("  aceitaram mais tempo no Parry: %d de %d"):format(helped, N)) end
 if CAP then
 	local function mean(list, f) local t = 0 for _, x in list do t += f(x) end return t / math.max(1, #list) end
 	print(("capítulos, passos próprios %s, XP dos cartazes por chama %s, dos passos x%s"):format(if CAP == "agora" then "LIGADOS" else "desligados", process.env.XPW or "do Config", process.env.XPP or "1"))
@@ -295,4 +340,15 @@ if NOVO then
 		local s = {} for i = 1, math.min(8, #l) do table.insert(s, ("%s %.2f"):format(l[i][1], l[i][2] / #people)) end
 		print("  o que a pessoa fazia nos buracos (vezes por pessoa): " .. table.concat(s, " | "))
 	end
+end
+-- LINHA=1: a 1ª hora da pessoa do meio (a do maior buraco mediano), minuto a minuto: "." = o que ela fez, "*" = novidade
+if NOVO and process.env.LINHA then
+	local function big(p) local b = 0 for i = 2, #p.news do if p.news[i].t > 3600 then break end b = math.max(b, p.news[i].t - p.news[i - 1].t) end return b end
+	table.sort(people, function(a, b) return big(a) < big(b) end)
+	local p = people[math.ceil(#people / 2)]
+	local all = {}
+	for _, e in p.news do table.insert(all, { t = e.t, s = "  * " .. e.what }) end
+	for _, e in p.doing do table.insert(all, { t = e.t - 0.01, s = "." .. e.what }) end
+	table.sort(all, function(a, b) return a.t < b.t end)
+	for _, e in all do if e.t <= (tonumber(process.env.LINHA) or 1) * 3600 then print(("%3d:%02d %s"):format(e.t // 60, e.t % 60 // 1, e.s)) end end
 end

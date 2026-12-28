@@ -27,6 +27,7 @@ local Friend = require(RS.Shared.Logic.FriendRules)
 local Unlocks = require(RS.Shared.Logic.Unlocks)
 local Daily = require(RS.Shared.Logic.DailyRules)
 local Journey = require(RS.Shared.Configs.Journey)
+local Well = require(RS.Shared.Configs.Well)
 local Fire = require(Lib.PixelFlame)
 local JR = require(RS.Shared.Logic.JourneyRules)
 local Steps = require(RS.Shared.Configs.Steps)
@@ -99,6 +100,14 @@ local function memory(s: any): boolean
 	local ok, now = pcall(function() return workspace:GetServerTimeNow() end)
 	local day = math.floor((if ok and type(now) == "number" and now > 1e6 then now else os.time()) / 86400)
 	return s.daily.lastClaim ~= day and s.trainer.level >= Daily.today(day).level - STRETCH
+end
+-- o Poço da praça chama quem já acendeu a primeira chama (Configs/Well): a linha é o recorde da pessoa. nil = ainda dorme
+-- o título inteiro (Well.Goal.title) tem 162 pontos e aqui cabem 150: no painel ele é mais curto
+local function snoring(): string return L("O poço ainda ronca", "The well still snores") end
+local function deep(s: any): string?
+	if not Flags.isOn("Well") or JR.lit(s) < Well.Flames then return nil end
+	local best = if type(s.well) == "table" then tonumber(s.well.best) or 0 else 0
+	return if best > 0 then Text.pick(Well.Goal.line):format(best) else Text.pick(Well.Goal.first)
 end
 -- caminho pedido no Menu ("Ver o caminho"): a seta leva até a fogueira ou a banca. Devolve nil quando a pessoa chegou
 function H.way(to: string, from: Vector3): (string?, string?, Vector3?)
@@ -198,6 +207,8 @@ local function meanwhile(s: any, from: Vector3): (string, string, Vector3?, stri
 	local f = find(s, from)
 	-- achado não dá XP: aqui a linha não promete nível
 	if f then return if f.kind == "name" then L("Um nome apagado", "A faded name") else Text.pick(f.name), L("Tem algo escondido por aqui", "Something is hidden around here"), f.pos, if f.kind == "chest" then L("Está fechado. Por enquanto.", "Still shut. For now.") elseif f.kind == "scope" then L("Dá para ver longe dali", "You can see far from there") else L("Uma pedra esperando alguém ler", "A stone waiting to be read") end
+	local fathom = deep(s)
+	if fathom then return snoring(), what, Well.Pos, fathom end
 	local spot, z = area(from, function(z) return z.level[1] <= lv and z.top >= lv end)
 	if not z then z = W.Zones[1] for _, q in W.Zones do if flat(q.center, from) < flat(z.center, from) then z = q end end end
 	return Text.pick(z.name), L(("%s%s espera você no nível %d"):format(THE[b]:upper(), bossName(b), need), ("%s awaits you at level %d"):format(bossName(b), need)), spot, nil
@@ -257,6 +268,9 @@ function H.goal(s: any, from: Vector3): (string?, string?, Vector3?, string?, st
 	-- depois das três chamas o maior mistério vem antes da luta do dia: o cartaz com a cara da pessoa
 	local you = Wanted.Posters.voce
 	if you and Flags.isOn("Wanted") and WR.out(s, "voce", RS:GetAttribute("Night") == true or not Flags.isOn("WorldLife")) then return Text.pick(you.name), L("Tem um cartaz com a sua cara", "There is a poster with your face on it"), you.pos end
+	-- e o que nunca acaba: o Poço. A regra nova do dia vira a frase de baixo
+	local fathom = deep(s)
+	if fathom then return snoring(), fathom, Well.Pos, if memory(s) then L("E tem regra nova hoje, na fogueira", "And there's a new rule today, at the campfire") else nil end
 	return L("Memória do Dia", "Daily Memory"), if memory(s) then L("Regra nova hoje, na fogueira", "New rule today, at the campfire") else L("Lute na fogueira", "Fight at the campfire"), fire(from)
 end
 
@@ -569,7 +583,10 @@ function H.start()
 				if not a then lp:SetAttribute("Way", nil) end
 			end
 			if not a then a, b, g, note, step = H.goal(s, p) end
-			ob.Visible = a ~= nil and s.tutorialDone == true
+			-- na festa de um passo o palco é de quem foi ajudado (no celular o painel tapava a pessoa e a fala dela). O próximo objetivo entra quando ela acaba
+			local was = ob.Visible
+			ob.Visible = a ~= nil and s.tutorialDone == true and lp:GetAttribute("StepParty") == nil
+			if ob.Visible and not was then UI.enter(ob, UDim2.fromOffset(-40, 0)) elseif was and not ob.Visible then UI.leave(ob, UDim2.fromOffset(-60, 0)) end
 			goalPos = g
 			H.aimed = if ob.Visible then g else nil
 			arrow.Visible = g ~= nil
@@ -617,8 +634,8 @@ function H.start()
 			local tall = y + 6
 			ob.Size = UDim2.fromOffset(196, tall)
 			local key = (a or "") .. (b or "")
-			if key ~= lastGoal then
-				if lastGoal ~= "" and ob.Visible then
+			if key ~= lastGoal and (ob.Visible or lastGoal == "") then
+				if lastGoal ~= "" then
 					UI.tint(ob, T.accent) UI.tint(ob, T.edge, 1.5)
 					Sfx.play("reveal", 0.02, 0.4)
 				end

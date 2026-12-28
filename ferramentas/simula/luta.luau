@@ -86,6 +86,7 @@ function L.new(root)
 		slot.trainer.relics = o.relics or {}
 		slot.trainer.weapon = o.weapon or "crossbow"
 		slot.firstCaptureDone = true
+		slot.stats.wins = o.wins or 99 -- as primeiras vitórias da vida têm folga na defesa (Defense.First): só conta para quem mede o começo
 		if o.oil then slot.campfire.oils = { [o.oil] = 1e9 } end
 		if o.meal then slot.campfire.meal = { id = o.meal, untilTime = os.time() + 1e9 } end
 		slot.deck = {}

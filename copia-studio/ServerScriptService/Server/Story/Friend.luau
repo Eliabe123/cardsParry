@@ -132,7 +132,7 @@ function F.start()
 		if result ~= "Victory" and result ~= "Captured" then return end
 		local all = Registry.CombatService and Registry.CombatService.all()
 		local b = all and all[battleId]
-		if b then count(pl, { kind = "win", element = b.enemy.element, elite = b.enemy.elite }) end
+		if b and not b.spec.well then count(pl, { kind = "win", element = b.enemy.element, elite = b.enemy.elite }) end
 	end)
 	Bus.on("CardCaptured", function(pl: Player, _: any, species: string) count(pl, { kind = "capture", species = species }) end)
 end

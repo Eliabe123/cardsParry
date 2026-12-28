@@ -93,7 +93,7 @@ function S.start()
 		local v, Combat = visits[pl], Registry.CombatService
 		local b = Combat and Combat.battleOf and Combat.battleOf(pl)
 		if not v or not b then return end
-		v.fight = { b = b, at = os.clock(), boss = if b.enemy and b.enemy.isBoss then b.enemy.bossId else nil }
+		v.fight = { b = b, at = os.clock(), boss = if b.enemy and b.enemy.isBoss and not b.spec.well then b.enemy.bossId else nil }
 		if #b.participants > 1 then reach(pl, { [8] = true }) end
 	end)
 	Bus.on("CombatEnded", function(pl: Player, _: string, result: string)

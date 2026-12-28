@@ -334,6 +334,24 @@ local function flames(R, pl, n: number)
 	for i = 1, slot.lume do slot.stats.bossWins["boss" .. i] = math.max(1, slot.stats.bossWins["boss" .. i] or 0) end
 	return slot
 end
+-- o Poço. FxWell = andar em que a descida começa (0 = parada na borda, com a 1ª chama acesa); FxWellPot = ouro que já está no bolo;
+-- FxWellDoor = keep | sip | pocket | seal | spark (o prêmio da 1ª porta); FxWellEvent = chest | fisher | trade (começa num acontecimento); FxWellLow = true: pouca vida
+S.poco = function(R, pl)
+	local a = game.ReplicatedStorage
+	local W = require(a.Shared.Configs.Well)
+	if pl:GetAttribute("InBattle") then return "em luta: termine antes" end
+	flames(R, pl, math.max(1, tonumber(a:GetAttribute("FxFlames")) or 1))
+	R.DataService.push(pl)
+	local at, eye = W.Pos + Vector3.new(4.8, 3.4, 5.7), W.Pos + Vector3.new(0, 3.4, 0)
+	pl.Character:PivotTo(CFrame.lookAt(at, eye))
+	local n = math.floor(tonumber(a:GetAttribute("FxWell")) or 0)
+	if n <= 0 then return "na borda do poço" end
+	local prize, event = a:GetAttribute("FxWellDoor"), a:GetAttribute("FxWellEvent")
+	if prize and not W.Prizes[prize] then return "prêmios: " .. table.concat(W.PrizeOrder, ", ") end
+	if event and not W.Events[event] then return "acontecimentos: " .. table.concat(W.EventOrder, ", ") end
+	local ok = R.WellService.force(pl, { from = math.min(n, 200), gold = tonumber(a:GetAttribute("FxWellPot")), door = prize, event = event, low = a:GetAttribute("FxWellLow") == true })
+	return if ok then "descendo para o andar " .. n else "a descida nao comecou"
+end
 -- em frente ao mural da vila. FxFlames = quantas chamas acesas (0 a 3); FxDone = "brasao,gemeas" para já ter carimbos
 S.mural = function(R, pl)
 	local M = require(game.ReplicatedStorage.Shared.Configs.WantedBoard)

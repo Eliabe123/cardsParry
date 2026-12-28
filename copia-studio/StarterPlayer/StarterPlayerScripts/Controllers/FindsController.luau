@@ -562,7 +562,7 @@ local function loudness(c: BasePart): number
 end
 -- a placa e o som saem na hora em que o servidor muda, sem esperar a próxima conferida
 local function turn(c: BasePart)
-	local phase = if c:GetAttribute("Engaged") or lp:GetAttribute("InBattle") then "" else (c:GetAttribute("Nap") :: string?) or ""
+	local phase = if c:GetAttribute("Engaged") or lp:GetAttribute("InBattle") or lp:GetAttribute("StepParty") then "" else (c:GetAttribute("Nap") :: string?) or ""
 	if phase == lastNap then return end
 	lastNap = phase
 	local loud = loudness(c)

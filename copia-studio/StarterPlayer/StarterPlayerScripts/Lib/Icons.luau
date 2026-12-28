@@ -100,6 +100,16 @@ local MORE: { [string]: { string } } = {
 	uptree = { "....kssk....", "...kkkkkk...", "..knnnnnnk..", ".knnNnnnnnk.", ".knnnnnNnnk.", ".knNnnnnnnk.", "..knnnNnnk..", "...kkttkk...", "....kttk....", "....kTtk....", "...kkTtkk...", "............" },
 	chest = { "............", "..kkkkkkkk..", ".kttttttttk.", "kttttttttttk", "kTTTTTTTTTTk", "kkkkkyykkkkk", "kttttyyttttk", "kttttkkttttk", "kttttttttttk", "kTTTTTTTTTTk", "kkkkkkkkkkkk", "............" },
 }
+-- o Poço (Configs/Well): ele mesmo, a corda, a mãozinha de quem aponta, a pedra que cumprimenta, a meia perdida e o anzol
+for name, g in {
+	well = { "....kkkk....", "..kkrrrrkk..", ".krrrrrrrrk.", "kkkkkkkkkkkk", ".kt......tk.", ".kt..kk..tk.", ".kt..kk..tk.", "kkkkkkkkkkkk", "kgGgggGggGgk", "kGGgGGGgGGGk", "kgGgggGggGgk", "kkkkkkkkkkkk" },
+	rope = { ".....kssk...", ".....ktsk...", ".....kssk...", ".....kstk...", "....kkkkk...", "...ksssstk..", "..kstkkkssk.", "..kssk.kstk.", "..kstkkkssk.", "...ksstssk..", "....kkkkk...", "............" },
+	sack = { "....kkkk....", "....ktTk....", ".....rr.....", "....kttk....", "...ktttTk...", "..ktttttTk..", ".ktttyyttTk.", ".kttyooytTk.", ".kttyooytTk.", ".ktttyyttTk.", "..kTttttTk..", "...kkkkkk..." },
+	hand = { "....k.k.....", "..kkskskk...", ".ksksksksk..", ".ksksksksk..", ".kskskskskk.", ".ksssssssksk", ".ksssssssssk", ".ksssssssssk", ".kssssssssk.", "..kssssssk..", "...ksssssk..", "...kkkkkkk.." },
+	rockhand = { "............", "...kkkkk....", "..kgggggk...", ".kggwkwggk..", ".kggkkkgggk.", "kgggggggggkk", "kggkkkkgggGk", "kgksssskgGGk", "kgkskskskGGk", "kGkssssskGGk", "kGGkkkkkGGGk", "kkkkkkkkkkkk" },
+	sock = { "....kkkkkk..", "....kwrwrk..", "....krrrrk..", "....kwwwwk..", "....krrrrk..", "....kwwwwk..", "...kkrrrrk..", ".kkwwwwwwk..", "krrrrrrrrk..", "kwwwwwwwk...", "krrrrrkk....", ".kkkkk......" },
+	hook = { "......kk....", ".....kggk...", ".....kkkk...", ".....kgk....", ".....kgk....", ".....kgk....", ".....kgk..k.", ".....kgk.kgk", ".....kgk.kgk", ".....kggkkgk", "......kgggk.", ".......kkk.." },
+} do MORE[name] = g end
 -- o catavento: uma pá, girada quatro vezes
 do
 	local q = { "..kkk.", ".kelk.", "keelk.", "keeekk", "kkeeek", ".kkkkw" }

@@ -56,6 +56,7 @@ local function descend(pf, forced)
 			else for _, m in crew do if #m.keeps > 0 then table.remove(m.keeps, rnd(#m.keeps)) gift(m) gift(m) else R.spark(m.carry, W.Events.trade.options[2].ap, W.Events.trade.options[2].over) end end end
 		else table.insert(fights, door) end
 		for _, d in fights do
+			if d.prize == "sip" and R.sip then for _, m in crew do R.sip(m.carry) end end -- o Gole é na entrada
 			local spec = R.spec(d, n, people)
 			spec.carry, spec.keeps, spec.rule = {}, {}, rule
 			for _, m in crew do spec.carry[m.uid], spec.keeps[m.uid] = m.carry, m.keeps end
