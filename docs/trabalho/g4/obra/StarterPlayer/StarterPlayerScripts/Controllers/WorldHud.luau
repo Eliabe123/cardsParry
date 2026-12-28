@@ -252,11 +252,11 @@ function H.goal(s: any, from: Vector3): (string?, string?, Vector3?, string?, st
 	local b = nextBoss(s)
 	if b and short(s) then return meanwhile(s, from) end
 	if b then return Text.pick((Enemies.Bosses[b] :: any).name or Cards.Species[Enemies.Bosses[b].species].name), L("Chefe: ", "Boss: ") .. Text.pick(W.Bosses[b].name), W.Bosses[b].pos end
-	-- depois das três chamas o maior mistério vai na frente: o cartaz com a cara da pessoa
-	local you = Wanted.Posters.voce
-	if you and Flags.isOn("Wanted") and WR.out(s, "voce", RS:GetAttribute("Night") == true or not Flags.isOn("WorldLife")) then return Text.pick(you.name), L("Tem um cartaz com a sua cara", "There is a poster with your face on it"), you.pos end
 	ft, fs, fp = favor(s, false, from)
 	if ft then return ft, fs, fp end
+	-- depois das três chamas o maior mistério vem antes da luta do dia: o cartaz com a cara da pessoa
+	local you = Wanted.Posters.voce
+	if you and Flags.isOn("Wanted") and WR.out(s, "voce", RS:GetAttribute("Night") == true or not Flags.isOn("WorldLife")) then return Text.pick(you.name), L("Tem um cartaz com a sua cara", "There is a poster with your face on it"), you.pos end
 	return L("Memória do Dia", "Daily Memory"), if memory(s) then L("Regra nova hoje, na fogueira", "New rule today, at the campfire") else L("Lute na fogueira", "Fight at the campfire"), fire(from)
 end
 

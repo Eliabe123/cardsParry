@@ -396,9 +396,9 @@ if not only then
 	local here = V3.new(60, 3, 30) d.go(d.me, here) push(d, 1)
 	local FOR = "Falta 1 nível para a Ventania"
 	local function goal() local a, b, g, n = H.goal(s, here) return a, b, g, n end
-	local function good(name, title, why)
+	local function good(name, title, why, what)
 		local a, b, g, n = goal()
-		check(name, a and a:find(title, 1, true) ~= nil and b == FOR and g ~= nil, tostring(a) .. " / " .. tostring(b))
+		check(name, a and a:find(title, 1, true) ~= nil and b == (what or FOR) and g ~= nil, tostring(a) .. " / " .. tostring(b))
 		if why then check(name .. ": o que fazer la", n and n:find(why, 1, true) ~= nil, n) end
 		return a, b, g, n
 	end

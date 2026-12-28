@@ -7,6 +7,8 @@
 * cartão do catavento conta "3 de 5: já dá para cantarolar" e toca as notas juntadas;
 * painel: depois das três chamas, o cartaz "Você?" vai na frente; achado não promete nível.
 
-**Próximo passo exato:** `prova.sh C:/cardsParry/.obra/g4 G4_mundo` (bloco "de novo", prova nova: faltava a fala da 2ª e da 3ª fuga),
-depois `G4_passos_tela`, `R2_objetivo`, `N3_lugar`, `G4_lutas_tela`, `G4_ajuda`; bancada inteira numa cópia congelada; e então levar ao Studio
-(`leva.sh pronto C:/cardsParry/.obra/g4`) e jogar os dez passos com o cenário `passo`.
+**Provas:** bancada inteira numa cópia congelada (`BANCADA-28-12-3h34.txt`): todos os testes com saída 0.
+
+**Próximo passo exato:** abrir o Studio, `Vez="CLAUDE"`, `bash ferramentas/leva.sh pronto C:/cardsParry/.obra/g4` (já rodado: partes em `.obra/partes_agora`),
+colar as partes, `leva.sh colado <soma> C:/cardsParry/.obra/g4`, 136 testes em Play, e jogar os dez passos com o cenário `passo`
+(`FxStep` = fuga, socorro, mapa, arvore, pedras, ninho, corrida, vento, bau, melodia) no PC e no celular. Só salvar depois disso.

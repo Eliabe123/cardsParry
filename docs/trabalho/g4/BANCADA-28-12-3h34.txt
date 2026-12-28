@@ -1,0 +1,79 @@
+a_regras|saida 0|0s|regras da luta: 111 ok, 0 falhas
+testes|saida 0|1s|testes: 136 ok, 0 falhas
+a_tela|saida 0|2s|tela da luta: 40 ok, 0 falhas
+liga|saida 0|0s|
+luta_uma|saida 0|0s|
+a_social|saida 0|0s|entrar e assistir: 12 ok, 0 falhas
+b1_amizade|saida 0|0s|b1_amizade: 120 conferidos, 0 falhas, 0 erros em tarefas
+b1_grupo|saida 0|2s|b1_grupo: 96 conferidos, 0 falhas, 0 erros em tarefas
+b1_telas|saida 0|7s|b1_telas: 122 conferidos, 0 falhas
+b1_textos|saida 0|0s|
+b1_contrato|saida 0|2s|b1_contrato: 27 conferidos, 0 falhas, 0 erros em tarefas
+b1_aperto|saida 0|16s|b1_aperto: 14 conferidos, 0 falhas, 0 erros em tarefas
+B2_mapa|saida 0|1s|B2_mapa: 50 conferidos, 0 falhas
+B2_mundo|saida 0|11s|B2_mundo: 39 conferidos, 0 falhas
+B2_criaturas|saida 0|69s|B2_criaturas: 70 conferidos, 0 falhas
+c_chaves|saida 0|2s|c_chaves: 5 ok, 0 falhas
+c_aventuras|saida 0|4s|c_aventuras: 12 ok, 0 falhas
+B2_telas|saida 0|15s|B2_telas: 67 conferidos, 0 falhas
+c_dados|saida 0|28s|c_dados: 12 ok, 0 falhas
+D_telas|saida 0|56s|telas: 28 ok, 0 falhas
+c_grupo|saida 0|91s|c_grupo: 17 ok, 0 falhas
+lixo|saida 0|22s|erros em tarefas: 0 | invariantes quebradas: 0
+D_inteiro|saida 0|32s|telas com o servidor inteiro: 7 ok, 0 falhas
+vigia 1 6|saida 0|35s|
+musica|saida 0|1s|musica: 7367 conferidos, 0 falhas
+promessas|saida 0|1s|promessas: 63 ok, 0 falhas
+revisao|saida 0|0s|revisao: 28 ok, 0 falhas
+R1_regras|saida 0|0s|R1 regras: 16 ok, 0 falhas
+R1_aula 60|saida 0|1s|
+R1_tela|saida 0|7s|R1 tela: 21 ok, 0 falhas
+R1_servidor 400 5|saida 0|1s|R1 servidor: 400 ok, 0 falhas
+R2_cena|saida 0|1s|R2_cena: 17 conferidos, 0 falhas
+R2_streaming|saida 0|6s|R2_streaming: 37 conferidos, 0 falhas
+R2_objetivo|saida 0|1s|R2_objetivo: 19206 conferidos, 318 textos, no maximo 3 linhas, 0 falhas
+R2_sentado|saida 0|20s|R2_sentado: 360 conferidos, 0 falhas
+R2_roda|saida 0|22s|R2_roda: 2258 conferidos, 0 falhas
+R2_mapa|saida 0|1s|R2_mapa: 8487 pecas conferidas, 0 falhas
+R3_abuso|saida 0|1s|R3_abuso: 2 ok, 0 falhas
+R2_historia 1 12|saida 0|40s|R2_historia: 96 conferidos, 0 falhas
+R3_chances|saida 0|12s|R3_chances: 1 ok, 0 falhas
+R3_caos|saida 0|21s|R3_caos: 2 ok, 0 falhas
+R3_chaves|saida 0|24s|R3_chaves: 3 ok, 0 falhas
+R3_ganancia|saida 0|0s|R3_ganancia: 3 ok, 0 falhas
+R3_lento|saida 0|0s|R3_lento: 2 ok, 0 falhas
+R3_lotado|saida 0|12s|R3_lotado: 4 ok, 0 falhas
+R3_saves|saida 0|8s|R3_saves: 6 ok, 0 falhas
+R3_saves campo 1 0|saida 0|87s|R3_saves: 2 ok, 0 falhas
+R4_controle|saida 0|159s|R4_controle: 103 ok, 0 falhas
+N2_vivos|saida 0|6s|N2_vivos: 61 ok, 0 falhas
+R4_sete quieto|saida 0|9s|
+N1_luta|saida 0|51s|N1 luta: 172 ok, 0 falhas
+N3_levanta|saida 0|1s|N3_levanta: 19 ok, 0 falhas
+N3_lugar|saida 0|24s|N3_lugar: 104 ok, 0 falhas
+N3_trocas|saida 0|67s|trocas de tela: 60 ok, 0 falhas
+G1_jornada|saida 0|0s|G1_jornada: 90 conferidos, 0 falhas
+P3_conta|saida 0|0s|
+N2_arte|saida 0|91s|
+G1_mapa|saida 0|0s|G1_mapa: 10 conferidos, 0 falhas
+G2_achados|saida 0|0s|G2_achados: 362 conferidos, 0 falhas
+G1_tela|saida 0|3s|G1_tela: 43 conferidos, 0 falhas
+G2_achados_tela|saida 0|8s|G2_achados_tela: 110 conferidos, 0 falhas
+G2_acontece|saida 0|15s|G2_acontece: 159 conferidos, 0 falhas
+G2_achados_mapa|saida 0|16s|G2_achados_mapa: 1681 conferidos, 0 falhas
+G2_juntos|saida 0|0s|G2_juntos: 12 conferidos, 0 falhas
+G2_juntos_tela|saida 0|13s|G2_juntos_tela: 7 conferidos, 0 falhas
+G2_acontece_tela|saida 0|35s|G2_acontece_tela: 308 conferidos, 0 falhas
+G3_lembrancas|saida 0|1s|G3_lembrancas: 195 provas, 0 falhas
+G3_procurados|saida 0|1s|G3_procurados: 222 provas, 0 falhas
+G3_tela|saida 0|26s|G3_tela: 86 ok, 0 falhas
+G3_mural|saida 0|18s|G3_mural: 901 conferidos, 0 falhas
+G3_mural_tela|saida 0|29s|G3_mural_tela: 151 ok, 0 falhas
+G3_procurados_tela|saida 0|103s|G3_procurados_tela: 558 ok, 0 falhas
+G4_passos|saida 0|33s|G4_passos: 337 conferidos, 0 falhas
+G4_golpe|saida 0|64s|golpe na hora: 79 ok, 0 falhas
+G4_passos_tela|saida 0|193s|G4_passos_tela: 2423 conferidos, 0 falhas
+G4_ajuda|saida 0|12s|G4_ajuda: 38 ok, 0 falhas
+G4_mundo|saida 0|31s|
+G4_lutas_tela|saida 0|78s|G4_lutas_tela: 480 ok, 0 falhas
+arquivos em /tmp/tmp.yH01xl8qqR (cada linha marcada com tres setas e um problema)

@@ -399,7 +399,7 @@ if not only or only == "rev" then
 	check("rev: e o próximo papel não nasce fugido", view() and not view().hopped and (view().spot - St.ById.mapa.places[3]).Magnitude < 0.1, view() and view().spot)
 	-- cada fuga do papel tem a sua fala
 	for k, i in { 2, 4, 5 } do
-		go(FAR) run(1.5) table.clear(said) start("mapa", i - 1) go(V3.new(St.ById.mapa.places[i].X + 9, 3, St.ById.mapa.places[i].Z + 14)) run(1)
+		go(FAR) run(1.5) table.clear(said) start("mapa", i - 1) run(1.2) go(V3.new(St.ById.mapa.places[i].X + 9, 3, St.ById.mapa.places[i].Z + 14)) run(1)
 		hear("mapa", "hop", { i = i, from = St.ById.mapa.places[i], to = St.ById.mapa.hops[i], secs = 1.6 })
 		check("de novo: a fuga " .. k .. " tem a sua fala", until_(function() return heard(St.ById.mapa.say.hop[k]) end, 12), view() and view().id .. view().n .. " " .. #said .. " " .. tostring(said[1] and said[1].text))
 	end
