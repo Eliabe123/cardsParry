@@ -11,7 +11,7 @@ Números ficam em `src/shared/Configs/BalanceConfig.luau`. Se o texto e a config
 * **Derrota:** o Treinador chega a 0 de vida. Se a Vanguarda cai, outra carta entra sem gastar o turno.
 * **Dica da derrota:** diz o que pesou nesta luta (Frasco cheio, Elite, Sequência, golpe especial, finta, golpe segurado, Parry, Esquiva, elemento, AP) e só manda usar carta que a pessoa tem. Depois do erro, mostra o que dá para fazer agora: escolher o Talento, melhorar a arma, subir um nível ou juntar o ouro que falta. A mesma dica não sai duas vezes seguidas se houver outra verdadeira.
 * **Tentar de novo:** perdeu para um Boss ou na caçada de um contrato, na Jornada, a revanche é na hora, num botão da própria tela de derrota, com o Frasco como estava no começo da luta. A perda de loot só acontece se desistir.
-* **Garra:** cada derrota para um Boss dá `+20%` de vida contra **aquele** Boss, até 10 vezes. Some quando ele cai. É o que deixa qualquer pessoa vencer um dia, sem facilitar para quem vence de primeira. Não vale na Memória do Dia.
+* **Garra:** cada derrota para um Boss dá `+20%` de vida e `+15%` de dano contra **aquele** Boss, até 20 vezes. Some quando ele cai. É o que deixa qualquer pessoa vencer um dia, sem facilitar para quem vence de primeira. Não vale na Memória do Dia.
 
 ## Turno do jogador
 Começa com `+1 AP`. O jogador faz **ações livres** e termina com **uma ação principal**.

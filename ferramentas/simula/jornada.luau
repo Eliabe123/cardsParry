@@ -159,7 +159,11 @@ for person = 1, N do
 				if g.xp then G.C.giveXP(pl, g.xp) end
 				slot.gold += g.gold or 0 slot.seals += g.seals or 0
 				if q.gift then G.Keeps.gift(pl) end
-			elseif not ok and list == ch.side then table.insert(list, table.remove(list, table.find(list, q))) end -- perdeu: tenta outra coisa antes
+			elseif not ok and list == ch.side then -- perdeu: tenta outra coisa antes; duas vezes seguidas, larga e volta um nível mais forte
+				q.bad = (q.bad or 0) + 1
+				if q.bad % 2 == 0 then q.lv = lv + 1 end
+				table.insert(list, table.remove(list, table.find(list, q)))
+			end
 		elseif boss and lv >= math.max(boss.needLevel, boss.level - 1) and wait <= 0 then
 			if ch and not ch.at then ch.at, ch.keeps = lv, #slot.keep.have end
 			build(slot, boss.element)

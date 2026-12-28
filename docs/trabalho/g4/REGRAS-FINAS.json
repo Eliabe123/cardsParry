@@ -1,0 +1,79 @@
+{
+ "resumo": "As quatro partes estão prontas em C:/cardsParry/.obra/g4_regra2, com prova. Nada foi visto no Studio.\n1. A criatura cansa: cada derrota (\"Defeat\") tira 15% da vida da próxima tentativa, até metade. Vale nas quatro lutas, e na fila para as três. Fica no save em slot.tired e zera ao terminar o passo. \"lost\" leva tired = n (1 a 4; para em 4). As falas do Pavio estão em S.Mercy.say.\n2. Medida com deck fraco e sem Talento. Quem defende 35% vence até a 5ª: árvore 97%, baú 86%. Quem defende 60% vence de 1ª: árvore 81%, baú 73%. Mudei um número: a vida do baú, de 0,50 para 0,47.\n3. Dona Cida e Nilo não aparecem na estrada nem em cerco enquanto o passo deles existe. Na vila já não apareciam (conferido). Sempre sobram seis pessoas.\n4. Lutas comuns da pessoa mediana, já contando os favores: Chefe 1 ao 2, de 14,0 para 4,1; Chefe 2 ao 3, de 47,5 para 7,1. Só os passos davam 22 no segundo trecho; o XP novo dos cartazes (60, 150, 300, 400) fechou a conta. O XP dos passos não mudou.\n5. Iniciante: 17,7 para 8,3 e 57,6 para 15,1. Experiente: cerca de 12 para 4,0 e 43 para 3,4.\n6. Chefes, pessoa mediana, de primeira, no nível de chegada (4, 8 e 13) e com as Lembranças que leva: 100%, 74% e 39%. Está na regra e não mexi neles.\nAtenção: o iniciante piorou no Chefe 2 (ver \"falta\").",
+ "arquivos": [
+  "MUDADO C:/cardsParry/.obra/g4_regra2/ReplicatedStorage/Shared/Configs/Steps.luau: S.Mercy, S.TiredMax e vida do baú 0,47",
+  "MUDADO C:/cardsParry/.obra/g4_regra2/ReplicatedStorage/Shared/Configs/Wanted.luau: prize.xp por cartaz, só na 1ª captura",
+  "MUDADO C:/cardsParry/.obra/g4_regra2/ReplicatedStorage/Shared/Logic/StepRules.luau: tired, mercy, held (quem está preso num passo) e folk (quem pode aparecer)",
+  "MUDADO C:/cardsParry/.obra/g4_regra2/ReplicatedStorage/Shared/Logic/PlayerSchema.luau: slot.tired com valor de fábrica e conserto",
+  "MUDADO C:/cardsParry/.obra/g4_regra2/ServerScriptService/Server/Core/Twists.luau: a fila respeita a vida cansada nas três",
+  "MUDADO C:/cardsParry/.obra/g4_regra2/ServerScriptService/Server/Plugins/StepService.luau: conta a derrota, tired no lost, atributo Tired na peça, zera no fim",
+  "MUDADO C:/cardsParry/.obra/g4_regra2/ServerScriptService/Server/Plugins/RoadService.luau: Dona Cida e Nilo fora da estrada enquanto presos",
+  "MUDADO C:/cardsParry/.obra/g4_regra2/ServerScriptService/Server/Plugins/HappeningService.luau: o mesmo no cerco",
+  "MUDADO C:/cardsParry/.obra/g4_regra2/ServerScriptService/Server/Plugins/WantedService.luau: paga o XP do cartaz e manda xp no recado got",
+  "MUDADO C:/cardsParry/.obra/g4_regra2/ServerScriptService/Server/Tests/Scenarios.luau: S.passo aceita FxStepTired (0 a 4)",
+  "MUDADO C:/cardsParry/.obra/g4_regra2/bancada/G4_passos.luau: casos do cansaço (inclusive save estragado e save velho) e de ninguém em dois lugares",
+  "MUDADO C:/cardsParry/.obra/g4_regra2/bancada/G3_mural.luau: XP do cartaz uma vez só, e revanche sem ele",
+  "MUDADO C:/cardsParry/.obra/g4_regra2/bancada/G2_acontece.luau e B2_mundo.luau: a pessoa da prova já fez socorro e árvore, porque antes disso as oito pessoas não aparecem mais",
+  "NOVO C:/cardsParry/ferramentas/simula/passos.luau: chance de 1ª e até a 5ª nas quatro lutas de passo",
+  "MUDADO C:/cardsParry/ferramentas/simula/jornada.luau: CAPITULOS=antes|agora (lutas entre Chefes) e CHEFES=n; sem essas chaves a saída é idêntica à de antes (cmp)"
+ ],
+ "provas": [
+  "prova.sh G4_passos -> G4_passos: 315 conferidos, 0 falhas (o total muda um pouco entre rodadas por causa do dado)",
+  "prova.sh G1_jornada -> G1_jornada: 90 conferidos, 0 falhas",
+  "prova.sh G3_procurados -> G3_procurados: 222 provas, 0 falhas",
+  "prova.sh G3_mural -> G3_mural: 901 conferidos, 0 falhas",
+  "prova.sh c_dados -> c_dados: 12 ok, 0 falhas",
+  "prova.sh R3_saves -> R3_saves: 6 ok, 0 falhas",
+  "prova.sh G2_acontece -> G2_acontece: 159 conferidos, 0 falhas (antes do ajuste da prova tinha 1 falha esperada: contava com as oito pessoas)",
+  "prova.sh a_regras -> regras da luta: 111 ok, 0 falhas",
+  "prova.sh B2_mundo -> B2_mundo: 39 conferidos, 0 falhas (mesma falha esperada antes do ajuste)",
+  "prova.sh G3_iguais -> 120 Victory turnos 8 recados 82 soma 2554871571 (última linha igual à do REGRAS.json)",
+  "prova.sh testes -> testes: 136 ok, 0 falhas",
+  "prova.sh R3_chaves -> R3_chaves: 3 ok, 0 falhas",
+  "prova.sh R1_regras -> R1 regras: 16 ok, 0 falhas",
+  "prova.sh R3_ganancia -> R3_ganancia: 3 ok, 0 falhas",
+  "prova.sh G3_mural_tela -> G3_mural_tela: 151 ok, 0 falhas",
+  "prova.sh G1_tela -> G1_tela: 43 conferidos, 0 falhas",
+  "prova.sh G2_acontece_tela -> G2_acontece_tela: 308 conferidos, 0 falhas",
+  "prova.sh B2_telas -> B2_telas: 67 conferidos, 0 falhas",
+  "prova.sh c_aventuras -> c_aventuras: 12 ok, 0 falhas",
+  "confere.sh -> 318 arquivos, 0 com erro; nenhuma linha error[ nem aviso do Selene (depois dele só mudaram duas provas da bancada)",
+  "MEDIDA passos, final (1000 pessoas, plano=basico deck=brasinha,gotinha), defende 35/60/85%, de 1ª: chá 84/100/100, fila 6/81/100, pressa 58/99/100, baú 9/74/100. Até a 5ª com 35%: chá 100, fila 97, pressa 100, baú 86",
+  "MEDIDA baú, um número por vez (5000 pessoas; 35% até a 5ª / 60% de 1ª): hp 0,50 = 80/68; hp 0,48 = 85/71; hp 0,47 = 86/73 (ficou); hp 0,46 = 89/76; hp 0,45 = 89/77; cansaço 0,20 com hp 0,50 = 84/68",
+  "MEDIDA lutas comuns médias, Chefe 1 ao 2 | 2 ao 3 (200 pessoas), antes -> agora: iniciante 17,7 -> 8,3 | 57,6 -> 15,1; mediano 14,0 -> 4,1 | 47,5 -> 7,1; experiente 12,4 -> 4,0 | 42,9 -> 3,4 (o antes do experiente é de rodada com 100 pessoas)",
+  "MEDIDA XP dos cartazes, mediano, Chefe 2 ao 3 (100 pessoas): sem XP 22,2; 250 na chama 2 = 8,5 (9 em 10 até 12); 300 = 7,0 (9 em 10 até 10; ficou); 400 = 4,2",
+  "MEDIDA Chefes, mediano, de 1ª (600 lutas, jogador típico), Chefe 1/2/3: chegada sem Lembrança 100/60/27; com as que leva 100/74/39. O robô que joga a Jornada inteira: 100/84/66"
+ ],
+ "falta": [
+  "Nada foi visto no Studio.",
+  "INICIANTE PIOROU no Chefe 2: o robô iniciante vence de primeira em 7% (era 40%) e precisa de 3,5 tentativas (eram 2,0). No Chefe 3 vai de 12% para 6%, com 5,2 tentativas (eram 3,9). Menos luta solta dá menos Lembranças (3,3 contra 4,9 no Chefe 2) e menos cartas. Os Chefes não mudaram. Eu mexeria em BalanceConfig.Combat.GritHP (a Garra, vida a mais por derrota), que só ajuda quem perde. Não mexi: não é meu e a regra escrita fala do mediano.",
+  "O mesmo robô perde uns 15 cartazes no capítulo 2 antes de vencer dois. São opcionais e ele insiste sem parar, mas o mural pode estar duro para quem chega no nível 5 ou 6. Não separei qual cartaz pesa mais.",
+  "O robô mais completo passa do alvo no Chefe 3 (66% contra 2 em 5); no jogador típico, régua usada para fixar a meta, dá 39%. Se gente de verdade achar fácil, o primeiro número a mexer é o golpe do Chefe 3.",
+  "Quem usa técnicas e deck típico vence o baú quase sempre (60% de defesa: 100% de 1ª). Se parecer sem graça no Studio, dá para subir a vida para 0,7.",
+  "Os Acontecimentos do mapa ficaram fora da conta de lutas entre Chefes; o XP deles só baixaria os números.",
+  "Depois de voltar para a vila, os moradores ainda podem aparecer na estrada, como já era antes."
+ ],
+ "desvios": [
+  "Régua da medida: o REGRAS.json não guardou o robô usado. O que chega mais perto dos números dele é deck de duas cartas fracas (brasinha e gotinha), sem Talento, só com Atacar, Frasco e Overdrive; a reprodução não é exata (chá com 35% deu 84%, lá 98%). Fechei as metas com ele. Com deck típico do nível, tudo é mais fácil.",
+  "Baú com 0,47 de vida em vez de 0,50: com 0,50, quem defende 35% chegava a 80% até a 5ª, abaixo da meta de 85%.",
+  "tired no recado lost para em 4, porque daí em diante a criatura não fica mais fraca.",
+  "As falas dizem 'o bicho' em vez de 'ele', para servir também à Fagulha e às três da árvore: 'O bicho também cansou. Eu contei.' / 'Ele está fingindo que não cansou. Finge mal.' / 'Mais uma dessas e ele pede água. Eu não levo.' Na ordem: 1ª, 2ª e da 3ª derrota em diante.",
+  "Chefe do capítulo vencido antes do passo: Dona Cida ou Nilo ficam livres, porque o passo não existe mais.",
+  "Todos os cartazes ganharam XP, não só os do capítulo 3, para o prêmio ser coerente: 60 e 150 nos primeiros, 300 nos da 2ª chama, 400 no último.",
+  "Na conta, 'lutas comuns' são as soltas mais as pedidas por favores: o lado mais exigente da meta. Os dois favores por capítulo do modelo são os que pedem luta."
+ ],
+ "pedidos": [
+  "Mundo (Controllers/StepWorld.luau): em what = 'lost' com (d.tired or 0) > 0, o Pavio fala Text.pick(Steps.Mercy.say[math.min(d.tired, #Steps.Mercy.say)]), depois da fala say.lost do passo. A peça da criatura leva o atributo Tired (1 a 4), se quiser desenhá-la cansada.",
+  "Mundo: Dona Cida no muro e Nilo no galho devem sumir quando StepRules.held(slot, 'cida') ou StepRules.held(slot, 'nilo') for falso. É a conta que o servidor usa, e assim ninguém fica em dois lugares.",
+  "Sem dono na lista, Configs/WantedBoard.luau linha 32: M.Prize = { pt = \"+%d ouro · +%d Selos · +%d XP\", en = \"+%d gold · +%d Seals · +%d XP\" }. Só entra junto com o pedido seguinte.",
+  "Sem dono na lista, Controllers/WantedController.luau linha 137: trocar :format(p.prize.gold, p.prize.seals) por :format(p.prize.gold, p.prize.seals, p.prize.xp). O texto tem de caber em 218 px. O recado got já traz xp para a festa da captura.",
+  "Quem cuida de docs/trabalho/graca/G4-PASSOS.md: anotar a criatura que cansa (15% por derrota, até metade), a vida 0,47 do baú e o XP dos cartazes (60, 150, 300, 400)."
+ ],
+ "olhar": [
+  "S.passo com FxStep = socorro: perder de propósito. A Fagulha continua lá; em Tentar de novo a barra dela começa em 85%, depois 70%, 55% e 50%. Fugir não baixa nada.",
+  "S.passo com FxStep = arvore e FxStepTired = 2, em (172, 15.5): as três criaturas entram com a barra em 70%, uma depois da outra.",
+  "S.passo com FxStep = bau e FxStepTired = 4, em (-200, -242.5): o Pedraio começa com menos de um quarto da barra. Ver se parece cansado ou parece defeito.",
+  "S.passo com FxStep = fuga e depois andar alguns minutos na trilha da Mata, perto de (81, 26): aparecem pessoas na estrada e cercos, nunca Dona Cida nem Nilo.",
+  "Cenário dos Procurados: vencer um cartaz pela primeira vez. Entram ouro, Selos e o XP dele; na revanche pelo mural o XP do cartaz não vem de novo."
+ ]
+}

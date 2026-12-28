@@ -93,3 +93,10 @@ Todos os passos prontos e o nível ainda não chega: **nada de "treino" nem "O C
 * `bancada/G4_passos_tela.luau`: cada tela em 666×374 e 1334×750, pt e en, nada por cima de nada, e nada sobrando depois do fim.
 * Conta de nível: tabela "lutas comuns entre Chefes" para iniciante, mediana e experiente, antes e depois.
 * No Studio, com olho: os dez passos, um por um, no PC e no celular.
+
+## Medido e mudado na construção (28/12)
+* **A criatura do passo cansa:** cada derrota tira 15% da vida da próxima tentativa, até metade (`Steps.Mercy`). O Pavio conta: *"O bicho também cansou. Eu contei."*
+* **Baú:** a Elite entra com 0,47 da vida (era 0,50; com 0,50, quem defende pouco vencia só 80% até a 5ª).
+* **Cartazes dão XP na 1ª captura:** 60 e 150 nos primeiros, 300 nos da 2ª chama, 400 no último. Sem isso, os passos deixavam 22 lutas comuns até o Chefe 3; com isso, 7.
+* **Lutas comuns entre Chefes, pessoa mediana:** 14,0 para 4,2 e 47,5 para 7,0. Quem começa: 17,7 para 7,9 e 57,6 para 15,1.
+* **Perder ajuda:** Garra com dano e o Pavio que oferece tempo na 2ª derrota (ver `DECISOES-DA-IA.md`).
