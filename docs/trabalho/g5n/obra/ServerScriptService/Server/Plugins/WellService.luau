@@ -582,8 +582,27 @@ local function leave(pl: Player)
 	elseif run.phase == "pick" then afterPick(run) end
 end
 
+-- em grupo, quem não está escolhendo pode subir sozinho pela corda, com o bolo dele inteiro. Os outros seguem descendo
+local function solo(pl: Player, run: Run)
+	local i = 0
+	for k, m in run.crew do if m.pl == pl then i = k end end
+	if run.phase ~= "doors" or i < 2 then return end
+	local m = table.remove(run.crew, i) :: Member
+	run.beat = run.n
+	settle(run, m, "rope", 1)
+	run.beat = nil
+	Router.send("Well", pl, { s = "go", rope = true })
+	tell(run, function() return { s = "up", who = pl.UserId } end)
+	task.spawn(function() pcall(function() pl:RequestStreamAroundAsync(W.Pos, 2) end) end)
+	task.delay(W.Dive, function()
+		if mine[pl] ~= run then return end -- já saiu por outro caminho
+		if pl.Parent then Router.send("Well", pl, m.out) end
+		loose(m, i)
+	end)
+end
+
 -- ===== pedidos =====
-local WHAT = { jump = true, stay = true, door = true, rope = true, hint = true, pick = true, event = true, board = true }
+local WHAT = { jump = true, stay = true, door = true, rope = true, solo = true, hint = true, pick = true, event = true, board = true }
 local function act(pl: Player, d: any)
 	local what = d.what
 	if what == "board" then sendBoard(pl) return end
@@ -591,9 +610,13 @@ local function act(pl: Player, d: any)
 	if what == "stay" then stay(pl) return end
 	local run = mine[pl]
 	if not run or run.over then return end
-	local leader = run.crew[1] ~= nil and run.crew[1].pl == pl
+	local inside = false
+	for _, m in run.crew do if m.pl == pl then inside = true end end
+	if not inside then return end -- já está subindo
+	local leader = run.crew[1].pl == pl
 	if what == "door" then if leader and d.i then take(run, d.i) end
 	elseif what == "rope" then if leader then rope(run) end
+	elseif what == "solo" then solo(pl, run)
 	elseif what == "event" then if leader and d.i then decide(run, d.i) end
 	elseif what == "hint" then
 		if leader or run.phase ~= "doors" or not d.i or d.i < 0 or d.i > #(run.doors :: any) then return end

@@ -402,6 +402,7 @@ do
 	local h = msgs(s, a, "hint")
 	check("a mãozinha dos outros chega, a falsa não", #h == 2 and h[1].who == b.UserId and h[1].i == 2 and h[2].i == 0, #h)
 	-- quem lidera sai na escolha: leva tudo; a vez passa
+	check("a liderança não usa o pedido de subir sozinho", (function() say(s, a, "solo") M.runFor(0.2) return r.phase == "doors" and #r.crew == 3 and run(s, a) == r end)())
 	local pots, gold = all[1].slot.well.pot.gold, all[1].slot.gold
 	s.leave(a) M.runFor(0.3)
 	check("quem lidera saiu: levou o dele, e a vez é da próxima pessoa", all[1].slot.gold == gold + pots and r.crew[1].pl == b and last(s, c, "doors").leader == b.UserId and #msgs(s, c, "doors") == 2 and last(s, c, "doors").secs < W.Choose)
@@ -437,6 +438,34 @@ do
 	-- quem lidera some durante o convite
 	s.fire(b, "PartyInvite", { userId = c.UserId }) M.runFor(1.2) s.fire(c, "PartyAccept", true) M.runFor(2) put(b, EDGE) put(c, EDGE)
 	say(s, b, "jump") M.runFor(1) s.leave(b) M.runFor(W.Ready + 1) check("quem pulou saiu no convite: nada acontece", run(s, c) == nil and c:GetAttribute("InBattle") == nil)
+	-- subir só eu: quem não está escolhendo puxa a corda sozinho, e os outros continuam
+	do
+		local a, b, c, all = trio(s)
+		say(s, a, "jump") M.runFor(0.3) say(s, b, "jump") say(s, c, "jump") to(s, a, "fight", 8)
+		local r = run(s, a)
+		say(s, b, "solo") M.runFor(0.2) check("subir sozinho no meio da luta não vale", run(s, b) == r and #r.crew == 3)
+		advance(s, a)
+		check("três nas portas", r.phase == "doors" and #r.crew == 3 and r.n == 1, r.phase .. " " .. #r.crew)
+		local pot, gold = all[2].slot.well.pot.gold, all[2].slot.gold
+		say(s, b, "solo") say(s, b, "solo") say(s, b, "door", { i = 1 }) say(s, b, "hint", { i = 1 }) M.runFor(0.2)
+		check("subiu com o bolo inteiro, uma vez só", all[2].slot.gold == gold + pot and pot > 0 and all[2].slot.well.pot == nil, all[2].slot.gold - gold)
+		check("e os outros seguem na mesma escolha", r.phase == "doors" and #r.crew == 2 and r.crew[1].pl == a and #msgs(s, b, "hint") == 0)
+		check("quem ficou sabe quem subiu", last(s, a, "up") ~= nil and last(s, a, "up").who == b.UserId and last(s, c, "up") ~= nil and last(s, b, "up") == nil)
+		M.runFor(W.Dive + 0.4)
+		local o = last(s, b, "over")
+		check("o fim dele chega depois da subida", o ~= nil and o.how == "rope" and o.n == 1 and #msgs(s, b, "over") == 1, o and o.how)
+		clean(s, "subir só eu", b)
+		check("quem ficou não recebeu fim nenhum", last(s, a, "over") == nil and last(s, c, "over") == nil and run(s, c) == r)
+		say(s, a, "door", { i = 1 }) M.runFor(0.1) check("e a descida continua", r.phase == "dive")
+		advance(s, a)
+		-- sair do jogo no meio da subida: nada fica preso e o prêmio já está com a pessoa
+		pot, gold = all[3].slot.well.pot.gold, all[3].slot.gold
+		say(s, c, "solo") M.runFor(0.1) s.leave(c) M.runFor(W.Dive + 0.5)
+		check("saiu do jogo no meio da subida: o bolo já era dele", all[3].slot.gold == gold + pot and #r.crew == 1 and not r.over)
+		say(s, a, "rope") M.runFor(3) check("e quem sobrou sobe normal", last(s, a, "over").how == "rope") clean(s, "subir só eu, fim", a)
+		check("arena solta depois do sobe e desce", arenasFree(s) == 1)
+		s.leave(a) s.leave(b) M.runFor(1)
+	end
 	-- parado enquanto os outros lutam não ganha
 	s.leave(c) M.runFor(1)
 end

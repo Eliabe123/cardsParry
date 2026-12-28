@@ -562,12 +562,14 @@ SHOW.doors = function(m: any, at: number): Show
 	sc.data.hint = hint
 	local function choose(i: number)
 		if not room.alive or os.clock() - sent < 2 then return end -- o servidor não respondeu em 2 s: pode pedir de novo
-		if not lead then hint(lp.UserId, i) Net.fire("WellAct", { what = "hint", i = i }) return end
+		if not lead and i ~= 0 then hint(lp.UserId, i) Net.fire("WellAct", { what = "hint", i = i }) return end
 		if i == 0 and #m.doors > 0 and os.clock() - sure > 3 then
 			sure = os.clock()
 			UI.gold(room.rope, true)
 			local t = room.rope:FindFirstChild("Topo") :: TextLabel?
-			if t then t.Text = L("Subir mesmo?", "Climb out?") end
+			-- quem não escolhe aponta a corda para o grupo, e no segundo toque sobe sozinho com o bolo dele
+			if not lead then hint(lp.UserId, 0) Net.fire("WellAct", { what = "hint", i = 0 }) end
+			if t then t.Text = if lead then L("Subir mesmo?", "Climb out?") else L("Subir só eu?", "Just me?") end
 			pop(room.rope, 1.12, 0.2)
 			Sfx.play("bell1", 0, 0.4, 0.8)
 			task.delay(3, function()
@@ -579,7 +581,7 @@ SHOW.doors = function(m: any, at: number): Show
 		end
 		sent = os.clock()
 		Sfx.play("click")
-		Net.fire("WellAct", if i == 0 then { what = "rope" } else { what = "door", i = i })
+		Net.fire("WellAct", if i == 0 then { what = if lead then "rope" else "solo" } else { what = "door", i = i })
 	end
 	local bw, bh = UI.topbar(g)
 	local x1 = v.X - ROPE_X - 60
@@ -961,6 +963,13 @@ ON.hint = function(m: any)
 	local sc = now_
 	if sc and sc.s == "doors" and sc.data.hint then sc.data.hint(m.who, m.i or 0) end
 	for _, e in queue do if e.m.s == "doors" then e.m.early = e.m.early or {} table.insert(e.m.early, m) end end
+end
+-- alguém do grupo subiu sozinho: a mãozinha dele some, e quem ficou fica sabendo
+ON.up = function(m: any)
+	local sc = now_
+	if sc then for _, o in sc.gui:GetDescendants() do if o.Name == "Mao_" .. tostring(m.who) then o:Destroy() end end end
+	UI.toast(nameOf(m.who) .. L(" subiu com o bolo!", " climbed out with the pot!"), T.good)
+	Sfx.play("dodge", 0.02, 0.5, 0.8)
 end
 ON.go = function(m: any)
 	local sc = now_
