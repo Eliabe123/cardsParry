@@ -1,0 +1,72 @@
+== medio
+perfil medio, 300 pessoas (criatura acompanha o nível: true)
+  nivel3    0.31 h     2 lutas  (300 de 300 chegaram)
+  nivel5    0.47 h     7 lutas  (300 de 300 chegaram)
+  nivel7    0.78 h    11 lutas  (300 de 300 chegaram)
+  nivel9    1.01 h    18 lutas  (300 de 300 chegaram)
+  nivel12   1.19 h    22 lutas  (300 de 300 chegaram)
+  nivel14   1.51 h    31 lutas  (35 de 300 chegaram)
+  boss1     0.47 h     7 lutas  (300 de 300 chegaram)  tentativas 1.0, venceu de primeira 100%
+  boss2     1.02 h    18 lutas  (300 de 300 chegaram)  tentativas 1.2, venceu de primeira 81%
+  boss3     1.47 h    31 lutas  (300 de 300 chegaram)  tentativas 1.4, venceu de primeira 66%
+  espécies no fim 9, ouro sobrando 991 (gasto na arma 2093), derrotas para Chefe 0.6, para criatura 0.0
+capítulos, passos próprios LIGADOS, XP dos cartazes por chama do Config, dos passos x1
+  comuns = soltas (só pelo nível) + favores; nível = com que chega ao Chefe (média, menor-maior)
+  até o Chefe 1: comuns  2.8 (soltas  2.8, favores 0.0; mediana 3, 9 em 10 até 3) | passos 1.0 contratos 1.0 cartazes 1.2, perdidas 0.2 | nível  4.0 (4-4), Lembranças 2.8, de primeira 100%, tentativas 1.0
+  até o Chefe 2: comuns  4.1 (soltas  0.1, favores 4.0; mediana 4, 9 em 10 até 4) | passos 1.0 contratos 2.0 cartazes 2.5, perdidas 0.6 | nível  8.1 (8-9), Lembranças 3.2, de primeira  81%, tentativas 1.2
+  até o Chefe 3: comuns  7.3 (soltas  4.0, favores 3.3; mediana 7, 9 em 10 até 11) | passos 2.0 contratos 0.0 cartazes 2.1, perdidas 0.4 | nível 13.0 (13-13), Lembranças 3.9, de primeira  67%, tentativas 1.4
+saida 0
+== iniciante
+perfil iniciante, 300 pessoas (criatura acompanha o nível: true)
+  nivel3    0.36 h     3 lutas  (300 de 300 chegaram)
+  nivel5    0.69 h     9 lutas  (300 de 300 chegaram)
+  nivel7    1.09 h    15 lutas  (300 de 300 chegaram)
+  nivel9    1.62 h    26 lutas  (300 de 300 chegaram)
+  nivel12   1.91 h    32 lutas  (300 de 300 chegaram)
+  nivel14   2.79 h    54 lutas  (133 de 300 chegaram)
+  boss1     0.68 h     9 lutas  (300 de 300 chegaram)  tentativas 1.1, venceu de primeira 86%
+  boss2     1.66 h    27 lutas  (300 de 300 chegaram)  tentativas 3.0, venceu de primeira 8%
+  boss3     2.61 h    50 lutas  (300 de 300 chegaram)  tentativas 3.5, venceu de primeira 7%
+  espécies no fim 11, ouro sobrando 1341 (gasto na arma 2100), derrotas para Chefe 4.6, para criatura 0.3
+capítulos, passos próprios LIGADOS, XP dos cartazes por chama do Config, dos passos x1
+  comuns = soltas (só pelo nível) + favores; nível = com que chega ao Chefe (média, menor-maior)
+  até o Chefe 1: comuns  4.2 (soltas  4.2, favores 0.0; mediana 3, 9 em 10 até 7) | passos 1.0 contratos 1.0 cartazes 2.0, perdidas 1.0 | nível  4.0 (4-5), Lembranças 2.5, de primeira  87%, tentativas 1.1
+  até o Chefe 2: comuns  7.5 (soltas  3.5, favores 4.0; mediana 8, 9 em 10 até 10) | passos 1.0 contratos 2.1 cartazes 3.9, perdidas 2.6 | nível  8.0 (8-9), Lembranças 2.9, de primeira   8%, tentativas 3.0
+  até o Chefe 3: comuns 15.1 (soltas 11.7, favores 3.3; mediana 15, 9 em 10 até 23) | passos 2.0 contratos 0.0 cartazes 2.8, perdidas 1.2 | nível 13.0 (13-13), Lembranças 4.3, de primeira   7%, tentativas 3.5
+saida 0
+== novato
+perfil novato, 300 pessoas (criatura acompanha o nível: true)
+  nivel3    1.06 h    10 lutas  (300 de 300 chegaram)
+  nivel5    2.39 h    36 lutas  (300 de 300 chegaram)
+  nivel7    4.35 h    57 lutas  (300 de 300 chegaram)
+  nivel9    5.71 h    86 lutas  (300 de 300 chegaram)
+  nivel12   6.78 h   107 lutas  (300 de 300 chegaram)
+  nivel14   9.97 h   180 lutas  (300 de 300 chegaram)
+  boss1     2.55 h    38 lutas  (300 de 300 chegaram)  tentativas 5.4, venceu de primeira 0%
+  boss2     6.48 h   101 lutas  (300 de 300 chegaram)  tentativas 11.7, venceu de primeira 0%
+  boss3    10.13 h   184 lutas  (300 de 300 chegaram)  tentativas 15.4, venceu de primeira 0%
+  espécies no fim 10, ouro sobrando 1338 (gasto na arma 2100), derrotas para Chefe 29.5, para criatura 25.5
+capítulos, passos próprios LIGADOS, XP dos cartazes por chama do Config, dos passos x1
+  comuns = soltas (só pelo nível) + favores; nível = com que chega ao Chefe (média, menor-maior)
+  até o Chefe 1: comuns 19.9 (soltas 19.9, favores 0.0; mediana 19, 9 em 10 até 26) | passos 1.6 contratos 6.4 cartazes 5.2, perdidas 11.2 | nível  4.0 (4-4), Lembranças 0.0, de primeira   0%, tentativas 5.4
+  até o Chefe 2: comuns 25.2 (soltas 20.9, favores 4.3; mediana 24, 9 em 10 até 30) | passos 1.7 contratos 11.8 cartazes 12.2, perdidas 22.9 | nível  8.0 (8-8), Lembranças 0.2, de primeira   0%, tentativas 11.7
+  até o Chefe 3: comuns 55.7 (soltas 49.7, favores 6.0; mediana 55, 9 em 10 até 67) | passos 2.0 contratos 0.0 cartazes 9.6, perdidas 13.9 | nível 13.0 (13-13), Lembranças 0.1, de primeira   0%, tentativas 15.4
+saida 0
+== experiente
+perfil experiente, 300 pessoas (criatura acompanha o nível: true)
+  nivel3    0.30 h     2 lutas  (300 de 300 chegaram)
+  nivel5    0.42 h     6 lutas  (300 de 300 chegaram)
+  nivel7    0.70 h    10 lutas  (300 de 300 chegaram)
+  nivel9    0.87 h    16 lutas  (300 de 300 chegaram)
+  nivel12   1.03 h    19 lutas  (300 de 300 chegaram)
+  nivel14   1.19 h    25 lutas  (238 de 300 chegaram)
+  boss1     0.42 h     6 lutas  (300 de 300 chegaram)  tentativas 1.0, venceu de primeira 100%
+  boss2     0.90 h    16 lutas  (300 de 300 chegaram)  tentativas 1.0, venceu de primeira 100%
+  boss3     1.19 h    25 lutas  (300 de 300 chegaram)  tentativas 1.0, venceu de primeira 100%
+  espécies no fim 7, ouro sobrando 1234 (gasto na arma 1704), derrotas para Chefe 0.0, para criatura 0.0
+capítulos, passos próprios LIGADOS, XP dos cartazes por chama do Config, dos passos x1
+  comuns = soltas (só pelo nível) + favores; nível = com que chega ao Chefe (média, menor-maior)
+  até o Chefe 1: comuns  2.3 (soltas  2.3, favores 0.0; mediana 2, 9 em 10 até 3) | passos 1.0 contratos 1.0 cartazes 1.0, perdidas 0.0 | nível  4.0 (4-4), Lembranças 3.0, de primeira 100%, tentativas 1.0
+  até o Chefe 2: comuns  4.0 (soltas  0.0, favores 4.0; mediana 4, 9 em 10 até 4) | passos 1.0 contratos 2.0 cartazes 2.2, perdidas 0.2 | nível  8.5 (8-9), Lembranças 3.1, de primeira 100%, tentativas 1.0
+  até o Chefe 3: comuns  3.4 (soltas  0.3, favores 3.1; mediana 3, 9 em 10 até 4) | passos 2.0 contratos 0.0 cartazes 2.0, perdidas 0.1 | nível 13.0 (13-13), Lembranças 3.0, de primeira 100%, tentativas 1.0
+saida 0
