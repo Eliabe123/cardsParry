@@ -1,0 +1,47 @@
+{
+ "resumo": "As três lutas dos passos estão desenhadas dentro da arena, sem cartaz. A regra aparece no 1º turno e fica na plaquinha.\nSocorro: Dona Cida em cima do muro com a chaleira. Encolhe no golpe e comemora o Parry. Nas rodadas 2, 4 e 6 a xícara voa com fumaça, bate, e ficam as gotinhas e o sinal \"GOLPE FRACO -40%\". O Parry joga cubinhos de açúcar com \"TOMA! Com açúcar!\" e 30.\nÁrvore: tronco enorme, Nilo no galho dando dica em balão, as próximas esperando em pé. Uma cai, a outra pula com sombra, poeira e tremor. A placa risca as caras. Na última o Nilo escorrega e volta.\nNinho: Zunido treme, risquinhos de vento, relógio na placa e um \"vrum\" que sobe de tom antes do golpe. No aviso ele fica firme. Na vitória o ninho cai e o catavento gira.\nSelo: botão normal onde vale; na fila diz \"Só a última\" até a última, e o toque explica.\nBaú: aparece atrás da Elite e abre quando ela cai.\nDerrota: chama de volta na hora e mostra \"Ela está mais cansada agora\" quando o aviso chega.\nProva nova com 409 conferências e 0 falhas; as seis provas antigas pedidas terminaram sem falha. Vi fotos da bancada em 666x374 e 1334x750. No Roblox Studio ninguém viu ainda.",
+ "arquivos": [
+  "MUDADO C:/cardsParry/.obra/g4_luta/StarterPlayer/StarterPlayerScripts/Lib/TwistActs.luau - desenhos de cha, fila e pressa, mais o baú (A.chest); ícones da chaleira e do açúcar; poses de jogar e de ficar pendurado",
+  "MUDADO C:/cardsParry/.obra/g4_luta/StarterPlayer/StarterPlayerScripts/Lib/TwistView.luau - aceita as lutas de Steps.Fights sem cartaz, frase da regra, explicação do Selo com why = \"step\", isStep(), baú e limpeza dele",
+  "MUDADO C:/cardsParry/.obra/g4_luta/StarterPlayer/StarterPlayerScripts/Controllers/CombatController.luau - texto do Selo segue sealOk; passa seat, enemy, step e calling para o desenho; escuta Step \"lost\"; avisa o painel do fim que é luta de passo",
+  "MUDADO C:/cardsParry/.obra/g4_luta/StarterPlayer/StarterPlayerScripts/Lib/ResultPanel.luau - convite na derrota de passo, linha \"mais cansada\", e \"Treino\" virou \"Aula\" no texto da vitória da aula",
+  "NOVO C:/cardsParry/.obra/g4_luta/bancada/G4_lutas_tela.luau - as três lutas do começo ao fim, grupo, chegar no meio, sair, perder, prender na carta, inglês, menos efeitos, baú e desenho quebrado"
+ ],
+ "provas": [
+  "bash /c/cardsParry/ferramentas/confere.sh C:/cardsParry/.obra/g4_luta -> 319 arquivos, 0 com erro / conferido: C:/cardsParry/.obra/g4_luta",
+  "prova.sh G4_lutas_tela -> G4_lutas_tela: 409 ok, 0 falhas (saida 0, 67 s)",
+  "prova.sh G3_procurados_tela -> G3_procurados_tela: 558 ok, 0 falhas (saida 0, 102 s)",
+  "prova.sh G4_golpe -> golpe na hora: 78 ok, 0 falhas (saida 0)",
+  "prova.sh luta_uma -> avisos do servidor nil nil (saida 0; a 1ª linha diz: fim ok Victory turnos 8 erros 0)",
+  "prova.sh N1_luta -> N1 luta: 172 ok, 0 falhas (saida 0)",
+  "prova.sh R1_tela -> R1 tela: 21 ok, 0 falhas (saida 0)",
+  "prova.sh G3_tela -> G3_tela: 86 ok, 0 falhas (saida 0)"
+ ],
+ "falta": [
+  "Nada foi visto no Roblox Studio nem num celular de verdade: as fotos são da bancada, que imita o desenho",
+  "O som só foi ouvido por ninguém: o tom que sobe no \"vrum\", os cubinhos e o chiado do chá precisam de ouvido",
+  "O aviso Step \"lost\" com tired foi testado com mensagem de mentira; não foi testado com o StepService mandando de verdade",
+  "Inglês, menos efeitos, grupo, chegar no meio, fuga, derrota e desenho quebrado rodaram só em 666x374; em 1334x750 rodou cada luta inteira, da chegada à vitória, em português",
+  "Prender na carta foi testado no socorro e no ninho; na última da fila só foi conferido que o botão do Selo acende",
+  "O baú foi testado com uma pessoa só, com o passo da vez forçado no teste"
+ ],
+ "desvios": [
+  "Entrar numa luta só é permitido pelo servidor na 1ª rodada; por isso o caso \"chegar no meio\" com a regra já andando foi testado assistindo",
+  "O balão do Nilo e a xícara voando são da interface, e não do mundo: no celular a mensagem do turno fica bem no caminho e os taparia. O balão entra no lugar da mensagem do turno e some no golpe",
+  "O sinal GOLPE FRACO some durante o golpe para não encostar no aviso; as gotinhas ficam",
+  "Na vitória dessas três lutas a câmera espera de 1,25 a 1,8 s a mais antes do painel, para se ver quem ajudou comemorar (mesmo jeito da cena do Selo)",
+  "Com grupo, Dona Cida muda de lugar no muro; com quatro pessoas o galho do Nilo desce um pouco, para ele não ficar atrás da lista do grupo",
+  "\"Treino\" só existia no texto da vitória da aula, não nos de derrota; troquei por \"Aula\" ali"
+ ],
+ "pedidos": [],
+ "olhar": [
+  "Socorro, 666x374, 1 pessoa: Dona Cida em cima do muro, à esquerda, atrás da carta. Na rodada 2 a chaleira gira, a xícara passa por cima da mensagem, bate na Fagulha e aparece GOLPE FRACO -40% à direita dela",
+  "Socorro, Parry: \"TOMA! Com açúcar!\" perto da Dona Cida e o 30 em cima da Fagulha, sem um número tapar o outro",
+  "Árvore, no meio da arena: Raiz e Geodo em pé, menores, à esquerda do Cascalho; Nilo no galho à direita, com o balão embaixo da plaquinha",
+  "Árvore, quando uma cai: tomba, some, a sombra cresce no chão e a próxima cai em cima dela com poeira. O começo do pulo fica atrás do letreiro \"Faltam 2!\"; ver se incomoda",
+  "Árvore com 4 pessoas no celular: o Nilo logo abaixo da lista do grupo, sem ficar escondido",
+  "Ninho, fundo à direita: catavento travado com o ninho e a caixa de correio vermelha. O tremor do Zunido tem que parecer pressa, não defeito; ouvir o \"vrum\" antes do golpe. Na vitória, o ninho cai e o catavento gira",
+  "Baú: metade dele aparece à direita do Pedraio e a tampa abre quando ele cai",
+  "Derrota num passo: caixa dourada com \"Ela está mais cansada agora\" (ou \"Ela continua lá, e você já sabe como ela bate.\") em cima de Tentar de novo"
+ ]
+}

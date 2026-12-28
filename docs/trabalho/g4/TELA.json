@@ -1,0 +1,58 @@
+{
+ "resumo": "A parte 2D dos dez passos está pronta. Falta uma prova passar: R2_objetivo tem 1 falha, porque o título em inglês do ninho não cabe (156 px, o limite é 150). O conserto é no texto de Configs/Steps, que é do Regras (ver pedidos).\nPainel do objetivo: mostra o passo da vez com o porquê e as partes em desenho (tochas, papel que se encaixa, bolinhas de rodada, cataventos que giram). A seta segue o papel que fugiu e o chapéu.\nFalta nível: o painel não manda mais treinar. Segue a ordem do G4-PASSOS, com o nome da coisa no título e \"Falta 1 nível para a Ventania\" embaixo. Achado que a pessoa ainda não viu continua segredo.\nStepView (novo): faixa do passo novo com o desenho do verbo; cartão do prêmio com XP, ouro e Selos voando até o painel e a nota acendendo entre as cinco; mapinha rabiscado com o X e o tremor no quinto pedaço.\nTambém no StepView: \"Olhe / Sua vez\" das pedras e da melodia; largada, relógio e argolas da corrida; pergunta do vento com chance, bônus e dado.\nO servidor recebe o aviso \"wait\" sem repetição, e lost/off limpam a tela. Cores e notas iguais às do StepArt do Mundo.\nG4_passos_tela passou com 2137 conferidos, em 666x374 e 1334x750, pt e en, e com o StepService de verdade no fim. As outras provas pedidas passaram. Nada foi visto no Studio, nem com as quatro cópias juntas.",
+ "arquivos": [
+  "NOVO C:/cardsParry/.obra/g4_tela/StarterPlayer/StarterPlayerScripts/Controllers/StepView.luau - todas as telas dos passos e o aviso wait",
+  "MUDADO C:/cardsParry/.obra/g4_tela/StarterPlayer/StarterPlayerScripts/Controllers/WorldHud.luau - passo da vez, o que dizer quando falta nível, desenho das partes, frase de baixo, H.moved, H.look, H.purse, H.hold, H.release, H.NoteColors, e a distância que desce inteira quando não cabe na linha",
+  "MUDADO C:/cardsParry/.obra/g4_tela/StarterPlayer/StarterPlayerScripts/Lib/Icons.luau - ícones novos: torch, torchoff, note1 a note4, ring, eye, foot, map, uptree, chest, vane",
+  "NOVO C:/cardsParry/.obra/g4_tela/bancada/G4_passos_tela.luau - a prova das telas",
+  "MUDADO C:/cardsParry/.obra/g4_tela/bancada/telas.luau - StepView na lista de controladores",
+  "MUDADO C:/cardsParry/.obra/g4_tela/bancada/R2_objetivo.luau - o que já era medido segue medido com os passos prontos; entram os dez passos em cada parte, o tamanho da frase de baixo e a proibição de mandar treinar",
+  "MUDADO C:/cardsParry/.obra/g4_tela/bancada/N3_lugar.luau - a Memória do Dia agora é o título, e a regra nova vem na frase de baixo; passos e cartazes ficam prontos antes, e os acontecimentos desligados"
+ ],
+ "provas": [
+  "confere.sh C:/cardsParry/.obra/g4_tela -> 320 arquivos, 0 com erro / conferido: C:/cardsParry/.obra/g4_tela",
+  "prova.sh g4_tela G4_passos_tela -> G4_passos_tela: 2137 conferidos, 0 falhas",
+  "prova.sh g4_tela R2_objetivo -> R2_objetivo: 19203 conferidos, 320 textos, no maximo 3 linhas, 1 falhas (NAO PASSOU: titulo cortado (156.0): Someone's in the pinwheel)",
+  "prova.sh g4_tela G1_tela -> G1_tela: 43 conferidos, 0 falhas",
+  "prova.sh g4_tela G3_mural_tela -> G3_mural_tela: 151 ok, 0 falhas",
+  "prova.sh g4_tela G2_acontece_tela -> G2_acontece_tela: 308 conferidos, 0 falhas",
+  "prova.sh g4_tela G2_achados_tela -> G2_achados_tela: 110 conferidos, 0 falhas",
+  "prova.sh g4_tela R1_tela -> R1 tela: 21 ok, 0 falhas",
+  "prova.sh g4_tela vigia 1 6 -> saida 0; nenhum erro e ninguem preso; ultima linha:   x1 QuickMessage (limite)",
+  "prova.sh g4_tela N3_lugar -> N3_lugar: 104 ok, 0 falhas",
+  "prova.sh g4_tela B2_telas -> B2_telas: 67 conferidos, 0 falhas"
+ ],
+ "falta": [
+  "R2_objetivo continua com 1 falha até o Regras encurtar o título em inglês do ninho.",
+  "Nada foi visto no Studio. As cenas foram olhadas só em fotos das páginas da bancada, então som, ritmo e voo dos ícones não foram conferidos de verdade.",
+  "Não rodei com o StepWorld junto. A nota do cartão e as notas da largada dependem do som \"note\", que só existe no Sfx da cópia do Mundo: na minha cópia sozinha elas ficam mudas.",
+  "Controle: a janela do vento está marcada para o PadFocus e fecha no botão de voltar, mas só provei toque, clique, a tecla 3 e o fechar (Cancel).",
+  "Não rodei a bancada toda, só as provas da lista."
+ ],
+ "desvios": [
+  "Favor pronto só passa na frente de tudo quando não falta nível ou quando há contrato novo. Faltando nível, vem depois do acontecimento vivo, como na ordem do G4-PASSOS.",
+  "Entrou um item a mais nessa ordem: \"Mara tem um pedido\", depois do favor em andamento e antes da Memória do Dia, para não esconder um pedido novo.",
+  "Cartaz com mais de 2 níveis acima da pessoa não é sugerido, para não mandar ninguém para uma luta perdida. \"Procurado:\" sai do título quando o nome é comprido.",
+  "Achado não dá XP. Por isso a frase de baixo dele diz só o que se vê, sem prometer nível.",
+  "Entre as pedras, os lugares da faixa pulsam em branco durante o \"Olhe\": mostram o ritmo, nunca qual pedra é.",
+  "As notas do 3, 2, 1, VAI e das pedras são tocadas pelo StepWorld. Tirei os meus sons iguais para não tocarem em dobro.",
+  "Nível, XP, ouro e Selos do painel esperam até 7 s pelo cartão, para subirem quando os ícones chegam."
+ ],
+ "pedidos": [
+  "Regras, ReplicatedStorage/Shared/Configs/Steps.luau, passo ninho: trocar \"Someone's in the pinwheel\" por \"Someone in the pinwheel\". Em g4_regra2 está na linha 132 e na minha cópia na 123. Sem isso o R2_objetivo não passa.",
+  "Mundo, Lib/Sfx.luau: manter o som novo note = { id = \"rbxasset://sounds/electronicpingshort.wav\", pitch = 1.0, vol = 1.0, flat = true } e a linha do s.flat na junção. O StepView usa esse som.",
+  "Mundo, Lib/StepArt.luau: se mudar as cores ou as notas de A.Stones, mudar junto H.NoteColors (WorldHud) e M.Midi (StepView). Hoje estão iguais.",
+  "Dono de StarterPlayer/StarterPlayerScripts/Lib/MenuCamp.luau, linha 93: trocar L(\"Treinar\", \"Train\") por L(\"Refazer\", \"Replay\").",
+  "Luta, StarterPlayer/StarterPlayerScripts/Lib/ResultPanel.luau, linha 184: trocar para \"A aula não dá prêmio, mas a mão fica mais rápida.\" / \"The lesson gives no prize, but your hands get faster.\"",
+  "Mundo, bancada/telas.luau: na junção a lista de controladores precisa ficar com StepView e StepWorld. As duas cópias mexeram nesse trecho (linhas 147 e 148)."
+ ],
+ "olhar": [
+  "Aventura nova no começo da Jornada, celular 666x374: faixa \"Siga o Pavio\" no alto com a tocha mexendo. No painel, cinco tochinhas; a cada tocha acesa uma delas acende com um pulo.",
+  "Passo mapa, na Mata: cada pedaço cai girando e encaixa no mapinha com um toc. Quando o papel foge, a seta muda para onde ele pousou. No quinto, o X aparece e o papel treme.",
+  "Passo pedras, na Toca: \"Olhe\" com os lugares pulsando junto com as pedras, depois \"Sua vez\". Forma e cor da faixa têm que bater com as pedras do chão. Errar de propósito: a faixa murcha e volta.",
+  "Passo corrida, no Morro do Vento: conferir se 3, 2, 1, VAI! cai junto com as notas da largada, se a barra vira cinco blocos no fim e se perder mostra \"O vento dá mais tempo: 25 s\".",
+  "Passo vento, no catavento: três respostas com chance, bônus e prêmio; fechar no X; com controle, a primeira resposta já escolhida. Depois da resposta, o dado, a fala e, se errar, a seta para o chapéu.",
+  "Fim de qualquer catavento: o cartão só vem depois do filme, os ícones voam até a barra e a bolsa, e a nota acende. Ouvir se ela combina com a nota do catavento lá fora ou se embola.",
+  "Todos os passos feitos, nível 12, sem vencer a Ventania: o painel mostra um cartaz, favor ou a Memória do Dia com \"Falta 1 nível para a Ventania\", nunca \"treine\". Com um acontecimento vivo perto, o nome dele aparece no painel e também na plaquinha logo abaixo: ver se a repetição incomoda."
+ ]
+}
