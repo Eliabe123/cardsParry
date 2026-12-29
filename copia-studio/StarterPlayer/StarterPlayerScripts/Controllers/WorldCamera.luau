@@ -3,17 +3,21 @@
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local C = {}
-C.FOV = 48
+C.FOV = 36
 -- enquadramento de quem está andando pelo mundo
-function C.home(root: BasePart): CFrame return CFrame.lookAt(root.Position + Vector3.new(0, 11, 25), root.Position + Vector3.new(0, 2, 0)) end
+local offset = Vector3.new(-.505,.757,.414).Unit
+function C.home(root: BasePart): CFrame
+ local target=root.Position-Vector3.new(0,.7,0)
+ return CFrame.lookAt(target+offset*43,target)
+end
 -- entrega a câmera ao jogador nesse enquadramento: segura a distância um instante e depois solta o zoom
 function C.settle(root: BasePart)
 	local lp, cam = Players.LocalPlayer, workspace.CurrentCamera
-	lp.CameraMinZoomDistance = 27
+	lp.CameraMinZoomDistance = 39
 	RunService.RenderStepped:Wait()
 	if cam.CameraType == Enum.CameraType.Custom then cam.CFrame = C.home(root) end
 	task.wait(0.6)
-	lp.CameraMinZoomDistance = 12
+	lp.CameraMinZoomDistance = 31
 end
 -- Cenas curtas no mundo. Uma de cada vez: a nova toma a câmera da anterior sem corte, e C.back devolve ao jogador.
 C.subject = Vector3.zero -- o que a cena está mostrando (o Cutaway abre caminho até aqui)
@@ -149,7 +153,28 @@ function C.start()
 	local lp = Players.LocalPlayer
 	local cam = workspace.CurrentCamera
 	cam.FieldOfView = C.FOV
-	lp.CameraMaxZoomDistance = 46
+	lp.CameraMaxZoomDistance = 59
+ local focus:Vector3?=nil
+ local distance=43
+ -- Siga o corpo em vez de herdar a rotação do mouse. O zoom continua no controle padrão.
+ RunService:BindToRenderStep("ValeCamera",Enum.RenderPriority.Camera.Value+2,function(dt)
+  local camera=workspace.CurrentCamera
+  if not camera or camera.CameraType~=Enum.CameraType.Custom or busy() or held or C.shot then focus=nil return end
+  local root=rootPart()
+  if not root then return end
+  local vel=root.AssemblyLinearVelocity
+  local lead=Vector3.new(vel.X,0,vel.Z)
+  if lead.Magnitude>21 then lead=lead.Unit*21 end
+  local goal=root.Position-Vector3.new(0,.7,0)+lead*.13
+  local prev=focus
+  local target=if prev and (prev-goal).Magnitude<13 then prev:Lerp(goal,1-math.exp(-11*dt)) else goal
+  focus=target
+  local requested=math.clamp((camera.Focus.Position-camera.CFrame.Position).Magnitude,31,59)
+  distance+=(requested-distance)*(1-math.exp(-9*dt))
+  camera.FieldOfView=C.FOV
+  camera.CFrame=CFrame.lookAt(target+offset*distance,target)
+  camera.Focus=CFrame.new(target)
+ end)
 	local function framed(char: Model)
 		local root = char:WaitForChild("HumanoidRootPart", 10) :: BasePart?
 		if not root then return end

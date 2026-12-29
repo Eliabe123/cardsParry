@@ -11,8 +11,8 @@ local F = {}
 F.RATIO = 1.4
 F.myFrame = nil :: Color3? -- moldura do Álbum em uso por quem joga aqui (o DataController mantém em dia)
 local STARS: { [string]: number } = { Common = 1, Rare = 2, Epic = 3, Mythic = 4 }
-local GOLD = Color3.fromRGB(255, 214, 90)
-local INK = Color3.fromRGB(24, 16, 34)
+local GOLD = Color3.fromRGB(222, 183, 112)
+local INK = Color3.fromRGB(13, 16, 18)
 
 function F.stars(rarity: string): string return string.rep("★", STARS[rarity] or 1) end
 
@@ -91,6 +91,22 @@ function F.front(parent: Instance, info: any, w: number, props: { [string]: any 
 	local side = 84 * k
 	local hold = UI.frame(win, { Size = UDim2.fromOffset(side, side), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0.93, 0), BackgroundTransparency = 1, ZIndex = 2 })
 	local an = Animator.new(hold, { kind = "creature", species = info.species, shiny = info.shiny }):track()
+	local Figures = require(script.Parent.Figures3D)
+	local view=Instance.new("ViewportFrame")
+	view.BackgroundTransparency=1
+	view.Size=UDim2.fromScale(1.22,1.16)
+	view.Position=UDim2.fromScale(-.11,-.09)
+	view.ZIndex=2
+	view.Ambient=Color3.fromRGB(162,168,185)
+	view.LightColor=Color3.fromRGB(255,221,179)
+	view.LightDirection=Vector3.new(.65,-.8,-.55)
+	local camera=Instance.new("Camera")
+	camera.FieldOfView=31
+	camera.CFrame=CFrame.lookAt(Vector3.new(0,4,14),Vector3.new(0,3,0))
+	camera.Parent=view view.CurrentCamera=camera view.Parent=hold
+	local portrait=Figures.create(an.spec,1,view)
+	portrait.step(CFrame.identity,.016,"idle",0,1,false,true,1)
+	if an.stage then an.stage.Visible=false end
 	if perfect then F.sign(card, Text.pick(sp.name), 22 * k, UDim2.fromOffset(10, 108 * k), UDim2.new(1, -24, 0, 24 * k), 7) end
 	if info.shiny then F.sparkles(card, 18 * k, info.calm) end
 	UI.label(card, F.stars(sp.rarity), { Size = UDim2.new(1, -16, 0, 16 * k), Position = UDim2.fromOffset(8, 135 * k), TextSize = 14 * k, TextColor3 = GOLD, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 3 })
@@ -105,11 +121,11 @@ function F.front(parent: Instance, info: any, w: number, props: { [string]: any 
 end
 
 function F.back(parent: Instance, w: number, props: { [string]: any }?): Frame
-	local card = UI.frame(parent, { Size = UDim2.fromOffset(w, math.floor(w * F.RATIO)), BackgroundColor3 = Color3.fromRGB(44, 30, 72), ClipsDescendants = true })
+	local card = UI.frame(parent, { Size = UDim2.fromOffset(w, math.floor(w * F.RATIO)), BackgroundColor3 = Color3.fromRGB(23, 31, 33), ClipsDescendants = true })
 	if props then for k, v in props do (card :: any)[k] = v end end
 	UI.px(card, T.accent, 3)
 	UI.stroke(card, INK, 2)
-	for i, d in { { 0.62, Color3.fromRGB(72, 50, 112) }, { 0.44, T.accent }, { 0.36, Color3.fromRGB(44, 30, 72) }, { 0.16, T.accent } } do
+	for i, d in { { 0.62, Color3.fromRGB(66, 82, 81) }, { 0.44, T.accent }, { 0.36, Color3.fromRGB(23, 31, 33) }, { 0.16, T.accent } } do
 		local s = w * (d[1] :: number)
 		UI.frame(card, { Size = UDim2.fromOffset(s, s), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Rotation = 45, BackgroundColor3 = d[2], ZIndex = i + 1 })
 	end

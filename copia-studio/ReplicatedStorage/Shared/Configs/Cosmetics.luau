@@ -10,7 +10,7 @@ C.Items = {
 	guia = { id = "guia", kind = "title", name = { pt = "Guia", en = "Guide" }, how = { pt = "Traga um amigo novo", en = "Bring a new friend" } },
 	lembra = { id = "lembra", kind = "title", name = { pt = "Quem Lembra", en = "The One Who Remembers" }, how = { pt = "Lembre os 12 nomes perdidos do vale", en = "Remember the valley's 12 lost names" } },
 	-- os oito do mural (Configs/Wanted): só o WantedService dá
-	w_brasao = { id = "w_brasao", kind = "title", name = { pt = "Quase Terrível", en = "Almost Terrible" }, how = { pt = "Capture Brasinha, o Terrível, do mural", en = "Catch Emberling the Terrible, from the board" } },
+	w_brasao = { id = "w_brasao", kind = "title", name = { pt = "Quase Terrível", en = "Almost Terrible" }, how = { pt = "Capture Varkos, o Terrível, do mural", en = "Catch Varkos the Terrible, from the board" } },
 	w_gemeas = { id = "w_gemeas", kind = "title", name = { pt = "Vê em Dobro", en = "Sees Double" }, how = { pt = "Capture Pinga e Ping, do mural", en = "Catch Drip and Drop, from the board" } },
 	w_dorminhoco = { id = "w_dorminhoco", kind = "title", name = { pt = "Despertador", en = "Alarm Clock" }, how = { pt = "Capture o Pedraio Soneca, do mural", en = "Catch Snoozing Stonebolt, from the board" } },
 	w_atrasado = { id = "w_atrasado", kind = "title", name = { pt = "Hora Marcada", en = "Right on Time" }, how = { pt = "Capture o Zunido Atrasado, do mural", en = "Catch Late Buzzfang, from the board" } },

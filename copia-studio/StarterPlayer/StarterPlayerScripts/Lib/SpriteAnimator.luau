@@ -4,6 +4,8 @@
 local RunService = game:GetService("RunService")
 local Gen = require(script.Parent.SpriteGen)
 local Pixel = require(script.Parent.Pixel)
+local Figures = require(script.Parent.Figures3D)
+type ReturnRig = typeof(Figures.create({kind="trainer"},1,workspace))
 local A = {}
 A.__index = A
 export type Spec = Gen.Spec
@@ -259,13 +261,63 @@ local function ensureShadowFolder(): Folder
 	shadowFolder = f
 	return f
 end
+local figures:{[BillboardGui]:{rig:ReturnRig,app:unknown,nextTime:number,at:number,bearing:number?,position:Vector3}}={}
+local function dropFigure(bb:BillboardGui)
+ local state=figures[bb]
+ if state then state.rig.model:Destroy() figures[bb]=nil end
+end
+local function body3d(bb:BillboardGui,an:Animator,ad:BasePart,cam:Camera?,size:number)
+ local stage=an.stage
+ if not stage then return end
+ local dist=if cam then (cam.CFrame.Position-ad.Position).Magnitude else 9999
+ local state=figures[bb]
+ if not bb.Enabled or not (an.holder :: Frame).Visible or not bb:IsDescendantOf(game) or not ad.Parent or dist>115 or not cam then
+  if state then dropFigure(bb) end
+  stage.Visible=true
+  return
+ end
+ local now=os.clock()
+ if state and state.app~=an.spec.appearance then dropFigure(bb) state=nil end
+ if state and now<state.nextTime then return end
+ local pos=ad.Position+Vector3.new(0,bb.StudsOffset.Y-bb.Size.Y.Scale/4.8,0)+cam.CFrame.RightVector*bb.StudsOffset.X+bb.StudsOffsetWorldSpace
+ local screen=cam:WorldToViewportPoint(pos)
+ if screen.Z<0 or screen.X < -200 or screen.X>cam.ViewportSize.X+200 or screen.Y < -200 or screen.Y>cam.ViewportSize.Y+350 then
+  if state then state.nextTime=now+.12 end
+  return
+ end
+ if not state then
+  state={rig=Figures.create(an.spec,size/6,workspace),app=an.spec.appearance,nextTime=0,at=now-1/60,bearing=nil,position=ad.Position}
+  figures[bb]=state
+ end
+ local def=Gen.poseOf(an.spec,an.pose)
+ local progress=math.clamp((an.frame-1+an.t*def.fps)/def.frames,0,1)
+ local look=cam.CFrame.LookVector
+ local arena=workspace:FindFirstChild("ArenaScene")~=nil
+ local heading=if arena then 0 else math.atan2(-look.X,-look.Z)
+ local cf=CFrame.new(pos)*CFrame.Angles(0,heading,0)
+ local delta=ad.Position-state.position
+ state.position=ad.Position
+ if arena then
+  state.bearing=nil
+ elseif an.pose=="walk" then
+  local v=if ad.Name=="HumanoidRootPart" then ad.AssemblyLinearVelocity else delta
+  if v.X*v.X+v.Z*v.Z>.00003 then state.bearing=math.atan2(v.X,v.Z) end
+ end
+ if state.bearing and (an.pose=="idle" or an.pose=="walk") then cf=CFrame.new(pos) else state.bearing=nil end
+ local dt=math.clamp(now-state.at,.001,.15)
+ state.at=now state.nextTime=now+(if dist>65 then .085 elseif dist>43 then .04 else 0)
+ state.rig.step(cf,if A.paused then 0 else dt,an.pose,progress,if an.mirror then -1 else 1,an.flashing,A.calm,an.rate,state.bearing)
+ stage.Visible=false
+end
 local rayParams = RaycastParams.new()
 rayParams.FilterType = Enum.RaycastFilterType.Exclude
 RunService.RenderStepped:Connect(function()
 	for i = #shadows, 1, -1 do
 		local e = shadows[i]
 		local cam = workspace.CurrentCamera
-		if not e.holder.Parent then -- sprite destruído
+		if e.holder.Parent then body3d(e.bb,e.an,e.ad,cam,e.size) end
+		if not e.holder.Parent then
+			dropFigure(e.bb) -- sprite destruído
 			e.part:Destroy()
 			table.remove(shadows, i)
 		elseif not e.bb.Enabled or not (e.holder :: Frame).Visible or not e.bb:IsDescendantOf(game) or (cam and (cam.CFrame.Position - e.ad.Position).Magnitude > 140) then
@@ -289,7 +341,7 @@ RunService.RenderStepped:Connect(function()
 			local hit = workspace:Raycast(Vector3.new(origin.X, feetY + 1.5, origin.Z), Vector3.new(0, -5, 0), rayParams)
 			local y = if hit then hit.Position.Y + 0.05 else feetY + 0.05
 			e.part.CFrame = CFrame.new(origin.X, y, origin.Z) * CFrame.Angles(0, 0, math.pi / 2)
-			e.part.Transparency = 0.38
+			e.part.Transparency = if figures[e.bb] then 0.77 else 0.38
 		end
 	end
 end)

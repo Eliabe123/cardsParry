@@ -10,7 +10,7 @@ export type Poster = { id: string, flame: number, species: string, level: number
 W.Order, W.Posters = {} :: { string }, {} :: { [string]: Poster }
 local list: { any } = {
 	{ id = "brasao", flame = 0, species = "brasinha", level = 3, top = 14, title = "w_brasao", prize = { gold = 80, seals = 2, xp = 60 },
-		name = { pt = "Brasinha, o Terrível", en = "Emberling the Terrible" },
+		name = { pt = "Varkos, o Terrível", en = "Varkos the Terrible" },
 		crime = { pt = "Declarou guerra ao padeiro. Queria o pão queimado.", en = "Declared war on the baker. Wanted the burnt bread." },
 		rule = { pt = "Muda de forma quando apanha. A última é um tombo.", en = "Changes form when hurt. The last one is a faceplant." },
 		where = { pt = "Ruínas da Forja, posando numa pedra alta.", en = "Forge Ruins, posing on a tall rock." } },

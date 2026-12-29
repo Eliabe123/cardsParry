@@ -13,7 +13,7 @@ type Theme = { ground: Color3, patch: Color3, stone: Color3, stone2: Color3, run
 local rgb = Color3.fromRGB
 local THEMES: { [string]: Theme } = {
 	Fire = { ground = rgb(92, 58, 54), patch = rgb(118, 68, 54), stone = rgb(112, 92, 98), stone2 = rgb(88, 70, 80), rune = rgb(255, 128, 48), far = rgb(122, 78, 96), mid = rgb(92, 56, 66), tint = rgb(255, 240, 228), prop = "ruin", air = "ember" },
-	Water = { ground = rgb(70, 140, 176), patch = rgb(96, 168, 196), stone = rgb(120, 134, 150), stone2 = rgb(94, 110, 130), rune = rgb(120, 220, 255), far = rgb(104, 146, 168), mid = rgb(66, 122, 110), tint = rgb(236, 248, 255), prop = "reed", air = "mist" },
+	Water = { ground = rgb(70, 140, 176), patch = rgb(96, 168, 196), stone = rgb(74, 88, 102), stone2 = rgb(48, 67, 79), rune = rgb(78, 167, 183), far = rgb(104, 146, 168), mid = rgb(66, 122, 110), tint = rgb(235, 231, 246), prop = "reed", air = "mist" },
 	Lightning = { ground = rgb(92, 88, 116), patch = rgb(110, 104, 136), stone = rgb(116, 112, 136), stone2 = rgb(90, 86, 112), rune = rgb(255, 224, 96), far = rgb(116, 110, 146), mid = rgb(82, 78, 110), tint = rgb(250, 246, 255), prop = "crystal", air = "spark" },
 	Wind = { ground = rgb(118, 168, 98), patch = rgb(140, 188, 108), stone = rgb(142, 146, 140), stone2 = rgb(114, 122, 120), rune = rgb(170, 255, 214), far = rgb(132, 170, 168), mid = rgb(88, 142, 92), tint = rgb(248, 255, 246), prop = "tree", air = "leaf" },
 	Earth = { ground = rgb(120, 96, 74), patch = rgb(138, 112, 84), stone = rgb(136, 116, 98), stone2 = rgb(108, 90, 78), rune = rgb(255, 204, 120), far = rgb(140, 118, 106), mid = rgb(104, 82, 68), tint = rgb(255, 248, 238), prop = "cave", air = "dust" },
@@ -213,7 +213,13 @@ local function hideBase(on: boolean)
 	if b and b:IsA("BasePart") then b.LocalTransparencyModifier = if on then 1 else 0 end
 end
 
+local focusLens:DepthOfFieldEffect?=nil
+local previousLens:DepthOfFieldEffect?=nil
+local natural=false
 function S.destroy()
+ if focusLens then focusLens:Destroy() focusLens=nil end
+ if previousLens then previousLens.Enabled=true previousLens=nil end
+ natural=false
 	hideBase(false)
 	if conn then conn:Disconnect() conn = nil end
 	if folder then folder:Destroy() folder = nil end
@@ -232,7 +238,7 @@ local function mood(secs: number)
 	if not tint then return end
 	local c = theme.tint:Lerp(theme.rune, 0.1 * (stage - 1))
 	if dom then c = c:Lerp(dom.theme.tint, 0.7) end
-	TweenService:Create(tint, TweenInfo.new(secs), { TintColor = c, Contrast = 0.06 * (stage - 1), Saturation = 0.05 * (stage - 1) + (if dom then 0.08 else 0) }):Play()
+	TweenService:Create(tint, TweenInfo.new(secs), { TintColor = c, Brightness=if natural then -.018 else 0, Contrast = (if natural then .055 else 0)+0.06 * (stage - 1), Saturation = (if natural then -.045 else 0)+0.05 * (stage - 1) + (if dom then 0.08 else 0) }):Play()
 end
 -- a cor do fogo dos braseiros segue o Domínio
 local function fireColor(t: Theme)
@@ -329,6 +335,37 @@ end
 
 local function slabColor(t: Theme, k: string): Color3 return if k == "slab" then t.stone elseif k == "slab2" then shade(t.stone, 0.07) elseif k == "rim" then shade(t.stone2, -0.08) else t.stone2 end
 -- lair: espécie do Chefe, quando ele tem covil próprio · well: o andar, quando a luta é no Poço (Lib/WellArena)
+local function shore(f:Instance,center:Vector3)
+ local template=game.ReplicatedStorage:FindFirstChild("DuelArt")
+ local bank=template and template:FindFirstChild("Bank")
+ if not bank or not bank:IsA("Model") then return end
+ local seed=bank:FindFirstChildWhichIsA("MeshPart",true)
+ if not seed then return end
+ for _,p in f:GetChildren() do
+  if p:IsA("BasePart") and p.Material==Enum.Material.Glass and p.Size.X==300 then
+   p.Material=Enum.Material.SmoothPlastic p.Color=Color3.fromRGB(31,65,69) p.Reflectance=.04
+  end
+ end
+ local rand=Random.new(442)
+ for i=-6,6 do
+  local x=i*6.6
+  local z=-31+math.abs(x)*.21+rand:NextNumber(-1.3,1.3)
+  local rock=seed:Clone()
+  rock.Size*=Vector3.new(1.84,rand:NextNumber(1.75,3.3),1.68)
+  rock.Color=Color3.fromRGB(65,84,83)
+  rock.CFrame=CFrame.new(center+Vector3.new(x,.3,z))*CFrame.Angles(0,i*1.7,0)
+  rock.Parent=f
+ end
+ for i=1,72 do
+  local w=Instance.new("Part")
+  w.Anchored=true w.CanCollide=false w.CanTouch=false w.CanQuery=false w.CastShadow=false
+  w.Size=Vector3.new(rand:NextNumber(.35,3.8),.025,rand:NextNumber(.04,.13))
+  w.CFrame=CFrame.new(center+Vector3.new(rand:NextNumber(-36,36),.48,rand:NextNumber(-47,-20)))
+  w.Transparency=rand:NextNumber(.53,.86)
+  w.Color=Color3.fromRGB(145,188,184)
+  w.Parent=f
+ end
+end
 function S.build(center: Vector3, element: string, isBoss: boolean, seedText: string, lair: string?, calm: boolean?, low: boolean?, well: number?)
 	S.destroy()
 	air = if low then 0.4 else 1
@@ -361,7 +398,79 @@ function S.build(center: Vector3, element: string, isBoss: boolean, seedText: st
 	end)
 	end
 	-- plataforma de lajotas, com a borda em degrau
-	local slab, slab2, rim = theme.stone, shade(theme.stone, 0.07), shade(theme.stone2, -0.08)
+		local cloister=not own and element=="Water"
+ local garden=not own and (element=="Water" or element=="Wind" or element=="Earth")
+ local function prop(id:string,foot:Vector3,width:number,yaw:number,shadeColor:Color3):boolean
+  local library=game.ReplicatedStorage:FindFirstChild("DuelArt")
+  local ref=library and library:FindFirstChild(id)
+  if not ref or not ref:IsA("Model") then return false end
+  local copy=ref:Clone()
+  local box,sz=copy:GetBoundingBox()
+  local k=width/math.max(sz.X,sz.Z)
+  local h=if id=='Floor' then .28/sz.Y else k
+  local anchor=CFrame.new(foot+Vector3.new(0,sz.Y*h/2,0))*CFrame.Angles(0,yaw,0)
+  for _,p in copy:GetDescendants() do if p:IsA("BasePart") then
+   local rel=box:ToObjectSpace(p.CFrame)
+   p.Size*=Vector3.new(k,h,k)
+   p.CFrame=anchor*CFrame.new(rel.Position*k)*rel.Rotation
+   p.Color=shadeColor p.CastShadow=true
+  end end
+  copy.Parent=f
+  if id=="Bloom" then for _,petal in copy:GetDescendants() do if petal:IsA("BasePart") then swing(petal,.095,foot.X*.6+foot.Z*.12) end end end
+  return true
+ end
+ if cloister then
+  natural=true
+  if not low then
+   local current=Lighting:FindFirstChild("HD2D_DOF")
+   if current and current:IsA("DepthOfFieldEffect") and current.Enabled then previousLens=current current.Enabled=false end
+   local lens=Instance.new("DepthOfFieldEffect")
+   lens.Name="DuelFocus" lens.FocusDistance=37 lens.InFocusRadius=9.5
+   lens.FarIntensity=.32 lens.NearIntensity=0 lens.Parent=Lighting
+   focusLens=lens
+  end
+  local vault=game.ReplicatedStorage:FindFirstChild("DuelArt")
+  local cliffs=vault and vault:FindFirstChild("Cliffs")
+  if cliffs and cliffs:IsA("Model") then
+   for i=-1,1 do
+    local mass=cliffs:Clone()
+    local box,sz=mass:GetBoundingBox()
+    local anchor=CFrame.new(at(83*i,-13,-146+math.abs(i)*31))*CFrame.Angles(0,math.pi-.68*i,0)
+    for _,p in mass:GetDescendants() do if p:IsA("BasePart") then
+     local rel=box:ToObjectSpace(p.CFrame)
+     local k=132/sz.X
+     p.Size*=k
+     p.CFrame=anchor*CFrame.new(rel.Position*k)*rel.Rotation
+     p.Color=rgb(122,146,163)
+     p.CastShadow=false
+    end end
+    mass.Parent=f
+   end
+  end
+  local arch=vault and vault:FindFirstChild("Abbey")
+  if arch and arch:IsA("Model") then
+   for i=-1,1 do
+    local wall=arch:Clone()
+    local box,size=wall:GetBoundingBox()
+    local anchor=CFrame.new(at(34*i,if i==0 then 6 else 2+i*2,if i==0 then -42 else -33))*CFrame.Angles(0,math.pi-i*.61,0)
+    for _,p in wall:GetDescendants() do if p:IsA("BasePart") then
+     local rel=box:ToObjectSpace(p.CFrame)
+     p.Size*=1.39
+     p.CFrame=anchor*CFrame.new(rel.Position*1.39)*rel.Rotation
+     p.Color=rgb(133,159,181)
+     p.CastShadow=false
+    end end
+    wall.Parent=f
+   end
+  end
+  for _,side in {-1,1} do
+   local source=part("Block",Vector3.one,CFrame.new(at(side*10,7,3)),theme.rune,{Transparency=1})
+   local key=Instance.new("PointLight")
+   key.Color=if side<0 then rgb(255,193,128) else rgb(154,218,255)
+   key.Range=15 key.Brightness=if side<0 then 2.23 else 1.82 key.Parent=source
+  end
+ end
+ local slab, slab2, rim = theme.stone, shade(theme.stone, 0.022), shade(theme.stone2, -0.08)
 	local function keep(p: BasePart) if well then table.insert(slabs, { p = p, k = if p.Color == slab then "slab" elseif p.Color == slab2 then "slab2" elseif p.Color == rim then "rim" else "edge" }) end end
 	paint(center, -30, -30, 30, 30, 2, 0.72, 0.9, function(x, z) return if x * x + z * z < 29.4 * 29.4 then rim else nil end, nil, keep)
 	paint(center, -28, -28, 28, 28, 2, 1.33, 0.7, function(x, z)
@@ -369,41 +478,141 @@ function S.build(center: Vector3, element: string, isBoss: boolean, seedText: st
 		if d > 27 then return nil end
 		if d > 25 or (d > 20.6 and d < 22.2) then return theme.stone2 end
 		return if (math.floor(x / 4) + math.floor(z / 4)) % 2 == 0 then slab else slab2
-	end, { CanQuery = true }, keep)
+	end, { CanQuery = true, Material=Enum.Material.Slate }, keep)
 	for i = 1, 14 do -- pedras soltas na beira
 		local a = i / 14 * math.pi * 2 + rng:NextNumber(-0.1, 0.1)
-		local h = 1.2 + rng:NextNumber(0, 1.2)
+		local h = if cloister then .19 else 1.2 + rng:NextNumber(0, 1.2)
 		part("Block", Vector3.new(rng:NextNumber(2, 4), h, 2.2), CFrame.new(at(math.cos(a) * 29.6, h / 2, math.sin(a) * 29.6)) * CFrame.Angles(0, rng:NextInteger(-1, 1) * 0.2, 0), vary(rng, theme.stone2, 0.05), { CastShadow = true })
 		if well then table.insert(slabs, { p = f:GetChildren()[#f:GetChildren()] :: BasePart, k = "edge" }) end
 	end
 	-- runas acesas: anel e losango de carta, desenhados em pixel
-	local function rune(p: BasePart) table.insert(runes, p) end
-	paint(center, -20, -20, 20, 20, 0.8, 1.4, 0.1, function(x, z)
+	local function rune(p: BasePart) p.Transparency=.21 table.insert(runes, p) end
+	if not own then
+  -- Lajes com juntas estreitas e comprimentos irregulares. O piso de colisão permanece intacto.
+  local prng=Random.new(4701)
+  local stone=theme.stone:Lerp(rgb(94,117,124),if garden then .7 else .32)
+  local plane=CFrame.new(at(0,1.365,0))*CFrame.Angles(0,.14,0)
+  local depth=if low then 3.55 else 2.36
+  local rows=math.ceil(22/depth)
+  for row=-rows,rows do
+   local z=depth*row
+   local span=math.sqrt(math.max(0,22.4^2-z*z))
+   local x=-span
+   while x<span-.1 do
+    local w=math.min(span-x,prng:NextNumber(1.16,2.18)*depth)
+    if span-x-w<1.6 then w=span-x end
+    local px=x+w*.5
+    local tint=prng:NextNumber(-.069,.054)
+    local value=shade(stone,tint-.14*math.clamp((math.abs(z)-9)/11,0,1))
+    local h=prng:NextNumber(.074,.115)
+    local cf=plane*CFrame.new(px,h/2-.035,z)
+    part("Block",Vector3.new(w-.044,h,depth-.044),cf,value,{Material=if row%3==0 then Enum.Material.Slate else Enum.Material.Limestone})
+    x+=w
+   end
+  end
+  local brass=rgb(178,143,85)
+  local slate=stone:Lerp(rgb(24,38,46),.46)
+  -- Medalhão concêntrico, bússola de quatro pontas e selo das cartas.
+  local function disk(d:number,y:number,col:Color3,mat:Enum.Material)
+   part("Cylinder",Vector3.new(.026,d,d),CFrame.new(at(0,y,0))*CFrame.Angles(0,0,math.pi/2),col,{Material=mat})
+  end
+  disk(10.12,1.427,slate,Enum.Material.Slate)
+  disk(9.91,1.439,brass,Enum.Material.Metal)
+  disk(9.78,1.453,slate,Enum.Material.Slate)
+  disk(8.39,1.467,brass,Enum.Material.Metal)
+  disk(8.3,1.481,stone:Lerp(slate,.57),Enum.Material.Slate)
+  local function mark(x:number,z:number,w:number,h:number,r:number,y:number,c:Color3)
+   return part("Block",Vector3.new(w,.026,h),CFrame.new(at(x,y,z))*CFrame.Angles(0,r,0),c,{Material=Enum.Material.Metal})
+  end
+  for i=0,39 do
+   local a=i*math.pi/20
+   local x,z=math.sin(a)*4.54,math.cos(a)*4.54
+   if i%5==0 then
+    mark(x,z,.41,.41,a+.785,1.49,brass)
+    local gem=mark(x,z,.25,.25,a+.785,1.51,theme.rune)
+    gem.Material=Enum.Material.Neon rune(gem)
+   else mark(x,z,.055,if i%2==0 then .25 else .14,a,1.47,brass) end
+  end
+  for i=0,3 do
+   local a=i*math.pi/2
+   for _,sign in {-1,1} do
+    local cf=CFrame.new(at(0,1.503,0))*CFrame.Angles(0,a,0)*CFrame.new(sign*.34,0,2.55)*CFrame.Angles(0,-sign*.27,0)
+    part("Block",Vector3.new(.08,.023,2.56),cf,brass,{Material=Enum.Material.Metal})
+   end
+  end
+  mark(0,0,2.17,2.17,.7854,1.514,brass)
+  mark(0,0,1.97,1.97,.7854,1.534,slate)
+  local core=mark(0,0,.94,.94,.7854,1.551,theme.rune)
+  core.Material=Enum.Material.Neon rune(core)
+  mark(0,0,.54,.54,.7854,1.568,slate)
+ end
+ if garden then
+  local canopy=Random.new(152)
+  for i=1,24 do
+   local angle=i*2.39996
+   local r=canopy:NextNumber(17.5,22.25)
+   local x,z=math.cos(angle)*r,math.sin(angle)*r
+   if math.abs(x)>16 or math.abs(z)>7.3 then
+    local width=canopy:NextNumber(4.8,9.8)
+    prop("Bank",at(x,1.02,z),width,angle,rgb(182,202,175))
+    if not low and i%3~=0 then
+     prop("Bloom",at(x*.83,1.36,z*.83),canopy:NextNumber(1.9,3.3),angle,rgb(211,220,249))
+    end
+   end
+  end
+  for _,o in {{-18,-12,12},{-11,-18,13},{13,-17,12},{21,-6,11},{-21,8,9},{20,10,11}} do
+   prop("Oak",at(o[1],.3,o[2]),o[3],o[1],rgb(171,201,141))
+  end
+ end
+ if cloister then
+    -- Margem contínua sob a abadia e pedras fora da área jogável.
+  part("Block",Vector3.new(300,.21,180),CFrame.new(at(0,.36,-51)),rgb(37,69,80),{Material=Enum.Material.Glass,Reflectance=.13})
+  for i=-5,5 do
+   if not low or i%2==0 then
+    prop("Bank",at(i*6,-.35,-24+math.sin(i*8)*3),9+math.sin(i*3.2)*2,i*1.4,rgb(90,122,114))
+   end
+  end
+  for i=1,32 do
+   local theta=i*2.399963
+   local r=15.6+math.sin(i*3.7)*2
+   if math.sin(theta)<-.58 then
+    local k=.17+(i%5)*.06
+    part("Ball",Vector3.new(k*1.8,k*.58,k),CFrame.new(at(math.cos(theta)*r,1.43,math.sin(theta)*r))*CFrame.Angles(0,theta,0),rgb(77,81,71),{Material=Enum.Material.Slate,CastShadow=true})
+   end
+  end
+ elseif own then
+ paint(center, -20, -20, 20, 20, 0.8, 1.4, 0.055, function(x, z)
 		local d = math.sqrt(x * x + z * z)
 		if math.abs(d - 18.6) < 0.46 and math.abs(math.abs(math.deg(math.atan2(z, x))) % 45 - 22.5) < 17 then return theme.rune end
 		return if math.abs(math.abs(x) / 9 + math.abs(z) / 12 - 1) < 0.06 and math.abs(x) > 0.8 and math.abs(z) > 0.8 then theme.rune else nil
 	end, { Material = Enum.Material.Neon }, rune)
+ end
 
 	if not own then
 	-- camada 1: peças grandes logo atrás e nas pontas
 	local make = PROPS[theme.prop]
 	for i = 0, 8 do
-		if i == 4 then continue end -- bem no meio fica o vão por onde se vê o horizonte
+		if garden or i == 4 then continue end -- bem no meio fica o vão por onde se vê o horizonte
 		local a = math.rad(196 + i * 18.5)
 		local r = 40 + rng:NextNumber(0, 9)
 		make(rng, at(math.cos(a) * r * 1.25, -0.2, math.sin(a) * r), rng:NextNumber(0.95, 1.35))
 	end
 	-- atrás delas, o horizonte deste elemento (ArenaHorizon): cada um com o seu desenho e o que se mexe nele
-	horizon = Horizon.build(if Horizon.has(element) then element else "Wind", { part = part, shade = shade, vary = vary, swing = swing, at = at, rng = rng, move = move, calm = calm, low = low })
+	if not garden then horizon = Horizon.build(if Horizon.has(element) then element else "Wind", { part = part, shade = shade, vary = vary, swing = swing, at = at, rng = rng, move = move, calm = calm, low = low }) end
 	end
 	-- braseiros dos dois lados: luz viva no rosto de quem luta
-	for _, x in { -27, 27 } do
+	for _, x in (if garden then {-10,10} else {-27,27}) do
 		local top = at(x, 5.2, -10)
+  local iron=garden and prop("Brazier",at(x,1.395,-10),2.55,0,rgb(199,178,142))
+  if not iron then
 		part("Block", Vector3.new(1.3, 5, 1.3), CFrame.new(at(x, 2.5, -10)), theme.stone2, { CastShadow = true })
 		part("Block", Vector3.new(2.2, 1, 2.2), CFrame.new(at(x, 1.2, -10)), shade(theme.stone2, -0.1))
-		local bowl = part("Block", Vector3.new(3, 0.9, 3), CFrame.new(top), theme.stone)
-		flame(bowl)
-		local l = Instance.new("PointLight") l.Color = theme.rune l.Range = 30 l.Brightness = 1.6 l.Parent = bowl
+		end
+  local bowl=part("Block", Vector3.new(3,.9,3),CFrame.new(top),theme.stone,{Transparency=if iron then 1 else 0})
+		if garden then
+   local fire=Instance.new("Fire") fire.Color=rgb(255,174,76) fire.SecondaryColor=rgb(221,80,21) fire.Size=3.35 fire.Heat=5 fire.Parent=bowl
+  else flame(bowl) end
+		local l = Instance.new("PointLight") l.Color = if cloister then rgb(249,135,61) else theme.rune l.Range = if cloister then 16 else 30 l.Brightness = if cloister then 2.8 else 1.6 l.Parent = bowl
 		table.insert(lights, l)
 	end
 	-- arena de Boss: pedras soltas que sobem a cada fase
@@ -418,7 +627,8 @@ function S.build(center: Vector3, element: string, isBoss: boolean, seedText: st
 	end
 	local air = part("Block", Vector3.new(80, 1, 40), CFrame.new(at(0, if theme.air == "ember" then 1 else 9, -14)), Color3.new(1, 1, 1), { Transparency = 1 })
 	AIR[theme.air](air)
-	local t = Instance.new("ColorCorrectionEffect") t.Name = "ArenaTint" t.TintColor = theme.tint t.Parent = Lighting
+	if cloister and not low then shore(f,center) end
+ local t = Instance.new("ColorCorrectionEffect") t.Name = "ArenaTint" t.TintColor = theme.tint t.Parent = Lighting
 	tint = t
 
 	local t0, lastFlame, lastRune, lastFar = os.clock(), 0, 0, -1

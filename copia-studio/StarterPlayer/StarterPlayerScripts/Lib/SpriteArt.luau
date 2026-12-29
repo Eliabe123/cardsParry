@@ -116,8 +116,13 @@ local function eyes(c: Ctx, x: number, y: number, gap: number, e: string, glow: 
 			sp(c, ex + 1, y + 1, "K")
 			sp(c, ex + (if i == 1 then 1 else 0), y - 2, "K") sp(c, ex + (if i == 1 then 0 else 1), y - 1, "K")
 		else
-			for dy = 0, 2 do sp(c, ex, y + dy, K) sp(c, ex + 1, y + dy, K) end
-			sp(c, ex, y, "W")
+			local outer = if i == 1 then ex else ex+1
+			local inner = if i == 1 then ex+1 else ex
+			sp(c,outer,y,K)
+			sp(c,outer,y+1,"W")
+			sp(c,inner,y+1,K)
+			sp(c,inner,y+2,K)
+			sp(c,outer+(if i==1 then -1 else 1),y-1,K)
 			if e == "angry" then
 				-- sobrancelha inclinada
 				sp(c, ex + (if i == 1 then 1 else 0), y, "K") sp(c, ex + (if i == 1 then 0 else 1), y, K)
@@ -178,7 +183,7 @@ type Def = { n: number, pal: { { number } }, shiny: { number }?, draw: Draw, big
 local D: { [string]: Def } = {}
 
 -- Raposinha de brasa: orelhas pontudas, cauda de chama
-D.brasinha = { n = 24, pal = { { 236, 104, 52 }, { 255, 226, 178 }, { 255, 206, 70 }, { 96, 44, 48 } }, draw = function(c, e, ph, a)
+D.brasinha = { n = 24, pal = { { 169, 60, 35 }, { 206, 159, 105 }, { 246, 151, 46 }, { 96, 44, 48 } }, draw = function(c, e, ph, a)
 	if a == "aim" then -- agacha, orelhas para trás, a cauda cresce por cima das costas
 		poly(c, { 3, 19, -4, 15, -6, 8, -3, 9.6, -3.6, 1, 0.6, 4.6, 3 + (if ph == 2 then 1 else 0), -3, 6, 5, 9.6, 3.6, 8, 11, 5.4, 14, 8, 18 }, 1)
 		poly(c, { 3, 16, -1.6, 12, -0.4, 7, 2, 9, 3.4, 3.6, 5, 9, 3.4, 13, 5, 16 }, 3, false, 1)
@@ -326,7 +331,7 @@ D.lume = { n = 24, pal = { { 196, 142, 60 }, { 255, 244, 196 }, { 255, 170, 60 }
 end }
 
 -- Gota-espadachim: ponta alta, nadadeira, florete de água
-D.gotinha = { n = 24, pal = { { 62, 142, 232 }, { 206, 240, 255 }, { 120, 226, 255 }, { 34, 70, 150 } }, draw = function(c, e, ph, a)
+D.gotinha = { n = 24, pal = { { 39, 100, 121 }, { 157, 196, 193 }, { 120, 226, 255 }, { 31, 45, 65 } }, draw = function(c, e, ph, a)
 	if a == "aim" then -- a gota se enrola para trás e o florete vai lá atrás da cabeça
 		local s = if ph == 2 then 1 else 0
 		poly(c, { 5, 15, 0.6, 14 + s, 0, 20 + s, 6, 19 }, 4)
@@ -1131,15 +1136,9 @@ function A.trainerGrid(look: Look, v: string, e: string, ph: number): { string }
 	local s = if ph == 2 then 1 else 0
 	local sat = v == "sit" or v == "mug" or v == "write" or v == "write2"
 	local bob = if sat then 4 elseif v == "kneel" then 3 elseif v == "crouch" then 2 else 0
-	-- capa curta atrás (balança com ph)
-	if v == "fall" then poly(c, { 6.6, 14, 6.6, 25, 9, 25, 12, 14 }, 3, false, 4) -- estendida embaixo de quem caiu, da nuca ao joelho
-	elseif look.leaves then
-		-- Manto de Folhas: a capa termina em pontas, como folhas penduradas
-		poly(c, { 9, 15 + bob, 3 - s, 20 + bob, 5 - s, 21 + bob, 3 - s, 24 + bob - s, 6, 23.6 + bob, 6.4, 26 + bob, 9, 23.6 + bob, 12, 24 + bob }, 3, false, 4)
-	else poly(c, { 9, 15 + bob, 5 - s, 23 + bob - s, 8, 24 + bob, 12, 22 + bob }, 3, false, 4) end
-	-- braço de trás
-	if v == "cheer" then line(c, 9, 17, 5, 11, 3, 3, 2) ell(c, 5.4, 9.8, 1.2, 1.2, 1)
-	elseif v ~= "aim" and v ~= "fire" and v ~= "fall" and v ~= "strike" and v ~= "forge" then line(c, 9, 17 + bob, 7, 20 + bob, 3, 3, 2) ell(c, 7.4, 21 + bob, 1.2, 1.1, 1) end
+	-- Manto assimétrico e forro de sombra
+	poly(c,{10,10+bob,16,12+bob,12,22,5+s,25,7+s,19},3,false,4)
+	line(c,10,12+bob,5+s,24,3,2)
 	-- pernas
 	if v == "walk1" then leg(c, 10, 0, -2) leg(c, 14, 1, 2)
 	elseif v == "walk2" then leg(c, 11, 2, 0) leg(c, 14, 0, 0)
@@ -1152,51 +1151,40 @@ function A.trainerGrid(look: Look, v: string, e: string, ph: number): { string }
 	elseif sat then -- joelho dobrado para a frente, sola no chão
 		line(c, 11, 25, 17, 25, 4, 4, 2) line(c, 11, 26, 18, 26, 4, 4, 2) poly(c, { 16, 27.6, 16, 25, 19, 25, 20.6, 26.2, 20.6, 27.6 }, 5)
 	else leg(c, 10, 0, 0) leg(c, 14, 0, 0) end
-	-- tronco: casaco, cinto, fivela
-	poly(c, { 8.6, 23 + bob, 9.4, 15 + bob, 18, 15 + bob, 18.8, 23 + bob }, if look.leaves then 5 else 3, true)
-	line(c, 9, 21 + bob, 18, 21 + bob, 5, if look.leaves then 4 else 3) sp(c, 14, 21 + bob, "Y") sp(c, 13, 21 + bob, "Y")
-	if look.leaves then
-		-- duas fileiras de folhas nos ombros, com a nervura clara
-		poly(c, { 7.4, 15 + bob, 20, 15 + bob, 20.4, 19 + bob, 18.6, 18 + bob, 17.4, 20.4 + bob, 15.6, 18 + bob, 14, 20.4 + bob, 12.4, 18 + bob, 10.6, 20.4 + bob, 9, 18 + bob, 7, 19.4 + bob }, 3, true)
-		for i, x in { 8, 11, 15, 18 } do
-			line(c, x, 16 + bob, x + (if i < 3 then -1 else 1), 19 + bob, 3, 1)
-			line(c, x + 1, 17 + bob, x + 1, 18 + bob, 3, 4)
+	-- Gibão, ombreira, correia e gola
+	local function stamp(x:number,y:number,rows:{string})
+		for j,row in rows do
+			for i=1,#row do
+				local ch=row:sub(i,i)
+				if ch~="." then sp(c,x+i-1,y+j-1,ch) end
+			end
 		end
-	else line(c, 14, 17 + bob, 14, 20 + bob, 3, 4) end
-	if look.prop == "apron" then poly(c, { 10, 24 + bob, 10, 17 + bob, 17.4, 17 + bob, 17.4, 24 + bob }, 5, true)
-		for y = 17 + bob, 23 + bob do for x = 10, 17 do sp(c, x, y, if x >= 16 or y >= 23 + bob then "M" else "N") end end
-		sp(c, 12, 20 + bob, "M") sp(c, 13, 20 + bob, "M") sp(c, 14, 20 + bob, "M")
 	end
-	-- cabeça
-	local hy = 9 + bob
-	ell(c, 13.4, hy, 6.6, 6, 2)
-	ell(c, 14.4, hy + 1.6, 5.4, 4.6, 1)
-	-- rosto sempre claro: sobe um tom da sombra
-	for y = 1, TN do for x = 1, TN do if c.m[y][x] == 1 and y < 17 + bob and x > 8 then c.t[y][x] = math.max(1, c.t[y][x] - 1) end end end
-	if look.prop ~= "hood" then ell(c, 8.4, hy + 2, 1.4, 1.6, 1, true) end
-	if look.style == 2 then
-		poly(c, { 7, hy - 2, 5.4, hy + 7, 9, hy + 7.6, 9.4, hy }, 2)
-		poly(c, { 7, hy, 8, hy - 6, 14, hy - 7.6, 20, hy - 4.6, 20.4, hy - 0.4, 16, hy - 2.6, 11, hy - 1 }, 2, true)
-	elseif look.style == 3 then
-		poly(c, { 7, hy - 1, 5, hy - 6, 9, hy - 5.4, 10, hy - 8, 13, hy - 5.6, 17, hy - 8, 17.4, hy - 5, 21.6, hy - 5, 20, hy - 0.6, 17, hy - 2.4, 13, hy - 0.6, 10, hy - 2 }, 2, true)
-	else
-		poly(c, { 7, hy + 1, 6.6, hy - 4, 10, hy - 7, 17, hy - 7.2, 20.6, hy - 4, 20.4, hy - 0.4, 18, hy - 2, 16, hy - 0.4, 14, hy - 2.4, 11, hy - 0.4, 9, hy - 1 }, 2, true)
-	end
-	if look.prop == "hat" then
-		poly(c, { 3.6, hy - 2, 6, hy - 4.4, 21, hy - 4.4, 23.6, hy - 2 }, 5, true) poly(c, { 8, hy - 4, 9.4, hy - 7.4, 17.6, hy - 7.4, 19, hy - 4 }, 5, true)
-	elseif look.prop == "hood" then
-		poly(c, { 5.6, hy + 6, 5.6, hy - 3, 9, hy - 7, 17, hy - 7, 21, hy - 3, 20.4, hy - 0.6, 15, hy - 3, 10, hy - 1, 9, hy + 6 }, 3, true)
-	elseif look.prop == "band" then
-		line(c, 7, hy - 2, 20, hy - 2, 3, 1) line(c, 7, hy - 1, 20, hy - 1, 3, 3) line(c, 6, hy - 1, 4 - s, hy + 2, 3, 2, 2)
-	end
-	eyes(c, 12, hy + (if e == "happy" then 0 else 1), 5, e)
-	if e == "happy" or e == "angry" or e == "hurt" or e == "scared" or e == "say" then mouth(c, 14, hy + 4, e) else sp(c, 15, hy + 5, "R") end
-	sp(c, 11, hy + 4, "P") sp(c, 19, hy + 4, "P")
-	if look.prop == "beard" then
-		poly(c, { 10, hy + 3.6, 19.6, hy + 3.6, 18, hy + 8, 14, hy + 9.4, 11, hy + 8 }, 2, true) sp(c, 14, hy + 5, "R") sp(c, 15, hy + 5, "R")
-	else -- cachecol
-		line(c, 10, 15 + bob, 18, 15 + bob, 5, 1) line(c, 10, 16 + bob, 17, 16 + bob, 5, 3)
-	end
+	stamp(8,9+bob,{
+		"..ijjllmm..",
+		".ijjiiYjjlm",
+		"nppqllljjmm",
+		"pqrrnppqstm",
+		"qrrqpqstqrm",
+		"lmrqqstqprm",
+		"lmqsstppqrr",
+		"pnqtrqqqqr.",
+		"qqvttYttuv.",
+		"rvljmqqrlm.",
+		"uvjlmqrqjmm",
+		"..lmqr.rllm",
+		".jmmrr.rmlm",
+	})
+	if look.prop=="apron" then poly(c,{11,14+bob,16,14+bob,18,23+bob,10,23+bob},5,true) end
+	if look.leaves then stamp(8,10+bob,{"iji..iji","ljijijjl",".lm.jm."}) end
+	stamp(11,3+bob,{"..effg.",".effggg","ffgghhh","ggghcbb","hhcdzza","ghdcbba",".hhdcc."})
+	if look.style==2 then stamp(9,4+bob,{"effg","fggh","ghh","gh","h","h"})
+	elseif look.style==3 then stamp(10,5+bob,{"fg","gg","gh","gh","gh","hg","h"}) end
+	if look.prop=="hood" then stamp(10,2+bob,{"...ijj","..ijjjl",".ijllmmm","jjlmmrrrm","jlmm","jmm","lm","m"})
+	elseif look.prop=="hat" then stamp(9,2+bob,{"...stttu","..stttuuu","..uvvvYvv","stttttttttuu"})
+	elseif look.prop=="band" then stamp(10,5+bob,{"ijjjjjjl"})
+	elseif look.prop=="beard" then stamp(13,8+bob,{"ghhgg","hgfg","hgg",".h"}) end
+	if e=="hurt" or e=="blink" then sp(c,17,7+bob,"z") end
 	-- braço da frente e o que ele segura
 	if v == "aim" or v == "fire" then
 		line(c, 16, 17, 19, 17, 3, 1, 2) line(c, 16, 18, 19, 18, 3, 3, 2)
@@ -1258,10 +1246,11 @@ end
 function A.trainerPalette(look: Look): { [string]: { number } }
 	local p: { [string]: { number } } = {}
 	for k, v in A.Fixed do p[k] = v end
-	for i, rgb in { look.skin, look.hair, look.outfit, { 74, 66, 98 }, { 146, 96, 58 } } do
+	for i, rgb in { look.skin, look.hair, look.outfit, { 87, 100, 110 }, { 113, 74, 48 } } do
 		for t, v in A.ramp(rgb) do p[CH[i][t]] = v end
 	end
-	p.z = { 30, 20, 40 }
+	p.z = { 18, 16, 17 }
+	p.Y = { 218, 174, 94 }
 	return p
 end
 

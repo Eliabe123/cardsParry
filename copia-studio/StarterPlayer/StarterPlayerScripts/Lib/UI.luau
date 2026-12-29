@@ -5,11 +5,11 @@ local TweenService = game:GetService("TweenService")
 local TextService = game:GetService("TextService")
 local UI = {}
 UI.T = {
-	bg = Color3.fromRGB(18, 16, 28), panel = Color3.fromRGB(32, 29, 48), panel2 = Color3.fromRGB(46, 42, 68),
-	accent = Color3.fromRGB(240, 190, 90), text = Color3.fromRGB(242, 236, 224), dim = Color3.fromRGB(170, 164, 190),
-	good = Color3.fromRGB(110, 220, 140), bad = Color3.fromRGB(235, 90, 90), parry = Color3.fromRGB(110, 220, 255),
+	bg = Color3.fromRGB(12, 15, 17), panel = Color3.fromRGB(21, 25, 27), panel2 = Color3.fromRGB(36, 40, 41),
+	accent = Color3.fromRGB(218, 180, 116), text = Color3.fromRGB(242, 236, 224), dim = Color3.fromRGB(185, 178, 163),
+	good = Color3.fromRGB(110, 220, 140), bad = Color3.fromRGB(235, 90, 90), parry = Color3.fromRGB(126, 200, 204),
 	dodge = Color3.fromRGB(255, 205, 100), trap = Color3.fromRGB(190, 120, 255), break_ = Color3.fromRGB(255, 150, 60),
-	main = Color3.fromRGB(150, 84, 34), edge = Color3.fromRGB(112, 102, 158), line = Color3.fromRGB(62, 56, 90), ink = Color3.fromRGB(12, 9, 20),
+	main = Color3.fromRGB(126, 54, 39), edge = Color3.fromRGB(145, 117, 78), line = Color3.fromRGB(73, 65, 55), ink = Color3.fromRGB(12, 9, 20),
 	font = Enum.Font.GothamMedium, fontBold = Enum.Font.GothamBold, fontPixel = Enum.Font.Arcade,
 }
 local T = UI.T

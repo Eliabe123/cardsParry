@@ -30,11 +30,12 @@ function M.start()
 		local g = UI.gui("Coach", 14)
 		gui = g
 		UI.scaleToFit(g, 820, 400)
-		local box = UI.panel(g, { Size = UDim2.fromOffset(W, H), Visible = false, BackgroundColor3 = Color3.fromRGB(255, 244, 214), ZIndex = 20 })
+		local box = UI.frame(g, { Size = UDim2.fromOffset(W, H), Visible = false, BackgroundColor3 = T.panel, ZIndex = 20 })
 		UI.tint(box, T.accent)
 		local pop = Instance.new("UIScale")
 		pop.Parent = box
-		local txt = UI.label(box, "", { Size = UDim2.new(1, -20, 1, -8), Position = UDim2.fromOffset(10, 4), TextSize = 15, Font = T.fontBold, TextColor3 = Color3.fromRGB(44, 30, 60), TextXAlignment = Enum.TextXAlignment.Center, TextYAlignment = Enum.TextYAlignment.Center, ZIndex = 21 })
+		UI.stroke(box,T.accent,1)
+  local txt = UI.label(box, "", { Size = UDim2.new(1, -20, 1, -8), Position = UDim2.fromOffset(10, 4), TextSize = 15, Font = T.fontBold, TextColor3 = T.text, TextXAlignment = Enum.TextXAlignment.Center, TextYAlignment = Enum.TextYAlignment.Center, ZIndex = 21 })
 		-- seta em degraus, apontando para baixo
 		local arrow = UI.frame(g, { Size = UDim2.fromOffset(28, 16), BackgroundTransparency = 1, Visible = false, ZIndex = 20 })
 		local tip = UI.frame(g, { Size = UDim2.fromOffset(16, 28), BackgroundTransparency = 1, Visible = false, ZIndex = 20 }) -- a mesma seta, deitada
@@ -75,7 +76,7 @@ function M.start()
 						text = if parries > 0 then L("O Parry deu AP. Gaste numa técnica da sua carta.", "Parry gave you AP. Spend it on a card technique.") else L("Você juntou AP. Gaste numa técnica da sua carta.", "You saved up AP. Spend it on a card technique.")
 					elseif p.menu == "main" then
 						target = e.b_attack
-						text = if first then (if dodges > 0 then L("Boa! Agora é sua vez: ataque.", "Nice! Now it's your turn: attack.") else L("Ataque! Ele perde vida.", "Attack! It loses health."))
+						text = if first then (if dodges > 0 then L("Boa! Agora é sua vez: ataque.", "Nice! Now it's your turn: attack.") else L("Ataque Nácar.", "Attack! It loses health."))
 							elseif parries > 0 then L("Ataque! Cada golpe também gasta a Postura dele.", "Attack! Every hit also wears down its Posture.")
 							else L("Este aguenta mais. Ataque!", "This one is tougher. Attack!")
 					end
@@ -101,7 +102,7 @@ function M.start()
 						text = if dodge then L("Isso! Nem encostou em você.", "Yes! It never touched you.") else L("PARRY! Você ganha 1 AP e contra-ataca.", "PARRY! You gain 1 AP and strike back.")
 						if d.coached ~= true then d.coached = true if dodge then dodges += 1 else parries += 1 end end
 					elseif miss then text = L("Quase! Espere a moldura fechar.", "Close! Wait for the frame to shut.")
-					elseif dodge then text = L("Ele vai bater! Quando a moldura fechar: ESQUIVA" .. key, "It's attacking! When the frame shuts: DODGE" .. key)
+					elseif dodge then text = L("Esquive quando a moldura fechar" .. key, "It's attacking! When the frame shuts: DODGE" .. key)
 					elseif parries == 0 then text = L("Agora o PARRY" .. key .. ": é mais apertado, mas vale AP e um contra-ataque.", "Now PARRY" .. key .. ": tighter timing, but it gives AP and a counter.")
 					else text = L("Quando a moldura fechar: PARRY" .. key, "When the frame shuts: PARRY" .. key) end
 					if nxt then

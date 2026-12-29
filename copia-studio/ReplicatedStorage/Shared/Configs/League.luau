@@ -30,19 +30,19 @@ L.Badges = {
 -- ===== Os nove. team = espécies, na ordem em que entram; hps = vida de cada um (fração de uma criatura do nível); gold = a que entra a mais na Volta de Ouro =====
 L.Order = { "pipo", "nanda", "gervasio", "rosa", "fuligem", "marisol", "quase", "zulmira", "toupeira" }
 L.Rivals = {
-	pipo = { badge = "brasa", name = t("Pipo da Panela", "Pot-Head Pip"), trade = t("Cavaleiro de cozinha", "Kitchen knight"), app = app(4, 1, 2, 2, "hat"), pos = Vector3.new(20, 0, 48),
+	pipo = { badge = "brasa", name = t("Pipo, o Braseiro", "Pip the Emberkeeper"), trade = t("Guardião do fogo", "Keeper of the flame"), app = app(4, 1, 2, 2, "hat"), pos = Vector3.new(20, 0, 48),
 		team = { "gotinha", "brasinha" }, gold = "cascalho", hps = 0.6,
 		intro = t("Minha panela é capacete. Não ria.", "My pot is a helmet. Don't laugh."), next = t("Panela reserva!", "Backup pot!"), parry = t("Aparou?! Isso vale?", "You parried?! Is that allowed?"),
 		lose = t("Amassou! A panela e o orgulho.", "Dented! My pot and my pride."), win = t("O capacete funciona!", "The helmet works!") },
-	nanda = { badge = "brasa", name = t("Nanda Pé-de-Pato", "Flipper Nan"), trade = t("Nadadora de poça", "Puddle swimmer"), app = app(1, 2, 3, 1, "band"), pos = Vector3.new(-46, 0, 70),
+	nanda = { badge = "brasa", name = t("Nanda da Maré", "Nan of the Tide"), trade = t("Mergulhadora", "Diver"), app = app(1, 2, 3, 1, "band"), pos = Vector3.new(-46, 0, 70),
 		team = { "gotinha", "maresia" }, gold = "bolha", hps = 0.6, mania = "mare",
 		intro = t("Só entro na água de pato. Na briga também.", "I only swim in flippers. I fight in them too."), next = t("Mergulho!", "Cannonball!"), parry = t("Ei! Sem espirrar.", "Hey! No splashing."),
 		lose = t("Tropecei no próprio pé. Nos dois.", "Tripped on my own foot. Both of them."), win = t("Quá.", "Quack.") },
-	gervasio = { badge = "brasa", name = t("Gervásio Jardineiro", "Gardener Gus"), trade = t("Dono de um canteiro", "Owner of one flowerbed"), app = app(3, 1, 4, 3, "apron"), pos = Vector3.new(36, 0, 96),
+	gervasio = { badge = "brasa", name = t("Gervásio do Horto", "Gardener Gus"), trade = t("Botânico", "Botanist"), app = app(3, 1, 4, 3, "apron"), pos = Vector3.new(36, 0, 96),
 		team = { "raiz", "cascalho" }, gold = "pluma", hps = 0.6, mania = "casca",
 		intro = t("Pisou no canteiro. Agora é pessoal.", "You stepped on my flowerbed. Now it's personal."), next = t("Essa eu podei hoje.", "Pruned this one today."), parry = t("Cuidado com as mudas!", "Mind the seedlings!"),
 		lose = t("Vou replantar a minha dignidade.", "I'll have to replant my dignity."), win = t("Adubo para o seu aprendizado.", "Compost for your learning.") },
-	rosa = { badge = "nome", name = t("Rosa Para-Raio", "Lightning-Rod Rosie"), trade = t("Fala sem respirar", "Talks without breathing"), app = app(5, 3, 6, 2, "band"), pos = Vector3.new(92, 0, 28),
+	rosa = { badge = "nome", name = t("Rosa Fulminante", "Lightning-Rod Rosie"), trade = t("Arauto da tormenta", "Storm herald"), app = app(5, 3, 6, 2, "band"), pos = Vector3.new(92, 0, 28),
 		team = { "zunido", "pilha", "chispa" }, gold = "pedraio", hps = 0.55, mania = "compasso",
 		intro = t("Falo rápido, bato mais rápido.", "I talk fast. I hit faster."), next = t("Próximo próximo próximo!", "Next next next!"), parry = t("Devagar você é rápido!", "You're fast for someone slow!"),
 		lose = t("Caramba. Devagar até que funciona.", "Huh. Slow actually works."), win = t("Piscou, perdeu!", "Blink and you lose!") },
@@ -54,23 +54,23 @@ L.Rivals = {
 		team = { "anzol", "bolha", "maresia" }, gold = "gotinha", hps = 0.55, mania = "semfrasco",
 		intro = t("Meu barco afundou numa poça. Não pergunte.", "My ship sank in a puddle. Don't ask."), next = t("Segundo convés!", "Second deck!"), parry = t("Isso foi um Parry ou uma onda?", "Was that a Parry or a wave?"),
 		lose = t("Abandonar navio! Qual navio?", "Abandon ship! What ship?"), win = t("Andou na minha prancha.", "You walked my plank.") },
-	quase = { badge = "voz", name = t("Doutor Quase", "Doctor Almost"), trade = t("Inventor", "Inventor"), app = app(1, 3, 5, 1, "apron"), pos = Vector3.new(118, 0, 6),
+	quase = { badge = "voz", name = t("Doutor Vilar", "Doctor Vilar"), trade = t("Inventor", "Inventor"), app = app(1, 3, 5, 1, "apron"), pos = Vector3.new(118, 0, 6),
 		team = { "pilha", "pedraio", "zunido", "chispa" }, gold = "cascalho", hps = 0.5, mania = "reflexo",
 		intro = t("Minha máquina de vencer quase funciona.", "My winning machine almost works."), next = t("Versão dois ponto quase!", "Version two point almost!"), parry = t("Isso não estava no projeto.", "That wasn't in the blueprints."),
 		lose = t("Quase! Como sempre.", "Almost! As usual."), win = t("Funcionou?! Alguém anote!", "It worked?! Somebody write that down!") },
-	zulmira = { badge = "voz", name = t("Vó Zulmira das Pipas", "Granny Zuzu of the Kites"), trade = t("Onze netos, doze pipas", "Eleven grandkids, twelve kites"), app = app(2, 2, 5, 2, "none"), pos = Vector3.new(-100, 0, -196),
+	zulmira = { badge = "voz", name = t("Zulmira dos Ventos", "Granny Zuzu of the Kites"), trade = t("Mestra dos ventos", "Eleven grandkids, twelve kites"), app = app(2, 2, 5, 2, "none"), pos = Vector3.new(-100, 0, -196),
 		team = { "pluma", "rajada", "redemunho", "pluma" }, gold = "ventania", hps = 0.5, mania = "compasso",
 		intro = t("Criei onze netos. Você eu crio em quatro golpes.", "I raised eleven grandkids. I'll raise you in four hits."), next = t("Essa é a caçula.", "This one's the youngest."), parry = t("Olha os modos!", "Mind your manners!"),
 		lose = t("Leva um agasalho. Você mereceu.", "Take a sweater. You earned it."), win = t("Volta quando almoçar.", "Come back after lunch.") },
-	toupeira = { badge = "voz", name = t("Toupeira Bastião", "Bastion the Mole"), trade = t("Minerador", "Miner"), app = app(4, 1, 1, 4, "beard"), pos = Vector3.new(214, 0, 32),
+	toupeira = { badge = "voz", name = t("Bastião da Mina", "Bastion the Mole"), trade = t("Minerador", "Miner"), app = app(4, 1, 1, 4, "beard"), pos = Vector3.new(214, 0, 32),
 		team = { "cascalho", "raiz", "geodo", "tocaia" }, gold = "forjao", hps = 0.5, mania = "casca",
 		intro = t("Cavo desde antes do chão.", "I've been digging since before there was ground."), next = t("Mais fundo!", "Deeper!"), parry = t("Bateu em pedra, hein.", "Hit bedrock, did you."),
 		lose = t("Bateu no fundo do meu fundo.", "You hit the bottom of my bottom."), win = t("Enterrado. Com carinho.", "Buried. Affectionately.") },
 } :: { [string]: any }
 
--- ===== Caio Fósforo: o rival que vai sendo esquecido. Um ato por chama; aparece depois da 1ª captura =====
+-- ===== Caio da Forja: o rival que vai sendo esquecido. Um ato por chama; aparece depois da 1ª captura =====
 L.Caio = {
-	name = t("Caio Fósforo", "Matchstick Kai"), trade = t("Seu rival (ele avisou)", "Your rival (so he says)"), app = app(2, 3, 2, 2, "none"), pos = Vector3.new(14, 0, 68),
+	name = t("Caio da Forja", "Kai of the Forge"), trade = t("Rival do vale", "Valley rival"), app = app(2, 3, 2, 2, "none"), pos = Vector3.new(14, 0, 68),
 	acts = {
 		{ flames = 0, min = 3, max = 6, team = { "brasinha" }, gold = 150, seals = 1, xp = 80,
 			intro = t("Eu vi primeiro! Vi o quê? Tudo!", "I saw it first! Saw what? Everything!"), next = t("Calma, só tenho essa.", "Hold on, I only have the one."), parry = t("Ei, isso eu ia aprender!", "Hey, I was going to learn that!"),

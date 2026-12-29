@@ -12,7 +12,7 @@ local M = {}
 -- a tarde tem dois tempos: às 16h o ouro (luz forte, amarela, sombra comprida) e perto das 17h a brasa (o sol baixou: rosa, vinho, lampiões acendendo)
 local HOURS = {
 	dawn = { amb = Color3.fromRGB(150, 120, 140), out = Color3.fromRGB(170, 140, 150), tint = Color3.fromRGB(255, 226, 205), bright = 1.5, haze = Color3.fromRGB(255, 190, 160) },
-	day = { amb = Color3.fromRGB(110, 120, 140), out = Color3.fromRGB(140, 150, 160), tint = Color3.fromRGB(255, 248, 238), bright = 1.85, haze = Color3.fromRGB(190, 215, 240) },
+	day = { amb = Color3.fromRGB(110, 120, 140), out = Color3.fromRGB(113, 127, 144), tint = Color3.fromRGB(255, 248, 238), bright = 1.85, haze = Color3.fromRGB(190, 215, 240) },
 	gold = { amb = Color3.fromRGB(128, 112, 104), out = Color3.fromRGB(172, 144, 112), tint = Color3.fromRGB(255, 232, 186), bright = 2.05, haze = Color3.fromRGB(255, 206, 128), sat = 0.06, sun = Color3.fromRGB(56, 30, 0) },
 	dusk = { amb = Color3.fromRGB(128, 98, 138), out = Color3.fromRGB(150, 108, 142), tint = Color3.fromRGB(255, 208, 192), bright = 1.35, haze = Color3.fromRGB(226, 116, 118), sat = 0.03, sun = Color3.fromRGB(60, 14, 4) },
 	-- o escuro da noite vem da luz ambiente, não do tom da tela: assim o fogo, os lampiões e as pessoas continuam acesos
@@ -102,11 +102,11 @@ function M.start()
 			ColorShift_Top = if sun then mix(sun, Color3.new(), w.grey) else shift0, -- com nuvem não há sol para dourar nada
 		}):Play()
 		if color then
-			TweenService:Create(color, info, { TintColor = mix(h.tint, Color3.fromRGB(190, 205, 230), w.cool), Saturation = 0.18 + w.sat + ((h :: any).sat or 0) }):Play()
+			TweenService:Create(color, info, { TintColor = mix(h.tint, Color3.fromRGB(190, 205, 230), w.cool), Contrast = 0.12, Saturation = -0.24 + w.sat + ((h :: any).sat or 0) }):Play()
 		end
 		if atmo then
 			local hz = mix(h.haze, Color3.fromRGB(120, 128, 140), w.grey)
-			TweenService:Create(atmo, info, { Color = hz, Decay = mix(hz, Color3.new(0.2, 0.2, 0.3), 0.5), Density = w.fog }):Play()
+			TweenService:Create(atmo, info, { Color = hz, Decay = mix(hz, Color3.new(0.2, 0.2, 0.3), 0.5), Density = math.min(0.52, w.fog + 0.065) }):Play()
 		end
 		if clouds then
 			TweenService:Create(clouds, info, { Cover = w.cover, Density = w.cloud, Color = mix(Color3.new(1, 1, 1), Color3.fromRGB(95, 100, 112), w.grey) }):Play()

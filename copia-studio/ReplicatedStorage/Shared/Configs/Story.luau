@@ -41,8 +41,8 @@ S.Npcs = {
 			{ need = { kind = "bring", element = "Water" },
 				task = { pt = "Leve uma carta de Água no deck até a Mara", en = "Bring a Water card in your deck to Mara" },
 				offer = { pt = "Sente falta dos peixes?", en = "Miss the fish?" },
-				ask = { pt = "Faz tempo que não vejo um peixe de perto. Traz uma carta de Água no seu deck? Aqui na lagoa tem Gotinha. Só quero olhar.", en = "It's been a while since I saw a fish up close. Bring a Water card in your deck? There are Droplets here in the pond. I just want to look." },
-				wait = { pt = "Sem carta de Água ainda? As Gotinhas moram aqui. Eu espero. Sou boa nisso.", en = "No Water card yet? Droplets live right here. I'll wait. I'm good at that." },
+				ask = { pt = "Vi uma sentinela sob o cais. Traga uma carta de Água no seu deck para eu confirmar. Procure Nácar na lagoa.", en = "I saw a sentinel beneath the pier. Bring a Water card in your deck. Look for Nácar in the lagoon." },
+				wait = { pt = "Sem carta de Água ainda? As sentinelas de Nácar moram aqui. Eu espero. Sou boa nisso.", en = "No Water card yet? Nácar sentinels live right here. I'll wait. I'm good at that." },
 				title = { pt = "A outra vara", en = "The Other Rod" },
 				scene = {
 					{ cam = "both", pt = "A carta escapa da sua mão e dá uma volta em Mara, bem devagar.", en = "The card slips from your hand and circles Mara, very slowly." },

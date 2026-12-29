@@ -4,7 +4,7 @@ local RunService = game:GetService("RunService")
 local UI = require(script.Parent.UI)
 local CardFace = require(script.Parent.CardFace)
 local L = {}
-local INK = Color3.fromRGB(30, 18, 44)
+local INK = Color3.fromRGB(12, 14, 17)
 L.W, L.H = 420, 176
 
 function L.new(parent: Instance, props: { [string]: any }?): any
@@ -15,18 +15,18 @@ function L.new(parent: Instance, props: { [string]: any }?): any
 	local b = CardFace.back(f, 96, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(338, 88), Rotation = 16 })
 	local function word(text: string, size: number, y: number, face: ColorSequence, stroke: number, z: number)
 		local function layer(dy: number, color: Color3, zi: number): TextLabel
-			local l = UI.label(f, text, { Size = UDim2.new(1, 0, 0, size + 8), Position = UDim2.fromOffset(0, y + dy), Font = Enum.Font.Arcade, TextSize = size, TextColor3 = color, TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false, ZIndex = zi })
+			local l = UI.label(f, text, { Size = UDim2.new(1, 0, 0, size + 8), Position = UDim2.fromOffset(0, y + dy), Font = Enum.Font.Fondamento, TextSize = size, TextColor3 = color, TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false, ZIndex = zi })
 			local s = UI.new("UIStroke", l, { Color = INK, Thickness = stroke, LineJoinMode = Enum.LineJoinMode.Miter }) :: UIStroke
 			s.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
 			return l
 		end
-		layer(size * 0.07, Color3.fromRGB(150, 60, 40), z)
+		layer(size * 0.07, Color3.fromRGB(83, 45, 30), z)
 		UI.new("UIGradient", layer(0, Color3.new(1, 1, 1), z + 1), { Rotation = 90, Color = face })
 	end
 	-- cor em dois degraus, como o sombreado dos personagens
-	local gold = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 244, 178)), ColorSequenceKeypoint.new(0.49, Color3.fromRGB(255, 232, 130)), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 196, 70)), ColorSequenceKeypoint.new(1, Color3.fromRGB(244, 150, 48)) })
-	word("cards", 46, 18, ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(214, 206, 255)), 4, 10)
-	word("PARRY", 112, 50, gold, 8, 12)
+	local gold = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 240, 204)), ColorSequenceKeypoint.new(0.49, Color3.fromRGB(224, 198, 146)), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(194, 152, 93)), ColorSequenceKeypoint.new(1, Color3.fromRGB(145, 97, 52)) })
+	word("C A R D S", 30, 26, ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(192, 189, 177)), 4, 10)
+	word("PARRY", 96, 46, gold, 8, 12)
 	-- faísca de quatro pontas
 	local star = UI.frame(f, { Size = UDim2.fromOffset(44, 44), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(366, 66), BackgroundTransparency = 1, ZIndex = 20 })
 	local C1, W = Color3.fromRGB(110, 220, 255), Color3.new(1, 1, 1)

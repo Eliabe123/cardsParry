@@ -27,7 +27,7 @@ W.Zones = {
 	{ id = "pond", name = { pt = "Lagoa do Eco", en = "Echo Pond" }, center = Vector3.new(-60, 0, 60), radius = 55, level = { 1, 3 }, top = 10, cap = 4, species = { gotinha = 5, maresia = 3, bolha = 2 }, night = { gotinha = 2, maresia = 6, bolha = 2 }, storm = { gotinha = 3, maresia = 2, bolha = 5 } },
 	-- de noite os Zunidos cantam; na tempestade é a vez das Pilhas
 	{ id = "hill", name = { pt = "Morro do Vento", en = "Windy Hill" }, center = Vector3.new(70, 0, 20), radius = 55, level = { 2, 4 }, top = 14, cap = 4, species = { zunido = 2, pedraio = 4, pilha = 2 }, night = { zunido = 5, pedraio = 3, pilha = 2 }, storm = { zunido = 2, pedraio = 2, pilha = 6 } },
-	-- de noite o orvalho traz Gotinhas ao campo; na tempestade o raio procura lugar aberto
+	-- de noite o orvalho traz sentinelas de Nácar ao campo; na tempestade o raio procura lugar aberto
 	{ id = "meadow", name = { pt = "Campina Clara", en = "Bright Meadow" }, center = Vector3.new(30, 0, 120), radius = 70, level = { 1, 3 }, top = 10, cap = 3, species = { pluma = 6 }, night = { pluma = 4, gotinha = 2 }, storm = { pluma = 3, zunido = 3 } },
 	-- o Geodo só sai do chão de noite ou na tempestade, e nessas horas sempre há um
 	{ id = "forest", name = { pt = "Mata Funda", en = "Deepwood" }, center = Vector3.new(170, 0, 20), radius = 90, level = { 3, 6 }, top = 20, cap = 5, species = { cascalho = 4, raiz = 2, geodo = 2 }, night = { cascalho = 2, raiz = 2, geodo = 3 }, storm = { cascalho = 2, raiz = 3, geodo = 3 } },

@@ -142,7 +142,7 @@ local function popup(worldPos: Vector3, text: string, color: Color3, big: boolea
 	local bb = Instance.new("BillboardGui")
 	-- sem AlwaysOnTop: neste jogo ele não é desenhado, e os números de dano nunca apareciam
 	bb.Size = UDim2.fromOffset(260 * k, 70 * k) bb.LightInfluence = 0 bb.StudsOffset = Vector3.new(0, 1, 0) bb.Adornee = p bb.Parent = p
-	local l = UI.label(bb, text, { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = color, Font = if number then Enum.Font.Arcade else T.fontBold, TextSize = (if big then 34 else 25) * k * (if number then 1.15 else 0.8), TextScaled = false })
+	local l = UI.label(bb, text, { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = color, Font = if number then T.fontBold else T.fontBold, TextSize = (if big then 34 else 25) * k * (if number then 1.15 else 0.8), TextScaled = false })
 	local rim = UI.new("UIStroke", l, { Color = T.ink, Thickness = 3 }) -- contorno grosso: o número se lê até em cima de um corpo claro
 	-- salta, segura para dar tempo de ler e some subindo
 	local sc = Instance.new("UIScale") sc.Scale = 0.5 sc.Parent = l
@@ -281,9 +281,18 @@ local function arenaShot(f: Vector3): CFrame
 	d = if view.dist then view.dist + (d - view.dist) * 0.08 else d -- entrou mais gente: afasta aos poucos
 	view.dist = d
 	local c = view.center :: Vector3
-	local sway = math.sin(os.clock() * 0.5) * 0.35 * (settings().shake or 1)
+	 if not many and not view.enemyBoss then
+  local aspect=v.X/math.max(v.Y,1)
+  local angle=math.rad(if aspect>1.48 then 21 else 15)
+  local pitch=math.rad(44)
+  local arm=Vector3.new(-math.sin(angle)*math.cos(pitch),math.sin(pitch),math.cos(angle)*math.cos(pitch))
+  local aim=c+Vector3.new(-.96+f.X*.52,3.05+f.Y*.3,.4)
+  local reach=math.max(36.8,54/math.max(aspect,.65))
+  return CFrame.lookAt(aim+arm*(reach-.19*f.Z),aim)
+ end
+ local sway = math.sin(os.clock() * 0.5) * 0.35 * (settings().shake or 1)
 	-- com a fila de trás ocupada, a câmera sobe para as cabeças de trás aparecerem
-	return CFrame.lookAt(c + Vector3.new(f.X * 0.9 + sway, 5 + d * (if n > 2 then 0.3 else 0.15) + f.Y, d - f.Z), c + Vector3.new(f.X, 5 + f.Y * 0.4, 0))
+	return CFrame.lookAt(c + Vector3.new(f.X * 0.9 + sway, 5 + d * (if n > 2 then 0.3 else 0.094) + f.Y, d - f.Z), c + Vector3.new(f.X, 5 + f.Y * 0.4, 0))
 end
 -- Luta contra Chefe: ele inteiro, com o aviso em volta, entre o painel de vida e os botões. Antes a câmera chegava perto e os olhos dele
 -- iam para trás do painel. A distância e a altura saem do espaço que sobra nesta tela, com as etiquetas que o painel tiver.
@@ -343,7 +352,7 @@ local function setupScene(info: any, enemyInfo: any)
 	local cam = workspace.CurrentCamera
 	tookCam = true
 	cam.CameraType = Enum.CameraType.Scriptable
-	cam.FieldOfView = 52
+	cam.FieldOfView = if not view.enemyBoss and (not state or #state.others==0) then 34 else 52
 	local c = info.center :: Vector3
 	view.center = c
 	view.focus = FOCUS.idle
@@ -457,13 +466,25 @@ local function buildGui()
 	els.keys = {}
 	root.Visible = false -- aparece junto com o primeiro estado: antes dele os números são de mentira
 	-- topo: inimigo
-	local top = UI.panel(root, { Size = UDim2.fromOffset(330, 70), Position = UDim2.new(0.5, -165, 0, 6), BackgroundTransparency = 0.12 })
-	els.top = top
-	els.enemyName = UI.label(top, "", { Size = UDim2.new(1, -12, 0, 20), Position = UDim2.fromOffset(30, 5), Font = T.fontPixel, TextSize = 13, TextWrapped = false })
+	local function duelPanel(box:Frame)
+  box.BackgroundColor3=Color3.fromRGB(14,18,23)
+  local gradient=Instance.new("UIGradient")
+  gradient.Color=ColorSequence.new(Color3.fromRGB(255,242,225),Color3.fromRGB(165,183,220))
+  gradient.Rotation=90 gradient.Parent=box
+  local stroke=Instance.new("UIStroke")
+  stroke.Color=Color3.fromRGB(182,153,101) stroke.Transparency=.37 stroke.Thickness=1 stroke.Parent=box
+  for _,x in {0,1} do
+   UI.frame(box,{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(x,.5),Rotation=45,Size=UDim2.fromOffset(5,5),BackgroundColor3=T.accent,ZIndex=6})
+  end
+ end
+ local top = UI.frame(root, { Size = UDim2.fromOffset(330, 70), Position = UDim2.new(0.5, -165, 0, 6), BackgroundTransparency = 0.12 })
+	duelPanel(top)
+ els.top = top
+	els.enemyName = UI.label(top, "", { Size = UDim2.new(1, -12, 0, 20), Position = UDim2.fromOffset(30, 4), Font = Enum.Font.Fondamento, TextSize = 17, TextWrapped = false })
 	els.enemyEl = UI.frame(top, { Size = UDim2.fromOffset(18, 18), Position = UDim2.fromOffset(8, 5), BackgroundTransparency = 1 })
 	els.enemyTag = UI.label(top, "", { Size = UDim2.new(1, -12, 0, 16), Position = UDim2.fromOffset(4, 6), TextXAlignment = Enum.TextXAlignment.Right, TextSize = 12, TextColor3 = T.dim })
-	els.hpE = UI.bar(top, T.bad, { Position = UDim2.fromOffset(8, 28), Size = UDim2.new(1, -16, 0, 14) })
-	els.postE = UI.bar(top, T.break_, { Position = UDim2.fromOffset(8, 46), Size = UDim2.new(1, -16, 0, 12) })
+	els.hpE = UI.bar(top, Color3.fromRGB(172,54,52), { Position = UDim2.fromOffset(8, 28), Size = UDim2.new(1, -16, 0, 14) })
+	els.postE = UI.bar(top, Color3.fromRGB(190,144,82), { Position = UDim2.fromOffset(8, 47), Size = UDim2.new(1, -16, 0, 9) })
 	-- estado e escudo do inimigo: a faixa só aparece quando há algo para mostrar, e aí o painel cresce
 	els.chipsE = UI.frame(top, { Size = UDim2.new(1, -16, 0, 18), Position = UDim2.fromOffset(8, 63), BackgroundTransparency = 1 })
 	UI.new("UIListLayout", els.chipsE, { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder, Wraps = true })
@@ -506,15 +527,16 @@ local function buildGui()
 	local dockConn = workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(function() task.defer(dock) end)
 	g.Destroying:Once(function() dockConn:Disconnect() end)
 	els.turn = UI.label(tl, "", { Size = UDim2.new(1, -8, 0, 18), Position = UDim2.fromOffset(6, 2), TextSize = 13 })
-	els.rank = UI.label(tl, "D", { Size = UDim2.fromOffset(40, 32), Position = UDim2.fromOffset(6, 18), Font = T.fontPixel, TextSize = 36, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 5 })
+	els.rank = UI.label(tl, "D", { Size = UDim2.fromOffset(40, 32), Position = UDim2.fromOffset(6, 18), Font = T.fontBold, TextSize = 36, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 5 })
 	els.rankLabel = UI.label(tl, L("rank"), { Size = UDim2.fromOffset(60, 14), Position = UDim2.fromOffset(48, 22), TextSize = 11, TextColor3 = T.dim })
 	els.rankBar = UI.bar(tl, T.accent, { Position = UDim2.fromOffset(48, 38), Size = UDim2.fromOffset(56, 8) })
 	-- topo direito: grupo
 	els.party = UI.frame(root, { Size = UDim2.fromOffset(160, 96), Position = UDim2.new(1, -166, 0, 6), BackgroundTransparency = 1 })
 	UI.new("UIListLayout", els.party, { Padding = UDim.new(0, 3) })
 	-- base esquerda: o jogador
-	local bl = UI.panel(root, { Size = UDim2.fromOffset(244, 104), Position = UDim2.new(0, 6, 1, -110), BackgroundTransparency = 0.12 })
-	els.you = bl
+	local bl = UI.frame(root, { Size = UDim2.fromOffset(244, 104), Position = UDim2.new(0, 6, 1, -110), BackgroundTransparency = 0.12 })
+	duelPanel(bl)
+ els.you = bl
 	-- o que protege ou fortalece o jogador agora, logo acima do painel dele
 	els.chipsY = UI.frame(bl, { Size = UDim2.new(1, 0, 0, 20), Position = UDim2.fromOffset(0, -25), BackgroundTransparency = 1 })
 	UI.new("UIListLayout", els.chipsY, { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder })
@@ -523,7 +545,7 @@ local function buildGui()
 	els.apTag = UI.label(bl, "AP", { Size = UDim2.fromOffset(20, 14), Position = UDim2.fromOffset(8, 30), TextSize = 11, Font = T.fontBold, TextColor3 = T.accent })
 	els.odIcon = Icons.put(bl, "overdrive", 16, UDim2.fromOffset(8, 48), 2)
 	els.cardEl = UI.frame(bl, { Size = UDim2.fromOffset(18, 18), Position = UDim2.fromOffset(7, 74), BackgroundTransparency = 1 })
-	els.hpY = UI.bar(bl, T.good, { Position = UDim2.fromOffset(30, 8), Size = UDim2.new(1, -38, 0, 16) })
+	els.hpY = UI.bar(bl, Color3.fromRGB(42,144,124), { Position = UDim2.fromOffset(30, 8), Size = UDim2.new(1, -38, 0, 16) })
 	els.pips = UI.frame(bl, { Size = UDim2.new(1, -38, 0, 14), Position = UDim2.fromOffset(30, 30), BackgroundTransparency = 1 })
 	UI.new("UIListLayout", els.pips, { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 3) })
 	els.pipList = {}
@@ -541,7 +563,7 @@ local function buildGui()
 	els.keepList = {}
 	els.layKeeps()
 	-- mensagem central
-	els.banner = UI.label(root, "", { Size = UDim2.new(1, 0, 0, 44), Position = UDim2.new(0, 0, 0.17, 0), TextXAlignment = Enum.TextXAlignment.Center, Font = T.fontPixel, TextSize = 24, TextScaled = true, TextStrokeTransparency = 0.1, TextStrokeColor3 = T.ink, ZIndex = 5 })
+	els.banner = UI.label(root, "", { Size = UDim2.new(1, 0, 0, 44), Position = UDim2.new(0, 0, 0.17, 0), TextXAlignment = Enum.TextXAlignment.Center, Font = Enum.Font.Fondamento, TextSize = 24, TextScaled = true, TextStrokeTransparency = 0.55, TextStrokeColor3 = T.ink, ZIndex = 5 })
 	els.fit = UI.new("UITextSizeConstraint", els.banner, { MaxTextSize = 24, MinTextSize = 12 })
 	-- faixa escura atrás da mensagem: no céu claro o texto sumia
 	local band = UI.frame(root, { Size = UDim2.new(0, 420, 0, 40), Position = UDim2.new(0.5, -210, 0.17, 2), BackgroundColor3 = T.ink, BackgroundTransparency = 0.15, ZIndex = 4, Visible = false })
@@ -576,9 +598,9 @@ local function buildGui()
 	ab("tactic", 4, Color3.fromRGB(90, 70, 120), function() menu = "tactic" C.refresh() end)
 	-- defesa: dois alvos grandes para o polegar
 	els.defense = UI.frame(root, { Size = STRIP.size, Position = STRIP.pos, BackgroundTransparency = 1, Visible = false })
-	els.parryBtn = UI.button(els.defense, L("parry"), nil, { Size = UDim2.fromOffset(175, 104), Position = UDim2.fromOffset(0, 0), BackgroundColor3 = Color3.fromRGB(26, 90, 120), Font = T.fontPixel, TextSize = 20 })
+	els.parryBtn = UI.button(els.defense, L("parry"), nil, { Size = UDim2.fromOffset(175, 104), Position = UDim2.fromOffset(0, 0), BackgroundColor3 = Color3.fromRGB(25, 68, 78), Font = T.fontBold, TextSize = 20 })
 	UI.cap(els.parryBtn, "parry", "top", 52)
-	els.dodgeBtn = UI.button(els.defense, L("dodge"), nil, { Size = UDim2.fromOffset(175, 104), Position = UDim2.fromOffset(179, 0), BackgroundColor3 = Color3.fromRGB(110, 90, 30), Font = T.fontPixel, TextSize = 20 })
+	els.dodgeBtn = UI.button(els.defense, L("dodge"), nil, { Size = UDim2.fromOffset(175, 104), Position = UDim2.fromOffset(179, 0), BackgroundColor3 = Color3.fromRGB(93, 64, 34), Font = T.fontBold, TextSize = 20 })
 	UI.cap(els.dodgeBtn, "dodge", "top", 52)
 	els.trapBtn = UI.button(els.defense, L("trap"), nil, { Size = UDim2.fromOffset(150, 46), Position = UDim2.fromOffset(-250, -52), BackgroundColor3 = Color3.fromRGB(90, 50, 130), TextSize = 14, Visible = false })
 	UI.cap(els.trapBtn, "trap", "left", 26)
@@ -596,7 +618,7 @@ local function buildGui()
 	UI.px(els.qteTrack, T.edge, 2, 12)
 	els.qteZone = UI.frame(els.qteTrack, { Size = UDim2.fromScale(0.1, 1), BackgroundColor3 = T.good, BackgroundTransparency = 0.25, ZIndex = 10 })
 	els.qteMark = UI.frame(els.qteTrack, { Size = UDim2.new(0, 6, 1.4, 0), Position = UDim2.new(0, 0, -0.2, 0), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 11 })
-	els.qteBtn = UI.button(root, "", nil, { Size = UDim2.fromOffset(354, 54), Position = UDim2.new(1, -360, 1, -60), BackgroundColor3 = Color3.fromRGB(30, 110, 70), Font = T.fontPixel, TextSize = 20, Visible = false, ZIndex = 8 })
+	els.qteBtn = UI.button(root, "", nil, { Size = UDim2.fromOffset(354, 54), Position = UDim2.new(1, -360, 1, -60), BackgroundColor3 = Color3.fromRGB(30, 110, 70), Font = T.fontBold, TextSize = 20, Visible = false, ZIndex = 8 })
 	els.qteBtn.Selectable = false
 	bound[#bound + 1] = Input.bindButton("Confirm", els.qteBtn)
 	-- submenu: troca de lugar com os botões; com mais de 6 opções, rola
@@ -976,7 +998,7 @@ function C.refresh()
 	els.hpE.set(e.hp / e.maxHp) els.hpE.text(("%d / %d"):format(e.hp, e.maxHp))
 	-- quebrado: barra cheia dourada com texto escuro (antes ficava vazia e preta, parecia "sem postura")
 	els.postE.set(if e.broken then 1 else e.posture / e.maxPosture) els.postE.text(if e.broken then L("broken") elseif e.posture >= e.maxPosture then "" else (L("posture") .. " " .. e.posture), e.broken) -- cheia, a barra já diz
-	els.postE.fill.BackgroundColor3 = if e.broken then T.accent else T.break_
+	els.postE.fill.BackgroundColor3 = if e.broken then T.accent else Color3.fromRGB(190,144,82)
 	local list: { { any } } = {}
 	if e.shield and e.shield > 0 then list[1] = { "parry", L("shieldN"):format(e.shield), SHIELD } end
 	local rule = s.rule and DailyRules.byId(s.rule)
@@ -1329,7 +1351,7 @@ local function secsToFirstCue(): number?
 end
 -- Cada aviso de golpe tem som e forma próprios (Logic/Pattern.cues): círculo branco = comum, quadrado laranja = ele está segurando,
 -- losango roxo = especial. O clarão branco é sempre o "já!", e nunca aparece na finta nem no especial. No mesmo instante a forma engrossa.
-local CUE = { cue = { "ring", Color3.fromRGB(236, 240, 255) }, hold = { "hold", T.break_ }, special = { "special", T.trap } } :: { [string]: { any } }
+local CUE = { cue = { "ring", Color3.fromRGB(236, 240, 255) }, hold = { "hold", Color3.fromRGB(190,144,82) }, special = { "special", T.trap } } :: { [string]: { any } }
 -- O golpe segurado e a finta são ditos por escrito nas duas primeiras vezes desta sessão, e aí o "JÁ!" aparece junto do clarão
 local told: { [string]: number } = {}
 local function explain(kind: string, i: number): boolean
@@ -1337,7 +1359,7 @@ local function explain(kind: string, i: number): boolean
 	told[kind] = (told[kind] or 0) + 1
 	defense.told = i
 	-- com "Menos clarão" o corpo não clareia: quem diz o "já!" é o desenho em volta, que engrossa
-	if kind == "hold" then say(two("SEGUROU!", "HOLDING!"), T.break_, if Animator.calm then two("Quadrado laranja: espere ele engrossar.", "Orange square: wait until it thickens.") else two("Quadrado laranja: espere o clarão.", "Orange square: wait for the flash."))
+	if kind == "hold" then say(two("SEGUROU!", "HOLDING!"), Color3.fromRGB(190,144,82), if Animator.calm then two("Quadrado laranja: espere ele engrossar.", "Orange square: wait until it thickens.") else two("Quadrado laranja: espere o clarão.", "Orange square: wait for the flash."))
 	else say(two("FINTA!", "FEINT!"), T.text, if Animator.calm then two("Nada em volta dele? Não aperte.", "Nothing around it? Don't press.") else two("Sem clarão, não aperte.", "No flash, no press.")) end
 	return true
 end
@@ -2244,7 +2266,7 @@ local function bossFall(mine: string)
 		end
 		if gui and info then
 			local who = Text.pick(info.name)
-			local name = UI.label(gui, two(who .. " descansa", who .. " rests"), { Size = UDim2.new(1, 0, 0, 50), AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 0, 0.8, 8), Font = Enum.Font.Arcade, TextSize = 30, TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.2, TextTransparency = 1, ZIndex = 40 })
+			local name = UI.label(gui, two(who .. " descansa", who .. " rests"), { Size = UDim2.new(1, 0, 0, 50), AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 0, 0.8, 8), Font = T.fontBold, TextSize = 30, TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.2, TextTransparency = 1, ZIndex = 40 })
 			-- a mesma faixa escura das outras mensagens: em cima das lajotas claras o nome não se lia
 			local bg = UI.frame(gui, { Size = UDim2.new(0.9, 0, 0, 56), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.8), BackgroundColor3 = T.ink, BackgroundTransparency = 1, ZIndex = 39 })
 			UI.new("UIGradient", bg, { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, 0), NumberSequenceKeypoint.new(0.8, 0), NumberSequenceKeypoint.new(1, 1) }) })
@@ -2504,7 +2526,7 @@ local function onStarted(info: any)
 			view.baseCF = arenaShot(view.focus)
 			local shot = view.shot :: { cf: CFrame, k: number }? -- plano de cinema do Boss, que volta sozinho para o plano da luta
 			cam.CFrame = (if shot then (view.baseCF :: CFrame):Lerp(shot.cf, shot.k) else view.baseCF :: CFrame) * CFrame.new(off)
-			cam.FieldOfView = 52 - punchAmt
+			cam.FieldOfView = if not view.enemyBoss and (not state or #state.others==0) and not shot and not view.wellPose then 34 - punchAmt*.26 else 52 - punchAmt
 		end
 		-- brilho das cartas raras e das Elites: duas ou três faíscas por segundo
 		for k, au in view do

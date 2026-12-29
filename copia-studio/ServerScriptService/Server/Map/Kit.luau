@@ -65,7 +65,17 @@ function K.paint(parent: Instance, x0: number, z0: number, x1: number, z1: numbe
 			if c ~= col then
 				if col then
 					count += 1
-					box(parent, CFrame.new((from + x) / 2, top - 0.15, z + cell / 2), x - from, 0.3, cell, col, o or { shadow = false, solid = true })
+					local stone=box(parent, CFrame.new((from + x) / 2, top - 0.15, z + cell / 2), x - from, 0.3, cell, col, o or { shadow = false, solid = true })
+     if top==.46 and cell==10 then
+      if col.G>col.R and col.G>col.B then
+       stone.Material=Enum.Material.Grass
+       stone.Color=col:Lerp(rgb(87,137,83),.68)
+      elseif col.B<col.R then stone.Material=Enum.Material.Ground
+      else stone.Material=Enum.Material.Rock end
+     elseif top==.56 and cell==2 then
+      stone.Material=Enum.Material.Ground
+      stone.Color=col:Lerp(rgb(160,130,96),.39)
+     end
 					if count % 200 == 0 then task.wait() end
 				end
 				from, col = x, c
@@ -78,15 +88,34 @@ function K.paint(parent: Instance, x0: number, z0: number, x1: number, z1: numbe
 end
 
 -- ===== natureza =====
-local function leaf(parent: Instance, cf: CFrame, x: number, y: number, z: number, color: Color3) box(parent, cf, x, y, z, color, { tag = "Sway" }) end
+local function leaf(parent: Instance, cf: CFrame, x: number, y: number, z: number, color: Color3) 	local tilt = math.sin(cf.X*7 + cf.Z*3 + cf.Y)
+	local shadeLeaf = color:Lerp(Color3.fromRGB(32,49,52),0.32)
+	box(parent, cf*CFrame.Angles(tilt*0.14,tilt*0.55,-tilt*0.19),x,y,z,shadeLeaf,{tag="Sway"})
+end
+local function crown(parent:Instance,cf:CFrame,height:number,s:number,color:Color3):boolean
+ local vault=game.ReplicatedStorage:FindFirstChild("DuelArt")
+ local ref=vault and vault:FindFirstChild("Oak")
+ local mesh=ref and ref:FindFirstChildWhichIsA("MeshPart",true)
+ if not mesh then return false end
+ local canopy=mesh:Clone()
+ local ratio=(height+5*s)/mesh.Size.Y
+ canopy.Size=mesh.Size*Vector3.new(ratio*.79,ratio,ratio*.79)
+ canopy.CFrame=cf*CFrame.new(0,canopy.Size.Y*.5-.34,0)
+ canopy.Color=Color3.new(1,1,1):Lerp(color,.38)
+ canopy.Name="Carvalho"
+ canopy.CastShadow=true
+ canopy.Parent=parent
+ return true
+end
 function K.roundTree(parent: Instance, pos: Vector3, s: number, color: Color3)
 	local cf = K.at(pos, rng:NextInteger(0, 3) * 90 + rng:NextNumber(-12, 12))
-	local h = rng:NextNumber(5, 6.5) * s
-	box(parent, cf * CFrame.new(0, h / 2, 0), 1.3 * s, h, 1.3 * s, vary(C.wood, 0.1), { solid = true })
+	local h = rng:NextNumber(5, 6.5) * s * (1.23 + 0.21 * math.sin(pos.X))
+	local trunk=box(parent, cf * CFrame.new(0, h / 2, 0), 1.3 * s, h, 1.3 * s, vary(C.wood, 0.1), { solid = true })
+ if color.G>color.R and crown(parent,cf,h,s,color) then trunk.Transparency=1 return end
 	box(parent, cf * CFrame.new(0.9 * s, h * 0.72, 0), 1.2 * s, 0.7 * s, 0.7 * s, C.woodDark)
 	leaf(parent, cf * CFrame.new(0, h + 0.2 * s, 0), 5.2 * s, 1.2 * s, 5.2 * s, shade(color, -0.22))
 	leaf(parent, cf * CFrame.new(0, h + 2.4 * s, 0), 7 * s, 3.4 * s, 6.6 * s, color)
-	leaf(parent, cf * CFrame.new(0.5 * s, h + 5 * s, -0.3 * s), 4.8 * s, 2 * s, 4.6 * s, shade(color, 0.14))
+	leaf(parent, cf * CFrame.new(1.4 * s, h + 4.6 * s, -0.3 * s), 4.8 * s, 2 * s, 4.6 * s, shade(color, 0.14))
 	leaf(parent, cf * CFrame.new(3.4 * s, h + 1.8 * s, 1.2 * s), 2.4 * s, 2 * s, 3 * s, shade(color, -0.1))
 	leaf(parent, cf * CFrame.new(-3 * s, h + 3 * s, -1.4 * s), 2.6 * s, 2.2 * s, 2.8 * s, shade(color, 0.07))
 end

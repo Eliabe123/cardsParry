@@ -10,8 +10,8 @@ export type Appearance = { body: number, hair: number, outfit: number, skin: num
 export type Spec = { kind: string, species: string?, shiny: boolean?, gold: boolean?, appearance: any?, big: boolean? }
 
 local skinTones = { { 255, 220, 185 }, { 235, 185, 140 }, { 190, 135, 95 }, { 120, 80, 55 }, { 245, 205, 205 } }
-local hairColors = { { 74, 50, 42 }, { 225, 190, 90 }, { 190, 70, 50 }, { 60, 90, 180 }, { 235, 235, 240 }, { 150, 60, 190 } }
-local outfitColors = { { 70, 110, 170 }, { 170, 70, 80 }, { 70, 140, 90 }, { 150, 110, 60 }, { 110, 80, 150 }, { 122, 168, 52 } } -- a 6ª é o Manto de Folhas, prêmio do Álbum
+local hairColors = { { 74, 50, 42 }, { 225, 190, 90 }, { 130, 54, 39 }, { 60, 90, 180 }, { 235, 235, 240 }, { 150, 60, 190 } }
+local outfitColors = { { 70, 110, 170 }, { 170, 70, 80 }, { 70, 140, 90 }, { 105, 46, 44 }, { 110, 80, 150 }, { 122, 168, 52 } } -- a 6ª é o Manto de Folhas, prêmio do Álbum
 local HAIR_STYLES = 3
 -- hairStyles = quantos o jogador pode escolher; tem de bater com Shared/Configs/Looks
 G.Customize = { skins = #skinTones, hairColors = #hairColors, outfits = #outfitColors, hairStyles = HAIR_STYLES, bodies = 1 }
