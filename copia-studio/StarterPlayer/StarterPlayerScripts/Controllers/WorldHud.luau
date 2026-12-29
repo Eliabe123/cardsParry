@@ -39,6 +39,10 @@ local FR = require(RS.Shared.Logic.FindRules)
 local Plates = require(RS.Shared.Configs.Happenings)
 local Road = require(RS.Shared.Configs.Road)
 local Net = require(RS.Shared.NetClient)
+local Ren = require(RS.Shared.Configs.Renown)
+local RR = require(RS.Shared.Logic.RenownRules)
+local Notes = require(RS.Shared.Logic.NoteRules)
+local PathScreen = require(Lib.PathScreen)
 local B = require(RS.Shared.Configs.BalanceConfig)
 local Data = require(script.Parent.DataController)
 local Interact = require(script.Parent.Interact)
@@ -111,6 +115,12 @@ local function deep(s: any): string?
 end
 -- caminho pedido no Menu ("Ver o caminho"): a seta leva até a fogueira ou a banca. Devolve nil quando a pessoa chegou
 function H.way(to: string, from: Vector3): (string?, string?, Vector3?)
+	-- "Ir" do Meu Caminho: o lugar e o nome vêm de Lib/PathScreen
+	if to == "spot" then
+		local at, name = lp:GetAttribute("WaySpot"), lp:GetAttribute("WayName")
+		if typeof(at) ~= "Vector3" or flat(at, from) < 12 then return nil, nil, nil end
+		return if type(name) == "string" then name else L("Ali", "Over there"), L("Siga a seta", "Follow the arrow"), at
+	end
 	if to == "stall" then
 		local at = Sense.npc("brasa")
 		if flat(at, from) < 10 then return nil, nil, nil end
@@ -178,8 +188,25 @@ local function find(s: any, from: Vector3): Finds.Find?
 	end
 	return best
 end
--- (nome da coisa, para quê, onde, o que fazer lá)
-local function meanwhile(s: any, from: Vector3): (string, string, Vector3?, string?)
+-- o que as outras frentes têm a fazer (Logic/LeagueRules e Logic/WorkRules, quando existirem): next(slot) -> lugar, frase
+local OTHERS = { { "WorkRules", "work", { pt = "Obra da vila", en = "Village work" } }, { "LeagueRules", "rival", { pt = "A Liga", en = "The League" } } }
+local function other(s: any): (string?, string?, Vector3?, string?)
+	for _, o in OTHERS do
+		local ok, at, line = pcall(function() return (require :: any)((RS.Shared.Logic :: any)[o[1]]).next(s) end) -- o módulo pode não existir
+		if ok and type(line) == "table" then return Text.pick(o[3] :: any), Text.pick(line), if typeof(at) == "Vector3" then at else nil, o[2] :: string end
+	end
+	return nil, nil, nil, nil
+end
+-- o primeiro Recado do dia ainda aberto
+local function note(s: any): (string?, string?)
+	if not Flags.isOn("Renown") or not Flags.isOn("Notes") or RR.rank(s) < Ren.NotesRank then return nil, nil end
+	local e = Notes.open(s)[1]
+	if not e then return nil, nil end
+	local d = Notes.ById[e.id]
+	return L("Recado do mural", "Board note"), ("%s (%d/%d)"):format(Text.pick(d.text), e.n, d.n)
+end
+-- (nome da coisa, para quê, onde, o que fazer lá, de onde vem Renome)
+local function meanwhile(s: any, from: Vector3): (string, string, Vector3?, string?, string?)
 	local b = nextBoss(s) :: string
 	local lv, need = s.trainer.level, needOf(b)
 	local miss, nm = need - lv, L(THE[b], "") .. bossName(b)
@@ -187,28 +214,30 @@ local function meanwhile(s: any, from: Vector3): (string, string, Vector3?, stri
 	local name, at = happening(from)
 	if name then return name, what, at, nil end
 	local ft, fs, fp = favor(s, true, from)
-	if ft then return ft, what, fp, fs end
+	if ft then return ft, what, fp, fs, "friend" end
 	local w = poster(s, from)
 	if w then
 		-- o "Procurado:" sai quando o nome é comprido: o papel desenhado no painel já diz o que é
 		local long = L("Procurado: ", "Wanted: ") .. Text.pick(w.name)
-		return if TextService:GetTextSize(long, 11, T.fontBold, Vector2.new(4000, 40)).X <= 150 then long else Text.pick(w.name), what, w.pos, Text.pick(w.where)
+		return if TextService:GetTextSize(long, 11, T.fontBold, Vector2.new(4000, 40)).X <= 150 then long else Text.pick(w.name), what, w.pos, Text.pick(w.where), "wanted"
 	end
 	ft, fs, fp = favor(s, false, from)
-	if ft then return ft, what, fp, fs end
+	if ft then return ft, what, fp, fs, "friend" end
 	if Flags.isOn("Friendship") then
 		for _, cid in Story.Order do
 			local npc = Story.Contracts[cid].npc
-			if Friend.next(s, npc) and not Friend.blocked(s, npc) then return Story.Npcs[npc].name .. L(" tem um pedido", " has a favor to ask"), what, Sense.npc(npc), nil end
+			if Friend.next(s, npc) and not Friend.blocked(s, npc) then return Story.Npcs[npc].name .. L(" tem um pedido", " has a favor to ask"), what, Sense.npc(npc), nil, "friend" end
 		end
 	end
 	-- regra nova por dia e prêmio de verdade
 	if memory(s) then return L("Memória do Dia", "Daily Memory"), what, fire(from), L("Regra nova hoje, na fogueira", "New rule today, at the campfire") end
 	local f = find(s, from)
 	-- achado não dá XP: aqui a linha não promete nível
-	if f then return if f.kind == "name" then L("Um nome apagado", "A faded name") else Text.pick(f.name), L("Tem algo escondido por aqui", "Something is hidden around here"), f.pos, if f.kind == "chest" then L("Está fechado. Por enquanto.", "Still shut. For now.") elseif f.kind == "scope" then L("Dá para ver longe dali", "You can see far from there") else L("Uma pedra esperando alguém ler", "A stone waiting to be read") end
+	if f then return if f.kind == "name" then L("Um nome apagado", "A faded name") else Text.pick(f.name), L("Tem algo escondido por aqui", "Something is hidden around here"), f.pos, if f.kind == "chest" then L("Está fechado. Por enquanto.", "Still shut. For now.") elseif f.kind == "scope" then L("Dá para ver longe dali", "You can see far from there") else L("Uma pedra esperando alguém ler", "A stone waiting to be read"), "find" end
+	local ot, ol, op, os2 = other(s)
+	if ot then return ot, what, op, ol, os2 end
 	local fathom = deep(s)
-	if fathom then return snoring(), what, Well.Pos, fathom end
+	if fathom then return snoring(), what, Well.Pos, fathom, "well" end
 	local spot, z = area(from, function(z) return z.level[1] <= lv and z.top >= lv end)
 	if not z then z = W.Zones[1] for _, q in W.Zones do if flat(q.center, from) < flat(z.center, from) then z = q end end end
 	return Text.pick(z.name), L(("%s%s espera você no nível %d"):format(THE[b]:upper(), bossName(b), need), ("%s awaits you at level %d"):format(bossName(b), need)), spot, nil
@@ -224,31 +253,36 @@ function H.moved(d: any)
 	elseif w == "hat" and typeof(d.pos) == "Vector3" then moved = { id = d.id, hops = {}, hat = d.pos }
 	elseif w == "start" or w == "done" or w == "off" then moved = { id = nil, hops = {}, hat = nil } end
 end
--- devolve título, linha, lugar, a frase de baixo (por que, ou o que fazer lá) e o passo da vez, se for um
-function H.goal(s: any, from: Vector3): (string?, string?, Vector3?, string?, string?)
+-- devolve título, linha, lugar, a frase de baixo (por que, ou o que fazer lá), o passo da vez (se for um) e a fonte de Renome (Configs/Renown)
+function H.goal(s: any, from: Vector3): (string?, string?, Vector3?, string?, string?, string?)
 	-- a chama do Chefe está na mão: nada é mais importante do que levar para casa
-	if Flags.isOn("Lume") and JR.carrying(s) then return Text.pick(Journey.Carry.title), Text.pick(Journey.Carry.task), Journey.Pos end
+	if Flags.isOn("Lume") and JR.carrying(s) then return Text.pick(Journey.Carry.title), Text.pick(Journey.Carry.task), Journey.Pos, nil, nil, "flame" end
 	-- o passo próprio da vez (Configs/Steps)
 	local id = SR.current(s)
 	local p = if id then SR.panel(s, id) else nil
 	if id and p then
 		local mine = moved.id == id
-		if mine and moved.hat then return Text.pick(p.title), L("Pegue o chapéu que você não tem", "Catch the hat you do not have"), moved.hat, Text.pick(p.why), id end
-		return Text.pick(p.title), Text.pick(p.line), SR.place(id, p.n, mine and moved.hops[p.n + 1] == true), Text.pick(p.why), id
+		if mine and moved.hat then return Text.pick(p.title), L("Pegue o chapéu que você não tem", "Catch the hat you do not have"), moved.hat, Text.pick(p.why), id, "step" end
+		return Text.pick(p.title), Text.pick(p.line), SR.place(id, p.n, mine and moved.hops[p.n + 1] == true), Text.pick(p.why), id, "step"
+	end
+	-- o nome novo espera no fogo. Depois de cair algumas vezes o painel volta à história (a Prova continua no Meu Caminho)
+	local rank = if Flags.isOn("Renown") then RR.ready(s) else nil
+	if rank and RR.data(s).tries < Ren.TrialTired then
+		return Text.pick(Ren.Text.readyGoal), Text.pick(Ren.Text.readyLine):format(Text.pick(Ren.Trials[rank].name)), fire(from), Text.pick(Ren.Text.readyWhy)
 	end
 	for _, want in { "hunt", "ready", "active" } do
 		for _, cid in Story.Order do
 			local ct, st = Story.Contracts[cid], s.contracts[cid]
 			if st and (st.state == want or (want == "ready" and st.state == "rolling")) then
 				local title = Text.pick(ct.title)
-				if want == "hunt" then return title, L("Enfrente ", "Face ") .. Text.pick(Cards.Species[ct.target.species].name), ct.site end
-				if want == "ready" then return title, L("Decida com ", "Decide with ") .. Story.Npcs[ct.npc].name, Sense.npc(ct.npc) end
+				if want == "hunt" then return title, L("Enfrente ", "Face ") .. Text.pick(Cards.Species[ct.target.species].name), ct.site, nil, nil, "contract" end
+				if want == "ready" then return title, L("Decida com ", "Decide with ") .. Story.Npcs[ct.npc].name, Sense.npc(ct.npc), nil, nil, "contract" end
 				local n, best, bd = 0, nil :: Vector3?, math.huge
 				for i, clue in ct.clues do
 					if st.clues[tostring(i)] then n += 1
 					else local d = flat(clue.pos, from) if d < bd then best, bd = clue.pos, d end end
 				end
-				return title, L("Pistas: ", "Clues: ") .. n .. "/" .. #ct.clues, best
+				return title, L("Pistas: ", "Clues: ") .. n .. "/" .. #ct.clues, best, nil, nil, "contract"
 			end
 		end
 	end
@@ -258,19 +292,27 @@ function H.goal(s: any, from: Vector3): (string?, string?, Vector3?, string?, st
 		local ct, st = Story.Contracts[cid], s.contracts[cid]
 		if (not st or st.state == "none") and s.trainer.level >= ct.level then new = ct break end
 	end
-	if ft and (new or not short(s)) then return ft, fs, fp end
-	if new then return if new.hook then Text.pick(new.hook) else L("Precisam de você", "Someone needs you"), L("Fale com ", "Talk to ") .. Story.Npcs[new.npc].name, Sense.npc(new.npc) end
+	if ft and (new or not short(s)) then return ft, fs, fp, nil, nil, "friend" end
+	if new then return if new.hook then Text.pick(new.hook) else L("Precisam de você", "Someone needs you"), L("Fale com ", "Talk to ") .. Story.Npcs[new.npc].name, Sense.npc(new.npc), nil, nil, "contract" end
 	local b = nextBoss(s)
-	if b and short(s) then return meanwhile(s, from) end
-	if b then return Text.pick((Enemies.Bosses[b] :: any).name or Cards.Species[Enemies.Bosses[b].species].name), L("Chefe: ", "Boss: ") .. Text.pick(W.Bosses[b].name), W.Bosses[b].pos end
+	if b and short(s) then
+		local a, c, at, n, src = meanwhile(s, from)
+		return a, c, at, n, nil, src
+	end
+	if b then return Text.pick((Enemies.Bosses[b] :: any).name or Cards.Species[Enemies.Bosses[b].species].name), L("Chefe: ", "Boss: ") .. Text.pick(W.Bosses[b].name), W.Bosses[b].pos, nil, nil, "boss" end
 	ft, fs, fp = favor(s, false, from)
-	if ft then return ft, fs, fp end
+	if ft then return ft, fs, fp, nil, nil, "friend" end
 	-- depois das três chamas o maior mistério vem antes da luta do dia: o cartaz com a cara da pessoa
 	local you = Wanted.Posters.voce
-	if you and Flags.isOn("Wanted") and WR.out(s, "voce", RS:GetAttribute("Night") == true or not Flags.isOn("WorldLife")) then return Text.pick(you.name), L("Tem um cartaz com a sua cara", "There is a poster with your face on it"), you.pos end
+	if you and Flags.isOn("Wanted") and WR.out(s, "voce", RS:GetAttribute("Night") == true or not Flags.isOn("WorldLife")) then return Text.pick(you.name), L("Tem um cartaz com a sua cara", "There is a poster with your face on it"), you.pos, nil, nil, "wanted" end
+	-- sem história para contar: a vila, a Liga e os Recados do mural
+	local ot, ol, op, osrc = other(s)
+	if ot then return ot, ol, op, nil, nil, osrc end
+	local nt, nl = note(s)
+	if nt then return nt, nl, nil, nil, nil, "note" end
 	-- e o que nunca acaba: o Poço. A regra nova do dia vira a frase de baixo
 	local fathom = deep(s)
-	if fathom then return snoring(), fathom, Well.Pos, if memory(s) then L("E tem regra nova hoje, na fogueira", "And there's a new rule today, at the campfire") else nil end
+	if fathom then return snoring(), fathom, Well.Pos, if memory(s) then L("E tem regra nova hoje, na fogueira", "And there's a new rule today, at the campfire") else nil, nil, "well" end
 	return L("Memória do Dia", "Daily Memory"), if memory(s) then L("Regra nova hoje, na fogueira", "New rule today, at the campfire") else L("Lute na fogueira", "Fight at the campfire"), fire(from)
 end
 
@@ -371,6 +413,32 @@ function H.start()
 	local sealsL = UI.label(st, "", { Size = UDim2.fromOffset(30, 18), Position = UDim2.fromOffset(137, 5), Font = T.fontBold, TextSize = 13, TextWrapped = false })
 	local xp = UI.bar(st, T.parry, { Position = UDim2.fromOffset(46, 26), Size = UDim2.fromOffset(116, 11) })
 	H.purse = { xp = xp.frame, gold = coinIcon, seals = sealIcon, level = badge }
+	-- a patente, sempre à vista e sem crescer o painel: o nome embaixo do ouro e, dentro da barra do próximo degrau, o que falta.
+	-- A barra de XP passa para baixo do nível. O painel todo abre o Meu Caminho
+	local rankName = UI.label(st, "", { Own = true, Name = "Rank", Size = UDim2.fromOffset(144, 14), Position = UDim2.fromOffset(46, 16), Font = T.fontBold, TextSize = 12, TextColor3 = T.accent, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, Visible = false })
+	local rankBar = UI.bar(st, T.main, { Position = UDim2.fromOffset(46, 30), Size = UDim2.fromOffset(144, 13) })
+	rankBar.frame.Name, rankBar.frame.Visible = "RankBar", false
+	local open = UI.new("TextButton", st, { Name = "Open", Text = "", BackgroundTransparency = 1, AutoButtonColor = false, Size = UDim2.fromScale(1, 1), ZIndex = 8, Visible = false }) :: TextButton
+	open.Activated:Connect(function() Sfx.play("click") PathScreen.open() end)
+	local rankShown = nil :: number?
+	local waiting = false -- a Prova pronta: o aviso ao lado do nome alterna devagar
+	-- arruma o painel com ou sem a patente
+	local function drawRank(s: any)
+		local on = Flags.isOn("Renown") and s.tutorialDone == true
+		rankName.Visible, rankBar.frame.Visible, open.Visible = on, on, on
+		st.Size = UDim2.fromOffset(if on then 196 else 170, 44)
+		xp.frame.Position, xp.frame.Size = if on then UDim2.fromOffset(5, 40) else UDim2.fromOffset(46, 26), if on then UDim2.fromOffset(34, 4) else UDim2.fromOffset(116, 11)
+		local row = if on then 1 else 6
+		coinIcon.Position, bag.Position = UDim2.fromOffset(46, row), UDim2.fromOffset(65, row - 1)
+		sealIcon.Position, sealsL.Position = UDim2.fromOffset(118, row), UDim2.fromOffset(137, row - 1)
+		if not on then waiting = false return end
+		local rank, nx = RR.rank(s), RR.next(s)
+		waiting = nx ~= nil and nx.ready
+		rankName.Text = Text.pick(RR.name(rank))
+		rankBar.text(if not nx then Text.pick(Ren.Text.top) elseif nx.ready then Text.pick(Ren.Text.readyShort) else Text.pick(Ren.Text.short):format(nx.togo))
+		rankBar.set(if nx then nx.frac else 1, rankShown ~= nil)
+		rankShown = rank
+	end
 	-- objetivo
 	local ob = UI.panel(col, { Size = UDim2.fromOffset(196, 44), Position = UDim2.fromOffset(0, 50), BackgroundTransparency = 0.15, Visible = false })
 	-- seta em pixel, em oito direções: dois desenhos (reta e na diagonal) girados de 90 em 90 graus
@@ -457,6 +525,10 @@ function H.start()
 		end
 		return true
 	end
+	-- quanto a coisa do painel vale em Renome
+	local worth = UI.frame(ob, { Name = "Worth", Size = UDim2.fromOffset(178, 14), Position = UDim2.fromOffset(10, 60), BackgroundTransparency = 1, Visible = false })
+	Icons.put(worth, "star", 12, UDim2.fromOffset(0, 1), 3, T.accent)
+	local worthL = UI.label(worth, "", { Own = true, Size = UDim2.fromOffset(160, 14), Position = UDim2.fromOffset(16, 0), Font = T.fontBold, TextSize = 11, TextColor3 = T.accent, TextWrapped = false })
 	-- Faro: só aparece com a carta certa no deck e com algo por perto
 	local rd = UI.panel(col, { Size = UDim2.fromOffset(196, 30), Position = UDim2.fromOffset(0, 100), BackgroundTransparency = 0.15, Visible = false })
 	UI.tint(rd, T.trap)
@@ -513,6 +585,7 @@ function H.start()
 		if tr.level >= B.Progression.MaxLevel then xp.set(1) else xp.set(tr.xp / CM.xpForLevel(tr.level)) end
 		if lastGold and s.gold > lastGold then bag.TextColor3 = T.accent UI.tween(bag, 1.2, { TextColor3 = T.text }) end
 		lastGold = s.gold
+		drawRank(s)
 	end
 	Data.onChange(refresh)
 	H.release = function() waitTill = 0 refresh() end
@@ -576,13 +649,16 @@ function H.start()
 			if not free then continue end
 			-- objetivo
 			H.look(s, p)
-			local a, b, g, note, step = nil :: string?, nil :: string?, nil :: Vector3?, nil :: string?, nil :: string?
+			local a, b, g, note, step, src = nil :: string?, nil :: string?, nil :: Vector3?, nil :: string?, nil :: string?, nil :: string?
 			local way = lp:GetAttribute("Way")
 			if way then
 				a, b, g = H.way(way :: string, p)
 				if not a then lp:SetAttribute("Way", nil) end
 			end
-			if not a then a, b, g, note, step = H.goal(s, p) end
+			if not a then a, b, g, note, step, src = H.goal(s, p) end
+			drawRank(s)
+			-- a Prova pronta: a barra alterna devagar (menos efeitos: fica acesa)
+			if waiting then rankBar.fill.BackgroundColor3 = if Sense.less() or os.clock() % 1.2 < 0.6 then T.accent else T.main else rankBar.fill.BackgroundColor3 = T.main end
 			-- na festa de um passo o palco é de quem foi ajudado (no celular o painel tapava a pessoa e a fala dela). O próximo objetivo entra quando ela acaba
 			local was = ob.Visible
 			ob.Visible = a ~= nil and s.tutorialDone == true and lp:GetAttribute("StepParty") == nil
@@ -630,6 +706,16 @@ function H.start()
 				why.Text = note
 				why.Position = UDim2.fromOffset(10, y + 4)
 				y += 4 + math.clamp(TextService:GetTextSize(note, why.TextSize, why.Font, Vector2.new(178, 1000)).Y, 11, 60)
+			end
+			-- "vale +15 Renome": só quando ainda rende e há altura na tela
+			local pays = if src and Flags.isOn("Renown") then (if src == "note" then Ren.Pay.daily.renown else RR.worth(s, src)) else 0
+			-- só se o painel não descer no canto dos botões de andar (130 px de baixo)
+			local view = UI.view(gui)
+			worth.Visible = pays > 0 and at.Y.Offset + 50 + y + 24 <= view.Y * (1 - 128 / math.max(1, workspace.CurrentCamera.ViewportSize.Y))
+			if worth.Visible then
+				worth.Position = UDim2.fromOffset(10, y + 4)
+				worthL.Text = Text.pick(Ren.Text.worth):format(pays)
+				y += 18
 			end
 			local tall = y + 6
 			ob.Size = UDim2.fromOffset(196, tall)

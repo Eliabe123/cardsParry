@@ -376,8 +376,9 @@ function T.open(b: any, id: any, emit: (any) -> (), build: ((string, string?) ->
 		T.run("start", b)
 		return
 	end
-	local w = if type(id) == "string" then Wanted.Posters[id] else nil
-	local step = if type(id) == "string" and not w then Steps.Fights[id] else nil
+	local num = b.spec and b.spec.twistNum -- Prova de Patente: a regra de um passo ou cartaz, com os números dela (Configs/Renown)
+	local w = if not num and type(id) == "string" then Wanted.Posters[id] else nil
+	local step = num or (if type(id) == "string" and not w then Steps.Fights[id] else nil)
 	if step and R[id] then
 		b.tw = { id = id, num = step, emit = emit, build = build, step = true }
 		local e, k = b.enemy, step.hp or 1
@@ -405,6 +406,7 @@ function T.info(b: any): any?
 	local out = T.run("info", b)
 	if type(out) ~= "table" then out = {} end
 	out.id = b.tw.id
+	if b.spec and b.spec.trial then out.trial = true end
 	return out
 end
 return T

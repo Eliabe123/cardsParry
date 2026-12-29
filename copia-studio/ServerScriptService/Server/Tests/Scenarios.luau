@@ -443,6 +443,41 @@ S.chefe = function(R, pl)
 	end
 	return "sem chefe"
 end
+-- a luta com emoção, a um toque de cada novidade: barra do Supremo cheia e a criatura mais perto já em luta (ela avisa o que vai fazer).
+-- FxVida = fração da vida com que o inimigo começa (padrão 0.3: o Supremo derruba e o golpe final aparece)
+S.emocao = function(R, pl)
+	local slot = R.DataService.slot(pl)
+	slot.tutorialDone = true
+	slot.stats.surge, slot.stats.wins = 100, math.max(slot.stats.wins, 8)
+	R.DataService.push(pl)
+	local me = pl.Character.HumanoidRootPart.Position
+	local best, bd = nil, math.huge
+	for _, c in R.WorldSpawns.creatures() do
+		local d = (c.part.Position - me).Magnitude
+		if not c.boss and d < bd then best, bd = c, d end
+	end
+	if not best or not R.WorldSpawns.startEncounter({ pl }, best.id, false) then return "sem criatura" end
+	local b = R.CombatService.battleOf(pl)
+	if b then b.enemy.hp = math.max(1, math.floor(b.enemy.maxHp * (tonumber(game.ReplicatedStorage:GetAttribute("FxVida")) or 0.3))) end
+	return { especie = best.species, barra = 100, vida = b and b.enemy.hp }
+end
+-- na luta aberta: deixa a pessoa com 32% de vida. O próximo golpe que entrar liga o Por um Fio
+S.porumfio = function(R, pl)
+	local b = R.CombatService.battleOf(pl)
+	if not b then return "sem luta" end
+	local p = b.byUser[pl.UserId]
+	p.hp, p.shield = math.floor(p.maxHp * 0.32), 0
+	p.veteran, p.thread = true, nil
+	return p.hp
+end
+-- a primeira luta de verdade outra vez (Supremo antes do Selo), sem passar pela criação do save
+S.primeiraluta = function(R, pl)
+	if R.CombatService.battleOf(pl) then return "já em luta" end
+	local slot = R.DataService.slot(pl)
+	slot.firstCaptureDone, slot.seals = false, math.max(slot.seals, 2)
+	local L = require(game.ReplicatedStorage.Shared.Configs.BalanceConfig).Lesson
+	return R.CombatService.begin({ pl }, { kind = "mob", species = L.Second, level = 1, firstStrike = true, tutorial = true }) ~= nil
+end
 -- joga a luta atual até o fim, em tempo real, como um jogador médio: a defesa é do robô do cliente, as ações são daqui.
 -- Serve para comparar o relógio de verdade com o do simulador (ferramentas/simula). Resultado em RS:GetAttribute("FxJoga").
 S.joga = function(R, pl)
@@ -969,5 +1004,31 @@ S.provas = function(R, pl)
 	pl.Character:PivotTo(CFrame.lookAt(at + Vector3.new(0, 3.4, 0), C.Pos + Vector3.new(0, 3.4, 0)))
 	if a:GetAttribute("FxProvaJa") == true then return if R.TrialService.begin(pl, C.List[n].id) then "prova " .. n else "a prova nao comecou" end
 	return "no posto do Bento, prova " .. n .. " aberta"
+end
+
+-- a patente: deixa ao lado do fogo, a um passo do próximo nome. FxRank = o nome que vem (1 = do zero, com o cartão da escada; 2 a 8; sem nada, 3).
+-- FxRankShort = true: faltam 10 de Renome (sem a Prova pronta). Com FxRank = 2 sempre faltam 10: uma espécie nova dá o nome e abre os Recados
+S.patente = function(R, pl)
+	local a = game:GetService("ReplicatedStorage")
+	local C = require(a.Shared.Configs.Renown)
+	local RR = require(a.Shared.Logic.RenownRules)
+	if pl:GetAttribute("InBattle") then return "em luta: termine antes" end
+	local slot = R.DataService.slot(pl)
+	local to = math.clamp(math.floor(tonumber(a:GetAttribute("FxRank")) or 3), 1, 8)
+	local short = a:GetAttribute("FxRankShort") == true or to == 2
+	slot.tutorialDone = true
+	if (slot.trainer.past or "") == "" then slot.trainer.past = "cacador" end
+	slot.trainer.level = math.max(slot.trainer.level, to * 3)
+	for _, id in { "gotinha", "fagulha", "pluma" } do if #slot.deck < 4 then local c = R.DataService.newCard(id, { origin = "capture" }) R.DataService.addCard(pl, c, "teste") if not table.find(slot.deck, c.uuid) then table.insert(slot.deck, c.uuid) end end end
+	local r = slot.renown
+	r.rank, r.tries, r.told, r.seen = math.max(1, to - 1), 0, 0, to > 1
+	r.best, r.extra, r.notes, r.jobs, r.big, r.day, r.week, r.jobDraw = 0, 0, {}, {}, nil, 0, 0, 0
+	local want = if to == 1 then 0 else C.Ranks[to].need - (if short then 10 else 0)
+	r.extra = math.max(0, want - RR.total(slot))
+	r.step = RR.reached(RR.total(slot))
+	R.DataService.push(pl)
+	local at = require(a.Shared.Configs.World).Fires.village.pos + Vector3.new(3, 3, 0)
+	pl.Character:PivotTo(CFrame.new(at))
+	return ("ao lado do fogo: %s, %d de Renome, proximo %s"):format(C.Ranks[slot.renown.rank].name.pt, RR.total(slot), C.Ranks[math.min(8, slot.renown.rank + 1)].name.pt)
 end
 return S

@@ -67,6 +67,10 @@ function M.start()
 						target = e.sub
 						text = L("Escolha uma técnica. Ela gasta AP.", "Pick a technique. It spends AP.")
 						for _, t in s.you.techs do if t.power > 0 and El.multiplier(t.element, en.element) > 1 then text = L("▲ FORTE: fere mais e gasta mais Postura. Escolha uma técnica!", "▲ STRONG: hurts more and wears more Posture. Pick a technique!") break end end
+					elseif p.menu == "main" and s.teach and s.wave == 2 and s.you.overdrive >= s.you.overdriveMax and e.b_overdrive.Visible then
+						-- a barra cheia vem primeiro: é o grande momento da aula
+						target = e.b_overdrive
+						text = L("A barra encheu. Toque no SUPREMO!", "The bar is full. Tap ULTIMATE!")
 					elseif p.menu == "main" and weak and s.you.seals > 0 then
 						target = e.b_seal
 						text = if en.broken then L("QUEBROU! Ele perde a vez. Use um Selo: a primeira captura nunca falha.", "BROKEN! It loses its turn. Use a Seal: the first capture never fails.")
@@ -161,7 +165,7 @@ function M.start()
 				txt.TextSize = if wide then 15 else 14
 				-- botão da fileira de baixo: a seta taparia o botão de cima, então quem aponta é uma moldura dourada. O Selo ganha as duas
 				local low = p.mode == "player" and p.menu == "main" and (target == e.b_cards or target == e.b_attack)
-				if low or target == e.b_seal then
+				if low or target == e.b_seal or target == e.b_overdrive then
 					ring.Position, ring.Size = UDim2.fromOffset(o.X, o.Y), UDim2.fromOffset(z.X, z.Y)
 					rs.Color, rs.Transparency = T.accent, 0.2 + swing / 20
 					ring.Visible = true

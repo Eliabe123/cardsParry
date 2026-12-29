@@ -157,7 +157,7 @@ function C.start()
  local focus:Vector3?=nil
  local distance=43
  -- Siga o corpo em vez de herdar a rotação do mouse. O zoom continua no controle padrão.
- RunService:BindToRenderStep("ValeCamera",Enum.RenderPriority.Camera.Value+2,function(dt)
+ RunService:BindToRenderStep("ValeCamera",(Enum.RenderPriority.Camera.Value or 200)+2,function(dt)
   local camera=workspace.CurrentCamera
   if not camera or camera.CameraType~=Enum.CameraType.Custom or busy() or held or C.shot then focus=nil return end
   local root=rootPart()

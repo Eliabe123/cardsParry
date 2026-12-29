@@ -12,6 +12,7 @@ local Cards = require(RS.Shared.Configs.Cards)
 local J = require(RS.Shared.Configs.Journey)
 local Flags = require(RS.Shared.Configs.Flags)
 local Well = require(RS.Shared.Configs.Well)
+local RR = require(RS.Shared.Logic.RenownRules)
 local PavioArt = require(Lib.PavioArt)
 local WellArt = require(Lib.WellArt)
 local M = {}
@@ -74,7 +75,13 @@ function M.show(slot: any)
 			Sfx.play("page")
 		end)
 	end
-	UI.label(box, L("O vale lembra de todo mundo. Obrigado por ter vindo.", "The vale remembers everyone. Thank you for coming."), { Size = UDim2.new(1, -40, 0, 22), Position = UDim2.fromOffset(20, 182), Font = SERIF, TextSize = 16, TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false })
+	local thanks = L("O vale lembra de todo mundo. Obrigado por ter vindo.", "The vale remembers everyone. Thank you for coming.")
+	-- a história acabou; o nome ainda não: a patente diz o quanto falta
+	if Flags.isOn("Renown") and RR.next(slot) then
+		local name = Text.pick(RR.name(RR.rank(slot)))
+		thanks = L("O vale já chama você de %s. E quer ouvir mais.", "The vale calls you %s now. It wants to hear more."):format(name)
+	end
+	UI.label(box, thanks, { Size = UDim2.new(1, -40, 0, 22), Position = UDim2.fromOffset(20, 182), Font = SERIF, TextSize = 16, TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false })
 	-- o convite do fim: o Pavio na borda do poço, olhando para baixo
 	local deep = Flags.isOn("Well")
 	if deep then

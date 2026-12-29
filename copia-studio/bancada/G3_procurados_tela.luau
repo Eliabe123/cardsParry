@@ -405,7 +405,8 @@ if not only then
 		for _ = 1, 4 do if not heard.over then pronto() b.enemy.hp = 1 d.press("Attack") local t = b.turn wait(function() return heard.over or b.turn > t end, 40) end end
 		wait(nil, 9)
 		check("desenho quebrado, " .. id .. ": acaba e tem saída", heard.over ~= nil and d.findBtn("^Continuar") ~= nil)
-		if d.findBtn("^Continuar") then d.click(d.findBtn("^Continuar")) end
+		-- às vezes a carta de prêmio pede o próprio Continuar antes do painel
+		for _ = 1, 3 do local x = d.findBtn("^Continuar") if x and peek().active then d.click(x) wait(nil, 1.6) end end
 		limpo("quebrado " .. id)
 		check("desenho quebrado, " .. id .. ": só avisos no registro", #K.errors == 0, K.errors[1] and (tostring(K.errors[1].err) .. tostring(K.errors[1].tb)))
 		table.clear(K.errors) table.clear(d.warns)

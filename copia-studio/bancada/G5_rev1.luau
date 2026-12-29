@@ -14,7 +14,7 @@ local BOOK = "ReplicatedStorage/Shared/"
 local uid = 5000
 local function world(name, o)
 	o = o or {}
-	local s = M.server(name, { studio = true, attrs = { Flag_Creatures = false }, reverse = o.reverse })
+	local s = M.server(name, { studio = true, attrs = { Flag_Creatures = false, Flag_Renown = false }, reverse = o.reverse }) -- Flag_Renown: as marcas pagam ouro (provas em K1_patente)
 	s.start() M.runFor(3)
 	s.R = s.Registry() s.rs = s.node("ReplicatedStorage", "ReplicatedStorage", nil)
 	s.D, s.Well, s.Combat = s.R.DataService, s.R.WellService, s.R.CombatService

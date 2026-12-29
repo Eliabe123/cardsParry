@@ -6,7 +6,7 @@ local V3 = require("@lune/roblox").Vector3
 local fails, checks = 0, 0
 local function check(name, ok, info) checks += 1 if not ok then fails += 1 print("FALHOU  " .. name .. "  |  " .. tostring(info)) end end
 
-local s = M.server("achados", { studio = true, attrs = { Flag_Happenings = false } }) -- uma Dourada no meio faria a dorminhoca roncar (isso é medido em G2_acontece)
+local s = M.server("achados", { studio = true, attrs = { Flag_Happenings = false, Flag_Renown = false } }) -- uma Dourada no meio faria a dorminhoca roncar (G2_acontece); as marcas da patente pagam Selo (K1_patente)
 s.start() M.runFor(3)
 local F, R = s.req("ReplicatedStorage/Shared/Configs/Finds"), s.req("ReplicatedStorage/Shared/Logic/FindRules")
 local J, Cards = s.req("ReplicatedStorage/Shared/Configs/Journey"), s.req("ReplicatedStorage/Shared/Configs/Cards")

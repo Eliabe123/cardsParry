@@ -33,6 +33,10 @@ C.Items = {
 	prova_fria = { id = "prova_fria", kind = "title", name = { pt = "Cabeça Fria", en = "Cool Head" }, how = { pt = "Junte 36 estrelas nas Provas do Bento", en = "Earn 36 stars in Bento's Trials" } },
 	prova_dez = { id = "prova_dez", kind = "title", name = { pt = "Nota Dez", en = "Full Marks" }, how = { pt = "Junte as 72 estrelas nas Provas do Bento", en = "Earn all 72 stars in Bento's Trials" } },
 	prova_moldura = { id = "prova_moldura", kind = "frame", color = Color3.fromRGB(120, 230, 160), name = { pt = "Moldura Nota Dez", en = "Full Marks Frame" }, how = { pt = "Junte as 72 estrelas nas Provas do Bento", en = "Earn all 72 stars in Bento's Trials" } },
+	-- as patentes (Configs/Renown)
+	r_nome = { id = "r_nome", kind = "title", name = { pt = "Tem Nome", en = "Has a Name" }, how = { pt = "Vença a Prova do Nome", en = "Pass the Trial of the Name" } },
+	r_inesquecivel = { id = "r_inesquecivel", kind = "title", name = { pt = "Inesquecível", en = "Unforgettable" }, how = { pt = "Chegue à última patente", en = "Reach the last rank" } },
+	r_cantiga = { id = "r_cantiga", kind = "frame", color = Color3.fromRGB(255, 138, 176), name = { pt = "Cantiga", en = "The Song" }, how = { pt = "Vença a Prova da Cantiga", en = "Pass the Trial of the Song" } },
 	manto = { id = "manto", kind = "outfit", outfit = 6, name = { pt = "Manto de Folhas", en = "Leaf Mantle" }, how = { pt = "Registre 15 espécies no Álbum", en = "Register 15 species in the Album" } },
 	dourada = { id = "dourada", kind = "frame", color = Color3.fromRGB(255, 205, 90), name = { pt = "Moldura Dourada", en = "Golden Frame" }, how = { pt = "Registre as 20 espécies no Álbum", en = "Register all 20 species in the Album" } },
 	aceno = { id = "aceno", kind = "emote", pose = "wave", free = true, name = { pt = "Acenar", en = "Wave" }, how = { pt = "De todos", en = "For everyone" } },
@@ -44,7 +48,7 @@ C.Items = {
 	violeta = { id = "violeta", kind = "frame", pass = "vip", color = Color3.fromRGB(178, 132, 255), name = { pt = "Moldura do Patrono", en = "Patron Frame" }, how = { pt = "Passe VIP", en = "VIP pass" } },
 } :: { [string]: Item }
 C.PassOrder = { "patrono", "violeta" }
-C.Order = { "colecionador", "pioneiro", "guia", "lembra", "w_brasao", "w_gemeas", "w_dorminhoco", "w_atrasado", "w_escuro", "w_chumbo", "w_espelho", "w_voce", "p_pes", "p_quase", "p_fundo", "p_mora", "o_pedreiro", "o_fundador", "liga_lembrou", "liga_campeao", "liga_ouro", "prova_fria", "prova_dez", "liga_moldura", "liga_ouro_moldura", "prova_moldura", "manto", "dourada", "p_moldura", "aceno", "danca" }
+C.Order = { "colecionador", "pioneiro", "guia", "lembra", "w_brasao", "w_gemeas", "w_dorminhoco", "w_atrasado", "w_escuro", "w_chumbo", "w_espelho", "w_voce", "p_pes", "p_quase", "p_fundo", "p_mora", "o_pedreiro", "o_fundador", "liga_lembrou", "liga_campeao", "liga_ouro", "prova_fria", "prova_dez", "liga_moldura", "liga_ouro_moldura", "prova_moldura", "r_nome", "r_inesquecivel", "r_cantiga", "manto", "dourada", "p_moldura", "aceno", "danca" }
 function C.owns(account: any, id: string): boolean
 	local it = C.Items[id]
 	return it ~= nil and (it.free == true or account ~= nil and type(account.cosmetics) == "table" and account.cosmetics[id] == true)

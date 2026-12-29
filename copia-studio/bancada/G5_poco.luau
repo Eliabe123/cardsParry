@@ -14,6 +14,7 @@ local BOOK = "ReplicatedStorage/Shared/"
 local function world(name, attrs, o)
 	attrs = attrs or {}
 	if attrs.Flag_Creatures == nil then attrs.Flag_Creatures = false end -- criatura solta puxaria a pessoa para outra luta
+	if attrs.Flag_Renown == nil then attrs.Flag_Renown = false end -- as marcas da patente pagam ouro (provas delas em K1_patente): aqui o ouro é só o do poço
 	o = o or {}
 	local s = M.server(name, { studio = o.real ~= true, attrs = attrs, reverse = o.reverse })
 	s.start() M.runFor(3)

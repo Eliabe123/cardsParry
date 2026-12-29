@@ -6,7 +6,9 @@ local RS = game:GetService("ReplicatedStorage")
 local defaults: { [string]: boolean } = {
 	Combat = true, Creatures = true, Capture = true, Fogueira = true, Album = true, Elites = true, FocusTree = true, Fusion = true,
 	Trainer = true, Contracts = true, Friendship = true, D20 = true, WorldLife = true, Road = true, Party = true, Referral = true,
-	DailyMemory = true, Codes = true, Feast = true, Drops = true, Spectate = true, Metrics = true, Tutorial = true, Lume = true, Pavio = true, Keepsakes = true, Finds = true, Happenings = true, Wanted = true, Steps = true, Well = true, Works = true, League = true, Trials = true,
+	DailyMemory = true, Codes = true, Feast = true, Drops = true, Spectate = true, Metrics = true, Tutorial = true, Lume = true, Pavio = true, Keepsakes = true, Finds = true, Happenings = true, Wanted = true, Steps = true, Well = true, Works = true, League = true, Trials = true, Renown = true, Notes = true,
+	Supreme = true, -- os momentos grandes da luta: Supremo que passa de luta para luta, golpe final, "na mosca", Por um Fio e a aula nova
+	Intents = true, -- o inimigo comum avisa o que vai fazer, e dá para interromper
 	Shop = false, ShopLoot2x = false, ShopGains2x = false, ShopBackpack = false, ShopVip = false,
 }
 local Flags = { Defaults = defaults }

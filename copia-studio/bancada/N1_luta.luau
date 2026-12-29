@@ -53,8 +53,13 @@ do
 	check("aula, 2º inimigo inteiro: o Selo ainda não abre", not b.done and d.me.slot.seals == 10)
 	d.press("Attack") wait(function() return b.phase ~= "player" end, 5) vez(d) wait(nil, 0.3)
 	check("aula: depois do Parry as Cartas estreiam", acesos(d) == "attack cards", acesos(d))
-	b.byUser[d.me.UserId].hp = 30 b.enemy.broken = true b.enemy.breakSkips = 3 d.press("Attack") vez(d) wait(nil, 0.3)
-	check("aula: quebrou, o Selo estreia; vida baixa, o Frasco também", acesos(d) == "attack cards flask seal", acesos(d))
+	-- a aula nova: a barra enche, a pessoa solta o Supremo, e só então o Selo abre
+	b.byUser[d.me.UserId].hp = 30 b.enemy.broken = true b.enemy.breakSkips = 3
+	check("aula: antes do Supremo o Selo não abre, nem quebrado", peek(d).els.b_seal.Visible == false)
+	b.byUser[d.me.UserId].overdrive = d.G.B.Combat.OverdriveMax d.press("Attack") vez(d) wait(nil, 0.3)
+	check("aula: barra cheia, o Supremo estreia", peek(d).els.b_overdrive.Visible == true and peek(d).els.b_overdrive.Text ~= "Overdrive", acesos(d))
+	d.press("Overdrive") wait(function() return b.phase ~= "player" end, 5) vez(d) wait(nil, 0.3)
+	check("aula: depois do Supremo, o Selo estreia; vida baixa, o Frasco também", acesos(d) == "attack cards flask seal overdrive", acesos(d))
 	d.press("Seal") wait(function() return b.done end, 10)
 	check("aula: o Selo prende o 2º", b.captured ~= nil and b.captured[d.me.UserId].species == "pluma")
 	erros("aula")

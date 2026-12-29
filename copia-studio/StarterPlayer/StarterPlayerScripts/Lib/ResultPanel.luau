@@ -190,10 +190,12 @@ function P.show(gui: Instance, r: any, o: Opts): Frame
 		y += tall + 46
 	end
 
-	local title = if r.lesson and win then two("Aula concluída!", "Lesson complete!") elseif r.result == "Captured" then Text.get("captured") elseif win then Text.get("victory") else Text.get("defeat")
+	local title = if r.trial and win then two("Prova vencida!", "Trial passed!") elseif r.trial then two("A prova continua", "The trial stands") elseif r.lesson and win then two("Aula concluída!", "Lesson complete!") elseif r.result == "Captured" then Text.get("captured") elseif win then Text.get("victory") else Text.get("defeat")
 	UI.label(f, title, { Size = UDim2.new(1, 0, 0, 40), Position = UDim2.fromOffset(0, 8), TextXAlignment = MID, Font = T.fontPixel, TextSize = 24, TextColor3 = if win then T.accent else T.bad, TextStrokeTransparency = 0, TextStrokeColor3 = T.ink, ZIndex = 51 })
 	if rw.extra and rw.extra.kind == "trial" then
 		y = Extra.trial(f, y, rw.extra, W, o.close)
+	elseif win and rw.trial then
+		say(two("O vale viu. Agora é o nome novo.", "The valley saw it. Now comes the new name."), T.text, 16)
 	elseif win and rw.lesson then
 		say(two("Aula não dá prêmio, mas a mão fica mais rápida.", "Lessons give no prize, but your hands get faster."), T.text, 16)
 	elseif win and rw.eligible == false then

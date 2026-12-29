@@ -6,6 +6,7 @@ export type Species = {
 	id: string, name: { pt: string, en: string }, element: string, class: string, rarity: string,
 	cost: number, hp: number, atk: number, def: number, techs: { Tech }, passive: string?, trap: string?,
 	source: string, condition: string?, color: Color3, size: number, favorite: string?,
+	supreme: { pt: string, en: string }, -- nome do Supremo
 	field: string?, -- ajuda no mapa quando está no deck: "speed" | "radar" | "gather"
 }
 
@@ -49,6 +50,14 @@ local techNames: { [string]: { string } } = {
 	raiz = { "Espinho no Pé", "Thorny Step", "Raiz Dupla", "Twin Root" },
 	geodo = { "Caco de Cristal", "Crystal Shard", "Racha ao Meio", "Crack Open" },
 	tocaia = { "Chão Falso", "False Floor", "Bocada", "One Big Bite" },
+}
+-- O nome do Supremo de cada criatura (Lib/Supreme mostra em letra grande)
+local supremes: { [string]: { pt: string, en: string } } = {
+	brasinha = { pt = "Cometa de Rabo", en = "Tail Comet" }, fagulha = { pt = "Mil Velas", en = "Thousand Candles" }, forjao = { pt = "Fornalha Aberta", en = "Open Furnace" }, lume = { pt = "Amanhecer de Bolso", en = "Pocket Sunrise" },
+	gotinha = { pt = "Cem Estocadas de Chuva", en = "Hundred Rain Thrusts" }, maresia = { pt = "Sete Ondas", en = "Seven Waves" }, bolha = { pt = "Bolha do Tamanho do Céu", en = "Sky-Sized Bubble" }, anzol = { pt = "Pescaria do Fundo", en = "Deep Catch" },
+	zunido = { pt = "Enxame de Um", en = "Swarm of One" }, pedraio = { pt = "Pedreira Ligada", en = "Live Quarry" }, chispa = { pt = "Estrela de Estática", en = "Static Star" }, pilha = { pt = "Usina no Peito", en = "Heart Dynamo" },
+	pluma = { pt = "Duelo das Mil Penas", en = "Thousand-Quill Duel" }, rajada = { pt = "Asa que Varre o Vale", en = "Valley Sweep" }, redemunho = { pt = "Funil Faminto", en = "Hungry Funnel" }, ventania = { pt = "Coroa da Tormenta", en = "Crown of the Gale" },
+	cascalho = { pt = "Avalanche de Casco", en = "Shell Avalanche" }, raiz = { pt = "Bosque que Morde", en = "Biting Grove" }, geodo = { pt = "Noite de Cristal", en = "Crystal Night" }, tocaia = { pt = "Boca do Chão", en = "Mouth of the Ground" },
 }
 -- Caderno do Tito: uma linha por criatura, no Álbum, depois da 1ª captura
 local notes: { [string]: { pt: string, en: string } } = {
@@ -136,7 +145,7 @@ for _, r in raw do
 		id = id, name = { pt = pt, en = en }, element = el, class = cls, rarity = rar,
 		cost = rarityCost[rar] + ((rar == "Common" and (cls == "Tank" or cls == "Mage")) and 1 or 0),
 		hp = math.floor(120 * m[1] * rm), atk = math.floor(22 * m[2] * rm), def = math.floor(14 * m[3] * rm),
-		techs = techs, passive = if cls ~= "Trapper" then passives[cls] else nil, trap = if cls == "Trapper" then "Mirror_" .. el else nil,
+		techs = techs, supreme = supremes[id], passive = if cls ~= "Trapper" then passives[cls] else nil, trap = if cls == "Trapper" then "Mirror_" .. el else nil,
 		source = src, condition = cond, color = elementColor[el], size = size, field = field[id],
 	}
 	table.insert(order, id)

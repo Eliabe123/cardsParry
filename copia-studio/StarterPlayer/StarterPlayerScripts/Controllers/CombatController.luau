@@ -13,6 +13,8 @@ local Music = require(script.Parent.Music)
 local Animator = require(Lib.SpriteAnimator)
 local Scene = require(Lib.ArenaScene)
 local Fx = require(Lib.PixelFx)
+local Big = require(Lib.Supreme) -- os momentos grandes: Supremo, golpe final, por um fio e o aviso do inimigo
+local Flags = require(RS.Shared.Configs.Flags)
 local SpriteBox = require(Lib.SpriteBox)
 local Lanes = require(Lib.Lanes)
 local Icons = require(Lib.Icons)
@@ -72,6 +74,8 @@ local function elColor(el: string?): Color3 return (el and Cards.Elements[el]) o
 local function L(k: string): string return Text.get(k) end
 local function two(pt: string, en: string): string return if Text.lang == "en" then en else pt end
 local function settings(): any return Data.settings() end
+-- os momentos grandes estão ligados? (desligados: a luta de antes)
+local function grand(): boolean return Flags.isOn("Supreme") end
 local function fire(action: string, extra: { [string]: any }?)
 	if watching then return end
 	local d: { [string]: any } = { battleId = battleId, action = action }
@@ -110,7 +114,7 @@ local function keepOnScreen(cam: Camera, pos: Vector3, text: string, big: boolea
 	local sc = gui and els.topW and gui:FindFirstChildOfClass("UIScale")
 	if sc then
 		local s, room = sc.Scale, (if big then 19 else 14) * k
-		if math.abs(x - size.X / 2 - els.midX * s) < half + els.topW * s / 2 then lid = math.max(lid, (6 + (els.topH or 70) + (els.tw or 0)) * s + room) end
+		if math.abs(x - size.X / 2 - els.midX * s) < half + els.topW * s / 2 then lid = math.max(lid, (6 + (els.topH or 70) + (els.tw or 0) + (els.tagH or 0)) * s + room) end
 		if els.tl.Visible and x - half < 120 * s then lid = math.max(lid, (els.tlY + 54) * s + room) end
 		local band = els.band
 		if view.enemyBoss and band.Visible and x - half < band.Size.X.Offset * s then lid = math.max(lid, (band.Position.Y.Offset + band.Size.Y.Offset) * s + room) end
@@ -121,7 +125,7 @@ local function keepOnScreen(cam: Camera, pos: Vector3, text: string, big: boolea
 end
 local recent: { Lanes.Text } = {}
 local floating: { [Part]: { l: TextLabel, rim: Instance } } = {} -- os que estão na tela agora
-local function popup(worldPos: Vector3, text: string, color: Color3, big: boolean?)
+local function popup(worldPos: Vector3, text: string, color: Color3, big: boolean?, grow: number?)
 	if view.film then return end -- na cena do Chefe não há interface: um número solto ali não conta nada
 	local p = Instance.new("Part")
 	p.Name = "Popup"
@@ -132,7 +136,8 @@ local function popup(worldPos: Vector3, text: string, color: Color3, big: boolea
 	local number = text:match("^[%+%-]?%d+%%?$") ~= nil
 	-- o tamanho do texto em studs, naquela distância: tela de 400 de altura
 	local unit = if cam then 2 * math.max(1, (cam.CFrame.Position - worldPos).Magnitude - 4) * math.tan(math.rad(cam.FieldOfView / 2)) / 400 else 0.05
-	local half, tall = math.clamp(utf8.len(text) or #text, 1, 18) * (if big then 11 else 7.5) * unit, (if big then 30 else 22) * unit
+	local g = grow or 1
+	local half, tall = math.clamp(utf8.len(text) or #text, 1, 18) * (if big then 11 else 7.5) * unit * g, (if big then 30 else 22) * unit * g
 	local lane, at = Lanes.pick(recent, os.clock(), function(shift) return if cam then keepOnScreen(cam, front(worldPos + shift), text, big, Lanes.RISE) else worldPos + shift end, half, tall)
 	worldPos = front(worldPos + lane)
 	p.Anchored = true p.CanCollide = false p.CanQuery = false p.CanTouch = false p.Transparency = 1 p.Size = Vector3.one p.Position = at
@@ -141,8 +146,8 @@ local function popup(worldPos: Vector3, text: string, color: Color3, big: boolea
 	local k = math.clamp((if cam then cam.ViewportSize.Y else 400) / 400, 0.9, 2.2)
 	local bb = Instance.new("BillboardGui")
 	-- sem AlwaysOnTop: neste jogo ele não é desenhado, e os números de dano nunca apareciam
-	bb.Size = UDim2.fromOffset(260 * k, 70 * k) bb.LightInfluence = 0 bb.StudsOffset = Vector3.new(0, 1, 0) bb.Adornee = p bb.Parent = p
-	local l = UI.label(bb, text, { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = color, Font = if number then T.fontBold else T.fontBold, TextSize = (if big then 34 else 25) * k * (if number then 1.15 else 0.8), TextScaled = false })
+	bb.Size = UDim2.fromOffset(260 * k * g, 70 * k * g) bb.LightInfluence = 0 bb.StudsOffset = Vector3.new(0, 1, 0) bb.Adornee = p bb.Parent = p
+	local l = UI.label(bb, text, { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = color, Font = T.fontBold, TextSize = (if big then 34 else 25) * k * (if number then 1.15 else 0.8) * g, TextScaled = false })
 	local rim = UI.new("UIStroke", l, { Color = T.ink, Thickness = 3 }) -- contorno grosso: o número se lê até em cima de um corpo claro
 	-- salta, segura para dar tempo de ler e some subindo
 	local sc = Instance.new("UIScale") sc.Scale = 0.5 sc.Parent = l
@@ -1023,7 +1028,9 @@ function C.refresh()
 	els.top.Size = UDim2.fromOffset(els.topW, els.topH)
 	-- a mensagem do meio desce junto, senão cai em cima do painel
 	-- e em tela baixa (celular) ela começa logo depois do painel, não por cima da Postura
-	local low = els.topH - 70 + (if rows > 0 then 2 else 0) + math.max(0, math.ceil(82 - workspace.CurrentCamera.ViewportSize.Y / (gui:FindFirstChildOfClass("UIScale") :: UIScale).Scale * 0.17)) + (els.tw or 0) -- els.tw = a plaquinha dos Procurados, embaixo do painel
+	-- o que o inimigo vai fazer: uma etiqueta embaixo do painel dele
+	els.tagH = Big.tag(els.root, els, if mode ~= "result" and mode ~= "defense" and view.cut ~= s.turn then e.intent else nil, els.top.Position.X.Offset, 6 + els.topH + 3, els.topW, s.turn)
+	local low = els.topH - 70 + (if rows > 0 then 2 else 0) + math.max(0, math.ceil(82 - workspace.CurrentCamera.ViewportSize.Y / (gui:FindFirstChildOfClass("UIScale") :: UIScale).Scale * 0.17)) + (els.tw or 0) + els.tagH -- els.tw = a plaquinha dos Procurados, embaixo do painel
 	els.low = low
 	placeMsg()
 	-- marcas na vida do Chefe: é ali que ele muda de fase
@@ -1075,7 +1082,10 @@ function C.refresh()
 	end
 	for i, pip in els.pipList do pip.BackgroundColor3 = if i <= y.ap then T.accent else Color3.fromRGB(40, 36, 60) pip.Hi.Visible = i <= y.ap end
 	elIcon(els.enemyEl, e.element)
-	els.od.set(y.overdrive / y.overdriveMax) els.od.text("Overdrive")
+	els.od.set(y.overdrive / y.overdriveMax)
+	els.od.text(if not grand() then "Overdrive" elseif y.overdrive >= y.overdriveMax then two("SUPREMO PRONTO!", "ULTIMATE READY!") else two("SUPREMO", "ULTIMATE"), y.overdrive >= y.overdriveMax)
+	-- saiu do aperto: a borda vermelha e o coração vão embora
+	if view.thread and gui and (y.downed or y.hp / y.maxHp >= B.Thread.Below) then Big.danger(gui, false) end
 	local front
 	for _, c in y.deck do if c.front then front = c end end
 	if front then
@@ -1123,6 +1133,16 @@ function C.refresh()
 	dis(els.b_overdrive, not canAct or not burst)
 	els.b_overdrive.BackgroundColor3 = if burst then Color3.fromRGB(196, 118, 30) else T.panel2
 	UI.gold(els.b_overdrive, burst and not thirst) -- um dourado de cada vez: a vida vem antes
+	if grand() then
+		els.b_overdrive.Text = two("Supremo", "Ultimate")
+		if burst and canAct and not view.burst then
+			view.burst = true
+			callout(two("SUPREMO PRONTO!", "ULTIMATE READY!"), T.accent, 1.3) Sfx.play("good") Sfx.play("reveal", 0, 1, 0.8)
+		elseif not burst then view.burst = nil end
+	end
+	-- há o que interromper: a Mira chama (contra a Guarda ela fura)
+	local it = e.intent
+	UI.gold(els.b_aim, it ~= nil and not it.cut and canAct and not thirst and not burst and y.ap >= 1 and y.aimShots < y.aimMax and (it.id == "guard" or (it.need ~= nil and it.have < it.need)))
 	lessonButtons(s, canAct, burst, thirst)
 	-- submenu: só é refeito quando algo nele muda (a cada ação de um amigo chega um estado novo, e refazer perdia o toque e a seleção do controle)
 	local chat = #s.others > 0 and not watching and (mode == "player" or mode == "wait")
@@ -1428,7 +1448,7 @@ local function onSeed(seed: any)
 	view.lunge, view.creep = nil, 0
 	view.left, view.fell = nil, nil -- vida que a tela mostra enquanto a conta do servidor não chega; e se a pessoa já caiu na tela
 	view.felt, view.blocked = {}, {} -- golpes deste combo que a pessoa já sentiu: { [golpe] = dano } e { [golpe] = quanto o Escudo segurou }
-	defense = { view = seed.nonce == "", canTrap = seed.canTrap == true, nonce = seed.nonce, turn = seed.turn, presses = {}, hits = seed.hits, start = os.clock(), windows = seed.windows, hurt = seed.hurt, graze = seed.graze, hold = seed.hold, resolved = {}, duration = seed.durationMs, announced = {}, cues = Pattern.cues(seed.hits), cueAt = 1 }
+	defense = { view = seed.nonce == "", canTrap = seed.canTrap == true, nonce = seed.nonce, turn = seed.turn, presses = {}, hits = seed.hits, start = os.clock(), windows = seed.windows, hurt = seed.hurt, graze = seed.graze, hurts = seed.hurts, grazes = seed.grazes, hold = seed.hold, resolved = {}, duration = seed.durationMs, announced = {}, cues = Pattern.cues(seed.hits), cueAt = 1 }
 	pattern = seed
 	C.refresh()
 	els.defense.Visible = not defense.view
@@ -1437,6 +1457,15 @@ local function onSeed(seed: any)
 	els.actions.Visible = false
 	els.trapBtn.Visible = defense.canTrap
 	if defense.view then say("", T.text) else say(L("defend"), T.bad) end
+	-- golpe pesado a caminho: aviso em cima dele, com som, além do desenho
+	for _, h in seed.hits do
+		if (h.Power or 1) >= 2 then
+			local at = enemyCenter()
+			if at then popup(at + Vector3.new(0, 2.5, 0), two("GOLPE PESADO!", "HEAVY HIT!"), T.bad, true, 1.2) end
+			Sfx.play("warn")
+			break
+		end
+	end
 	if odStrip then local s = secsToFirstCue() if s then task.delay(math.max(0, s - 0.1), odOut) end end
 end
 
@@ -1468,7 +1497,9 @@ local function judgeNow(action: string, t: number)
 				return
 			end
 			d.resolved[i] = r
-			if r == "Parry" then view.parried = true Sfx.play("parry") flashScreen(T.parry, 0.32) sparks(T.parry, 8, contactPos()) Fx.ring(contactPos(), T.parry, 13) Fx.burst(contactPos(), T.parry, 18, 13, { dir = 1 }) hitstop(70) shake(0.7) punch(4) cardPush(lp.UserId) selfPose("parry") if view.enemyAn then view.enemyAn:play("hurt") end say("PARRY! +1 AP", T.parry) -- sem clarão nele: branco é só o "já!" do próximo golpe
+			view.chain = if r == "Parry" then (view.chain or 0) + 1 else 0 -- aparar em sequência: cada um soa mais agudo e para mais
+			local n = if grand() then math.max(1, view.chain) else 1
+			if r == "Parry" then view.parried = true Sfx.play("parry", nil, nil, math.min(1.48, 1 + 0.08 * (n - 1))) flashScreen(T.parry, 0.32) sparks(T.parry, math.min(16, 6 + n * 2), contactPos()) Fx.ring(contactPos(), T.parry, 13) Fx.burst(contactPos(), T.parry, 18, 13, { dir = 1 }) hitstop(math.min(100, 55 + n * 15)) shake(0.7) punch(4) cardPush(lp.UserId) selfPose("parry") if view.enemyAn then view.enemyAn:play("hurt") end say(if n > 1 then "PARRY x" .. n .. "! +1 AP" else "PARRY! +1 AP", T.parry) -- sem clarão nele: branco é só o "já!" do próximo golpe
 			elseif r == "PerfectDodge" then selfPose("dodge") punch(2)
 				local rr = userRig(lp.UserId) if rr and rr.root then Fx.ring(rr.root.Position, T.dodge, 9) end Sfx.play("dodge") Sfx.play("perfect") flashScreen(T.dodge, 0.25) say(L("perfect"), T.dodge)
 			elseif r == "Dodge" then selfPose("dodge") Sfx.play("dodge") say(two("Esquiva", "Dodge"), T.dodge)
@@ -1492,7 +1523,7 @@ local function onQTE(seed: any)
 	if not active or seed.battleId ~= battleId then return end
 	mode = "qte"
 	-- breath = Último Fôlego: quem caiu acerta um toque por rodada e o amigo com menos AP ganha 1
-	qte = { nonce = seed.nonce, start = os.clock(), target = seed.targetMs, window = seed.windowMs, duration = seed.durationMs, sent = false, breath = seed.lastBreath == true }
+	qte = { nonce = seed.nonce, start = os.clock(), target = seed.targetMs, window = seed.windowMs, duration = seed.durationMs, sent = false, breath = seed.lastBreath == true, crit = seed.critMs }
 	els.qte.Visible = true
 	els.qteBtn.Visible = true
 	slideIn(els.qte)
@@ -1501,6 +1532,11 @@ local function onQTE(seed: any)
 	local w = (seed.windowMs * 2) / seed.durationMs
 	els.qteZone.Size = UDim2.fromScale(w, 1)
 	els.qteZone.Position = UDim2.fromScale(seed.targetMs / seed.durationMs - w / 2, 0)
+	-- o centro do verde: faixa dourada com contorno (forma, além da cor)
+	local mid = els.qteZone:FindFirstChild("Crit") or UI.frame(els.qteZone, { Name = "Crit", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundColor3 = T.accent, ZIndex = 2 })
+	if not mid:FindFirstChildOfClass("UIStroke") then UI.stroke(mid, T.ink, 2) end
+	mid.Visible = seed.critMs ~= nil
+	mid.Size = UDim2.new((seed.critMs or 0) / seed.windowMs, 0, 1, 6)
 	qteHot(false)
 	if qte.breath then say(L("lastBreath"), T.accent, two("Acerte no verde e dê 1 AP a um amigo.", "Hit the green to give a friend 1 AP.")) Sfx.play("reveal", 0, 0.7) else say("", T.text) end
 end
@@ -1510,7 +1546,8 @@ local function qteSend(ms: number)
 	local q = qte
 	Net.fire("CombatQTEReport", { nonce = q.nonce, atMs = ms })
 	local ok = math.abs(ms - q.target) <= q.window
-	if ok then Sfx.play("perfect") flashScreen(T.good, 0.3) say(two("PERFEITO!", "PERFECT!"), T.good) else Sfx.play("fake") say(if q.breath then two("Quase! No próximo turno tem outro.", "So close! Another one next turn.") else "...", T.dim) end
+	if ok and q.crit and math.abs(ms - q.target) <= q.crit then Sfx.play("crit") flashScreen(T.accent, 0.4) punch(3) sparks(T.accent, 10) say(two("NA MOSCA!", "BULLSEYE!"), T.accent)
+	elseif ok then Sfx.play("perfect") flashScreen(T.good, 0.3) say(two("PERFEITO!", "PERFECT!"), T.good) else Sfx.play("fake") say(if q.breath then two("Quase! No próximo turno tem outro.", "So close! Another one next turn.") else "...", T.dim) end
 	els.qte.Visible = false
 	els.qteBtn.Visible = false
 	task.delay(0.15, function() if qte == q then qte = nil end end)
@@ -1539,7 +1576,8 @@ end
 local function feelHit(i: number)
 	local d, y = defense, state and state.you
 	if not d or not y then return end
-	local amount = if d.graze and J.tried(d.presses, d.hits[i].ImpactMs, "Dodge") then d.graze else d.hurt or 0
+	view.chain = 0
+	local amount = if d.graze and J.tried(d.presses, d.hits[i].ImpactMs, "Dodge") then (d.grazes and d.grazes[i]) or d.graze else (d.hurts and d.hurts[i]) or d.hurt or 0
 	d.guard = d.guard or y.shield or 0
 	local held = if d.hurt then math.min(d.guard, amount) else d.guard
 	d.guard -= held
@@ -1582,9 +1620,10 @@ local function settle(i: number, ending: boolean)
 	local felt = view.felt[i]
 	if not felt or d.announced["s" .. i] or view.fell then return end
 	d.announced["s" .. i] = true
-	if d.graze and felt > d.graze and not view.blocked[i] and J.tried(d.presses, d.hits[i].ImpactMs, "Dodge") then
-		view.felt[i] = d.graze
-		view.left = math.min(view.left + felt - d.graze, state.you.hp)
+	local graze = (d.grazes and d.grazes[i]) or d.graze
+	if graze and felt > graze and not view.blocked[i] and J.tried(d.presses, d.hits[i].ImpactMs, "Dodge") then
+		view.felt[i] = graze
+		view.left = math.min(view.left + felt - graze, state.you.hp)
 		lifeBar(view.left, state.you.maxHp)
 	end
 	if view.left <= 0 then fall(ending) end
@@ -1711,6 +1750,15 @@ local function keepScene(ev: any)
 	else popup(at + Vector3.new(0, 1.2, 0), name .. "!", k.color) Sfx.play("reveal", 0.04, 0.5, 1.3) end
 end
 local onFx: (any) -> ()
+local dolly: (any, number, number) -> ()
+-- o que Lib/Supreme precisa desta luta
+local function bigEnv(): any
+	local mine = battleId
+	return { gui = gui, view = view, els = els, dolly = dolly, shake = shake, punch = punch, hitstop = hitstop, flash = flashScreen, settings = settings, voice = voiceOf,
+		alive = function() return active and battleId == mine end,
+		result = function() return mode == "result" end,
+		cardPos = function(id: number) local c = view["card_" .. id] return if c then c.Position else worldPosOfUser(id) - Vector3.new(-2, 4, 0) end }
+end
 local ROAR = { boss1 = 1, boss2 = 0.82, boss3 = 1.3 } :: { [string]: number } -- o tom do rugido de cada Chefe
 -- o Chefe muda de fase: o golpe termina de bater, ele ruge, a arena e a música viram, e a fala aparece com a câmera no rosto dele
 -- (CutsceneController desenha as faixas). O servidor segura o próximo golpe até a cena acabar: BalanceConfig.Combat.StageScene
@@ -1753,6 +1801,17 @@ end
 onFx = function(ev: any)
 	if not active then return end
 	local ty = ev.type
+	-- o golpe que derruba uma criatura comum: o resultado e a queda dela esperam o golpe final (o dano chega antes do fim da luta)
+	local last = ty == "damage" and ev.target == "enemy" and ev.kill == true and grand() and not view.enemyBoss
+	-- o Supremo está em cena: o que ele causa só aparece quando o golpe bate
+	local due = (view.hitAt or 0) - os.clock()
+	if due > 0 and (ty == "break" or ty == "attack" or ty == "reaction" or ty == "foeDown" or ty == "nextFoe" or ty == "enemyStunned" or ty == "heal" or ty == "shieldSelf" or (ty == "damage" and ev.target == "enemy")) then
+		local mine = battleId
+		if last then view.finished = view.enemyPart view.sealUntil = os.clock() + due + Big.finishTime() end
+		ev.late = true
+		task.delay(due + (if ty == "damage" then 0 else 0.05), function() if battleId == mine then onFx(ev) end end)
+		return
+	end
 	local later = Twist.defer(ev) -- a pose do Procurado acaba antes da quebra
 	if later > 0 then
 		ev.held = true
@@ -1766,7 +1825,9 @@ onFx = function(ev: any)
 		if ty == "damage" then view.lastHit = os.clock() if ev.kind == "tech" then view.lastTech = os.clock() end end
 		local mine = battleId
 		-- técnica: o dano espera o projétil chegar
-		task.delay(if ev.kind == "tech" or (ty == "break" and os.clock() - (view.lastTech or 0) < 0.1) then 0.3 else 0.136, function() if battleId == mine then onFx(ev) end end)
+		local wait = if ev.kind == "tech" or (ty == "break" and os.clock() - (view.lastTech or 0) < 0.1) then 0.3 else 0.136
+		if last then view.finished = view.enemyPart view.sealUntil = os.clock() + wait + Big.finishTime() end
+		task.delay(wait, function() if battleId == mine then onFx(ev) end end)
 		return
 	end
 	local enemyPos = (view.enemyHome or Vector3.zero) + Vector3.new(0, 1 + (view.enemySize or 6) * 0.3, 0)
@@ -1775,7 +1836,12 @@ onFx = function(ev: any)
 			if ev.blocked then popup(enemyPos, L("blocked"), T.dim) Sfx.play("fake")
 			elseif ev.amount > 0 then
 				local big = ev.qte or ev.kind == "counter"
-				popup(enemyPos + Vector3.new(0, (view.enemySize or 5) * 0.2, 0), tostring(ev.amount), if ev.advantage or big then T.accent else T.text, big) -- acima do meio do corpo, fora do anel
+				local over = enemyPos + Vector3.new(0, (view.enemySize or 5) * 0.2, 0)
+				-- o número cresce com o pedaço de vida que o golpe levou (1x a 1,8x)
+				local grow = if not grand() then 1 elseif last then 1.6 else 1 + math.clamp((ev.frac or 0) * 2.5, 0, 0.8)
+				if ev.supreme and grand() then Big.sum(bigEnv(), ev.amount, over, popup) -- cinco números que somam o golpe
+				else popup(over, tostring(ev.amount), if ev.advantage or big then T.accent else T.text, big, grow) end -- acima do meio do corpo, fora do anel
+				if grand() and (ev.frac or 0) > 0.2 and not ev.kill then Big.recoil(bigEnv()) end
 				Sfx.play("hit", 0.08)
 				if view.enemyAn then view.enemyAn:flash(0.07) view.enemyAn:play("hurt") end
 				local at = enemySparkPos() or enemyPos
@@ -1788,6 +1854,11 @@ onFx = function(ev: any)
 				elseif ev.kind == "basic" then Fx.slash(at, Color3.fromRGB(255, 236, 190), 9) Fx.burst(at, Color3.fromRGB(255, 214, 140), 8, 9) end
 				hitstop(if ev.kind == "counter" then 90 elseif ev.kind == "tech" then 60 else 45)
 				shake(if ev.kind == "counter" then 1.2 else 0.5)
+			end
+			-- o último golpe: o mundo para e a criatura voa. Na luta do mural o corpo é da cena dela: só a parada e o nome
+			if last then
+				view.finished = view.enemyPart
+				view.sealUntil = os.clock() + Big.finish(bigEnv(), { element = ev.element or (state and state.enemy.element), perfect = ev.kind == "counter" or ev.kind == "bolt" or ev.kind == "spark", stay = Twist.on() })
 			end
 		else
 			if ev.target == lp.UserId and ev.hitIndex and view.felt and view.felt[ev.hitIndex] then view.felt[ev.hitIndex] = nil return end -- já doeu na hora do impacto
@@ -1823,6 +1894,8 @@ onFx = function(ev: any)
 	elseif ty == "say" then balloon(ev.userId, ev.i)
 	elseif (ty == "twist" or ty == "sealNo" or ty == "foeDown" or ty == "nextFoe") and Twist.event(ev) then
 		-- Procurado: Lib/TwistActs já desenhou
+	elseif ty == "foeDown" and view.finished == view.enemyPart then
+		-- o golpe final já mostrou a queda
 	elseif ty == "foeDown" then
 		-- aula: o primeiro caiu e se desfaz
 		local part, an = view.enemyPart :: BasePart?, view.enemyAn
@@ -1894,12 +1967,51 @@ onFx = function(ev: any)
 		if r and r.root and to then Fx.bolt(r.root.Position + Vector3.new(2, 0.4, 0.5), to, if oil then ev.status else "Aim", oil or T.accent, 0.13) end
 	elseif ty == "reaction" then popup(enemyPos + Vector3.new(0, if view.enemyBoss then -5 else 3, 0), L("reaction"), T.accent, true) Sfx.play("perfect") flashScreen(T.accent, 0.35)
 	elseif ty == "counter" then lookFor("big", 0.8) say(if ev.group then L("groupCounter") else L("counter"), T.parry) Sfx.play("break_") flashScreen(T.parry, 0.5)
+	elseif ty == "overdrive" and grand() then
+		local total, impact = Big.play(bigEnv(), ev)
+		view.hitAt = os.clock() + impact
+		view.sealUntil = os.clock() + total -- o resultado espera a cena
+		-- na aula, o golpe grande é a deixa do Selo
+		if state and state.teach then
+			local mine = battleId
+			task.delay(total + 0.1, function()
+				if active and battleId == mine and mode ~= "result" and state.enemy.hp > 0 then callout(two("PRENDA AGORA!", "SEAL IT NOW!"), T.accent, 1.8) Sfx.play("reveal") end
+			end)
+		end
 	elseif ty == "overdrive" then
 		sparks(T.accent, 20, enemySparkPos())
 		-- com o Ápice, o Overdrive desta carta tem nome próprio
 		if ev.name then cardStrip(ev, Text.pick(ev.name), "OVERDRIVE", T.accent, Color3.fromRGB(30, 20, 60)) else cardStrip(ev, "OVERDRIVE", nil, T.accent, Color3.fromRGB(30, 20, 60)) end
 		Sfx.play("break_") hitstop(150)
-	elseif ty == "stage" then stageScene(ev.n, ev.after or 0.35)
+	elseif ty == "stage" then stageScene(ev.n, (ev.after or 0.35) + math.max(0, due))
+	elseif ty == "surgeReady" then
+		-- só na aula: o Pavio manda soltar
+		callout(two("SUPREMO PRONTO!", "ULTIMATE READY!"), T.accent, 1.4) Sfx.play("good") Sfx.play("reveal", 0, 1, 0.8)
+		say(two("Pavio: É agora! Solta TUDO!", "Pavio: Now! Give it EVERYTHING!"), T.accent)
+	elseif ty == "interrupted" then
+		view.cut = state and state.turn -- a etiqueta deste turno já era
+		callout(two("INTERROMPIDO!", "INTERRUPTED!"), T.break_:Lerp(Color3.new(1, 1, 1), 0.3), 1.3) Sfx.play("cut") shake(1) hitstop(110)
+		local at = enemySparkPos() or enemyPos
+		Fx.ring(at, T.break_, 14) Fx.burst(at, Color3.new(1, 1, 1), 16, 12)
+		if view.enemyAn then view.enemyAn:flash(0.1) view.enemyAn:play("hurt") end
+		popup(worldPosOfUser(lp.UserId) + Vector3.new(0, 1, 0), "+1 AP", T.accent)
+		if els.tag then els.tag.Visible = false end
+	elseif ty == "pierced" then popup(enemyPos + Vector3.new(0, (view.enemySize or 5) * 0.34, 0), two("FUROU!", "PIERCED!"), T.parry, true) Sfx.play("perfect") punch(3)
+	elseif ty == "riposte" then popup(enemyPos, two("REVIDE!", "RIPOSTE!"), T.bad, true) Sfx.play("warn")
+	elseif ty == "stolen" then
+		popup(worldPosOfUser(ev.target) + Vector3.new(0, 1.2, 0), "-" .. ev.amount .. " AP", T.bad, true)
+		popup(enemyPos, two("Mão leve!", "Sticky fingers!"), T.accent) Sfx.play("fake", 0, 1.2, 1.3)
+	elseif ty == "foeHeal" then
+		popup(enemyPos, "+" .. ev.amount, T.good, true) Fx.burst((enemySparkPos() or enemyPos) - Vector3.new(0, 2, 0), T.good, 20, 12, { up = true, life = 0.9 }) Sfx.play("good", 0, 0.8, 0.7)
+	elseif ty == "thread" then
+		if ev.userId == lp.UserId then
+			view.thread = true
+			callout(two("POR UM FIO!", "HANGING BY A THREAD!"), Color3.fromRGB(255, 110, 100), 1.6) Sfx.play("bad", 0, 0.6, 1.4)
+			if gui then Big.danger(gui, true) end
+		end
+		-- um instante depois do número do golpe, senão os dois se tapam
+		local mine = battleId
+		task.delay(0.6, function() if active and battleId == mine then popup(worldPosOfUser(ev.userId) + Vector3.new(0, 1.6, 0), two("SUPREMO +50", "ULTIMATE +50"), T.accent) end end)
 	elseif ty == "domain" then
 		-- a carta lembra de casa: faixa com o nome e o efeito, e a arena muda
 		local col = elColor(ev.element)
@@ -2059,8 +2171,6 @@ local function revealCard(species: string, sync: number, shiny: boolean?, title:
 	local album = Data.slot() and Data.slot().album
 	CardReveal.show(gui :: ScreenGui, { species = species, sync = sync, shiny = shiny, title = title, calm = settings().reducedFlash, fresh = album ~= nil and (album.captured[species] or 1) <= 1 }, done)
 end
-
-local dolly: (any, number, number) -> ()
 
 -- ===== Poço: entre um andar e outro a luta não fecha =====
 -- Quem conduz é Controllers/WellController: aqui a arena, a câmera, as pessoas e a vida delas ficam de pé até a próxima luta (ou até C.wellLeave).
@@ -2321,8 +2431,16 @@ local function onEnded(r: any)
 	clearTells()
 	Twist.over(r)
 	if r.win and view.enemyBoss and view.enemyPart and not r.well then
-		view.sealUntil = os.clock() + FALL_SECS -- o resto espera a cena, como já espera a do Selo
-		bossFall(battleId)
+		-- meio segundo parado antes da queda (e, se foi o Supremo, a cena dele acaba antes)
+		local stop = if grand() then math.max(0, (view.sealUntil or 0) - os.clock()) else 0
+		local before = if grand() then stop + 0.5 else 0
+		view.sealUntil = os.clock() + before + FALL_SECS -- o resto espera a cena, como já espera a do Selo
+		if before > 0 then
+			local mine = battleId
+			hideHud()
+			task.delay(stop, function() if active and battleId == mine then hitstop(500) shake(1.4) Sfx.play("finish") end end)
+			task.delay(before, function() if active and battleId == mine then bossFall(mine) end end)
+		else bossFall(battleId) end
 	end
 	say("", T.text)
 	if r.win and r.result ~= "Captured" and state and els.hpE then els.hpE.set(0) els.hpE.text("0 / " .. state.enemy.maxHp) end
@@ -2361,6 +2479,10 @@ local function onEnded(r: any)
 		for id in shown do local ca = view["cardAn_" .. id] if ca then ca:setBase(if win then "victory" else "sad") end end -- na derrota, a carta chora ao lado de quem caiu
 	end)
 	Music.setLife(1)
+	if gui then Big.danger(gui, false) end
+	if win and view.thread and not watching then
+		task.delay(lag + 0.35, function() if active and battleId == mine then callout(two("VIRADA!", "COMEBACK!"), T.accent, 2) Sfx.play("good") Sfx.play("reveal", 0, 1, 1.2) end end)
+	end
 	task.delay(lag, function() if battleId == mine then Music.set(if win then "victory" elseif r.result == "Defeat" then "defeat" else "world") end end)
 	if win and lag > 0 then
 	elseif win then

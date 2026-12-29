@@ -19,7 +19,7 @@ local function rnd(n: number): number return rng:NextInteger(1, n) end
 -- O fim de uma luta, para uma pessoa (antes de a derrota entrar em stats.bossLosses). Devolve o que o painel do resultado mostra: { wins, need }, { ready }, { full }, { lost = id } ou { burned = n, gold }
 -- own = o Chefe era para esta pessoa. Quem só veio ajudar um amigo num Chefe que ainda não podia enfrentar não gasta nada
 function S.after(pl: Player, slot: any, won: boolean, e: any, spec: any, own: boolean?): any?
-	if not Flags.isOn("Keepsakes") or spec.tutorial or spec.lesson or spec.daily then return nil end
+	if not Flags.isOn("Keepsakes") or spec.tutorial or spec.lesson or spec.daily or spec.trial then return nil end
 	local st = slot.keep
 	if e.isBoss then
 		-- cair diante de um Chefe não apaga nada: é para ele que elas servem. E o vale ajuda: uma escolha na mesa, antes de tentar de novo

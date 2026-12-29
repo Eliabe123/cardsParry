@@ -14,6 +14,7 @@ local Trainer = require(script.Parent.MenuTrainer)
 local Notices = require(script.Parent.Notices)
 local Net = require(RS.Shared.NetClient)
 local Cards = require(RS.Shared.Configs.Cards)
+local Renown = require(game:GetService("ReplicatedStorage").Shared.Configs.Renown)
 local Looks = require(RS.Shared.Configs.Looks)
 local Story = require(RS.Shared.Configs.Story)
 local Text = require(RS.Shared.Configs.Text)
@@ -106,7 +107,7 @@ function P.adventures(gui: Instance, o: { get: () -> any, onChange: (() -> ()) -
 		local list = Rules.adventures(acc)
 		-- sem mudança, sem piscar
 		local key = tostring(opening) .. Text.lang
-		for _, a in list do local i = a.info key ..= "|" .. a.id .. (if i then `{i.name}{i.level}{i.bosses}{i.front}` else "-") .. (if a.id == cur then "*" else "") end
+		for _, a in list do local i = a.info key ..= "|" .. a.id .. (if i then `{i.name}{i.level}{i.bosses}{i.front}{i.rank}{i.togo}` else "-") .. (if a.id == cur then "*" else "") end
 		if key == drawn then return end
 		drawn = key
 		for _, c in hold:GetChildren() do c:Destroy() end
@@ -127,8 +128,15 @@ function P.adventures(gui: Instance, o: { get: () -> any, onChange: (() -> ()) -
 				if front then put(b, { kind = "creature", species = info.front, shiny = info.shiny }, 64, UDim2.fromOffset(108, 50)) end
 				line(info.name, 120, 24, { TextSize = 18, Font = T.fontBold, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
 				line(L("Nível ", "Level ") .. (info.level or 1), 144, 18, { TextSize = 14, TextColor3 = T.dim })
-				local bosses = math.min(3, info.bosses or 0)
-				line(L("Chefes ", "Bosses ") .. bosses .. "/3", 162, 18, { TextSize = 14, Font = T.fontBold, TextColor3 = if bosses > 0 then T.accent else T.dim })
+				local rank = info.rank and Renown.Ranks[info.rank]
+				if rank then
+					-- o nome que o vale dá à pessoa e o que falta para o próximo
+					line(Text.pick(rank.name), 160, 16, { TextSize = 13, Font = T.fontBold, TextColor3 = T.accent, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
+					line(if not info.togo then Text.pick(Renown.Text.top) elseif info.togo == 0 then Text.pick(Renown.Text.ready) else Text.pick(Renown.Text.short):format(info.togo), 175, 13, { TextSize = 11, TextColor3 = T.dim, TextWrapped = false })
+				else
+					local bosses = math.min(3, info.bosses or 0)
+					line(L("Chefes ", "Bosses ") .. bosses .. "/3", 162, 18, { TextSize = 14, Font = T.fontBold, TextColor3 = if bosses > 0 then T.accent else T.dim })
+				end
 			else
 				Icons.put(b, "plus", 60, UDim2.new(0.5, -30, 0, 34), 3)
 				line(L("Nova aventura", "New adventure"), 120, 24, { TextSize = 18, Font = T.fontBold })

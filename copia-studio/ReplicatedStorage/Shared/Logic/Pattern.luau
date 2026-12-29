@@ -2,8 +2,8 @@
 -- Monta o AttackPatternSeed: linha do tempo de um combo. Cada golpe tem aviso (cue), impacto, e pode ter finta ou atraso.
 local B = require(script.Parent.Parent.Configs.BalanceConfig)
 local P = {}
-export type HitDef = { gap: number, kind: string, delay: number?, fake: number? }
-export type SeedHit = { CueMs: number, ImpactMs: number, Telegraph: "Standard" | "SpecialTrap", Kind: string, FakeAtMs: number?, FakeLenMs: number? }
+export type HitDef = { gap: number, kind: string, delay: number?, fake: number?, power: number? } -- power = quantas vezes o dano de um golpe comum
+export type SeedHit = { CueMs: number, ImpactMs: number, Telegraph: "Standard" | "SpecialTrap", Kind: string, FakeAtMs: number?, FakeLenMs: number?, Power: number? }
 export type Seed = { hits: { SeedHit }, durationMs: number }
 
 local TELEGRAPH = 650 -- preparo de cada golpe (>= MinTelegraphMs)
@@ -33,7 +33,7 @@ function P.build(combo: { HitDef }): Seed
 			cue = cue + h.fake + 200
 		end
 		local impact = cue + TELEGRAPH + (h.delay or 0)
-		table.insert(hits, { CueMs = cue, ImpactMs = impact, Telegraph = if h.kind == "Special" then "SpecialTrap" else "Standard", Kind = h.kind, FakeAtMs = fakeAt, FakeLenMs = fakeLen })
+		table.insert(hits, { CueMs = cue, ImpactMs = impact, Telegraph = if h.kind == "Special" then "SpecialTrap" else "Standard", Kind = h.kind, FakeAtMs = fakeAt, FakeLenMs = fakeLen, Power = h.power })
 		prevImpact = impact
 	end
 	local last = hits[#hits]

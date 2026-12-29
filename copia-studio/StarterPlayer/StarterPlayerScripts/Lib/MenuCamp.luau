@@ -14,6 +14,8 @@ local Cards = require(RS.Shared.Configs.Cards)
 local Text = require(RS.Shared.Configs.Text)
 local Rules = require(RS.Shared.Logic.MenuRules)
 local Unlocks = require(RS.Shared.Logic.Unlocks)
+local Renown = require(RS.Shared.Logic.RenownRules)
+local RenownText = require(RS.Shared.Configs.Renown).Text
 local T, L, nm = UI.T, K.L, K.nm
 local M = {}
 
@@ -86,6 +88,12 @@ local function rest(c: K.Ctx, y: number)
 	-- o preço do descanso (a Sequência) é dito antes do toque
 	local streak = s.stats.streak or 0
 	K.fact(l, "flask", L("FRASCO ", "FLASK ") .. flask, L("Descansar enche. É de graça.", "Resting refills it. Free.") .. (if safe then L(" Guarda a sua bolsa.", " Stores your pouch.") else "") .. (if streak > 1 then L((" Sua Sequência de %d recomeça."):format(streak), (" Your Streak of %d starts over."):format(streak)) else ""))
+	-- o que ficou na fila: até 3 coisas que só esperam a pessoa (Logic/RenownRules)
+	if c.on("Renown") then
+		local lines = {}
+		for _, q in Renown.pending(s, c.now) do table.insert(lines, Text.pick(q.text)) end
+		if #lines > 0 then K.fact(l, "star", Text.pick(RenownText.queue), table.concat(lines, "\n"), { on = true }) end
+	end
 	bag(l, s, w - 8)
 	-- o que ainda não abriu: um só, com o motivo
 	if c.open("meals") and not c.open("daily") and c.on("DailyMemory") then

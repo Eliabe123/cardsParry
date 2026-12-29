@@ -116,6 +116,8 @@ function X.new(o)
 		pl.Character = body(V3.new(-4 + i * 2, 3, 12)) pl.CharacterAdded = signal() pl.LocaleId = po.locale or "pt-br"
 		pl.slot.tutorialDone = po.tutorialDone ~= false
 		pl.slot.trainer.past = po.past or ""
+		-- o cartão da patente já foi visto, para não ficar por cima das outras telas (po.ladder = quer vê-lo)
+		if pl.slot.renown then pl.slot.renown.seen = po.ladder ~= true end
 		function pl:Kick() pl.kicked = true end
 		all[i] = pl
 	end
@@ -144,7 +146,7 @@ function X.new(o)
 	d.lp.CameraMinZoomDistance = 12
 	local order = { "Coach", "CombatController", "CutsceneController", "DataController", "HubController", "Interact", "IntroController", "Signs", "StoryController", "WorldCamera", "WorldController", "WorldHud" }
 	if fs.isFile((require("@lune/process").env.SIM or "..") .. "/StarterPlayer/StarterPlayerScripts/Controllers/CallFriend.luau") then table.insert(order, "CallFriend") end -- obra D
-	for _, n in { "LumeController", "PavioController", "KeepsakeController", "FindsController", "HappeningsController", "WantedController", "WantedFolk", "StepView", "WorksController", "LeagueFolk", "TrialController" } do if fs.isFile((require("@lune/process").env.SIM or "..") .. "/StarterPlayer/StarterPlayerScripts/Controllers/" .. n .. ".luau") then table.insert(order, n) end end -- obra G1
+	for _, n in { "LumeController", "PavioController", "KeepsakeController", "FindsController", "HappeningsController", "WantedController", "WantedFolk", "StepView", "WorksController", "LeagueFolk", "TrialController", "RenownController" } do if fs.isFile((require("@lune/process").env.SIM or "..") .. "/StarterPlayer/StarterPlayerScripts/Controllers/" .. n .. ".luau") then table.insert(order, n) end end -- obra G1
 	if fs.isFile((require("@lune/process").env.SIM or "..") .. "/StarterPlayer/StarterPlayerScripts/Controllers/StepWorld.luau") then table.insert(order, "StepWorld") end -- obra G4 (Mundo)
 	if fs.isFile((require("@lune/process").env.SIM or "..") .. "/StarterPlayer/StarterPlayerScripts/Controllers/WellController.luau") then table.insert(order, "WellController") end -- obra G5 (Descida)
 	if fs.isFile((require("@lune/process").env.SIM or "..") .. "/StarterPlayer/StarterPlayerScripts/Controllers/WellWorld.luau") then table.insert(order, "WellWorld") end -- obra G5 (Vila)

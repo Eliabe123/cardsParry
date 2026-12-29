@@ -1,3 +1,14 @@
+# PEDIDO DO DONO (28/12/2026, ~20h40) — ordem de agora
+
+> "gostaria que vc aplicasse as mudanças... que definimos antes... e dps disso focar totalmente em desing..... melhore... quero que vc use de exemplo ELEONS (roblox), palword e DIABLO (só se vc achar legal) ou se vc preferir um falso 3d também pode ser... na visão de diablo.. enfim faça oq for ficar mais bonito blz? oq vc ou outra IA vão conseguir deixar na melhor qualidade (independente do tempo)"
+
+Ordem (registrada pelo CLAUDE):
+1. Aplicar o conteúdo definido: leva 1 (juntar Luta e Patentes) e leva 2 (`docs/trabalho/conteudo/PLANO.md`).
+2. Depois, **foco total em design**: escolher a direção mais bonita que uma IA consegue entregar com qualidade (visão de cima tipo Diablo ou falso 3D é permitido). Referências de qualidade e clima: Eleons (Roblox), Palworld, Diablo. Só referência: arte, personagens e mapa são nossos.
+3. Sem prazo. Qualidade acima de tempo.
+
+---
+
 # PEDIDO DO DONO (28/12/2026, ~15h30) — vale acima do resto deste arquivo
 
 > "cara, eu to achando o jogo vazio de mais ainda... consegue focar totalmente nisso? deixar o jogo mais cheio (conteudo... coisas a fazer... que prendem o jogador... a luta está simples e chata de mais... sem emoção.... o jogo parece sem objetivo de vida.... não vamos testar ainda o jogo pode ser? vamos manter nosso foco totalmente em deixar o jogo totalmente mais rico... com o dobro ou tiplo de coisas a fazer) quando estivet tudo tudo tudo pronto começamos os testes, ok?"

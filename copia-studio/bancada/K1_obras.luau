@@ -16,6 +16,7 @@ local n = 0
 local function world(attrs)
 	attrs = attrs or {}
 	attrs.Flag_Happenings, attrs.Flag_Road = false, false
+	attrs.Flag_Renown, attrs.Flag_Notes = false, false -- a patente paga prêmio próprio: aqui contam só as obras
 	n += 1
 	local s = M.server("obras" .. n, { studio = true, attrs = attrs })
 	s.start() M.runFor(3)
@@ -296,6 +297,8 @@ do
 	local TW = X.W
 	local function run(sec) TW.run(function() return false end, sec) end
 	local d = X.new({ noIntro = true, players = { { level = 8, deck = { "brasinha", "bolha" }, past = "cacador" } }, plugins = { "WorkService" } })
+	d.RS:SetAttribute("Flag_Renown", false) d.RS:SetAttribute("Flag_Notes", false) -- a tela das obras sem o cartão de patente por cima
+	do local r0 = run run = function(sec) r0(sec) local c = d.pg:FindFirstChild("RenownCard") if c then c:Destroy() d.all[1]:SetAttribute("Dialog", nil) r0(0.3) end end end -- patente nova: fecha o cartão, como a pessoa faria
 	d.G.Data.giveCosmetic = d.G.Data.giveCosmetic or function() return true end
 	local me = d.all[1]
 	local slot = me.slot
@@ -381,7 +384,8 @@ do
 	check("tela: de longe nada fica desenhado", count() == 0, count())
 	d.go(me, V3.new(0, 3, 20)) run(2)
 	check("tela: de volta, de pé", count() == 9, count())
-	-- em luta a tela fecha
+	-- em luta a tela fecha (a vila pronta rende um nome novo: o cartão da patente sai da frente antes)
+	if d.pg:FindFirstChild("RenownCard") then d.pg.RenownCard:Destroy() me:SetAttribute("Dialog", nil) end
 	named(works().board, "Anchor"):FindFirstChildOfClass("ProximityPrompt").Triggered:Fire(me) run(0.5)
 	d.go(me, Cfg.Board.pos + V3.new(0, 3, 5)) run(0.5)
 	if not d.pg:FindFirstChild("Works") then named(works().board, "Anchor"):FindFirstChildOfClass("ProximityPrompt").Triggered:Fire(me) run(0.5) end

@@ -50,6 +50,11 @@ local lib: { [string]: { id: string, pitch: number, vol: number, exact: boolean?
 	bloop = { id = "rbxasset://sounds/Kerplunk.wav", pitch = 0.75, vol = 1.1, bus = "Place" }, -- bolha
 	splash = { id = "rbxasset://sounds/impact_water.mp3", pitch = 0.55, vol = 1.5, bus = "Place" }, -- tchibum
 	anvil = { id = "rbxasset://sounds/metal.mp3", pitch = 0.78, vol = 0.3, bus = "Place" }, -- o martelo da Dona Brasa: mais grave que o "já!" da luta
+	-- os momentos grandes (Lib/Supreme)
+	thump = { id = "rbxasset://sounds/bass.wav", pitch = 0.55, vol = 1.5, exact = true }, -- uma batida do coração
+	whoosh = { id = "rbxasset://sounds/swoosh.wav", pitch = 0.55, vol = 1.6 },
+	boom = { id = "rbxasset://sounds/impact_explosion_03.mp3", pitch = 0.75, vol = 1.3 },
+	ding = { id = "rbxasset://sounds/electronicpingshort.wav", pitch = 1.35, vol = 1.3, flat = true },
 }
 -- Banco: um tocador parado por arquivo, só para o som ficar carregado. Sem ele o Roblox descarrega o arquivo quando o som acaba e o
 -- próximo começa 0,3 s depois do pedido (medido no Studio): o "já!" do golpe especial chegava tarde demais.
@@ -71,6 +76,12 @@ Sfx.layers = {
 	parry = { { name = "swordlunge_parry", delay = 0, vol = 1.0 }, { name = "perfect", delay = 0, vol = 0.7 }, { name = "click", delay = 0.03, vol = 0.8 } },
 	special = { { name = "bell1", delay = 0, vol = 1, jit = 0 }, { name = "bell2", delay = 0, vol = 1, jit = 0 } }, -- dois sinos graves quase no mesmo tom: soa errado, e é para soar
 	roar = { { name = "growl", delay = 0, vol = 1, jit = 0.05 }, { name = "rumble", delay = 0.05, vol = 1, jit = 0.05 } },
+	supreme = { { name = "whoosh", delay = 0, vol = 1, jit = 0.02 }, { name = "rumble", delay = 0.05, vol = 1, jit = 0.02 }, { name = "ding", delay = 0.22, vol = 1, jit = 0 } },
+	finish = { { name = "boom", delay = 0, vol = 1, jit = 0.02 }, { name = "swordlunge_parry", delay = 0, vol = 0.8, jit = 0.02 }, { name = "ding", delay = 0.3, vol = 0.8, jit = 0 } },
+	heart = { { name = "thump", delay = 0, vol = 1, jit = 0 }, { name = "thump", delay = 0.18, vol = 0.65, jit = 0 } },
+	warn = { { name = "hold", delay = 0, vol = 0.6 }, { name = "seal", delay = 0.04, vol = 0.8 } }, -- o inimigo prepara algo grande
+	crit = { { name = "perfect", delay = 0, vol = 1, jit = 0 }, { name = "ding", delay = 0.07, vol = 1, jit = 0 }, { name = "hit", delay = 0, vol = 0.8 } },
+	cut = { { name = "break_", delay = 0, vol = 0.7 }, { name = "ding", delay = 0.1, vol = 1, jit = 0 } }, -- INTERROMPIDO!
 } :: { [string]: { { name: string, delay: number, vol: number, jit: number? } } }
 -- Régua: 4 variações de tom e volume por som, nunca a mesma duas vezes seguidas
 local VARIANTS = { { 1.00, 1.00 }, { 0.94, 0.92 }, { 1.07, 1.05 }, { 1.12, 0.96 } }

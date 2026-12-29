@@ -27,7 +27,7 @@ export type SlotData = {
 	contracts: { [string]: { state: string, choices: { [string]: string }, ending: string?, doneAt: number?, lateShown: boolean?, outcome: { k: string, ok: boolean, roll: number? }? } },
 	road: { seen: { [string]: boolean }, last: number }, novelty: { [string]: boolean },
 	friendship: { [string]: { points: number, claimed: number, lastTalk: number, talks: number?, quest: { lv: number, n: number, base: number, told: boolean? }? } }, activeBattle: { id: string, kind: string, status: string, at: number, boss: string? }?, pendingTrades: { any },
-	firstCaptureDone: boolean, tutorialDone: boolean, stats: { wins: number, streak: number, bossWins: { [string]: number }, bossLosses: { [string]: number }, parries: number, playSeconds: number },
+	firstCaptureDone: boolean, tutorialDone: boolean, stats: { wins: number, streak: number, bossWins: { [string]: number }, bossLosses: { [string]: number }, parries: number, playSeconds: number, surge: number },
 	-- daily.lastClaim = dia (contado de 1970) do último prêmio; scores["<dia>_<pessoas>"] = menor número de turnos
 	flags: { [string]: boolean }, daily: { lastClaim: number?, scores: { [string]: number } },
 	lume: number, -- chamas acesas no Lume da vila, de 0 a 3 (Logic/JourneyRules)
@@ -41,6 +41,9 @@ export type SlotData = {
 	trials: { [string]: number }, -- Provas do Bento: estrelas por prova, 0 a 3
 	well: { best: number, runs: number, week: number, weekBest: number, weekOf: { [string]: number }, got: { [string]: boolean }, pot: { gold: number, seals: number, mats: { [string]: number } }?, at: number? },
 	tired: { [string]: number }, -- quantas vezes a criatura de um passo já cansou (Steps.Mercy); some quando o passo termina
+	-- a Patente (Logic/RenownRules): rank = nome ganho (1 a 8); step = marcas já pagas; told = última Prova avisada; extra = Renome de recados; best = maior Renome já visto
+	-- os Recados (Logic/NoteRules): notes = do dia; jobs = os três serviços; big = o da semana; day e week = até quando já chegou
+	renown: { rank: number, step: number, told: number, extra: number, best: number, tries: number, seen: boolean, day: number, week: number, jobDraw: number, jobDay: number, jobN: number, done: number, notes: { any }, jobs: { any }, big: any? },
 }
 export type AccountData = {
 	version: number, createdAt: number, lastSlot: string?, echoes: number, slots: { [string]: SlotData },
@@ -70,10 +73,11 @@ function S.newSlot(id: string, name: string, now: number): SlotData
 		deck = {}, vanguard = nil, album = { seen = {}, weakness = {}, tracked = nil, captured = {}, goals = {} },
 		campfire = { flask = B.Combat.FlaskCharges, lastFire = nil, meal = nil, oils = {}, feastDay = nil, feastUntil = nil },
 		contracts = {}, road = { seen = {}, last = 0 }, novelty = {}, friendship = {}, activeBattle = nil, pendingTrades = {},
-		works = {}, worksDay = {}, firstCaptureDone = false, tutorialDone = false, stats = { wins = 0, streak = 0, bossWins = {}, bossLosses = {}, parries = 0, playSeconds = 0 },
+		works = {}, worksDay = {}, firstCaptureDone = false, tutorialDone = false, stats = { wins = 0, streak = 0, bossWins = {}, bossLosses = {}, parries = 0, playSeconds = 0, surge = 0 },
 		flags = {}, daily = { lastClaim = nil, scores = {} }, lume = 0, finds = {}, wanted = {}, steps = {}, tired = {}, keep = { have = {}, offer = {}, wins = 0, picks = 0 },
 		well = { best = 0, runs = 0, week = 0, weekBest = 0, weekOf = {}, got = {} },
 		league = { beaten = {}, badges = {}, champion = 0 }, trials = {},
+		renown = { rank = 1, step = 0, told = 0, extra = 0, best = 0, tries = 0, seen = false, day = 0, week = 0, jobDraw = 0, jobDay = 0, jobN = 0, done = 0, notes = {}, jobs = {} },
 	}
 end
 
@@ -180,6 +184,24 @@ local function tidyWell(w: any)
 	w.at = whole(w.at, 999)
 	if w.pot.gold <= 0 and w.pot.seals <= 0 and next(mats) == nil then w.pot, w.at = nil, nil end
 end
+-- Patente e Recados: número torto volta ao começo, recado sem pé nem cabeça sai da lista
+local function tidyRenown(r: any)
+	r.rank = math.max(1, whole(r.rank, 8))
+	r.step, r.told, r.tries = whole(r.step, 99), whole(r.told, 8), whole(r.tries, 99)
+	r.extra, r.best = whole(r.extra, 1e9), whole(r.best, 1e9)
+	r.day, r.week, r.jobDraw, r.jobDay, r.jobN, r.done = whole(r.day, 1e7), whole(r.week, 1e6), whole(r.jobDraw, 1e9), whole(r.jobDay, 1e7), whole(r.jobN, 1e6), whole(r.done, 1e9)
+	if type(r.seen) ~= "boolean" then r.seen = false end
+	local function entry(e: any): any?
+		if type(e) ~= "table" or type(e.id) ~= "string" then return nil end
+		return { id = e.id, n = whole(e.n, 999), els = if type(e.els) == "string" then e.els else nil, done = if e.done == true then true else nil }
+	end
+	for _, k in { "notes", "jobs" } do
+		local out = {}
+		if type(r[k]) == "table" then for i = 1, 9 do local e = entry(r[k][i]) if e then table.insert(out, e) end end end
+		r[k] = out
+	end
+	r.big = entry(r.big)
+end
 local function tidySlot(slot: any)
 	local tr, al = slot.trainer, slot.album
 	tr.level = math.clamp(math.floor(tr.level), 1, B.Progression.MaxLevel)
@@ -216,6 +238,9 @@ local function tidySlot(slot: any)
 	for k, n in lg.beaten do lg.beaten[k] = if type(k) == "string" then whole(n, 1e9) else nil end
 	lg.champion = whole(lg.champion, 1e9)
 	for id, n in slot.trials do slot.trials[id] = if Trials.Fights[id] then whole(n, 3) else nil end
+	local surge = slot.stats.surge -- o Supremo guardado: 0 a 100, inteiro
+	slot.stats.surge = if surge == surge then math.clamp(math.floor(surge), 0, B.Combat.OverdriveMax) else 0
+	tidyRenown(slot.renown)
 	local meal = slot.campfire.meal
 	if meal and (type(meal.id) ~= "string" or type(meal.untilTime) ~= "number") then slot.campfire.meal = nil end
 	for k, g in slot.gear do if type(g.id) ~= "string" or type(g.kind) ~= "string" then slot.gear[k] = nil end end

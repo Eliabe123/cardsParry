@@ -176,7 +176,7 @@ function M.server(name, o)
 			if k == "Parent" then return parent elseif k == "Name" then return nm end
 			if path == "ReplicatedStorage" then
 				if k == "GetAttribute" or k == "SetAttribute" or k == "GetAttributeChangedSignal" then return function(_, ...) return rsAttr[k](rsAttr, ...) end end
-				if k == "WaitForChild" or k == "FindFirstChild" then return function(_, c) if c == "Remotes" then return remotes end return nodes[path][c] end end
+				if k == "WaitForChild" or k == "FindFirstChild" then return function(_, c) if c == "Remotes" then return remotes end local p = path .. "/" .. c if dirs[p] or src[p] then return node(p, c, nodes[path]) end return nil end end
 			end
 			if k == "GetChildren" then return function() local l = {} for _, c in kids[path] do table.insert(l, node(path .. "/" .. c, c, nodes[path])) end return l end end
 			if k == "IsA" then return function(_, c) return c == "ModuleScript" and src[path] ~= nil and not path:find("%.server$") end end

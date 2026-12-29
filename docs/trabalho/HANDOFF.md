@@ -1,5 +1,18 @@
 # HANDOFF
 
+> **28/12, 21h50 (CLAUDE).** Leva 1 inteira no jogo (**versão 336**, 251 scripts, soma 248980889), junto com o 3D que o Codex fez no Studio (commit 2bf227a guarda como estava). Aberto em Play: sem erro vermelho.
+
+## Próximo passo exato
+1. Leva 2 de conteúdo (`docs/trabalho/conteudo/PLANO.md`), itens 5 a 8.
+2. Depois, **só design** (topo do `ORDENS.md`). O dono reprovou o 3D do Codex em 28/12: feio, pixelado, sem vida nem movimento, longe de Eleons/Palworld, câmera devia ser a do Diablo. Partir disso: olhar o jogo, comparar com jogos reais e refazer personagens, texturas, animação, efeitos e câmera.
+3. Pendências anotadas: nomes antigos de criaturas em falas e títulos (Gotinha virou Nácar etc.; chefes em `Enemies`); `N1_luta` 1 falha (painel de resultado em celular pequeno); `R1_tela` revanche (já falhava antes); `G4_passos_tela` espera o painel antigo (agora mostra a Liga); avisos de imagem que não carrega; telas novas nunca olhadas no Studio.
+
+## Como enviar ao Studio
+`python ferramentas/servidor_ponte.py` (porta 80, só local) em segundo plano; `leva.sh pronto`; no execute_luau (Edit) buscar `http://localhost/curtaN.luau` e rodar com `loadstring`; `leva.sh colado <soma>`. `localhost` já está liberado na lista HTTP do Studio (ligar `HttpService.HttpEnabled` e devolver como estava).
+**Antes de enviar, compare o Studio com `copia-studio`**: o Codex também edita direto lá.
+
+---
+
 > **28/12, 17h35 (CLAUDE).** O dono pediu foco total em conteúdo (topo do `ORDENS.md`). Sem fase de testes. Modelo dele: Sonnet 5.6. Limite de 5 h em 99%, renova 20h30; semana em 79%, renova 02/01.
 
 ## Onde está

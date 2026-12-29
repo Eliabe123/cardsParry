@@ -253,7 +253,7 @@ do
 	local z = play({ foe = mob, def = "Parry", stop = 2, setup = big })
 	local b = play({ keeps = { "hush" }, foe = mob, def = "Parry", stop = 2, setup = big })
 	local parries = z.p.stats.parries
-	check("Silêncio: o Parry preparado dá o dobro de AP e Overdrive", b.p.stats.parries == parries and b.p.overdrive - z.p.overdrive == B.Combat.OverdrivePerParry, ("%d parries, overdrive %d e %d"):format(parries, b.p.overdrive, z.p.overdrive))
+	check("Silêncio: o Parry preparado dá o dobro de AP e Overdrive", b.p.stats.parries == parries and b.p.overdrive - z.p.overdrive == B.Supreme.Parry, ("%d parries, overdrive %d e %d"):format(parries, b.p.overdrive, z.p.overdrive))
 	z.close() b.close()
 	local t = play({ keeps = { "hush" }, foe = mob, def = "Parry", stop = 2, setup = function(b2, p) big(b2) p.ap = 9 end, act = function() return { { action = "Tech", idx = 1 } } end })
 	check("Silêncio: usou técnica, não prepara", t.count("hush") == 0, t.count("hush")) t.close()

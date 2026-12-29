@@ -11,6 +11,8 @@ local Cards = require(RS.Shared.Configs.Cards)
 local B = require(RS.Shared.Configs.BalanceConfig)
 local Looks = require(RS.Shared.Configs.Looks)
 local Cosmetics = require(RS.Shared.Configs.Cosmetics)
+local RenownRules = require(game:GetService("ReplicatedStorage").Shared.Logic.RenownRules)
+local Flags = require(game:GetService("ReplicatedStorage").Shared.Configs.Flags)
 local TextOf = require(RS.Shared.Configs.Text).of
 local Bus = require(script.Parent.EventBus)
 local Router = require(script.Parent.NetworkRouter)
@@ -149,7 +151,13 @@ function D.snapshot(player: Player): any?
 		local bosses = 0
 		for _, n in s.stats.bossWins do if n > 0 then bosses += 1 end end
 		local front = s.vanguard and s.cards[s.vanguard]
-		list[id] = { name = s.name, level = s.trainer.level, past = s.trainer.past, bosses = bosses, front = front and front.species, shiny = front and front.shiny, appearance = s.trainer.appearance, tutorialDone = s.tutorialDone }
+		-- a patente e o que falta, para o cartão da aventura no título (Lib/TitlePages)
+		local rank, togo = nil, nil
+		if Flags.isOn("Renown") and s.tutorialDone and type(s.renown) == "table" then
+			local nx = RenownRules.next(s)
+			rank, togo = RenownRules.rank(s), if nx then nx.togo else nil
+		end
+		list[id] = { rank = rank, togo = togo, name = s.name, level = s.trainer.level, past = s.trainer.past, bosses = bosses, front = front and front.species, shiny = front and front.shiny, appearance = s.trainer.appearance, tutorialDone = s.tutorialDone }
 	end
 	return {
 		account = { settings = acc.settings, echoes = acc.echoes, lastSlot = acc.lastSlot, cosmetics = D.cosmetics(player), slots = list, slotId = p.slotId },

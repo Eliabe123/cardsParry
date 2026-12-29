@@ -9,6 +9,7 @@ local Data = require(Core.DataService)
 local Fires = require(Core.Fires)
 local Cards = require(RS.Shared.Configs.Cards)
 local Cosmetics = require(RS.Shared.Configs.Cosmetics)
+local Flags = require(RS.Shared.Configs.Flags)
 local S = {}
 local FIELDS = { "speed", "radar", "gather" }
 local resting: { [Player]: Vector3 } = {}
@@ -33,6 +34,9 @@ end
 function S.refresh(pl: Player, slot: any)
 	put(pl, "Front", S.front(slot))
 	put(pl, "Level", slot.trainer.level)
+	-- a patente aparece embaixo do nome de quem não escolheu título (Controllers/HD2D)
+	local rank = if Flags.isOn("Renown") and type(slot.renown) == "table" then slot.renown.rank else nil
+	put(pl, "Rank", if rank and rank > 1 then rank else nil)
 	local title = slot.look.title
 	put(pl, "Title", if title and Data.owns(pl, title) then title else nil)
 	local on = S.fields(slot)

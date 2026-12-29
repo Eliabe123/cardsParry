@@ -15,6 +15,7 @@ local Wanted = require(RS.Shared.Configs.Wanted)
 local Steps = require(RS.Shared.Configs.Steps)
 local League = require(RS.Shared.Configs.League)
 local Trials = require(RS.Shared.Configs.Trials)
+local Renown = require(RS.Shared.Configs.Renown)
 local Text = require(RS.Shared.Configs.Text)
 local T = UI.T
 local M = {}
@@ -186,6 +187,12 @@ local function dropChest()
 end
 -- c.enemy = quem se enfrenta; c.step = o passo da Jornada desta pessoa; c.calling() = há um aviso grande na tela; c.seat(quem) = troca a criatura em campo
 -- c = { gui, els, view, popup, callout, say, flash, shake, punch, hitstop, look, center, worldPos, rig, defense, mode, settings, appearance, voice, eye = de quem são os olhos, me }
+-- a Prova de Patente usa a regra de um passo ou cartaz com os números dela (Configs/Renown), sem o papel de Procurado
+local function trialNum(tw: any): any?
+	if type(tw) ~= "table" or tw.trial ~= true then return nil end
+	for _, t in Renown.Trials do if t.twist == tw.id then return t.num end end
+	return nil
+end
 function M.start(tw: any, c: any)
 	M.stop()
 	local id = type(tw) == "table" and tw.id
@@ -197,14 +204,16 @@ function M.start(tw: any, c: any)
 		return
 	end
 	local duel = id and duelOf(id)
-	local step: any = if id and not Wanted.Posters[id] then Steps.Fights[id] or duel else nil
+	local trial = trialNum(tw)
+	local step: any = trial or (if id and not Wanted.Posters[id] then Steps.Fights[id] or duel else nil)
 	local w: any = if step then { species = c.enemy.species } else id and Wanted.Posters[id]
 	if not w or not Acts.List[id] then return end
 	local mine = {}
 	for k, v in c do mine[k] = v end
 	h = mine
 	h.id, h.tw, h.act, h.poster_of, h.num, h.two, h.data = id, tw, Acts.List[id], w, step or (Wanted.Num :: any)[id], two, {}
-	h.step, h.duel = step ~= nil and not duel, duel ~= nil
+	h.step, h.duel = step ~= nil and not duel and trial == nil, duel ~= nil
+	h.trial = trial ~= nil
 	h.live, h.runs = {}, {}
 	h.calm, h.less = c.settings().reducedFlash == true, c.settings().lowFx == true
 	h.floor = c.view.center.Y + 1.4
@@ -239,7 +248,7 @@ function M.on(): boolean return h ~= nil end
 function M.poster(): boolean return h ~= nil and h.poster ~= nil end -- o cartaz está aberto, no meio da tela
 -- a regra em uma frase, para a dica do 1º turno
 function M.rule(tw: any): string?
-	local w = type(tw) == "table" and tw.id and (Wanted.Posters[tw.id] or Steps.Fights[tw.id] or duelOf(tw.id))
+	local w = trialNum(tw) or (type(tw) == "table" and tw.id and (Wanted.Posters[tw.id] or Steps.Fights[tw.id] or duelOf(tw.id)))
 	return if w then Text.pick(w.rule) else nil
 end
 function M.refresh(s: any, menuOpen: boolean?)
@@ -319,11 +328,15 @@ local NO_DUEL: { { any } } = {
 	{ { pt = "Essa criatura já tem dono.", en = "That critter's already taken." }, { pt = "Selo aqui seria roubo. Com testemunha.", en = "Sealing it would be theft. With a witness." } },
 	{ { pt = "Selo não vale em duelo.", en = "No Seals in duels." }, { pt = "Ganha na mão.", en = "Win it by hand." } },
 }
+-- na Prova de Patente não há carta para ganhar
+local NO_TRIAL: { { any } } = {
+	{ { pt = "Prova se vence na mão.", en = "A Trial is won by hand." }, { pt = "Aqui o Selo não conta.", en = "Seals don't count here." } },
+}
 local lastNo, denied = 0, 0
 function M.deny()
 	if not h or os.clock() - denied < 0.5 or h.state and h.state.sealOk == true then return end
 	denied = os.clock()
-	local NO = if h.duel then NO_DUEL elseif h.step then NO_STEP else NO
+	local NO = if h.duel then NO_DUEL elseif h.trial then NO_TRIAL elseif h.step then NO_STEP else NO
 	lastNo = lastNo % #NO + 1
 	Sfx.play("fake", 0.03)
 	h.say(Text.pick(NO[lastNo][1]), T.accent, Text.pick(NO[lastNo][2]))

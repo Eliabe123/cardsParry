@@ -257,8 +257,8 @@ function C.start()
 		local level = d.enemy.level or 1
 		for bid, def in Enemies.Bosses do
 			if def.species ~= d.enemy.species then continue end
-			if d.daily then
-				-- luta do dia: só o nome na tela, e a apresentação continua guardada
+			if d.daily or d.trial then
+				-- luta do dia (e a Prova de Patente): só o nome na tela, e a apresentação continua guardada
 				if not playing then task.spawn(function() playing = true task.wait(0.6) nameCard(bid, level) playing = false end) end
 			else
 				-- o aviso de começo pode não dizer que é a luta do dia; o estado da luta, que chega durante a cena, diz
@@ -269,7 +269,7 @@ function C.start()
 	end)
 	Net.on("CombatStateUpdated", function(st) if st.daily then dailyId = st.id end end)
 	Net.on("CombatEnded", function(d)
-		if d.daily or d.well then return end -- o eco do Poço não é a queda do Chefe
+		if d.daily or d.well or d.trial then return end -- o eco do Poço (e a lembrança da Prova) não é a queda do Chefe
 		if d.boss and d.win and d.species == Enemies.Bosses.boss1.species then
 			-- só depois da tela de resultado, já de volta ao mundo
 			task.spawn(function()

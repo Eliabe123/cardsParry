@@ -30,7 +30,9 @@ local B = {
 	Domain = { AP = 2, Turns = 3, Scene = 1.6, Power = 110, Posture = 10, Fire = 1.20, Water = 0.04, Lightning = 18, Wind = 25, Earth = 0.70 },
 	Enemies = {
 		Memory = { HP = 10000, Posture = 160, HitDamage = 20 }, -- Chefe da Memória do Dia
-		CommonMob = { HP = 1650, Posture = 90, HitDamage = 30, MinHits = 1, MaxHits = 3, Feint = 0, GrowHP = 0.045, GrowHit = 0.07 },
+		-- LateHit: o golpe base depois das 3 primeiras vitórias (com o Supremo ligado). O desenho pedia 36; com 36 só 10% das lutas de
+		-- quem começa passavam abaixo de 30% da vida (alvo 20 a 30%). 46 dá uns 17%, com vitória acima de 90%
+		CommonMob = { HP = 1650, Posture = 90, HitDamage = 30, LateHit = 46, MinHits = 1, MaxHits = 3, Feint = 0, GrowHP = 0.045, GrowHit = 0.07 },
 		Boss1 = { HP = 10500, Posture = 300, HitDamage = 18, MinHits = 2, MaxHits = 4, Feint = 0 },
 		Boss2 = { HP = 11500, Posture = 300, HitDamage = 53, MinHits = 3, MaxHits = 5, Feint = 0.10 },
 		Boss3 = { HP = 14000, Posture = 300, HitDamage = 70, MinHits = 4, MaxHits = 6, Feint = 0.12 },
@@ -62,8 +64,23 @@ local B = {
 	Feast = { Minutes = 60 }, -- Banquete do Caçador: 1 vez por dia, grátis, dobra a chance do prêmio raro
 	Album = { Goals = { { n = 5, seals = 5 }, { n = 10, title = "colecionador" }, { n = 15, cosmetic = "manto" }, { n = 20, frame = "dourada" } } },
 	Referral = { Seals = 5, Max = 10, Emote = "danca" },
+	-- O Supremo (flag Supreme). Antes a barra enchia 6 por Parry e zerava a cada luta: nas 10 primeiras ninguém a via cheia.
+	-- Agora tudo enche, e o que sobra vai para a próxima luta (slot.stats.surge). Desligada, valem os números de Combat
+	-- O desenho pedia 14/12/6/18/10/8/20; medido nos robôs dava 1,5 Supremo por luta comum e 7 contra Chefe (alvo: 1 e 3 a 4)
+	Supreme = { Parry = 10, Perfect = 8, Dodge = 3, QTE = 11, Basic = 5, Hit = 4, Break = 12, Power = 2.6,
+		VsBoss = 0.55, -- contra Chefe enche menos: a luta dura três vezes mais
+		-- vida a mais com o Supremo ligado: a criatura comum (a luta média caía para meio minuto) e o Chefe (ficava mais curto e mais fácil)
+		MobHP = 1.2, BossHP = 1.08,
+		Scene = 2.3, -- segundos que o servidor segura o golpe do inimigo enquanto a cena passa
+		CritMs = 70, Crit = 1.45, -- "NA MOSCA!": o miolo da faixa verde do QTE bate mais que o verde (1,25)
+	},
+	-- Por um Fio: depois de From vitórias, a 1ª vez na luta com a vida abaixo de Below dá Supremo, e vencer paga XP a mais
+	Thread = { From = 3, Below = 0.3, Surge = 50, XP = 1.3 },
 	-- Primeira luta: o 1º inimigo ensina a Esquiva (um golpe por vez) e cai em 3 ataques; o 2º ensina Parry, técnica, Break e captura
-	Lesson = { First = "gotinha", Second = "pluma", FirstHP = 0.16, FirstHit = 0.6, SecondPosture = 0.6, WaitTurns = 5, FallSeconds = 1.1, EnterSeconds = 1.2, SealBelow = 0.45 },
+	Lesson = { First = "gotinha", Second = "pluma", FirstHP = 0.16, FirstHit = 0.6, SecondPosture = 0.6, WaitTurns = 5, FallSeconds = 1.1, EnterSeconds = 1.2, SealBelow = 0.45,
+		-- com o Supremo ligado, o 2º inimigo não passa destes pisos (fração da vida): antes do Supremo, no golpe dele, e nos Grace turnos seguintes
+		-- (1 de vida: há tempo de ver o Selo dourado). SurgeTurn = turno da 2ª onda em que a barra enche, se nenhuma técnica saiu antes. SealAtTurn = a partir deste turno o Selo abre mesmo sem Supremo
+		BeforeSupreme = 0.3, SupremeFloor = 0.15, Grace = 2, SurgeTurn = 4, SealAtTurn = 9, FinishSeconds = 1.6 },
 	Pouch = { Loss = 0.5 }, -- parte da bolsa que se perde ao desistir depois de uma derrota
 	-- efeitos dos galhos de Focus (Logic/Focus conta os mesmos números no texto)
 	Focus = { EnterHeal = 0.10, FirstTechPosture = 10, InstinctDamage = 1.25, WallShield = 0.25, FurySecondHit = 0.5 },

@@ -11,6 +11,7 @@ local Gen = require(Lib.SpriteGen)
 require(Lib.WorldPoses)
 local Text = require(RS.Shared.Configs.Text)
 local Cosmetics = require(RS.Shared.Configs.Cosmetics)
+local Renown = require(game:GetService("ReplicatedStorage").Shared.Configs.Renown)
 local Data = require(script.Parent.DataController)
 local H = {}
 -- seat = boneco sentado na fogueira (CampCircle), que toma o lugar deste enquanto a pessoa descansa
@@ -35,16 +36,19 @@ function H.plate(holder: Instance, p: Player): () -> ()
 	local function show()
 		local id = p:GetAttribute("Title")
 		local it = if type(id) == "string" then Cosmetics.Items[id] else nil
-		local on = it ~= nil and it.kind == "title" and p:GetAttribute("InBattle") == nil
+		local rank = p:GetAttribute("Rank") -- sem título escolhido, vale o nome da patente
+		local said = if it and it.kind == "title" then it.name elseif type(rank) == "number" and Renown.Ranks[rank] then Renown.Ranks[rank].name else nil
+		local on = said ~= nil and p:GetAttribute("InBattle") == nil
 		title.Visible = on
-		title.Text = if on and it then Text.pick(it.name) else ""
+		title.Text = if on and said then Text.pick(said) else ""
 		name.Position = UDim2.new(-0.2, 0, if on then -0.25 else -0.14, 0)
 	end
 	show()
 	local a = p:GetAttributeChangedSignal("Title"):Connect(show)
 	local b = p:GetAttributeChangedSignal("InBattle"):Connect(show)
 	local c = Data.onChange(show) -- trocou o idioma
-	return function() a:Disconnect() b:Disconnect() c() end
+	local d = p:GetAttributeChangedSignal("Rank"):Connect(show)
+	return function() a:Disconnect() b:Disconnect() c() d:Disconnect() end
 end
 
 function H.appearanceOf(p: Player)

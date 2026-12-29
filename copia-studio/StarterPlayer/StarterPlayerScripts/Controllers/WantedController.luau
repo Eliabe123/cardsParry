@@ -12,6 +12,10 @@ local Sfx = require(Lib.Sfx)
 local Icons = require(Lib.Icons)
 local Input = require(Lib.Input)
 local Paper = require(Lib.WantedPaper)
+local PathScreen = require(Lib.PathScreen)
+local Renown = require(game:GetService("ReplicatedStorage").Shared.Configs.Renown)
+local RR = require(game:GetService("ReplicatedStorage").Shared.Logic.RenownRules)
+local Notes = require(game:GetService("ReplicatedStorage").Shared.Logic.NoteRules)
 local Sense = require(Lib.WorldSense)
 local W = require(RS.Shared.Configs.Wanted)
 local B = require(RS.Shared.Configs.WantedBoard)
@@ -184,9 +188,16 @@ function M.open(sel: string?)
 	local tx = math.clamp(UI.topbar(g) + 8 - (UI.view(g).X - 596) / 2, 16, 178)
 	text(hold, Text.pick(B.Title), tx, 10, 170, 30, 24, Color3.fromRGB(255, 226, 150), { Font = Paper.SERIF, TextWrapped = false, TextStrokeTransparency = 0.5 })
 	local n = R.count(s)
-	text(hold, Text.pick(B.Count):format(n, #W.Order), 400, 16, 138, 20, 15, Paper.CREAM, { Font = T.fontBold, TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false })
+	local counted = text(hold, Text.pick(B.Count):format(n, #W.Order), 400, 16, 138, 20, 15, Paper.CREAM, { Font = T.fontBold, TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false })
 	local close = UI.button(hold, "X", function() shut() end, { Name = "Close", TextSize = 18, TextColor3 = Paper.CREAM, Size = UDim2.fromOffset(44, 44), Position = UDim2.fromOffset(548, 3), BackgroundColor3 = Color3.fromRGB(82, 54, 34), ZIndex = 4 })
 	Input.backs(close, function() shut() end)
+	-- os Recados do Seu Bento moram no mesmo mural (Lib/PathScreen)
+	if Flags.isOn("Renown") and Flags.isOn("Notes") and RR.rank(s) >= Renown.NotesRank then
+		local open = #Notes.open(s)
+		local more = UI.button(hold, Text.pick(Renown.Text.tabNotes) .. (if open > 0 then " " .. open else ""), function() shut() PathScreen.open("notes") end, { Name = "Notes", TextSize = 14, TextColor3 = Paper.CREAM, Size = UDim2.fromOffset(104, 44), Position = UDim2.fromOffset(438, 3), BackgroundColor3 = Color3.fromRGB(128, 80, 40), ZIndex = 4 })
+		UI.gold(more, open > 0)
+		counted.Position, counted.Size, counted.TextSize = UDim2.fromOffset(300, 28), UDim2.fromOffset(132, 16), 12
+	end
 	local first: string? = nil
 	for i, id in W.Order do
 		gridPaper(w, s, i, id)
@@ -209,10 +220,50 @@ local function unpin() for _, q in pinned do q.part:Destroy() end table.clear(pi
 local function stateKey(s: any): string
 	local l = { s.id or "", Text.lang }
 	for _, id in W.Order do table.insert(l, R.state(s, id)) end
+	if Flags.isOn("Renown") then table.insert(l, tostring(RR.rank(s))) table.insert(l, tostring(#Notes.open(s))) end
 	return table.concat(l, "/")
+end
+-- um papel preso: peça só desta tela, com o desenho por cima
+local function paper(at: CFrame, w: number, h: number, color: Color3, seed: number): SurfaceGui
+	local part = Instance.new("Part")
+	part.Name = "RenownPaper" part.Anchored = true part.CanCollide = false part.CanQuery = false part.CanTouch = false part.CastShadow = false
+	part.Material = Enum.Material.SmoothPlastic part.Color = color part.Size = Vector3.new(w, h, 0.04)
+	part.CFrame = at * CFrame.new(0, -h / 2, 0)
+	local g = Instance.new("SurfaceGui")
+	g.Face = Enum.NormalId.Back g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud g.PixelsPerStud = 40 g.MaxDistance = B.Draw g.LightInfluence = 0.35 g.Parent = part
+	part.Parent = folder
+	table.insert(pinned, { part = part, home = at, seed = seed })
+	return g
+end
+-- os recados abertos no poste da esquerda; de "Um Nome" em diante o cartaz com a cara da pessoa; de "Assunto da Praça", o estandarte dela
+local function pinMine(face: BasePart, s: any)
+	if not Flags.isOn("Renown") then return end
+	local rank = RR.rank(s)
+	local front = face.Size.Z / 2 + 0.35
+	if Flags.isOn("Notes") and rank >= Renown.NotesRank then
+		for i = 1, math.min(3, #Notes.open(s)) do
+			local g = paper(face.CFrame * CFrame.new(-5, 2.3 - i * 1.35 + 1.1, front) * CFrame.Angles(0, 0, math.rad(({ 5, -4, 3 })[i])), 0.95, 1.1, Color3.fromRGB(252, 226, 140), 20 + i)
+			for k = 0, 2 do UI.frame(g, { Size = UDim2.fromScale(if k == 2 then 0.46 else 0.72, 0.07), Position = UDim2.fromScale(0.14, 0.32 + k * 0.18), BackgroundColor3 = Paper.FADE }) end
+			pin(g, UDim.new(0.5, 0))
+		end
+	end
+	if rank >= 3 then
+		local g = paper(face.CFrame * CFrame.new(5.75, 0.75, front) * CFrame.Angles(0, 0, math.rad(-3)), 1.75, 2.3, Paper.CREAM, 31)
+		UI.label(g, Text.pick(RR.name(rank)):upper(), { Own = true, Size = UDim2.fromScale(0.9, 0.2), Position = UDim2.fromScale(0.05, 0.05), Font = T.fontBold, TextScaled = true, TextColor3 = Paper.RED, TextXAlignment = MID, Name = "Rank" })
+		local pic = UI.frame(g, { Size = UDim2.fromScale(0.72, 0.6), Position = UDim2.fromScale(0.14, 0.3), BackgroundColor3 = Color3.fromRGB(214, 194, 150) })
+		Paper.portrait(pic, "voce", looks(), true, 3)
+		pin(g, UDim.new(0.5, 0))
+	end
+	if rank >= 4 then
+		local g = paper(face.CFrame * CFrame.new(5.7, 3.35, front + 0.05), 1.1, 1.2, Color3.fromRGB(176, 58, 66), 44)
+		UI.frame(g, { Size = UDim2.fromScale(1, 0.08), BackgroundColor3 = Color3.fromRGB(255, 206, 90) })
+		UI.frame(g, { Size = UDim2.fromScale(1, 0.08), Position = UDim2.fromScale(0, 0.86), BackgroundColor3 = Color3.fromRGB(255, 206, 90) })
+		Icons.put(g, "star", 28, UDim2.new(0.5, -14, 0.5, -14), 3, Color3.fromRGB(255, 226, 150))
+	end
 end
 local function pinAll(face: BasePart, s: any)
 	unpin()
+	pinMine(face, s)
 	for i, id in W.Order do
 		local st = R.state(s, id)
 		if st == "locked" then continue end

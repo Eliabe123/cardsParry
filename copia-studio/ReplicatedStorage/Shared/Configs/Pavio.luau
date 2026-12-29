@@ -72,5 +72,7 @@ P.When = {
 	well_fell = { first = true, lines = Well.Back.fell },
 	well_best = { first = true, lines = Well.Back.best },
 	level = { lines = { { pt = "Você cresceu! Eu também. Olha. Olha direito.", en = "You grew! So did I. Look. Look closer." } } },
+	-- a patente (Controllers/RenownController): levantando do fogo com o próximo nome perto
+	bye = { first = true, once = true, lines = { { pt = "Antes de ir: falta pouco para aquele nome.", en = "Before you go: that new name is close." } } },
 } :: { [string]: { first: boolean?, once: boolean?, lines: { T } } }
 return P
