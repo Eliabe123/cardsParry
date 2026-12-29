@@ -133,7 +133,7 @@ local list: { Def } = {
 		tune = { center = V(305, 0, 99), stones = { V(300, 0, 94), V(310, 0, 94), V(300, 0, 104), V(310, 0, 104) }, rounds = { 3, 4, 5 } }, -- círculo, triângulo, quadrado, losango
 		say = { bad = { t("ffff", "ffff") }, done = { t("As raízes se desenrolam. Vem um vento quente lá de dentro.", "The roots uncurl. A warm wind blows from inside.") } } },
 	{ id = "ninho", chapter = 3, kind = "fight", total = 1, level = 10, near = 0, give = { xp = 300 }, vane = 1,
-		title = t("Tem gente no catavento", "Someone in the pinwheel"), line = t("Um Zunido fez ninho no eixo", "A Buzzfang nested on the axle"), why = t("O vento ficou rouco", "The wind lost its voice"),
+		title = t("Tem gente no catavento", "Someone in the pinwheel"), line = t("Um Volkris fez ninho no eixo", "A Volkris nested on the axle"), why = t("O vento ficou rouco", "The wind lost its voice"),
 		places = { V(-100, 0, -214.5) },
 		foe = { species = "zunido", level = 8, top = 18, twist = "pressa", at = V(-100, 0, -214.5), touch = 2.4, sub = t("Ele tem pressa", "It's in a hurry") },
 		say = {

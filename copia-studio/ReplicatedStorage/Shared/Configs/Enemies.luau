@@ -8,7 +8,7 @@ export type HitDef = { gap: number, kind: string, delay: number?, fake: number? 
 local E = {}
 E.Bosses = {
 	boss1 = {
-		id = "boss1", species = "forjao", name = { pt = "Forjão Ancião", en = "Elder Forgehorn" }, tier = "Boss1", level = 5, needLevel = 1, needBoss = nil, scale = 2.2,
+		id = "boss1", species = "forjao", name = { pt = "Ferrabrasa Ancião", en = "Elder Ferrabrasa" }, tier = "Boss1", level = 5, needLevel = 1, needBoss = nil, scale = 2.2,
 		element = "Fire", rewards = { gold = 200, xp = 220, seal = 3 }, drop = nil,
 		combos = {
 			{ { gap = 1000, kind = "Normal" }, { gap = 1000, kind = "Normal" } },
@@ -25,7 +25,7 @@ E.Bosses = {
 		},
 	},
 	boss2 = {
-		id = "boss2", species = "tocaia", name = { pt = "Tocaia Rastejante", en = "Creeping Burrowmaw" }, tier = "Boss2", level = 9, needLevel = 6, needBoss = "boss1", scale = 2.2,
+		id = "boss2", species = "tocaia", name = { pt = "Gravorn Rastejante", en = "Creeping Gravorn" }, tier = "Boss2", level = 9, needLevel = 6, needBoss = "boss1", scale = 2.2,
 		element = "Earth", rewards = { gold = 340, xp = 520, seal = 4 }, drop = "tocaia",
 		combos = {
 			{ { gap = 800, kind = "Normal" }, { gap = 900, kind = "Delayed", delay = 380 }, { gap = 800, kind = "Normal", fake = 450 } },
@@ -43,7 +43,7 @@ E.Bosses = {
 		},
 	},
 	boss3 = {
-		id = "boss3", species = "ventania", name = { pt = "Ventania Coroada", en = "High Stormcrown" }, tier = "Boss3", level = 14, needLevel = 10, needBoss = "boss2", scale = 2.0,
+		id = "boss3", species = "ventania", name = { pt = "Aquilão Coroado", en = "High Aquilão" }, tier = "Boss3", level = 14, needLevel = 10, needBoss = "boss2", scale = 2.0,
 		element = "Wind", rewards = { gold = 520, xp = 980, seal = 5 }, drop = "ventania",
 		combos = {
 			{ { gap = 700, kind = "Normal" }, { gap = 600, kind = "Normal", fake = 420 }, { gap = 800, kind = "Delayed", delay = 450 }, { gap = 700, kind = "Normal" } },

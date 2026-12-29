@@ -16,7 +16,7 @@ S.Npcs = {
 		known = { pt = "Você segura a vara do jeito certo. Quem te ensinou?", en = "You hold the rod the right way. Who taught you?" },
 		hello = {
 			lost = { pt = "Luta perdida, né? Senta. Peixe grande escapa duas vezes e depois cansa.", en = "Lost one, huh? Sit. A big fish slips away twice, then it tires." },
-			boss1 = { pt = "A água esquentou na hora em que o Forjão caiu. Foi você, né?", en = "The water warmed the moment the Forgehorn fell. That was you, right?" },
+			boss1 = { pt = "A água esquentou na hora em que Ferrabrasa caiu. Foi você, né?", en = "The water warmed the moment Ferrabrasa fell. That was you, right?" },
 			boss2 = { pt = "Você saiu da toca. Lembrou do caminho. Quase ninguém lembra.", en = "You left the burrow. You remembered the way. Hardly anyone does." },
 			boss3 = { pose = "look", pt = "O vento parou e a lagoa virou espelho. Vi as duas varas. Vi você.", en = "The wind stopped and the pond became a mirror. I saw both rods. I saw you." },
 			lv10 = { pt = "Quando você chegou, seu passo espantava até sapo. Agora nem a água nota.", en = "When you got here, your steps scared even the frogs. Now the water doesn't notice." },
@@ -66,19 +66,19 @@ S.Npcs = {
 				},
 				give = { pt = "Mordente vinha quando meu pai assobiava. Leva ele, e 150 de ouro. Amigo não paga o próprio chá.", en = "Mordente came whenever my father whistled. Take it, and 150 gold. Friends don't pay for their own tea." } },
 			{ need = { kind = "capture", species = "bolha" }, after = "lagoa", level = 11,
-				task = { pt = "Capture uma Bolha e mostre para a Mara", en = "Capture a Bubbly and show it to Mara" },
+				task = { pt = "Capture um Abissal e mostre para a Mara", en = "Capture an Abissal and show it to Mara" },
 				offer = { pt = "Me conta mais do seu pai?", en = "Tell me more about your father?" },
-				ask = { pt = "Meu pai jurava que tem uma criatura que solta bolha quando está feliz. Captura uma Bolha? Quero saber se é verdade.", en = "My father swore there's a creature that blows bubbles when it's happy. Capture a Bubbly? I want to know if it's true." },
-				wait = { pt = "Nada da Bolha? Ela gosta da lagoa. Tenta fazer cara de paisagem.", en = "No Bubbly yet? It likes the pond. Try to look like scenery." },
+				ask = { pt = "Meu pai jurava que tem uma criatura que solta bolha quando está feliz. Captura um Abissal? Quero saber se é verdade.", en = "My father swore there's a creature that blows bubbles when it's happy. Capture an Abissal? I want to know if it's true." },
+				wait = { pt = "Nada do Abissal? Ele gosta da lagoa. Tenta fazer cara de paisagem.", en = "No Abissal yet? It likes the pond. Try to look like scenery." },
 				soon = { pt = "Primeiro a lagoa. Depois eu te conto o resto da história.", en = "The pond first. Then I'll tell you the rest of the story." },
 				soonLevel = { pt = "O bilhete do cais tem mais uma linha. Ainda não tive coragem. Volta no nível %d e a gente lê.", en = "That note on the dock has one more line. I haven't dared yet. Come back at level %d and we'll read it." },
 				title = { pt = "A letra no bilhete", en = "The Handwriting" },
 				spot = { pos = Vector3.new(-42, 2, 39), dist = 15 },
 				scene = {
-					{ cam = "both", pt = "A Bolha olha para Mara. Solta uma bolha. Depois outra.", en = "Bubbly looks at Mara. It blows a bubble. Then another." },
+					{ cam = "both", pt = "Abissal olha para Mara. Solta uma bolha. Depois outra.", en = "Abissal looks at Mara. It blows a bubble. Then another." },
 					{ who = "npc", cam = "npc", pt = "Ele não inventou. Viu? Ele não inventou.", en = "He didn't make it up. See? He didn't make it up.", by = {
 						fight = { pt = "Ele não inventou. E a lagoa ainda sabe ser feliz. Achei que tinha desaprendido.", en = "He didn't make it up. And the pond can still be happy. I thought it had forgotten how." },
-						capture = { pt = "Ele não inventou! Mostra para a Maresia que anda com você. As duas iam se dar bem.", en = "He didn't make it up! Show it to the Brinewisp that travels with you. They'd get along." },
+						capture = { pt = "Ele não inventou! Mostra para a Nerissa que anda com você. Os dois iam se dar bem.", en = "He didn't make it up! Show it to the Nerissa that travels with you. They'd get along." },
 						talk = { pt = "Ele não inventou! E o Eco que você soltou nada com elas agora. Escuta só.", en = "He didn't make it up! And the Echo you set free swims with them now. Just listen." },
 					} },
 					{ who = "npc", cam = "spot", pt = "O bilhete do cais é a letra dele. Tem outra linha embaixo: 'Quem vier vai parecer que já esteve aqui.'", en = "The note on the dock is his handwriting. There's one more line: 'Whoever comes will seem to have been here before.'" },
@@ -107,7 +107,7 @@ S.Npcs = {
 			friendship = { pt = "Agora não dá, estou de castigo. Não pergunta por quê.", en = "Can't right now, I'm grounded. Don't ask why." },
 		},
 		chat = {
-			{ pt = "Aposto que eu corro mais que uma Rajada. Tá... quase.", en = "I bet I can outrun a Gustwing. Okay... almost." },
+			{ pt = "Aposto que eu corro mais que um Vesper. Tá... quase.", en = "I bet I can outrun a Vesper. Okay... almost." },
 			{ pt = "Eu anoto o nome de todo mundo da vila. Vai que alguém esquece.", en = "I write down everyone's name. In case somebody forgets." },
 			{ at = 2, pt = "Quando eu crescer, vou ser Treinador. Com uma carta em cada bolso!", en = "When I grow up, I'll be a Trainer. With a card in every pocket!" },
 			{ at = 9, pt = "Parei de anotar o seu nome. Esse eu já sei de cor.", en = "I stopped writing your name down. That one I know by heart." },
@@ -150,7 +150,7 @@ S.Npcs = {
 				title = { pt = "A página velha", en = "The Old Page" },
 				scene = {
 					{ cam = "both", pt = "Tito abre o caderno para desenhar. Uma página velha se solta.", en = "Tito opens the notebook to draw. An old page falls out.", by = {
-						capture = { pt = "Tito desenha as Elites e, do lado, o Zunido. Uma página velha se solta.", en = "Tito draws the Elites and, next to them, the Buzzfang. An old page falls out." },
+						capture = { pt = "Tito desenha as Elites e, do lado, o Volkris. Uma página velha se solta.", en = "Tito draws the Elites and, next to them, the Volkris. An old page falls out." },
 						talk = { pt = "O sino toca lá fora. Tito abre o caderno e uma página velha se solta.", en = "The bell rings outside. Tito opens the notebook and an old page falls out." },
 					} },
 					{ who = "npc", cam = "npc", pose = "look", pt = "Ué. É o seu nome. Com a minha letra.", en = "Huh. That's your name. In my handwriting." },
@@ -164,7 +164,7 @@ S.Npcs = {
 		soonLevel = { pt = "Volta no nível %d. Antes disso, você é lenha.", en = "Come back at level %d. Before that, you're kindling." },
 		hello = {
 			lost = { pt = "Entortou. Ferro que entorta volta pro fogo. Vai.", en = "You bent. Bent iron goes back in the fire. Go." },
-			boss1 = { pt = "O velho Forjão descansou. Trinta anos ouvindo ele bater. Vou estranhar.", en = "The old Forgehorn's at rest. Thirty years hearing it pound. I'll miss the racket." },
+			boss1 = { pt = "O velho Ferrabrasa descansou. Trinta anos ouvindo ele bater. Vou estranhar.", en = "Old Ferrabrasa's at rest. Thirty years hearing it pound. I'll miss the racket." },
 			boss2 = { pt = "Tem terra da toca na sua bota. Limpa. Depois me conta.", en = "There's burrow dirt on your boots. Wipe them. Then tell me." },
 			boss3 = { pt = "O vento parou. A forja puxa melhor. Isso no meu olho é fumaça.", en = "The wind's down. The forge draws better. That's smoke in my eye." },
 			lv10 = { pt = "Dez níveis e a bota ainda desamarrada. Amarra.", en = "Ten levels and your boot's still untied. Tie it." },
@@ -201,13 +201,13 @@ S.Npcs = {
 				give = { pt = "Selo de Ferro. Usa no peito. Sem choro.", en = "Iron Seal. Wear it on your chest. No crying." },
 				again = { pt = "Já tem um Selo de Ferro? Então %d de ouro. Não devolve, que eu não aceito.", en = "Already have an Iron Seal? Then %d gold. Don't return it. I won't take it." } },
 			{ need = { kind = "bring", species = "forjao" },
-				task = { pt = "Leve um Forjão no deck até a Dona Brasa", en = "Bring a Forgehorn in your deck to Dona Brasa" },
+				task = { pt = "Leve um Ferrabrasa no deck até a Dona Brasa", en = "Bring a Ferrabrasa in your deck to Dona Brasa" },
 				offer = { pt = "Tem alguém mais teimoso que você?", en = "Is anyone more stubborn than you?" },
-				ask = { pt = "Dizem que o Forjão só respeita gente teimosa. Traz um no deck. Quero ver quem pisca primeiro.", en = "They say Forgehorn only respects stubborn folk. Bring one in your deck. Let's see who blinks first." },
-				wait = { pt = "Cadê o Forjão? Mora nas ruínas. Grande, quente, mal-humorado. Igual a mim.", en = "Where's the Forgehorn? Lives in the ruins. Big, hot, grumpy. Like me." },
+				ask = { pt = "Dizem que o Ferrabrasa só respeita gente teimosa. Traz um no deck. Quero ver quem pisca primeiro.", en = "They say Ferrabrasa only respects stubborn folk. Bring one in your deck. Let's see who blinks first." },
+				wait = { pt = "Cadê o Ferrabrasa? Mora nas ruínas. Grande, quente, mal-humorado. Igual a mim.", en = "Where's the Ferrabrasa? Lives in the ruins. Big, hot, grumpy. Like me." },
 				title = { pt = "Teimosia", en = "Stubborn" },
 				scene = {
-					{ cam = "both", pt = "O Forjão encara Dona Brasa. Dona Brasa encara o Forjão. Ninguém pisca.", en = "Forgehorn stares at Dona Brasa. Dona Brasa stares at Forgehorn. Nobody blinks." },
+					{ cam = "both", pt = "Ferrabrasa encara Dona Brasa. Dona Brasa encara Ferrabrasa. Ninguém pisca.", en = "Ferrabrasa stares at Dona Brasa. Dona Brasa stares at Ferrabrasa. Nobody blinks." },
 					{ who = "npc", cam = "npc", pt = "Empate.", en = "A tie." },
 					{ who = "npc", cam = "npc", pose = "sad", pt = "Tive alguém com essa cara de teima. Acho que tive. É o 'acho' que me tira o sono.", en = "I had someone with that stubborn face. I think I did. It's the 'I think' that keeps me awake." },
 				},
@@ -319,7 +319,7 @@ S.Contracts = {
 		endings = {
 			fight = { label = { pt = "Acabar com o barulho", en = "End the noise" }, cost = { pt = "O morro fica em silêncio. Tito também.", en = "The hill goes quiet. So does Tito." }, hunt = true, rewards = { gold = 200 }, friend = 1, flag = "vento_fought", done = { pt = "O vento se calou. Ao pé do sino quebrado, Tito deixou flores.", en = "The wind fell silent. By the broken bell, Tito left flowers." }, after = { pose = "sad", pt = "Ficou quieto demais. Eu nunca reclamei do barulho, sabia?", en = "It's too quiet. I never complained about the noise, you know?" },
 				later = { pt = "Na Campina, as folhas caem em linha reta. O vento não passa mais por aqui.", en = "In the meadow, the leaves fall in a straight line. The wind doesn't come by anymore." } },
-			capture = { label = { pt = "Capturar o Zunido", en = "Capture the Buzzfang" }, cost = { pt = "Tito perde o amigo, mas você ganha um aliado.", en = "Tito loses a friend, but you gain an ally." }, hunt = true, capture = true, rewards = { gold = 100, seals = 2 }, friend = 2, flag = "vento_captured", done = { pt = "Tito pendurou o sino de volta, com uma pena azul, para o amigo achar o caminho.", en = "Tito hung the bell again, with a blue feather, so his friend can find the way." }, after = { pt = "Ele ainda zune o meu nome? Fala que eu mandei oi!", en = "Does it still hum my name? Tell it I said hi!" },
+			capture = { label = { pt = "Capturar o Volkris", en = "Capture the Volkris" }, cost = { pt = "Tito perde o amigo, mas você ganha um aliado.", en = "Tito loses a friend, but you gain an ally." }, hunt = true, capture = true, rewards = { gold = 100, seals = 2 }, friend = 2, flag = "vento_captured", done = { pt = "Tito pendurou o sino de volta, com uma pena azul, para o amigo achar o caminho.", en = "Tito hung the bell again, with a blue feather, so his friend can find the way." }, after = { pt = "Ele ainda zune o meu nome? Fala que eu mandei oi!", en = "Does it still hum my name? Tell it I said hi!" },
 				later = { pt = "Penas azuis ao pé do balanço da Campina. Alguém veio até aqui esperar a vez.", en = "Blue feathers under the swing in the meadow. Someone came all this way to wait for a turn." } },
 			talk = { label = { pt = "Tocar o sino de novo", en = "Ring the bell again" }, cost = { pt = "Exige sorte: o vento pode não escutar.", en = "Needs luck: the wind may not listen." }, d20 = 14, rewards = { gold = 120, seals = 3 }, friend = 3, flag = "vento_bell", done = { pt = "O sino voltou ao lugar. Toda vez que ele toca, o vento responde.", en = "The bell is back in place. Every time it rings, the wind answers." }, failTo = "fight", after = { pose = "victory", pt = "Escuta! O sino toca e ele responde! Todo dia!", en = "Listen! The bell rings and it answers! Every day!" } },
 		},
@@ -385,10 +385,10 @@ S.Contracts = {
 }
 S.Order = { "lagoa", "vento", "ruina" }
 S.Cutscenes = {
-	boss1 = { { pt = "Tem um calor aqui que não é da forja.", en = "There is a heat here that isn't the forge's." }, { pt = "O Forjão Ancião bate o martelo. Ninguém mais escuta.", en = "The Elder Forgehorn still hammers. No one else listens." } },
+	boss1 = { { pt = "Tem um calor aqui que não é da forja.", en = "There is a heat here that isn't the forge's." }, { pt = "Ferrabrasa Ancião bate o martelo. Ninguém mais escuta.", en = "Elder Ferrabrasa still hammers. No one else listens." } },
 	boss2 = { { pt = "A toca é funda. Quem entra raramente se lembra de sair.", en = "The burrow is deep. Few who enter remember leaving." }, { pt = "Ela dorme em cima dos nomes. Por isso ninguém acha.", en = "It sleeps on top of the names. That's why nobody finds them." } },
-	boss3 = { { pt = "No pico, até a neve cai para cima.", en = "On the peak, even the snow falls upward." }, { pt = "A Ventania ainda procura a voz que a chamava.", en = "The Stormcrown still searches for the voice that called it." } },
-	turn = { { pt = "O Forjão cai. Em seus olhos, por um instante, você se vê.", en = "The Forgehorn falls. In its eyes, for a moment, you see yourself." }, { pt = "Um Treinador sem memória. Um Eco que alguém invocou.", en = "A Trainer with no memory. An Echo someone summoned." }, { pt = "Talvez por isso eles confiem em você.", en = "Maybe that is why they trust you." } },
+	boss3 = { { pt = "No pico, até a neve cai para cima.", en = "On the peak, even the snow falls upward." }, { pt = "Aquilão ainda procura a voz que a chamava.", en = "Aquilão still searches for the voice that called it." } },
+	turn = { { pt = "Ferrabrasa cai. Em seus olhos, por um instante, você se vê.", en = "Ferrabrasa falls. In its eyes, for a moment, you see yourself." }, { pt = "Um Treinador sem memória. Um Eco que alguém invocou.", en = "A Trainer with no memory. An Echo someone summoned." }, { pt = "Talvez por isso eles confiem em você.", en = "Maybe that is why they trust you." } },
 }
 S.Credits = { { pt = "cardsParry", en = "cardsParry" }, { pt = "Design, código e arte procedural: Claude (Anthropic)", en = "Design, code and procedural art: Claude (Anthropic)" }, { pt = "Direção do projeto: o dono do jogo", en = "Project direction: the game's owner" }, { pt = "Obrigado por lembrar deles.", en = "Thank you for remembering them." } }
 

@@ -132,7 +132,7 @@ function H.way(to: string, from: Vector3): (string?, string?, Vector3?)
 	return Text.pick(name), L("Siga a seta para descansar", "Follow the arrow to rest"), at
 end
 -- ===== falta nível para o Chefe: a coisa mais interessante que há para fazer, e para que ela serve =====
-local THE = { boss1 = "o ", boss2 = "a ", boss3 = "a " } -- o Forjão, a Tocaia, a Ventania
+local THE = { boss1 = "o ", boss2 = "o ", boss3 = "o " } -- o Ferrabrasa, o Gravorn, o Aquilão
 local function bossName(b: string): string return Text.pick(Cards.Species[Enemies.Bosses[b].species].name) end
 -- o Chefe aceita o desafio antes, mas só mandamos para lá quem está quase no nível dele
 local function needOf(b: string): number return math.max(Enemies.Bosses[b].needLevel, Enemies.Bosses[b].level - 1) end

@@ -12,11 +12,11 @@ C.Items = {
 	-- os oito do mural (Configs/Wanted): só o WantedService dá
 	w_brasao = { id = "w_brasao", kind = "title", name = { pt = "Quase Terrível", en = "Almost Terrible" }, how = { pt = "Capture Varkos, o Terrível, do mural", en = "Catch Varkos the Terrible, from the board" } },
 	w_gemeas = { id = "w_gemeas", kind = "title", name = { pt = "Vê em Dobro", en = "Sees Double" }, how = { pt = "Capture Pinga e Ping, do mural", en = "Catch Drip and Drop, from the board" } },
-	w_dorminhoco = { id = "w_dorminhoco", kind = "title", name = { pt = "Despertador", en = "Alarm Clock" }, how = { pt = "Capture o Pedraio Soneca, do mural", en = "Catch Snoozing Stonebolt, from the board" } },
-	w_atrasado = { id = "w_atrasado", kind = "title", name = { pt = "Hora Marcada", en = "Right on Time" }, how = { pt = "Capture o Zunido Atrasado, do mural", en = "Catch Late Buzzfang, from the board" } },
-	w_escuro = { id = "w_escuro", kind = "title", name = { pt = "Dorme de Luz Apagada", en = "Sleeps Lights-Out" }, how = { pt = "Capture a Fagulha Apaga-Luz, do mural", en = "Catch Lights-Out Sparkmage, from the board" } },
-	w_chumbo = { id = "w_chumbo", kind = "title", name = { pt = "Peso Pena", en = "Featherweight" }, how = { pt = "Capture a Pluma de Chumbo, do mural", en = "Catch Lead Featherkin, from the board" } },
-	w_espelho = { id = "w_espelho", kind = "title", name = { pt = "Cópia Autenticada", en = "Certified Copy" }, how = { pt = "Capture o Geodo Espelhado, do mural", en = "Catch Mirror Geodeling, from the board" } },
+	w_dorminhoco = { id = "w_dorminhoco", kind = "title", name = { pt = "Despertador", en = "Alarm Clock" }, how = { pt = "Capture o Torvann Soneca, do mural", en = "Catch Snoozing Torvann, from the board" } },
+	w_atrasado = { id = "w_atrasado", kind = "title", name = { pt = "Hora Marcada", en = "Right on Time" }, how = { pt = "Capture o Volkris Atrasado, do mural", en = "Catch Late Volkris, from the board" } },
+	w_escuro = { id = "w_escuro", kind = "title", name = { pt = "Dorme de Luz Apagada", en = "Sleeps Lights-Out" }, how = { pt = "Capture a Ígnera Apaga-Luz, do mural", en = "Catch Lights-Out Ígnera, from the board" } },
+	w_chumbo = { id = "w_chumbo", kind = "title", name = { pt = "Peso Pena", en = "Featherweight" }, how = { pt = "Capture a Aélis de Chumbo, do mural", en = "Catch Lead Aélis, from the board" } },
+	w_espelho = { id = "w_espelho", kind = "title", name = { pt = "Cópia Autenticada", en = "Certified Copy" }, how = { pt = "Capture o Quartzo Espelhado, do mural", en = "Catch Mirror Quartzo, from the board" } },
 	w_voce = { id = "w_voce", kind = "title", name = { pt = "Só Existe Um", en = "One and Only" }, how = { pt = "Capture Você?, do mural", en = "Catch You?, from the board" } },
 	-- os do Poço (Configs/Well.Firsts): a 1ª vez em cada fundo
 	p_pes = { id = "p_pes", kind = "title", name = { pt = "Molhou os Pés", en = "Got Their Feet Wet" }, how = { pt = "Chegue ao andar 5 do poço", en = "Reach floor 5 of the well" } },

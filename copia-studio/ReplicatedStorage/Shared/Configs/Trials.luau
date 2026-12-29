@@ -41,7 +41,7 @@ add("Água no Fogo", "Water on Fire", "gotinha,maresia", "forjao", nil, 8, "noFl
 add("Só o Parry", "Parry Only", "pluma", "pluma", PARRY, 10, "parries", 8, 1, "Quem apara, tem AP.", "Whoever parries gets AP.")
 add("Quebra Antes", "Break First", "cascalho", "raiz", SHELL, 9, "breaks", 1, 0.65, "Escudo não aguenta Quebra.", "No shield survives a Break.")
 add("Troca Certa", "Right Swap", "brasinha,gotinha", "forjao,pluma", nil, 9, "swaps", 1, 0.6, "Cada bicho tem o seu remédio.", "Every critter has its remedy.")
-add("Sem Gole", "No Sips", "bolha,gotinha", "brasinha", DRY, 8, "noFall", 0, 1, "Bolha segura o que o Frasco não segura.", "Bubbles hold what the Flask can't.")
+add("Sem Gole", "No Sips", "bolha,gotinha", "brasinha", DRY, 8, "noFall", 0, 1, "Abissal segura o que o Frasco não segura.", "Abissal holds what the Flask can't.")
 add("Isca", "Bait", "anzol", "gotinha,gotinha", nil, 9, "reactions", 2, 0.6, "Pus óleo de Fogo na besta. Mire, depois puxe.", "Fire oil on your bow. Aim, then tug.")
 add("Peso Pesado", "Heavyweight", "forjao", "cascalho", nil, 10, "parries", 6, 1, "Ele bate devagar. Conte.", "It hits slow. Count.")
 add("Três de Uma Vez", "Three in a Row", "pluma,rajada", "pluma,pluma,pluma", nil, 12, "noFlask", 0, 0.45, "A Postura passa para o próximo.", "Posture carries to the next one.")
