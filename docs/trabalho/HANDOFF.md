@@ -1,5 +1,15 @@
 # HANDOFF
 
+> **28/12, 22h55 (CLAUDE). PARADO a pedido do dono.** Jogo salvo (versão 346, 251 scripts, soma 177575878). Agendamento de hora em hora cancelado.
+
+## Feito na passada de design
+Chão de terreno liso; 8 modelos 3D no mapa (`ReplicatedStorage.Props`); 20 criaturas 3D novas com partes animadas (`ReplicatedStorage.DuelArt`, antigas em `ServerStorage.ArteAntiga`); fogo de partículas; passo 23 e boneco atualizado a cada quadro. **Os modelos 3D moram no place do Roblox, não no git.**
+
+## Se o dono mandar continuar
+Ainda de caixas: monumento da praça, barraca, baú, cercas, moitas, placas, tocos dos moradores, arena dos chefes (blocos e tochas de pixel), moradores e treinador, interface com cara de pixel. Depois: animação (andar, golpe) e a leva 2 de conteúdo (`conteudo/PLANO.md`).
+
+---
+
 > **28/12, 21h50 (CLAUDE).** Leva 1 inteira no jogo (**versão 336**, 251 scripts, soma 248980889), junto com o 3D que o Codex fez no Studio (commit 2bf227a guarda como estava). Aberto em Play: sem erro vermelho.
 
 ## Próximo passo exato

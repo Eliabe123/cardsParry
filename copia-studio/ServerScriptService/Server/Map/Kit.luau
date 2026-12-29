@@ -66,6 +66,8 @@ local cells: { [number]: { [number]: { any } } } = {}
 local function nearest(c: Color3): Enum.Material
 	local best, far = GROUND[1][1], math.huge
 	for _, g in GROUND do
+		local green = g[1] == Enum.Material.Grass or g[1] == Enum.Material.LeafyGrass
+		if green ~= (c.G > c.R and c.G > c.B) then continue end -- mato é sempre mato: pela cor pura o verde claro virava pedra
 		local o = g[2] :: Color3
 		local d = (c.R - o.R) ^ 2 + (c.G - o.G) ^ 2 + (c.B - o.B) ^ 2
 		if d < far then best, far = g[1], d end
