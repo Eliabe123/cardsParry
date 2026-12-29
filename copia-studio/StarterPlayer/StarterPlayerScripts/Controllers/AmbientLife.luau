@@ -6,7 +6,6 @@ local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
-local Flame = require(script.Parent.Parent.Lib.PixelFlame)
 local Sense = require(script.Parent.Parent.Lib.WorldSense)
 local WorldCamera = require(script.Parent.WorldCamera)
 local Cutaway = require(script.Parent.Cutaway)
@@ -301,14 +300,34 @@ function M.start()
 		local function look() local now = Sense.lamps() if now ~= lit then lit = now all() end end
 		for _, a in { "Clock", "Night", "Weather" } do RS:GetAttributeChangedSignal(a):Connect(look) end
 	end
-	-- fogo em pixel no lugar do fogo realista
+	-- fogo de partículas: línguas de chama que sobem e afinam, com faíscas
 	do
+		local N, K = NumberSequence.new, NumberSequenceKeypoint.new
+		local function emit(p: BasePart, texture: string, props: { [string]: any })
+			local e = Instance.new("ParticleEmitter")
+			e.Name = "Fogo3D"
+			e.Texture = texture
+			e.LightEmission, e.LightInfluence = 1, 0
+			e.EmissionDirection = Enum.NormalId.Top
+			e.LockedToPart = false
+			for k, v in props do (e :: any)[k] = v end
+			e.Parent = p
+		end
 		local function burn(p: Instance)
-			if not p:IsA("BasePart") or p:FindFirstChild("PixelFlame") then return end
+			if not p:IsA("BasePart") or p:FindFirstChild("Fogo3D") then return end
 			local old = p:FindFirstChildOfClass("Fire")
 			if old then old.Enabled = false end
-			local big = p:HasTag("Fogueira")
-			Flame.attach(p, if big then 4.6 else 2.8, if big then 5.6 else 3.4, -0.4, Flame.WARM)
+			local k = if p:HasTag("Fogueira") then 1 else 0.6
+			emit(p, "rbxasset://textures/particles/fire_main.dds", {
+				Rate = 34, Lifetime = NumberRange.new(0.45, 0.85), Speed = NumberRange.new(3 * k, 5 * k), SpreadAngle = Vector2.new(14, 14),
+				Rotation = NumberRange.new(-25, 25), RotSpeed = NumberRange.new(-60, 60),
+				Size = N({ K(0, 2.6 * k), K(0.5, 1.9 * k), K(1, 0.2) }), Transparency = N({ K(0, 0.25), K(0.7, 0.45), K(1, 1) }),
+				Color = ColorSequence.new(Color3.fromRGB(255, 196, 92), Color3.fromRGB(226, 64, 24)),
+			})
+			emit(p, "rbxasset://textures/particles/sparkles_main.dds", {
+				Rate = 6, Lifetime = NumberRange.new(0.9, 1.8), Speed = NumberRange.new(3, 7), SpreadAngle = Vector2.new(28, 28),
+				Acceleration = Vector3.new(0, 2, 0), Size = N({ K(0, 0.35 * k), K(1, 0) }), Color = ColorSequence.new(Color3.fromRGB(255, 190, 90)),
+			})
 		end
 		for _, tag in { "Fogueira", "Brazier" } do
 			for _, p in CollectionService:GetTagged(tag) do burn(p) end

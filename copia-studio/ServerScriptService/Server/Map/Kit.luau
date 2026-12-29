@@ -54,9 +54,79 @@ function K.light(p: BasePart, color: Color3, range: number, bright: number, shad
 	return l
 end
 
+-- Chão liso: em vez de ladrilhos (um quadrado de cada cor), o terreno do Roblox, que mistura os materiais nas bordas.
+-- Cada material tem uma cor só, então os xadrezes somem. Quem pinta mais alto (top) ganha a célula. K.flush() escreve tudo de uma vez.
+local GROUND: { { any } } = {
+	{ Enum.Material.Grass, rgb(92, 134, 68) }, { Enum.Material.LeafyGrass, rgb(70, 112, 62) }, { Enum.Material.Ground, rgb(128, 98, 70) },
+	{ Enum.Material.Sand, rgb(198, 170, 120) }, { Enum.Material.Sandstone, rgb(166, 130, 94) }, { Enum.Material.Cobblestone, rgb(142, 132, 118) },
+	{ Enum.Material.Slate, rgb(122, 112, 126) }, { Enum.Material.Rock, rgb(124, 130, 156) }, { Enum.Material.Limestone, rgb(196, 186, 164) },
+	{ Enum.Material.Snow, rgb(224, 230, 240) }, { Enum.Material.Mud, rgb(90, 70, 58) },
+}
+local cells: { [number]: { [number]: { any } } } = {}
+local function nearest(c: Color3): Enum.Material
+	local best, far = GROUND[1][1], math.huge
+	for _, g in GROUND do
+		local o = g[2] :: Color3
+		local d = (c.R - o.R) ^ 2 + (c.G - o.G) ^ 2 + (c.B - o.B) ^ 2
+		if d < far then best, far = g[1], d end
+	end
+	return best
+end
+local function mark(x0: number, z0: number, size: number, top: number, color: Color3)
+	local mat = nearest(color)
+	for vx = math.floor(x0 / 4), math.ceil((x0 + size) / 4) - 1 do
+		local row = cells[vx]
+		if not row then row = {} cells[vx] = row end
+		for vz = math.floor(z0 / 4), math.ceil((z0 + size) / 4) - 1 do
+			local old = row[vz]
+			if not old or top >= old[2] then row[vz] = { mat, top } end
+		end
+	end
+end
+function K.flush()
+	local terrain = workspace:FindFirstChildOfClass("Terrain")
+	if not terrain or not next(cells) then return end
+	for _, g in GROUND do terrain:SetMaterialColor(g[1], g[2]) end
+	local x0, x1, z0, z1 = math.huge, -math.huge, math.huge, -math.huge
+	for vx, row in cells do
+		x0, x1 = math.min(x0, vx), math.max(x1, vx)
+		for vz in row do z0, z1 = math.min(z0, vz), math.max(z1, vz) end
+	end
+	-- uma camada só, de -4 a 0: a superfície fica em (ocupação - 0,5) * 4, então 0,64 põe o chão em y = 0,56
+	for sx = x0, x1, 32 do
+		local ex = math.min(sx + 31, x1)
+		local mats, occ = {}, {}
+		for i = 1, ex - sx + 1 do
+			local m, o = {}, {}
+			local row = cells[sx + i - 1]
+			for k = 1, z1 - z0 + 1 do
+				local c = row and row[z0 + k - 1]
+				m[k], o[k] = if c then c[1] else Enum.Material.Air, if c then 0.64 else 0
+			end
+			mats[i], occ[i] = { m }, { o }
+		end
+		terrain:WriteVoxels(Region3.new(Vector3.new(sx * 4, -4, z0 * 4), Vector3.new((ex + 1) * 4, 0, (z1 + 1) * 4)), 4, mats, occ)
+		task.wait()
+	end
+end
+function K.reset()
+	table.clear(cells)
+	local terrain = workspace:FindFirstChildOfClass("Terrain")
+	if terrain then terrain:Clear() end
+end
+
 -- Pinta o chão numa grade. fn devolve a cor da célula (ou nil); células iguais na mesma linha viram uma peça só.
 function K.paint(parent: Instance, x0: number, z0: number, x1: number, z1: number, cell: number, top: number, fn: (number, number) -> Color3?, o: Opt?): number
 	local count = 0
+	if not o and workspace:FindFirstChildOfClass("Terrain") then
+		for z = z0, z1 - 0.01, cell do
+			for x = x0, x1 - 0.01, cell do
+				local c = fn(x + cell / 2, z + cell / 2)
+				if c then mark(x, z, cell, top, c) end
+			end
+		end
+		return count
+	end
 	for z = z0, z1 - 0.01, cell do
 		local from, col = x0, nil :: Color3?
 		local x = x0
@@ -119,7 +189,20 @@ function K.roundTree(parent: Instance, pos: Vector3, s: number, color: Color3)
 	leaf(parent, cf * CFrame.new(3.4 * s, h + 1.8 * s, 1.2 * s), 2.4 * s, 2 * s, 3 * s, shade(color, -0.1))
 	leaf(parent, cf * CFrame.new(-3 * s, h + 3 * s, -1.4 * s), 2.6 * s, 2.2 * s, 2.8 * s, shade(color, 0.07))
 end
+-- Modelos 3D de verdade (ReplicatedStorage/Props): o que existir entra no lugar das caixas. cf = chão, com +Z para a frente.
+function K.prop(name: string, parent: Instance, cf: CFrame, scale: number): Model?
+	local lib = game:GetService("ReplicatedStorage"):FindFirstChild("Props")
+	local ref = lib and lib:FindFirstChild(name)
+	if not ref then return nil end
+	local c = (ref :: Model):Clone()
+	c:ScaleTo(scale)
+	local mid, size = c:GetBoundingBox()
+	c:PivotTo(cf * CFrame.new(0, size.Y / 2, 0) * mid:ToObjectSpace(c:GetPivot()))
+	c.Parent = parent
+	return c
+end
 function K.pine(parent: Instance, pos: Vector3, s: number, color: Color3)
+	if K.prop("Pine", parent, K.at(pos, rng:NextNumber(0, 360)), 0.95 * s) then return end
 	local cf = K.at(pos, rng:NextNumber(0, 90))
 	box(parent, cf * CFrame.new(0, 2 * s, 0), 1.2 * s, 4 * s, 1.2 * s, C.woodDark, { solid = true })
 	local w = 7.4
@@ -139,6 +222,7 @@ end
 function K.rock(parent: Instance, pos: Vector3, s: number, color: Color3?, top: Color3?)
 	local col = vary(color or C.stone, 0.08)
 	local cf = K.at(pos, rng:NextNumber(0, 360))
+	if K.prop("Rock", parent, cf, 0.62 * s) then return end
 	box(parent, cf * CFrame.new(0, 0.7 * s, 0) * CFrame.Angles(0.1, 0, 0.08), 3 * s, 2 * s, 2.4 * s, col, { solid = true })
 	box(parent, cf * CFrame.new(0.3 * s, 1.7 * s, -0.1 * s) * CFrame.Angles(0.12, 0.3, 0), 1.9 * s, 1.1 * s, 1.6 * s, top or shade(col, 0.14))
 	box(parent, cf * CFrame.new(1.7 * s, 0.4 * s, 0.7 * s) * CFrame.Angles(0, 0.6, 0.1), 1.4 * s, 1.1 * s, 1.3 * s, shade(col, -0.14))
@@ -152,6 +236,7 @@ function K.bush(parent: Instance, pos: Vector3, s: number, color: Color3, berry:
 end
 function K.log(parent: Instance, pos: Vector3, yaw: number, len: number)
 	local cf = K.at(pos, yaw)
+	if K.prop("Bench", parent, cf, len / 5) then return end
 	box(parent, cf * CFrame.new(0, 0.9, 0), len, 1.6, 1.6, C.wood, { solid = true })
 	for _, x in { -len / 2, len / 2 } do box(parent, cf * CFrame.new(x, 0.9, 0), 0.2, 1.2, 1.2, C.woodLight) end
 	box(parent, cf * CFrame.new(len * 0.15, 1.75, 0.2), len * 0.4, 0.25, 1, rgb(110, 160, 84))
@@ -184,6 +269,12 @@ end
 function K.lamp(parent: Instance, pos: Vector3, to: Vector3, tall: boolean?)
 	local m = K.model(parent, "Lamp")
 	local cf = K.face(pos, to)
+	if K.prop("Lamp", m, cf, if tall then 2.5 else 1.9) then
+		local k = if tall then 1.3 else 1
+		local g = box(m, cf * CFrame.new(0, 6.3 * k, 1.8 * k), 0.5, 0.6, 0.5, C.warm, { tag = "NightLight", name = "Glow", alpha = 1, shadow = false })
+		K.light(g, rgb(255, 190, 110), 19, 0.8)
+		return
+	end
 	box(m, cf * CFrame.new(0, 0.4, 0), 1.4, 0.8, 1.4, C.stoneDark, { solid = true })
 	box(m, cf * CFrame.new(0, 4, 0), 0.55, 7, 0.55, C.woodDark, { solid = true })
 	box(m, cf * CFrame.new(0, 7.3, 0.8), 0.4, 0.4, 2.2, C.woodDark)
@@ -195,6 +286,7 @@ function K.lamp(parent: Instance, pos: Vector3, to: Vector3, tall: boolean?)
 end
 function K.barrel(parent: Instance, pos: Vector3, yaw: number?)
 	local cf = K.at(pos, yaw)
+	if K.prop("Barrel", parent, cf, 1) then return end
 	box(parent, cf * CFrame.new(0, 1.3, 0), 1.9, 2.6, 1.9, C.wood, { solid = true })
 	box(parent, cf * CFrame.new(0, 1.3, 0), 2.15, 1.3, 2.15, shade(C.wood, 0.1))
 	for _, y in { 0.55, 2.05 } do box(parent, cf * CFrame.new(0, y, 0), 2.2, 0.28, 2.2, C.iron) end
@@ -263,6 +355,10 @@ function K.house(parent: Instance, pos: Vector3, to: Vector3, w: number, d: numb
 	local m = K.model(parent, "House")
 	local B = K.face(pos, to)
 	local function b(x: number, y: number, z: number, sx: number, sy: number, sz: number, c: Color3, o: Opt?) return box(m, B * CFrame.new(x, y, z), sx, sy, sz, c, o) end
+	if K.prop("House", m, B, (w + 2.4) / 13.8) then
+		CollectionService:AddTag(m, "House")
+		return m, B
+	end
 	b(0, 0.7, 0, w + 1.2, 1.4, d + 1.2, C.stone, { solid = true })
 	b(0, 4.9, 0, w, 7.2, d, C.plaster, { solid = true })
 	for _, x in { -1, 1 } do

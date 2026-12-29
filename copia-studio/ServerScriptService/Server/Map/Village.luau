@@ -121,6 +121,10 @@ local function well(root: Instance)
 	box(m, B * CFrame.new(2.75, 6.6, 0), 0.5, 0.25, 0.25, C.iron) box(m, B * CFrame.new(3, 6.15, 0), 0.25, 1.15, 0.25, C.iron) box(m, B * CFrame.new(3.3, 5.7, 0), 0.7, 0.28, 0.28, C.wood)
 	for i = 0, 2 do for _, z in { -1, 1 } do box(m, B * CFrame.new(0, 7.6 + i * 0.6, z * (2 - i * 0.75)), 6, 0.65, 1.1, shade(rgb(92, 128, 176), -i * 0.06)) end end
 	box(m, B * CFrame.new(0, 9.2, 0), 6.3, 0.5, 1, rgb(126, 160, 200))
+	-- com o poço 3D, as caixas ficam só como corpo sólido e apoio das etiquetas
+	if K.prop("Well", root, B, 1.05) then
+		for _, x in m:GetDescendants() do if x:IsA("BasePart") then x.Transparency = 1 x.CastShadow = false end end
+	end
 end
 
 -- a plaquinha QUEM FOI MAIS FUNDO, ao lado do poço. Aqui só a madeira: quem escreve é a tela de cada um, na peça com a etiqueta "WellBoard"

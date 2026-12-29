@@ -27,7 +27,8 @@ local GROUND: { [string]: { Color3 } } = {
 }
 
 function M.ground(root: Instance)
-	box(root, CFrame.new(30, 0.22, -30), 780, 0.46, 620, C.grass, { solid = true, name = "GroundMain" })
+	local main = box(root, CFrame.new(30, 0.22, -30), 780, 0.46, 620, C.grass, { solid = true, name = "GroundMain" })
+	if workspace:FindFirstChildOfClass("Terrain") then main.Transparency = 1 main.CastShadow = false end -- quem aparece é o terreno (Kit.flush)
 	-- regiões e manchas em grade grossa; a fronteira é recortada pelo ruído, como pontilhado
 	K.paint(root, -350, -330, 410, 270, 10, 0.46, function(x, z)
 		local b = W.biome(x, z, math.noise(x * 0.05, z * 0.05, 1) * 26)

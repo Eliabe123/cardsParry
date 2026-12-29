@@ -305,7 +305,7 @@ local function body3d(bb:BillboardGui,an:Animator,ad:BasePart,cam:Camera?,size:n
  end
  if state.bearing and (an.pose=="idle" or an.pose=="walk") then cf=CFrame.new(pos) else state.bearing=nil end
  local dt=math.clamp(now-state.at,.001,.15)
- state.at=now state.nextTime=now+(if dist>65 then .085 elseif dist>43 then .04 else 0)
+ state.at=now state.nextTime=now+(if dist>90 then .04 else 0) -- a cada quadro: a 25 por segundo o passo parecia travar
  state.rig.step(cf,if A.paused then 0 else dt,an.pose,progress,if an.mirror then -1 else 1,an.flashing,A.calm,an.rate,state.bearing)
  stage.Visible=false
 end

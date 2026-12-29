@@ -8,7 +8,7 @@ local Cards = require(RS.Shared.Configs.Cards)
 local Core = script.Parent.Parent.Core
 local Data = require(Core.DataService)
 local S = {}
-local BASE = 16 -- passo normal do Roblox (StarterPlayer.CharacterWalkSpeed)
+local BASE = 23 -- a câmera é alta e o mapa é grande: 16 parecia arrastado (StarterPlayer.CharacterWalkSpeed igual)
 local watch: { [Player]: { RBXScriptConnection } } = {}
 
 -- o atributo é o caminho rápido; o deck do save confirma mesmo se ele ainda não chegou

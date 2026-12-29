@@ -11,7 +11,7 @@ local function ready(): boolean
 	local w = workspace:FindFirstChild("World")
 	if w and w ~= seen then
 		seen = w
-		rp.FilterDescendantsInstances = { w }
+		rp.FilterDescendantsInstances = { w, workspace:FindFirstChildOfClass("Terrain") or w }
 		op.FilterDescendantsInstances = { w }
 	end
 	return w ~= nil
